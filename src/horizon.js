@@ -1,10 +1,17 @@
-// THE HORIZON. Land seen from the water: far mountains, a hazy coast, and a
-// conveyor of hand-drawn headlands that slide past on the beach side.
+// THE HORIZON. Everything too far away to ride to, all the way round.
 //
-// Every silhouette is painted once at boot into one atlas and shown on
-// camera-following cards. Cards have a real place in the world (metres along
-// the coast, metres offshore), so their parallax, size and waterline are the
-// true perspective ones; only the drawing is flat. Everything is one draw call.
+//   the beach side (-z)   mountains, a hazy coast, and capes of the mainland
+//   out to sea (+z)       an empty line, a few far islands, haze; the weather
+//                         that stands out there is painted by the sky (env.js)
+//
+// Every silhouette is painted once at boot into one atlas and shown on cards
+// wrapped round the camera, so none is ever seen edge on. A cape has a real place
+// on the ground (metres along the coast, metres offshore), so its parallax, size
+// and waterline are the true perspective ones whichever way you ride; only the
+// drawing is flat. Everything is one draw call.
+//
+// The land is always a couple of miles off, however long you ride toward it: as
+// one cape draws near it goes into the haze, and further along the next comes out.
 //
 // Composition rule: the slice of horizon round the sun stays open. Land melts
 // into the glare as it approaches that slice, and emerges from it as we travel.
@@ -40,13 +47,6 @@ class Brush {
   // touch the light channel, so they can never leak outside the silhouette.
   facets(x0, x1, y0, y1, n, g, lean = 10) { const c = this.c, r = this.r; c.globalCompositeOperation = 'lighten'; for (let i = 0; i < n; i++) { const x = lerp(x0, x1, (i + r()) / n), y = lerp(y0, y1, 0.35 + 0.65 * r()), l = (0.35 + 0.65 * r()) * (y - y0 * 0.4), w = 3 + r() * 9, k = lean * (0.5 + r()); c.fillStyle = `rgb(0,${Math.round(g * (0.35 + 0.65 * r()) * 255)},0)`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + k + w, y - l); c.lineTo(x + k * 0.4 + w * 0.2, y - l * 0.8); c.lineTo(x + k * 0.5, y - l * 0.45); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   bush(x0, x1, y, h, g) { for (let x = x0; x < x1; x += h * 0.55) this.blob(g, x, y + h * 0.2 * this.r(), h * (0.5 + 0.4 * this.r()), h * (0.45 + 0.5 * this.r())); }
-  palm(x, y, h, lean, g = 0) {
-    const c = this.c, r = this.r, tx = x + lean * h, ty = y + h; c.strokeStyle = tone(g); c.lineCap = 'round'; const seg = 9; let px = x, py = y;
-    for (let i = 1; i <= seg; i++) { const t = i / seg, qx = x + lean * h * t * t, qy = y + h * (t * 1.12 - 0.12 * t * t); c.lineWidth = lerp(3.4, 1.9, t); c.beginPath(); c.moveTo(px, py); c.lineTo(qx, qy); c.stroke(); px = qx; py = qy; }
-    const n = 11, R = 13 + h * 0.17; c.fillStyle = tone(g);
-    for (let i = 0; i < n; i++) { const a = lerp(-0.42, Math.PI + 0.42, (i + 0.35 * r()) / (n - 1)), l = R * (0.82 + 0.3 * r()), ex = tx + Math.cos(a) * l, ey = ty + Math.sin(a) * l * 0.72 - l * 0.42 * Math.abs(Math.cos(a)), mx = tx + Math.cos(a) * l * 0.55, my = ty + Math.sin(a) * l * 0.62 + l * 0.12; c.beginPath(); c.moveTo(tx - 1, ty); c.quadraticCurveTo(mx, my + 2.6, ex, ey); c.quadraticCurveTo(mx, my - 3.4, tx + 1, ty - 1.4); c.fill(); }
-    this.blob(g, tx, ty - 1, 2.6, 2.4);
-  }
   // umbrella pine
   pine(x, y, h, g = 0) { const c = this.c, r = this.r; c.strokeStyle = tone(g); c.lineWidth = 2.6; c.beginPath(); c.moveTo(x, y - 2); c.quadraticCurveTo(x + 3, y + h * 0.5, x + 1, y + h * 0.82); c.stroke(); c.lineWidth = 1.6; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + 2, y + h * 0.5); c.lineTo(x + s * h * 0.26, y + h * 0.8); c.stroke(); } for (let i = 0; i < 7; i++) this.blob(g, x + (i - 3) * h * 0.125, y + h * (0.86 + 0.07 * r()) - Math.abs(i - 3) * h * 0.02, h * 0.15, h * 0.10); }
   cypress(x, y, h, g = 0) { const c = this.c; c.fillStyle = tone(g); c.beginPath(); c.moveTo(x - h * 0.1, y); c.quadraticCurveTo(x - h * 0.13, y + h * 0.5, x, y + h); c.quadraticCurveTo(x + h * 0.13, y + h * 0.5, x + h * 0.1, y); c.fill(); }
@@ -64,12 +64,9 @@ const LAND = {
     b.poly(0.85, 742, 86, 745, 146, 755, 146, 758, 86); b.rect(0.1, 743.4, 106, 13.2, 11); b.rect(0, 741, 146, 18, 3); b.rect(0.3, 746, 149, 8, 9); b.poly(0, 743.5, 158, 750, 167, 756.5, 158); b.rect(0, 749.3, 165, 1.4, 7);
     return { lx: 750, ly: 153.5 };
   },
-  palms(b) {
-    b.ridge([[0, 10], [120, 26], [280, 34], [430, 28], [560, 18], [640, 10], [700, 0]], 0.5, 3, 0.05, 21); b.bush(20, 420, 26, 15, 0.42); // thicket behind
-    b.ridge([[30, 0], [140, 9], [330, 15], [560, 14], [720, 12], [850, 8], [950, 4], [1010, 0]], 0.08, 1.2, 0.05, 2); b.ridge([[300, 0], [520, 5], [800, 5], [960, 2.5], [1018, 0]], 0.8, 0.6, 0.05, 7); // beach
-    b.bush(150, 560, 15, 11, 0.02); b.bush(600, 700, 13, 8, 0.02);
-    for (const [x, h, l] of [[150, 52, 0.2], [188, 78, -0.08], [204, 60, 0.24], [226, 92, 0.12], [330, 70, -0.16], [352, 100, 0.10], [366, 78, 0.3], [420, 58, 0.1], [532, 84, 0.22], [560, 112, 0.08], [580, 128, 0.20], [596, 90, -0.12], [612, 104, 0.34], [664, 66, 0.2], [752, 88, 0.36], [768, 62, 0.5], [872, 50, 0.46]]) b.palm(x, 11, h, l);
-    b.house(462, 13, 24, 9, 0.35, 1); b.poly(0, 456, 22, 474, 37, 492, 22); b.house(700, 12, 18, 8, 0.35, 1); b.poly(0, 695, 20, 709, 32, 723, 20); b.lamp(496, 20, 3, 3); b.lamp(728, 17, 3, 3); b.lamp(800, 9, 4, 3, 1); // huts, and a fire on the sand
+  cape(b) { // a long bold headland stepping down into the sea, one farm on it
+    b.ridge([[0, 60], [120, 96], [230, 128], [330, 140], [430, 122], [540, 104], [640, 70], [760, 34], [860, 0]], 0.6, 3.2, 0.026, 21); b.ridge([[60, 0], [160, 40], [280, 74], [390, 92], [500, 98], [590, 90], [680, 66], [740, 60], [800, 38], [850, 32], [900, 12], [930, 0]], 0.14, 2.6, 0.05, 2);
+    b.facets(300, 860, 14, 88, 26, 0.55, 12); b.bush(180, 330, 60, 8, 0.05); for (const [x, y, h] of [[470, 94, 24], [486, 95, 30], [560, 90, 22], [706, 60, 20]]) b.pine(x, y, h); b.house(520, 94, 18, 9, 0.7, 1); b.house(544, 93, 11, 7, 0.6, 1); b.poly(0.05, 944, -3, 949, 16, 955, 24, 962, 12, 968, -3);
     return null;
   },
   pier(b) {
@@ -91,11 +88,9 @@ const LAND = {
     b.ridge([[200, 0], [260, 6], [700, 6], [760, 4], [780, 0]], 0.3, 0.5, 0.05, 3); b.poly(0.1, 770, -3, 776, 8, 930, 7, 940, -3); b.rect(0.7, 922, 6, 5, 17); b.lamp(924.5, 25, 5, 5, 1); for (let x = 250; x < 760; x += 34) b.lamp(x, 9, 3.4, 3.4, 0.9); // quay, mole, harbour light
     return null;
   },
-  arch(b) {
-    b.ridge([[0, 0], [60, 20], [190, 66], [300, 84], [400, 78], [480, 62], [530, 40], [552, 14], [560, 0]], 0.32, 3, 0.05, 81); b.facets(200, 540, 18, 70, 16, 0.65, 10);
-    const c = b.c; c.fillStyle = tone(0.04); c.beginPath(); c.moveTo(596, -4); c.lineTo(604, 42); c.lineTo(618, 78); c.lineTo(650, 98); c.lineTo(700, 104); c.lineTo(744, 99); c.lineTo(776, 82); c.lineTo(790, 48); c.lineTo(800, 24); c.lineTo(806, -4); c.lineTo(760, -4); c.lineTo(757, 22); c.quadraticCurveTo(748, 62, 712, 66); c.quadraticCurveTo(674, 62, 664, 24); c.lineTo(660, -4); c.closePath(); c.fill(); // the arch
-    b.facets(612, 660, 30, 84, 5, 0.6, 8); b.facets(700, 780, 74, 98, 5, 0.6, 9); b.pine(690, 102, 30); b.pine(718, 103, 22); b.bush(640, 740, 98, 6, 0.02);
-    b.poly(0.05, 858, -3, 862, 30, 868, 58, 876, 66, 884, 50, 890, 24, 897, -3); b.poly(0.6, 868, 54, 875, 62, 880, 40, 874, 24); b.poly(0.05, 930, -3, 936, 16, 944, 24, 952, 12, 958, -3);
+  bay(b) { // low dunes round an anchorage, masts and a row of beach houses
+    b.ridge([[0, 30], [130, 56], [270, 66], [400, 50], [540, 30], [660, 18], [780, 0]], 0.6, 3, 0.04, 81); b.ridge([[0, 14], [150, 20], [330, 24], [480, 18], [640, 13], [800, 9], [930, 4], [1000, 0]], 0.3, 1.8, 0.05, 6); b.ridge([[240, 0], [420, 6], [700, 6], [900, 3], [1010, 0]], 0.85, 0.5, 0.05, 7); b.bush(40, 240, 16, 9, 0.05); b.bush(560, 640, 12, 6, 0.05);
+    for (let i = 0; i < 9; i++) b.house(290 + i * 27 + b.r() * 6, 12, 14 + b.r() * 5, 8 + b.r() * 4, 0.5 + 0.4 * b.r(), 0.8); for (let i = 0; i < 8; i++) { const x = 690 + i * 26 + b.r() * 10, h = 24 + b.r() * 16; b.poly(0.1, x - 9, 4, x - 7, 0, x + 7, 0, x + 10, 4); b.rect(0.1, x, 3, 1.3, h); if (b.r() < 0.6) b.lamp(x + 0.6, h + 3, 2.6, 2.6, 0.8); }
     return null;
   },
   chapel(b) {
@@ -130,38 +125,39 @@ function paintAtlas(scale) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return { tex: t, streak, meta };
 }
 
-// -------------------------------------------------------------- the conveyor
-// off: metres offshore of the wave. w: metres across. gap: metres to the next.
-const ROUTE = [
-  { name: 'lighthouse', off: 980, w: 760, gap: 1500 }, { name: 'palms', off: 760, w: 560, gap: 1300 }, { name: 'arch', off: 1050, w: 700, gap: 1350 },
-  { name: 'pier', off: 800, w: 600, gap: 1400 }, { name: 'chapel', off: 1100, w: 860, gap: 1500 }, { name: 'village', off: 1150, w: 900, gap: 1600 },
-];
-const NCARD = 3; // landforms alive at once
-const COAST_OFF = 2600, COAST_LEN = 9000;
+// -------------------------------------------------------------- the capes
+// A lattice of places along the coast. Each one cycles through its depth as the
+// swell carries us in, and is another landform every time it comes round.
+const ROUTE = ['lighthouse', 'cape', 'village', 'pier', 'chapel', 'bay'];
+const WIDE = { lighthouse: 1500, cape: 1500, village: 1500, pier: 1150, chapel: 1500, bay: 1300 };   // metres across
+const NCARD = 5, PITCH = 3100, NEAR = 1900, DEEP = 1500; // how many are up at once, metres between them, how near one may come, and how deep the belt is
+const COAST_OFF = 3600, COAST_LEN = 12000;
 // item indices inside the one mesh
-const I = { MOUNT: 0, COAST: 1, SEA: 2, ISLE: 3, CARD: 4, REFL: 4 + NCARD, MIST: 4 + 2 * NCARD, BEAM: 5 + 2 * NCARD, GLOW: 6 + 2 * NCARD, N: 7 + 2 * NCARD };
+const NSEA = 4, I = { MOUNT: 0, COAST: 1, SEA: 2, CARD: 2 + NSEA, REFL: 2 + NSEA + NCARD, MIST: 2 + NSEA + 2 * NCARD, BEAM: 3 + NSEA + 2 * NCARD, GLOW: 4 + NSEA + 2 * NCARD, N: 5 + NSEA + 2 * NCARD };
+// far islands that never come closer: [drawing, azimuth, how far it wanders, width in radians, height, haze]. One beyond the sun, the rest out to sea
+const FARS = [['isles', 4.2, 1.2, 0.155, 0.027, 0.62], ['volcano', -34, 5, 0.25, 0.044, 0.56], ['isles', -76, 6, -0.17, 0.026, 0.70], ['volcano', -141, 7, -0.33, 0.052, 0.60]];
 
 export class Horizon {
   constructor(game, env) {
     this.game = game; this.mist = 0.3; this.env = env; const { tex, streak, meta } = paintAtlas(game.quality.high ? 1 : 0.5); this.meta = meta; const V4 = () => new THREE.Vector4();
     this.u = { uAtlas: { value: tex }, uStreak: { value: streak }, uNoise: { value: noiseTexture() }, uLand: { value: new THREE.Color() }, uLandLit: { value: new THREE.Color() }, uA: { value: Array.from({ length: I.N }, V4) }, uB: { value: Array.from({ length: I.N }, V4) }, uC: { value: Array.from({ length: I.N }, V4) }, uLamps: { value: 0 }, uShift: { value: 0 }, uMist: { value: 0.4 }, uCoastX: { value: 0 }, uMountU: { value: 0 } };
-    this.cards = []; this.next = 0; this.nextX = null; this._geometry(); game.scene.add(this.mesh);
+    this.cards = Array.from({ length: NCARD }, () => ({ name: '', m: null, x: 0, off: 0, dist: 0, w: 0, show: 0 })); this.pin = null; this._geometry(); game.scene.add(this.mesh);
   }
   _geometry() {
     const pos = [], idx = []; const item = (i, kind, cols, rows) => { const o = pos.length / 4; for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) pos.push(c / cols, r / rows, i, kind); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = o + r * (cols + 1) + c, b = a + cols + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); } };
     // painter's order: far to near, then water, then haze, then light
-    item(I.MOUNT, 0, 40, 1); item(I.SEA, 2, 8, 1); item(I.ISLE, 2, 8, 1); item(I.COAST, 1, 48, 1); for (let k = 0; k < NCARD; k++) item(I.CARD + k, 2, 12, 1); for (let k = 0; k < NCARD; k++) item(I.REFL + k, 3, 12, 6); item(I.MIST, 4, 40, 1); item(I.BEAM, 5, 1, 1); item(I.GLOW, 6, 1, 1);
+    item(I.MOUNT, 0, 72, 1); for (let k = 0; k < NSEA; k++) item(I.SEA + k, 2, 8, 1); item(I.COAST, 1, 96, 1); for (let k = 0; k < NCARD; k++) item(I.CARD + k, 2, 12, 1); for (let k = 0; k < NCARD; k++) item(I.REFL + k, 3, 12, 6); item(I.MIST, 4, 96, 1); item(I.BEAM, 5, 1, 1); item(I.GLOW, 6, 1, 1);
     const g = new THREE.BufferGeometry(); g.setAttribute('quad', new THREE.Float32BufferAttribute(pos, 4)); g.setIndex(idx); // s, t, item, kind
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, uniforms: { ...ENV.u, ...this.u },
       vertexShader: SKY_GLSL + /* glsl */`
       uniform vec4 uA[${I.N}],uB[${I.N}],uC[${I.N}]; uniform float uShift,uCoastX,uMountU; attribute vec4 quad; varying vec2 vUv,vS; varying vec4 vC; varying float vKind,vHaze; varying vec3 vAir;
       const float D=0.01745329; vec3 dirAt(float az,float el){ return vec3(cos(el)*cos(az),sin(el),-cos(el)*sin(az)); }
       void main(){ vec2 s=quad.xy; int i=int(quad.z+0.5); int k=int(quad.w+0.5); vec4 A=uA[i],B=uB[i]; vC=uC[i]; vKind=quad.w; vS=s; vUv=mix(B.xy,B.zw,s); vHaze=vC.y; float az,el,camY=max(uCam.y,0.5);
-        if(k==0){ az=mix(74.0,-14.0,s.x)*D; float a=az/D; float env=smoothstep(13.0,25.0,a); el=s.y*A.w*env; vUv=vec2(-a/88.0+uMountU,mix(B.y,B.w,s.y)); vC.x*=smoothstep(0.0,0.2,env); }
-        else if(k==1){ az=mix(66.0,13.0,s.x)*D; float dist=${COAST_OFF.toFixed(1)}/sin(az); el=-camY/dist+s.y*A.w/dist; vUv=vec2((uCoastX+${COAST_OFF.toFixed(1)}/tan(az))/${COAST_LEN.toFixed(1)},mix(B.y,B.w,s.y)); vHaze=min(0.97,vC.y*mix(0.90,0.58,smoothstep(16.0,46.0,az/D))); vC.x*=smoothstep(14.0,23.0,az/D); }
-        else if(k==4){ az=mix(74.0,-60.0,s.x)*D; el=mix(-1.1,1.7,s.y)*D; }
+        if(k==0){ float a=mix(176.0,8.0,s.x); az=a*D; float env=smoothstep(13.0,25.0,a)*smoothstep(174.0,146.0,a)*(0.80+0.20*sin(a*0.061+1.0)); el=s.y*A.w*env; vUv=vec2(-a/88.0+uMountU,mix(B.y,B.w,s.y)); vC.x*=smoothstep(0.0,0.2,env); }
+        else if(k==1){ az=mix(172.0,8.0,s.x)*D; float dist=${COAST_OFF.toFixed(1)}/sin(az); el=-camY/dist+s.y*A.w/dist; vUv=vec2((uCoastX+${COAST_OFF.toFixed(1)}/tan(az))/${COAST_LEN.toFixed(1)},mix(B.y,B.w,s.y)); vHaze=min(0.97,vC.y*mix(0.90,0.62,smoothstep(16.0,46.0,az/D)*smoothstep(168.0,130.0,az/D))); vC.x*=smoothstep(14.0,23.0,az/D)*smoothstep(172.0,160.0,az/D); }
+        else if(k==4){ az=(s.x*2.0-1.0)*180.0*D; el=mix(-1.1,1.7,s.y)*D; }
         else { az=A.x+(0.5-s.x)*A.z; el=k==2?A.y+s.y*A.w:k==3?A.y-s.y*s.y*A.w:A.y+(s.y-0.5)*A.w; }
-        if(k==2||k==3) vC.x*=i<${I.CARD}?1.0:smoothstep(13.0,19.5,az/D);
+        if(k==2||k==3) vC.x*=i<${I.CARD}?1.0:smoothstep(13.0,19.5,az/D)*smoothstep(176.0,164.0,az/D);
         if(k==3) vUv=vec2(vUv.x,mix(B.y,B.w,s.y*s.y*0.8)); float azs=az+uShift; vec3 d=dirAt(azs,el); vAir=skyBase(dirAt(azs,0.012));
         if(k==3){ // lies on the water: same place on screen, but with the depth of the water there, so the wave covers it
           float g=(camY-0.38)/tan(max(-el,1e-4)); vec4 p=projectionMatrix*viewMatrix*vec4(uCam.x+d.x/cos(el)*g,0.38,uCam.z+d.z/cos(el)*g,1.0); vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(d,1.0); gl_Position=vec4(q.xy,min(p.z/p.w,0.99999)*q.w,q.w); }
@@ -174,32 +170,45 @@ export class Horizon {
         else if(k==3){ float y=vS.y*vS.y,w=texture2D(uNoise,vec2(vS.x*5.0,vS.y*2.6-uTime*0.07)).b-0.5; float x=vS.x+w*0.05*vS.y; // broken by ripples, more so nearer to us
           vec4 t=texture2D(uAtlas,vec2(vUv.x+w*0.025*vS.y,vUv.y),1.5); float a=t.r*0.42*(1.0-y)*(0.75+w)*vC.x; o=vec4(mix(uLand,vAir,vHaze)*a,a);
           float l=texture2D(uStreak,vec2(x,vC.w)).r; o.rgb+=LAMP*l*uLamps*vC.x*vC.z*exp(-y*2.6)*(1.0-y)*smoothstep(-0.12,0.18,w)*0.95; }
-        else if(k==4){ float n=texture2D(uNoise,vec2(vS.x*2.2+uTime*0.0012,0.63)).r; float g=(vS.y-0.40)*(vS.y>0.40?3.4:6.0); float a=exp(-g*g*2.2)*uMist*smoothstep(0.22,0.66,n); o=vec4(vAir*a,a); }
+        else if(k==4){ float n=texture2D(uNoise,vec2(vS.x*6.0+uTime*0.0012,0.63)).r; float g=(vS.y-0.40)*(vS.y>0.40?3.4:6.0); float a=exp(-g*g*2.2)*uMist*smoothstep(0.22,0.66,n); o=vec4(vAir*a,a); }
         else if(k==5){ vec2 q=vS*2.0-1.0; float x=abs(q.x),wd=0.05+0.55*x; float side=q.x>0.0?vC.x:vC.y; o.rgb=vec3(1.0,0.86,0.62)*side*uLamps*exp(-q.y*q.y/(wd*wd))*pow(1.0-x,1.6)*0.09/(0.12+x); }
         else { float r=length(vS*2.0-1.0); float f=max(1.0-r,0.0); o.rgb=vec3(1.0,0.84,0.58)*uLamps*vC.x*(vC.y*(3.0*exp(-r*r*900.0)+0.55*exp(-r*13.0))+vC.z*(4.0*exp(-r*r*260.0)+0.9*exp(-r*6.0)))*f*f; }
         gl_FragColor=o; }` });
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = -9;
   }
   // photo helper: put one landform at an azimuth (degrees toward the beach)
-  place(name, az = 27) { const i = ROUTE.findIndex((r) => r.name === name), c = this.game.camera.position.x; this.cards.length = 0; this._spawn(c + ROUTE[i].off / Math.tan(az * DEG), i, 1); }
-  _spawn(x, i, size) { const R = ROUTE[i % ROUTE.length]; this.cards.push({ R, m: this.meta[R.name], x, off: R.off * lerp(1.12, 0.94, size), w: R.w * lerp(1.1, 1.34, size) }); this.next = i + 1; this.nextX = x + R.gap; }
-  _uv(i, m) { this.u.uB.value[i].set(m.u0, m.v0, m.u1, m.v1); }
-  update() {
-    const u = this.u, cam = this.game.camera.position, cx = cam.x, y = Math.max(cam.y, 0.5), S = this.cards, A = u.uA.value, B = u.uB.value, C = u.uC.value, t = ENV.u.uTime.value, sh = ENV.azShift * DEG;
-    u.uShift.value = sh; u.uLamps.value = ENV.lamps; u.uMist.value = this.mist; const air = lerp(0.72, 1.3, this.mist); u.uCoastX.value = cx % COAST_LEN; u.uMountU.value = (cx / 40000 / (88 * DEG)) % 1;
-    if (this.nextX === null || Math.abs(this.nextX - cx) > 12000) { S.length = 0; this._spawn(cx + ROUTE[0].off / Math.tan(24 * DEG), 0, 0.5); }
-    while (S.length && S[0].x - cx < S[0].off / Math.tan(74 * DEG)) S.shift(); while (S.length < NCARD) this._spawn(this.nextX, this.next % ROUTE.length, Math.random());
-    A[I.MOUNT].set(0, 0, 0, 3.1 * DEG); B[I.MOUNT].set(0, 1 - (STRIP - 1) / AH, 1, 1 - 2 / AH); C[I.MOUNT].set(1, Math.min(0.95, 0.76 * air), 0, 0); A[I.COAST].set(0, 0, 0, 165); B[I.COAST].set(0, 1 - (2 * STRIP - 1) / AH, 1, 1 - (STRIP + 2) / AH); C[I.COAST].set(1, air, 0.8, 0);
-    // two permanent far neighbours: islands beyond the sun, and one out to sea that only airs reveal
-    A[I.ISLE].set((4.2 + 1.2 * Math.sin(cx / 3100)) * DEG, -y / 6000, 0.155, 0.027); this._uv(I.ISLE, this.meta.isles); C[I.ISLE].set(0.9, Math.min(0.92, 0.62 * air), 0, 0); A[I.SEA].set((-30 + 9 * Math.sin(cx / 4700 + 1)) * DEG - sh, -y / 9000, 0.25, 0.044); this._uv(I.SEA, this.meta.volcano); C[I.SEA].set(1, Math.min(0.92, 0.56 * air), 0, 0);
-    C[I.BEAM].set(0, 0, 0, 0); C[I.GLOW].set(0, 0, 0, 0);
+  place(name, az = 27) { this.pin = { name, az }; }
+  _uv(i, m, flip = false) { if (flip) this.u.uB.value[i].set(m.u1, m.v0, m.u0, m.v1); else this.u.uB.value[i].set(m.u0, m.v0, m.u1, m.v1); }
+  // which capes are up, and where, from nothing but our own place on the ground. Whoever is not among them is at least 2.2 PITCH away
+  _capes(cx, Z) {
+    const S = this.cards, n0 = Math.round(cx / PITCH - 0.42) - (NCARD >> 1);
     for (let k = 0; k < NCARD; k++) {
-      // farthest first
-      const s = S[NCARD - 1 - k], dx = s.x - cx, az = Math.atan2(s.off, dx), dist = Math.hypot(dx, s.off), W = s.w / dist, H = W * (CH - 4.5) / (CW - 6), haze = lerp(0.12, 0.66, smooth(1000, 3400, dist)) * air;
-      A[I.CARD + k].set(az, -y / dist, W, H); this._uv(I.CARD + k, s.m); C[I.CARD + k].set(1, haze, 2.6, 0); A[I.REFL + k].set(az, -y / dist, W, H * 1.25); this._uv(I.REFL + k, s.m); C[I.REFL + k].set(1, haze, 1, s.m.row);
-      if (s.m.at.lx) { const laz = az + (0.5 - (s.m.at.lx - 3) / (CW - 6)) * W, lel = -y / dist + (s.m.at.ly - 1.5) / (CH - 4.5) * H, vis = smooth(13, 19.5, laz / DEG), ph = t * TAU / 13, cs = Math.cos(ph), sn = Math.sin(ph), reach = 420 / dist, f = Math.max(0, cs), b = Math.max(0, -cs);
+      const c = S[k], n = n0 + k, q = Z / DEEP + mod(n * 0.618 + 0.66, 1), turn = Math.floor(q); c.off = NEAR + (q - turn) * DEEP; c.name = ROUTE[mod(n * 2 + Math.floor(n / 3) - turn, ROUTE.length)]; c.x = (n + 0.42 + 0.3 * Math.sin(n * 2.4)) * PITCH;
+      if (this.pin && k === 0) { c.name = this.pin.name; c.off = 2300; c.x = cx + c.off / Math.tan(this.pin.az * DEG); }
+      c.m = this.meta[c.name]; c.w = WIDE[c.name] || 1300; c.dist = Math.hypot(c.x - cx, c.off); c.show = this.pin && k === 0 ? 1 : smooth(NEAR, NEAR + 330, c.off) * smooth(NEAR + DEEP, NEAR + DEEP - 330, c.off) * smooth(2.2 * PITCH, 1.8 * PITCH, Math.abs(c.x - cx));
+    }
+    S.sort(further);
+  }
+  // 0 where near land stands between us and that part of the horizon: its lights cannot reach the water on this side
+  _open(az, half) {
+    const g = this.game, cam = g.camera.position, X = cam.x, Z = cam.z - g.wave.drift; let o = 1; if (!g.world) return o;
+    for (const p of g.world.land) { if (p.dist > 1100) break; const dx = p.X - X, dz = p.Z - Z, d = Math.hypot(dx, dz) || 1; let a = Math.abs(Math.atan2(-dz, dx) - az); if (a > Math.PI) a = TAU - a; o = Math.min(o, smooth(0, 0.10, a - half - p.r / d)); } return o;
+  }
+  update() {
+    const u = this.u, g = this.game, cam = g.camera.position, cx = cam.x, y = Math.max(cam.y, 0.5), S = this.cards, A = u.uA.value, B = u.uB.value, C = u.uC.value, t = ENV.u.uTime.value;
+    u.uShift.value = ENV.azShift * DEG; u.uLamps.value = ENV.lamps; u.uMist.value = this.mist; const air = lerp(0.72, 1.3, this.mist); u.uCoastX.value = mod(cx, COAST_LEN); u.uMountU.value = mod(cx / 40000 / (88 * DEG), 1);
+    A[I.MOUNT].set(0, 0, 0, 3.1 * DEG); B[I.MOUNT].set(0, 1 - (STRIP - 1) / AH, 1, 1 - 2 / AH); C[I.MOUNT].set(1, Math.min(0.95, 0.76 * air), 0, 0); A[I.COAST].set(0, 0, 0, 215); B[I.COAST].set(0, 1 - (2 * STRIP - 1) / AH, 1, 1 - (STRIP + 2) / AH); C[I.COAST].set(1, air, 0.8, 0);
+    for (let k = 0; k < NSEA; k++) { const [name, az, roam, w, h, haze] = FARS[k], i = I.SEA + k; A[i].set((az + roam * Math.sin(cx / 3900 + k * 1.7)) * DEG - (k ? u.uShift.value : 0), -y / 8000, Math.abs(w), h); this._uv(i, this.meta[name], w < 0); C[i].set(0.95, Math.min(0.92, haze * air), 0, 0); }
+    C[I.BEAM].set(0, 0, 0, 0); C[I.GLOW].set(0, 0, 0, 0); this._capes(cx, cam.z - g.wave.drift);
+    for (let k = 0; k < NCARD; k++) { // farthest first
+      const s = S[k], az = Math.atan2(s.off, s.x - cx), dist = s.dist, W = s.w / dist, H = W * (CH - 4.5) / (CW - 6), haze = Math.min(0.94, lerp(0.30, 0.80, smooth(1900, 5600, dist)) * air + 0.25 * (1 - s.show));
+      A[I.CARD + k].set(az, -y / dist, W, H); this._uv(I.CARD + k, s.m); C[I.CARD + k].set(s.show, haze, 2.6, 0); A[I.REFL + k].set(az, -y / dist, W, H * 1.25); this._uv(I.REFL + k, s.m); C[I.REFL + k].set(s.show * this._open(az, 0.36 * W) * lerp(1, 0.4, smooth(2200, 4200, dist)), haze, 1, s.m.row);
+      if (s.m.at.lx && s.show > 0.02) {
+        const laz = az + (0.5 - (s.m.at.lx - 3) / (CW - 6)) * W, lel = -y / dist + (s.m.at.ly - 1.5) / (CH - 4.5) * H, vis = s.show * smooth(13, 19.5, laz / DEG) * smooth(176, 164, laz / DEG); if (vis <= C[I.GLOW].x) continue; const ph = t * TAU / 13, cs = Math.cos(ph), sn = Math.sin(ph), reach = 1000 / dist, f = Math.max(0, cs), b = Math.max(0, -cs);
         // two opposed beams turn together; the one swinging toward us is brighter and foreshortens into a flash
-        A[I.BEAM].set(laz, lel, 2 * reach * Math.max(0.05, Math.abs(sn)), reach * 0.34); C[I.BEAM].set(vis * (sn > 0 ? 0.55 + f : 0.55 + b), vis * (sn > 0 ? 0.55 + b : 0.55 + f), 0, 0); A[I.GLOW].set(laz, lel, 0.16, 0.16); C[I.GLOW].set(vis, 0.55, Math.pow(f, 40) + Math.pow(b, 40), 0); }
+        A[I.BEAM].set(laz, lel, 2 * reach * Math.max(0.05, Math.abs(sn)), reach * 0.34); C[I.BEAM].set(vis * (sn > 0 ? 0.55 + f : 0.55 + b), vis * (sn > 0 ? 0.55 + b : 0.55 + f), 0, 0); A[I.GLOW].set(laz, lel, 0.14, 0.14); C[I.GLOW].set(vis, 0.5, Math.pow(f, 40) + Math.pow(b, 40), 0);
+      }
     }
   }
 }
+const mod = (a, n) => a - Math.floor(a / n) * n, further = (a, b) => b.dist - a.dist;

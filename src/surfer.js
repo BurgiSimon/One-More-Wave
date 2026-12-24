@@ -334,6 +334,20 @@ const POSE = {
   air: pose({ hx: 0, hy: 0.47, hz: -0.12, pp: 0.42, sf: 0.42, st: 0.35, lx: 0.76, ly: 0.18, lz: 0.4, rx: -0.68, ry: 0.42, rz: 0.12, le: 0.5, re: 0.6, lw: 0.3, rw: 0.4, lc: 0.2, rc: 0.2, kb: -0.3 }),
   reach: pose({ hx: 0, hy: 0.76, hz: -0.06, pp: 0.26, sf: 0.24, st: 0.35, lx: 0.78, ly: 0.12, lz: 0.4, rx: -0.74, ry: 0.22, rz: 0.2, le: 0.5, re: 0.5, lw: 0.4, rw: 0.4, lc: 0.1, rc: 0.1 }),
   absorb: pose({ hx: 0.0, hy: 0.36, hz: -0.17, pp: 0.6, sf: 0.5, st: 0.3, lx: 0.78, ly: -0.12, lz: 0.42, rx: -0.74, ry: 0.05, rz: 0.3, le: 0.5, re: 0.6, lw: 0.5, rw: 0.5, lc: 0.1, rc: 0.1, kb: -0.3 }),
+  // Riding the other way he has his back to the wave: hips open to the nose, the front arm leads over the
+  // heel side and he looks down the line over his front shoulder.
+  btrim: pose({ hx: -0.03, hy: 0.715, hz: -0.05, py: 0.62, pp: 0.22, pr: 0.03, sf: 0.24, ss: 0.02, st: 0.62, lx: 0.78, ly: -0.26, lz: 0.02, rx: -0.5, ry: -0.5, rz: 0.46, le: 0.35, re: 0.35, kb: -0.3 }),
+  bbottom: pose({ hx: 0.03, hy: 0.47, hz: -0.12, py: 0.7, pp: 0.42, sf: 0.3, ss: 0.05, st: 0.78, lx: 0.72, ly: 0.32, lz: -0.34, rx: -0.42, ry: -0.42, rz: 0.62, le: 0.5, re: 0.35, lw: 0.25, rw: 0.3, lc: 0.08, rc: 0.15, kb: -0.55, bh: 0.25 }),
+  bclimb: pose({ hx: 0.1, hy: 0.66, hz: -0.02, py: 0.66, pp: 0.26, pr: 0.06, sf: 0.18, ss: 0.1, st: 0.66, lx: 0.86, ly: 0.36, lz: -0.12, rx: -0.62, ry: -0.3, rz: 0.5, le: 0.45, re: 0.4, lc: 0.12, rc: 0.2, kb: -0.3 }),
+  bsnap: pose({ hx: 0.08, hy: 0.52, hz: -0.06, py: 0.16, pp: 0.52, pr: -0.06, sf: 0.46, ss: -0.1, st: -0.12, lx: 0.5, ly: -0.12, lz: 0.78, rx: -0.74, ry: 0.5, rz: -0.12, le: 0.5, re: 0.75, lw: 0.35, rw: 0.45, lc: 0.1, rc: 0.1, kb: -0.35, bh: 0.2, bp: 0.1 }),
+  bcut: pose({ hx: 0.02, hy: 0.53, hz: -0.05, py: 0.22, pp: 0.36, sf: 0.3, ss: 0.08, st: 0.02, lx: 0.6, ly: 0.12, lz: 0.66, rx: -0.72, ry: 0.22, rz: 0.2, le: 0.45, re: 0.6, lw: 0.3, rw: 0.35, lc: 0.1, rc: 0.15, kb: -0.35, bh: 0.2 }),
+  btube: pose({ hx: 0.03, hy: 0.36, hz: -0.1, py: 0.62, pp: 0.62, sf: 0.5, ss: 0.1, st: 0.42, lx: 0.9, ly: 0.06, lz: 0.02, rx: -0.2, ry: -0.8, rz: 0.5, le: 0.45, re: 0.2, lw: 0.35, lc: 0.08, rc: 0.3, kb: -0.85, bh: 0.55 }),
+  // out in the open: tall and loose, arms low, just going somewhere
+  cruise: pose({ hx: -0.045, hy: 0.775, hz: -0.045, py: 0.52, pp: 0.13, pr: 0.04, sf: 0.17, ss: -0.04, st: 0.46, lx: 0.5, ly: -0.68, lz: 0.26, rx: -0.46, ry: -0.76, rz: 0.12, le: 0.22, re: 0.26, kb: -0.12 }),
+  // a long toe side carve: laid over with the hips inside the turn, the back straight
+  carve: pose({ hx: 0.0, hy: 0.52, hz: 0.05, py: 0.42, pp: 0.06, sf: 0.08, ss: 0.12, st: 0.42, lx: 0.86, ly: 0.36, lz: 0.16, rx: -0.3, ry: -0.72, rz: 0.55, le: 0.35, lw: 0.2, rw: 0.3, lc: 0.05, rc: 0.1, kb: -0.4, bh: 0.2 }),
+  // and on the heels: sitting back against the turn, chest open to where it leads, the front arm showing the way
+  heel: pose({ hx: 0.0, hy: 0.63, hz: -0.05, py: 0.62, pp: 0.2, sf: 0.2, ss: 0.02, st: 0.78, lx: 0.62, ly: -0.16, lz: -0.5, rx: -0.2, ry: -0.36, rz: 0.72, le: 0.4, re: 0.45, lw: 0.25, rw: 0.3, lc: 0.1, rc: 0.15, kb: -0.15 }),
   // grabs: Indy, Method, Mute, Stalefish. The grabbing hand is pinned to the rail.
   grab0: pose({ hx: -0.05, hy: 0.38, hz: -0.14, py: 0.2, pp: 0.7, sf: 0.6, ss: 0.22, st: 0.1, lx: 0.72, ly: 0.6, lz: -0.1, le: 0.7, lw: 0.5, lc: 0.1, kf: 0.25, kb: -0.1, br: 0.12, by: 0.1 }),
   grab1: pose({ hx: 0.0, hy: 0.36, hz: 0.27, py: 0.3, pp: -0.05, sf: -0.36, ss: -0.36, st: 0.35, rx: -0.6, ry: 0.68, rz: 0.2, re: 0.7, rw: 0.5, rc: 0.1, kf: -0.1, kb: -0.15, br: 0.95, by: -0.15, bp: 0.1 }),
@@ -363,7 +377,7 @@ export class Surfer {
     this.hand = { p: { x: 0, y: 0, z: 0 }, drag: 0, x: 0, u: 0 };   // hand trailing in the water: world point, 0..1, wave coordinates
     // --- pose numbers and their springs
     this.P = POSE.trim.slice(); this.v = new Float32Array(NK); this.T = POSE.trim.slice(); this.S = new Quat(); this.org = new V3(); this.off = new V3(); this.pp = new V3();
-    this.h = [0, 1].map(() => ({ p: new V3(), v: new V3(), c: new V3(), tgt: new V3(), palmT: new V3(), last: new V3(), w: 0, want: 0, rail: 0, live: false })); // hands: sprung position, contact point, contact weight
+    this.h = [0, 1].map(() => ({ p: new V3(), v: new V3(), c: new V3(), tgt: new V3(), palmT: new V3(), last: new V3(), w: 0, want: 0, grip: 0, live: false })); // hands: sprung position, contact point, contact weight
     this.hair = new V3(); this.hairV = new V3(); this.hl = new V3(); this.hw = new V3(); this.idle = { t: 0, kind: -1, next: 7, w: 0, a: 0 }; this.smp = Wave.newSample(); this.warm = 0;
     this.O = J.map((j) => j.clone()); this.Q = J.map(() => new Quat()); this.elev = [new V3(), new V3()]; // bones: position and rotation from rest
     this._reset();
@@ -372,7 +386,7 @@ export class Surfer {
     b.on('pump', (e) => { kick('hy', 1.5 * e.charge); kick('ly', 5 * e.charge); kick('ry', 6 * e.charge); });
     b.on('snap', (e) => { kick('st', 3 + 5 * e.power); kick('rz', 4 * e.power); kick('ry', 3 * e.power); });
     b.on('launch', () => { kick('hy', 2.2); kick('ly', 6); kick('ry', 7); });
-    b.on('land', (e) => { const i = Math.min(1, 0.35 + e.peak * 0.12); kick('hy', -3.4 * i); kick('sf', 2.6 * i); this.h[0].v.y -= 2.2 * i; this.h[1].v.y -= 2.2 * i; });
+    b.on('land', (e) => { this.fell = smooth(0.0, 1.5, e.peak + 0.12 * Math.max(0, e.impact || 0)); const i = Math.min(1, 0.35 + e.peak * 0.12) * (0.4 + 0.6 * this.fell); kick('hy', -3.4 * i); kick('sf', 2.6 * i); this.h[0].v.y -= 2.2 * i; this.h[1].v.y -= 2.2 * i; });
   }
   _build(game) {
     const high = game.quality.high, arr = (n) => Array.from({ length: n }, () => new THREE.Vector4());
@@ -393,7 +407,7 @@ export class Surfer {
   // every spring at rest, in trim
   _reset() {
     this.P.set(POSE.trim); this.v.fill(0); this.first = true; this.S.identity(); this.off.set(0, 0, 0); this.hair.set(0, 0, 0); this.hairV.set(0, 0, 0); this.hw.set(0, 0, 0);
-    this.roll = this.rollV = this.pitch = this.pitchV = this.bRoll = this.bRollV = this.bPitch = this.lift = this.ly = this.lyV = this.lp = this.lpV = this.loose = this.tuck = this.clear = this.idle.w = 0;
+    this.roll = this.rollV = this.pitch = this.pitchV = this.bRoll = this.bRollV = this.bPitch = this.lift = this.ly = this.lyV = this.lp = this.lpV = this.loose = this.tuck = this.clear = this.idle.w = this.syV = 0; this.sy = 1e9; this.fell = 1;
     for (const h of this.h) { h.v.set(0, 0, 0); h.w = h.want = 0; h.live = false; } for (const e of this.elev) e.set(0, 0, 0);
   }
   update(dt) {
@@ -406,8 +420,8 @@ export class Surfer {
   // balanced against the g-force it feels, the board rolls only part of the way.
   _place(dt) {
     const r = this.game.rider, w = this.game.wave, s = this.smp, air = r.mode === 'air', under = r.mode === 'under', first = this.first; this.t += dt; this.first = false;
-    w.sample(r.x, under ? U.LOW - 0.6 : r.u, s);
-    if (under) M4.identity(); else M4.makeBasis(a1.copy(r.fwd), a2.copy(r.up), a3.copy(r.right));
+    w.sample(r.x, r.u, s, r.k);
+    if (under) M4.makeBasis(a1.set(r.side, 0, 0), a2.set(0, 1, 0), a3.set(0, 0, r.side)); else M4.makeBasis(a1.copy(r.fwd), a2.copy(r.up), a3.copy(r.right));
     this.S.slerp(q1.setFromRotationMatrix(M4), first ? 1 : 1 - Math.exp(-dt * (under ? 4 : 32)));
     // physics may snap the position on touch down: absorb jumps into an offset that melts away
     const p = r.p, o = this.off; if (!first) { a1.set(p.x - this.pp.x - r.vel.x * dt, p.y - this.pp.y - r.vel.y * dt, p.z - this.pp.z - r.vel.z * dt); if (a1.lengthSq() > 0.006 && !under) o.sub(a1).clampLength(0, 1.4); o.multiplyScalar(Math.exp(-13 * dt)); }
@@ -419,7 +433,7 @@ export class Surfer {
     this.lift = damp(this.lift, clamp(lift, -0.03, 0.22), 20, dt); this.bPitch = damp(this.bPitch, tip + (r.mode === 'ride' ? 0.025 + 0.05 * Math.abs(r.lean) + 0.07 * sat(-r.carve / 2.5) : 0), 14, dt);
 
     // balance: stand along (gravity + turn) in the plane across the board
-    let roll = 0, pitch = 0; if (r.mode === 'ride') { const g = Math.max(0.6, fin(r.load, 1)); const side = lerp(r.omega * r.speed / 9.8, r.carve, 0.4) + 1.15 * right.y; roll = soft(Math.atan2(side, g), side > 0 ? 1.2 : 0.85); const lim = Math.atan2(right.y, up.y) - 1.12; if (roll < lim) roll = lerp(roll, lim, 0.8); pitch = -soft(Math.atan2(0.6 * fwd.y, g) + 0.3 * Math.atan2(fwd.y, Math.max(0.4, up.y)), 0.6); }
+    let roll = 0, pitch = 0; if (r.mode === 'ride') { const g = Math.max(0.6, fin(r.load, 1)); const side = lerp(r.omega * r.speed / 9.8, r.carve, 0.4) + 1.15 * right.y; roll = soft(Math.atan2(side, g), side > 0 ? 1.2 : 0.85); const lim = Math.atan2(right.y, up.y) - 1.12; if (roll < lim) roll = lerp(roll, lim, 0.8); else if (roll > lim + 2.24) roll = lerp(roll, lim + 2.24, 0.8); pitch = -soft(Math.atan2(0.6 * fwd.y, g) + 0.3 * Math.atan2(fwd.y, Math.max(0.4, up.y)), 0.6); }
     else if (air) { const a = 0.55 * smooth(0, 0.25, r.airT) * Math.max(0, Math.cos(r.flip)) * (1 - 0.35 * r.grab); roll = a * soft(Math.atan2(right.y, Math.max(0.25, up.y)), 1.1); pitch = -a * soft(Math.atan2(fwd.y, Math.max(0.25, up.y)), 1.1); } // stay upright over a banked board
     if (first) this.roll = roll; this._spring('roll', 'rollV', roll, 210, 0.7, dt); this._spring('pitch', 'pitchV', pitch, 110, 0.8, dt); this._spring('bRoll', 'bRollV', r.mode === 'ride' ? 0.24 * roll + 0.48 * r.lean : 0, 170, 0.7, dt);
 
@@ -442,7 +456,7 @@ export class Surfer {
   _tumble(T, dt) {
     const L = this.loose, r = this.game.rider, sy = this.smp.p.y - this.org.y, dep = Math.sin(sat(T / 2.1) * PI) ** 0.7, a = r.mode === 'under' ? T : 2.1, d = r.wipeSpin > 0 ? 1 : -1;
     bodyO.y = lerp(bodyO.y, sy - 0.42 * dep, L); q1.setFromEuler(eu.set(0.9 + 0.5 * Math.sin(a * 2.1), d * a * 1.7, 0.5 * Math.sin(a * 1.6 + 1), 'YXZ')); bodyQ.slerp(q1, L); armQ.copy(bodyQ);
-    boardP.x += L * 0.55 * smooth(0, 0.9, a); boardP.z -= L * 0.75 * smooth(0, 0.7, a); boardP.y = lerp(boardP.y, sy - 0.05 + 0.05 * Math.sin(a * 5), L);
+    boardP.x += r.side * L * 0.55 * smooth(0, 0.9, a); boardP.z -= L * 0.75 * smooth(0, 0.7, a); boardP.y = lerp(boardP.y, sy - 0.05 + 0.05 * Math.sin(a * 5), L);
     q1.setFromEuler(eu.set(d * 1.1 * Math.sin(a * 2.4), d * 0.7 * Math.sin(a * 1.9), 0.35 * Math.sin(a * 3.1 + 0.6), 'YZX')); boardQ.slerp(q1, L);
   }
 
@@ -450,23 +464,30 @@ export class Surfer {
   // Layer poses by what the board is doing, then let the springs act it out.
   _act(dt) {
     const r = this.game.rider, c = this.game.controls, P = this.P, V = this.v, T = this.T;
-    const steer = clamp(c?.steer || 0, -1, 1), cv = r.carve, th = r.theta, comp = clamp(fin(r.compress, 0.25), -0.1, 1.2), H = this.h; T.set(POSE.trim); H[0].want = H[1].want = 0; 
-    let look = 0, lookUp = 0, down = 0.35;
+    const steer = clamp(c?.steer || 0, -1, 1), cv = r.carve, S = r.side, th = r.th, comp = clamp(fin(r.compress, 0.25), -0.1, 1.2), H = this.h; H[0].want = H[1].want = H[0].grip = H[1].grip = 0;
+    let look = 0, lookUp = 0, down = 0.35; T.set(POSE.trim);
     if (r.mode === 'ride') {
-      const high = smooth(U.MID + 0.5, U.LIP - 0.4, r.u), low = 1 - smooth(U.LOW + 0.3, U.HIGH - 0.3, r.u), tube = smooth(0.1, 0.7, r.tube);
-      const bottom = smooth(0.7, 2.5, cv) * (1 - 0.7 * high), turnBack = smooth(0.6, 2.2, -cv), snap = turnBack * high, cut = Math.max(turnBack * (1 - high), smooth(1.45, 2.1, -th));
-      mix(T, POSE.climb, smooth(0.3, 0.8, th) * (1 - bottom)); mix(T, POSE.drop, smooth(0.25, 0.9, -th) * smooth(2.1, 1.4, -th)); mix(T, POSE.bottom, bottom); mix(T, POSE.cutback, cut * 0.95); mix(T, POSE.snap, snap);
-      mix(T, POSE.floater, smooth(0.05, 0.4, r.floatT || 0) * (1 - turnBack)); mix(T, POSE.tube, tube);
+      // W: riding a wave, or out in the open? front: facing it, or with his back to it? tw: the turn, + = toward the wave
+      const W = smooth(0.12, 0.65, r.pocket), O = 1 - W, front = S > 0, tw = cv * S, back = front ? 0 : W;
+      const high = W * smooth(U.MID + 0.5, U.LIP - 0.4, r.u), low = lerp(1, 1 - smooth(U.LOW + 0.3, U.HIGH - 0.3, r.u), W), tube = smooth(0.1, 0.7, r.tube), slope = r.fwd.y;
+      const bottom = smooth(0.7, 2.5, tw) * (1 - 0.7 * high) * W, turnBack = smooth(0.6, 2.2, -tw) * W, snap = turnBack * high, cut = Math.max(turnBack * (1 - high), smooth(1.45, 2.1, -th) * W), toe = O * smooth(0.7, 2.5, cv), heel = O * smooth(0.6, 2.2, -cv);
+      mix(T, POSE.cruise, O); if (back) mix(T, POSE.btrim, back);
+      mix(T, front ? POSE.climb : POSE.bclimb, lerp(smooth(0.2, 0.5, slope), smooth(0.3, 0.8, th), W) * (1 - bottom) * (1 - toe - heel)); mix(T, POSE.drop, lerp(0.7 * smooth(-0.14, -0.4, slope), smooth(0.25, 0.9, -th) * smooth(2.1, 1.4, -th), W) * (1 - toe - heel));
+      mix(T, front ? POSE.bottom : POSE.bbottom, bottom); mix(T, POSE.carve, toe); mix(T, POSE.heel, heel); mix(T, front ? POSE.cutback : POSE.bcut, cut * 0.95); mix(T, front ? POSE.snap : POSE.bsnap, snap);
+      mix(T, POSE.floater, smooth(0.05, 0.4, r.floatT || 0) * (1 - turnBack)); mix(T, front ? POSE.tube : POSE.btube, tube);
       // shoulders wind the other way just before a top turn, and lead every other turn
-      T[K.st] += -0.28 * steer * (1 - tube) - 0.35 * high * smooth(0.4, 0.9, th) * sat(1 - turnBack * 2); T[K.py] += -0.12 * steer;
+      T[K.st] += -0.28 * steer * (1 - tube) - S * 0.35 * high * smooth(0.4, 0.9, th) * sat(1 - turnBack * 2); T[K.py] += -0.12 * steer;
       T[K.pp] += (this.roll < 0 ? -0.42 : -0.3) * this.roll; T[K.sf] += this.roll < 0 ? -0.2 * this.roll : -0.12 * this.roll;
-      const cr = sat((comp - 0.24) / 0.7) * (1 - 0.6 * tube); if (cr > 0) { const q = POSE.coil; for (const k of COILED) T[k] += (q[k] - T[k]) * cr * (k === K.pp || k === K.sf ? 1 - 0.8 * bottom : 1); for (const k of ARMS) T[k] += (q[k] - T[k]) * cr * 0.45 * (1 - bottom); } T[K.hy] += 0.09 * sat(0.22 - comp) * 3;
-      const ab = smooth(0.42, 0.06, r.sinceLand) * (r.t > 1 ? 1 : 0); mix(T, POSE.absorb, ab);
+      const deep = Math.max(bottom, toe, 0.6 * heel, back * cut), cr = sat((comp - 0.24) / 0.7) * (1 - 0.6 * tube); if (cr > 0) { const q = POSE.coil; for (const k of COILED) T[k] += (q[k] - T[k]) * cr * (k === K.pp || k === K.sf ? 1 - 0.8 * deep : 1); for (const k of ARMS) T[k] += (q[k] - T[k]) * cr * 0.45 * (1 - deep); } T[K.hy] += 0.09 * sat(0.22 - comp) * 3;
+      const ab = smooth(0.42, 0.06, r.sinceLand) * (r.t > 1 ? this.fell : 0); mix(T, POSE.absorb, ab);
+      // the board follows every lump of water, the hips do not: knees come up over a crest and reach down behind it
+      if (!(Math.abs(r.p.y - this.sy) < 3)) { this.sy = r.p.y; this.syV = 0; } this._spring('sy', 'syV', r.p.y, 26, 1.0, dt); const lump = r.p.y - this.sy - this.syV * 0.27; T[K.hy] -= clamp(lump * 0.8, -0.07, 0.2) * (1 - 0.5 * W) * (1 - ab);
       // landed backwards: shoulders already face down the line while the board slides round
       T[K.st] += clamp(r.revert * 0.32, -0.8, 0.8);
-      look = clamp(steer * 0.6 + r.omega * 0.2, -1.2, 1.1) * (1 - tube) - 0.7 * cut * (1 - high); lookUp = 0.12 * bottom; down = 0.55 * (1 - cut) + 0.35 * tube;
-      // hands on the water: low in a bottom turn, along the wall in the tube
-      const lowEnough = smooth(0.25, 0.6, this.roll) * bottom * low, dw = Math.max(lowEnough, tube); if (dw > 0.02) { const h = H[1], wob = 0.03 * noise1(this.t * 5); this._water(lerp(-0.12, -0.34, tube), lerp(0.92, 0.98 + wob, tube), h.tgt); h.want = dw; a2.copy(this.smp.n); h.tgt.addScaledVector(a2, 0.065); h.palmT.copy(a2).negate(); this.hand.x = this.hand._x; this.hand.u = this.hand._u; }
+      look = clamp(steer * 0.6 + r.omega * 0.2, -1.2, 1.1) * (1 - tube) - S * 0.7 * cut * (1 - high); lookUp = 0.12 * bottom; down = 0.55 * (1 - cut) * (S > 0 || O > 0.5 ? 1 : -1) * W + 0.35 * tube * S;
+      // hands on the water: low in a toe side turn, along the wall in the tube; with the wave behind him he holds the rail instead
+      const lowEnough = smooth(0.25, 0.6, this.roll) * Math.max(front ? bottom : cut * 0.8, toe) * low, dw = Math.max(lowEnough, front ? tube : 0); if (dw > 0.02) { const h = H[1], tb = front ? tube : 0, wob = 0.03 * noise1(this.t * 5); this._water(lerp(-0.12, -0.34, tb), lerp(0.92, 0.98 + wob, tb), h.tgt); h.want = dw; a2.copy(this.smp.n); h.tgt.addScaledVector(a2, 0.065); h.palmT.copy(a2).negate(); this.hand.x = this.hand._x; this.hand.u = this.hand._u; }
+      if (!front && tube > 0.02) this._hold(H[1], -0.02, 1, tube);
     } else if (r.mode === 'air') {
       const a = r.airT, e = r.airEta, g = r.grab, sp = clamp(r.spinV || 0, -8, 8), near = smooth(0.55, 0.2, e);
       mix(T, POSE.pop, 1); mix(T, POSE.air, smooth(0.1, 0.42, a)); { const w = smooth(0.3, 0.8, a), q = this.t * 5.2; T[K.lx] += 0.10 * w * Math.cos(q); T[K.ly] += 0.17 * w * Math.sin(q); T[K.rx] += 0.10 * w * Math.cos(q + 2.2); T[K.ry] += 0.19 * w * Math.sin(q + 2.2); T[K.hy] += 0.05 * w * Math.sin(this.t * 3.1); T[K.hx] += 0.04 * w * Math.sin(this.t * 2.3); T[K.ss] += 0.09 * w * Math.sin(q * 0.5); } // small circles for balance
@@ -474,7 +495,7 @@ export class Surfer {
       const gp = GRABP[r.grabKind] || POSE.air; mix(T, gp, smooth(0.0, 0.75, g)); T[K.hy] = lerp(T[K.hy], Math.min(T[K.hy], 0.42), 0.5 * smooth(0.45, 0.9, comp) * (1 - near));
       T[K.st] -= clamp(sp * 0.09, -0.6, 0.6) * (1 - near * 0.6); T[K.ss] += clamp(sp * 0.02, -0.15, 0.15); const wrap = smooth(2, 6, Math.abs(sp)) * (1 - g); T[K.lx] *= 1 - 0.4 * wrap; T[K.rx] *= 1 - 0.4 * wrap; // pull in to spin faster
       const fl = sat(Math.abs(r.flipV || 0) / 4); T[K.sf] += 0.25 * fl * Math.sign(-(r.flipV || 0)); look = -clamp(sp * 0.25, -1.1, 1.1) * smooth(0.3, 0.6, e); down = 0;
-      if (g > 0.03) { const G = GRAB[r.grabKind] || GRAB[0], h = H[G.hand], s = sat((G.x - BOARD.tail) / BOARD.L); h.want = smooth(0.05, 0.7, g); h.tgt.set(G.x, rocker(s) + 0.035, G.z * (halfWidth(s) + 0.035)).applyQuaternion(boardQ).add(boardP); h.palmT.set(0, -0.35, -G.z).normalize().applyQuaternion(boardQ); h.rail = G.z; }
+      if (g > 0.03) { const G = GRAB[r.grabKind] || GRAB[0]; this._hold(H[G.hand], G.x, G.z, smooth(0.05, 0.7, g)); }
     } else {
       const u = r.underT, back = smooth(1.35, 1.8, u); mix(T, POSE.loose, 1); T[K.lx] += 0.25 * Math.sin(u * 4.1); T[K.ly] += 0.35 * Math.sin(u * 3.2 + 1); T[K.rx] += 0.25 * Math.sin(u * 3.7 + 2); T[K.ry] += 0.35 * Math.sin(u * 2.9); T[K.sf] += 0.25 * Math.sin(u * 2.6); mix(T, POSE.popup, back); down = 0.3;
     }
@@ -485,9 +506,11 @@ export class Surfer {
     const n = steps(dt), h = dt / n, k = SPR.k, d = SPR.c; for (let j = 0; j < n; j++) for (let i = 0; i < NK; i++) { V[i] += (k[i] * (T[i] - P[i]) - d[i] * V[i]) * h; P[i] += V[i] * h; } P[K.hy] = clamp(P[K.hy], 0.3, 0.84);
     this._gaze(dt, r, look, lookUp, down);
   }
+  // a hand round the rail of the board, x metres from its middle, on side z
+  _hold(h, x, z, w) { const s = sat((x - BOARD.tail) / BOARD.L); h.want = w; h.grip = 1; h.tgt.set(x, rocker(s) + 0.035, z * (halfWidth(s) + 0.035)).applyQuaternion(boardQ).add(boardP); h.palmT.set(0, -0.35, -z).normalize().applyQuaternion(boardQ); }
   // Now and then, when nothing is happening: hair out of the eyes, a lazy wave, arms floating.
   _flourish(dt, r, T, H) {
-    const I = this.idle, calm = Math.abs(r.carve) < 0.7 && r.tube < 0.05 && Math.abs(r.theta) < 0.55 && !r.holding && r.sinceLand > 1.5; I.t = calm ? I.t + dt : Math.min(I.t, 2);
+    const I = this.idle, calm = Math.abs(r.carve) < 0.7 && r.tube < 0.05 && (r.pocket < 0.3 || Math.abs(r.th) < 0.55) && !r.holding && r.sinceLand > 1.5; I.t = calm ? I.t + dt : Math.min(I.t, 2);
     if (I.kind < 0 && calm && I.t > I.next) { I.kind = Math.floor(this.rand() * 3); I.a = 0; I.t = 0; I.next = 7 + 9 * this.rand(); } if (I.kind < 0) { I.w = damp(I.w, 0, 6, dt); return; }
     I.a += dt; const len = FLOURISH[I.kind]; if (!calm || I.a > len) { I.kind = -1; return; } I.w = damp(I.w, 1, 6, dt); const w = I.w * smooth(0, 0.3, I.a) * smooth(len, len - 0.4, I.a);
     if (I.kind === 0) { const s = smooth(0.35, 1.25, I.a), h = H[1]; h.want = w; h.tgt.set(-0.125, 0.155 - 0.05 * s, 0.075 - 0.2 * s).applyQuaternion(this.Q[HEA]).add(this.O[HEA]); h.palmT.set(0.9, -0.3, -0.2).applyQuaternion(this.Q[HEA]); to(T, w, 're', 1.1); to(T, w, 'rc', 0.3); to(T, w, 'ss', 0.08); }
@@ -497,7 +520,7 @@ export class Surfer {
   // Eyes first. Direction in the world, turned into neck angles.
   _gaze(dt, r, lead, upward, level) {
     if (r.mode === 'air') { a1.set(r.vel.x, Math.min(0.6, r.vel.y) * 0.6 - 0.8, r.vel.z * 0.6).normalize(); a1.y -= 0.35 * smooth(0.9, 0.2, r.airEta); }
-    else if (r.mode === 'under') a1.set(0.8, 0.5, 0);
+    else if (r.mode === 'under') a1.set(0.8 * r.side, 0.5, 0);
     else { const c = Math.cos(lead), s = Math.sin(lead); a1.set(r.fwd.x * c + r.right.x * s + level * 0.9, (r.fwd.y * c + r.right.y * s) * 0.62 - 0.05 + upward, r.fwd.z * c + r.right.z * s); }
     a1.normalize().applyQuaternion(q1.copy(this.Q[CHE]).invert()); let yaw = Math.atan2(a1.x, a1.z); const pitch = Math.asin(clamp(a1.y / (a1.length() || 1), -1, 1)); if (yaw < -1.9) yaw += 2 * PI; if (r.mode === 'air') yaw = lerp(yaw, lead, sat(Math.abs(lead) * 1.2));
     const Y0 = clamp(yaw, -1.25, 1.35), P0 = clamp(pitch, -0.75, 0.7), n = steps(dt), h = dt / n; for (let i = 0; i < n; i++) { this.lyV += (170 * (Y0 - this.ly) - 20 * this.lyV) * h; this.ly += this.lyV * h; this.lpV += (170 * (P0 - this.lp) - 21 * this.lpV) * h; this.lp += this.lpV * h; }
@@ -558,9 +581,9 @@ export class Surfer {
     a2.copy(a3); this._aim(UA + b, a1.copy(O[FA + b]).sub(sh), a2); el.copy(a1).applyQuaternion(q1.copy(Q[CHE]).invert()); this._aim(FA + b, a1.copy(wr).sub(O[FA + b]), a2);
     // hand: palm toward the water or the rail, roll shared with the forearm
     const f = a1; a2.set(-s * 0.4, -0.85, -0.25).applyQuaternion(Q[CHE]); if (cw > 0.002) a2.lerp(H.palmT, cw); a2.addScaledVector(f, -a2.dot(f)).normalize(); a3.set(-s * AX.y, -AX.x, 0).applyQuaternion(Q[FA + b]); const tau = clamp(Math.atan2(t1.copy(a3).cross(a2).dot(f), a3.dot(a2)), -1.7, 1.7);
-    Q[HA + b].copy(Q[FA + b]).premultiply(q1.setFromAxisAngle(f, tau)); Q[FA + b].premultiply(q1.setFromAxisAngle(f, tau * 0.55)); const bend = lerp(P[i ? K.rw : K.lw], H.rail && this.game.rider.mode === 'air' ? -0.35 : 0.1, cw); t1.copy(f).cross(a2).normalize(); Q[HA + b].premultiply(q1.setFromAxisAngle(t1, -bend));
-    this._joint(FI + b, HA + b); const curl = lerp(P[i ? K.rc : K.lc], H.rail && this.game.rider.mode === 'air' ? 1.15 : 0.25, cw); Q[FI + b].copy(Q[HA + b]).multiply(q1.setFromAxisAngle(Z, -s * curl));
-    if (i === 1) { const g = this.hand, tipOn = this.game.rider.mode === 'ride' ? cw : 0; g.drag = tipOn; g.p.x = this.org.x + O[FI + b].x; g.p.y = this.org.y + O[FI + b].y; g.p.z = this.org.z + O[FI + b].z; if (tipOn > 0.6) this.game.ocean?.stamp?.(g.x, g.u, 0.16, 0.35 * dt * 60 * 0.12); }
+    Q[HA + b].copy(Q[FA + b]).premultiply(q1.setFromAxisAngle(f, tau)); Q[FA + b].premultiply(q1.setFromAxisAngle(f, tau * 0.55)); const bend = lerp(P[i ? K.rw : K.lw], H.grip ? -0.35 : 0.1, cw); t1.copy(f).cross(a2).normalize(); Q[HA + b].premultiply(q1.setFromAxisAngle(t1, -bend));
+    this._joint(FI + b, HA + b); const curl = lerp(P[i ? K.rc : K.lc], H.grip ? 1.15 : 0.25, cw); Q[FI + b].copy(Q[HA + b]).multiply(q1.setFromAxisAngle(Z, -s * curl));
+    if (i === 1) { const g = this.hand, tipOn = this.game.rider.mode === 'ride' && !H.grip ? cw : 0; g.drag = tipOn; g.p.x = this.org.x + O[FI + b].x; g.p.y = this.org.y + O[FI + b].y; g.p.z = this.org.z + O[FI + b].z; if (tipOn > 0.6) this.game.ocean?.stamp?.(g.x, g.u, 0.16, 0.35 * dt * 60 * 0.12); }
   }
   _hair(dt) { // tips trail behind the head on a loose spring, and stream in the wind of the ride
     const h = this.hair, v = this.hairV, r = this.game.rider; a1.copy(this.O[HEA]); if (dt > 0) { a2.copy(a1).sub(this.hl).multiplyScalar(1 / dt); a2.x += r.vel.x; a2.y += r.vel.y; a2.z += r.vel.z; a3.copy(a2).sub(this.hw).clampLength(0, 3); this.hw.copy(a2); v.addScaledVector(a3, -0.55); this.u.uWind.value.copy(a2).multiplyScalar(0.07); a2.multiplyScalar(-0.0038); const n = steps(dt), k = dt / n; for (let i = 0; i < n; i++) { v.x += (230 * (a2.x - h.x) - 11 * v.x) * k; v.y += (230 * (a2.y - h.y) - 11 * v.y) * k; v.z += (230 * (a2.z - h.z) - 11 * v.z) * k; h.addScaledVector(v, k); } h.clampLength(0, 0.075); } this.hl.copy(a1); this.u.uClock.value = this.t;
@@ -575,8 +598,8 @@ export class Surfer {
   // A point of the water surface, a metres ahead and b metres to the right of
   // the board, relative to the drawing origin.
   _water(a, b, o) {
-    const r = this.game.rider, s = this.smp, c = Math.cos(r.theta), n = Math.sin(r.theta), x = r.x + (a * c - b * n) * s.eX.x, u = clamp(r.u + (a * n + b * c) / s.lu, U.FLAT, U.TIP - 0.4);
-    this.game.wave.point(x, u, W1); this.hand._x = x; this.hand._u = u; return o.set(W1.x - this.org.x, W1.y - this.org.y, W1.z - this.org.z);
+    const r = this.game.rider, s = this.smp, c = Math.cos(r.theta), n = Math.sin(r.theta), x = r.x + (a * c - b * n) * s.eX.x, v = r.u + (a * n + b * c) / s.lu, u = r.u < U.TIP - 0.4 ? Math.min(v, U.TIP - 0.4) : v;
+    this.game.wave.point(x, u, W1, r.k); this.hand._x = x; this.hand._u = u; return o.set(W1.x - this.org.x, W1.y - this.org.y, W1.z - this.org.z);
   }
 }
 // scratch, reused every frame

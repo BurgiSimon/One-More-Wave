@@ -39,7 +39,7 @@ export function kitchen() {
   const rms = (a) => { let s = 0, n = 0; for (const x of a) { for (let i = 0; i < x.length; i++) s += x[i] * x[i]; n += x.length; } return sqrt(s / n) + 1e-9; };
   const toPeak = (a, p) => { const g = p / peak(a); for (const x of a) for (let i = 0; i < x.length; i++) x[i] *= g; return a; };
   // loops are set to an RMS, then very gently rounded so no stray peak pokes out
-  const toRms = (a, p) => { const g = p / rms(a), lim = p * 4.2; for (const x of a) for (let i = 0; i < x.length; i++) x[i] = lim * tanh(x[i] * g / lim); return a; };
+  const toRms = (a, p) => { const lim = p * 4.2; for (const x of a) { const g = p / rms([x]); for (let i = 0; i < x.length; i++) x[i] = lim * tanh(x[i] * g / lim); } return a; }; // each side for itself, or a bed leans
   const tail = (x, sr, s = 0.03, head = 0) => { const n = min(x.length, floor(s * sr)); for (let i = 0; i < n; i++) x[x.length - 1 - i] *= 0.5 - 0.5 * cos(PI * i / n); const h = floor(head * sr); for (let i = 0; i < h; i++) x[i] *= i / h; return x; };
   // make a buffer loop without a seam: equal-power fold of the extra tail onto the head
   const seam = (x, n) => { const m = x.length - n, o = x.slice(0, n); for (let i = 0; i < m; i++) { const t = i / m * PI / 2; o[i] = x[i] * sin(t) + x[n + i] * cos(t); } return o; };
@@ -101,6 +101,8 @@ export function kitchen() {
     warm: (f) => [16000, ...pad(f, 16000, 65536, 34, (k, h) => pow(k, -1.25) * (k % 2 ? 1 : 0.8) / (1 + pow(h / 950, 2.2)), 0.25)],
     // breath and choir "oo", for the shimmer in the air and the night
     air: (f) => [22050, ...pad(f, 22050, 65536, 58, (k, h) => { let g = 0.12; for (const [a, b, c] of [[380, 160, 1], [820, 260, 0.55], [2500, 500, 0.12]]) g += c * exp(-pow((h - a) / b, 2)); return pow(k, -0.55) * g * (k === 1 ? 1.6 : 1) / (1 + pow(h / 4200, 4)); }, 0.35)],
+    // the bottom of a choir, bows rather than breath: what lies under deep water
+    deep: (f) => [16000, ...pad(f, 16000, 65536, 22, (k, h) => pow(k, -0.85) * (k % 2 ? 1 : 0.7) / (1 + pow(h / 330, 2.4)), 0.15)],
     // reedy tape strings, a little brighter: dusk and noon choruses
     tape: (f) => [22050, ...pad(f, 22050, 65536, 44, (k, h) => pow(k, -1.0) / (1 + pow(h / 1500, 2)) * (0.75 + 0.25 * cos(k * 1.7)), 0.3)],
   };
@@ -148,6 +150,10 @@ export function kitchen() {
     wind() { const sr = 24000, n = floor(sr * 9.3), m = n + sr, a = pink(m), b = pink(m); sweep(a, sr, 1, ((c) => (t) => 260 + 420 * c[floor(t * (m - 1))])(breath(m, 21)), 1.5); biquad(b, sr, 'bp', 1500, 0.6); const g = breath(m, 27, 0.35), k = 0.4 * rms([a]) / rms([b]); for (let i = 0; i < m; i++) a[i] = (a[i] + b[i] * k * g[i]) * g[i]; return [sr, ...toRms([seam(a, n)], 0.14)]; },
     // the coast, far away: two slow sets breaking and drawing back
     shore() { const sr = 16000, n = floor(sr * 17), m = n + sr * 2, ch = []; const waves = [0.03, 0.37, 0.71]; for (let c = 0; c < 2; c++) { const a = pink(m), b = pink(m); biquad(a, sr, 'bp', 380, 0.5); biquad(b, sr, 'bp', 1700, 0.5); const ka = 1 / rms([a]), kb = 0.55 / rms([b]); for (let i = 0; i < m; i++) { const t = (i % n) / n; let w = 0.16, h = 0.05; for (const s of waves) { let u = t - s - (c ? 0.012 : 0); u -= floor(u); const e = ss(0, 0.07, u) * exp(-max(0, u - 0.07) * 13); w += e; h += ss(0.03, 0.1, u) * exp(-max(0, u - 0.1) * 9); } a[i] = a[i] * ka * w + b[i] * kb * h; } biquad(a, sr, 'lp', 3200); ch.push(seam(a, n)); } return [sr, ...toRms(ch, 0.1)]; },
+    // the open sea: no edges, no surf in it, two wide slow breaths that never quite meet
+    sea() { const sr = 16000, n = floor(sr * 13.7), m = n + sr * 2, ch = []; for (let c = 0; c < 2; c++) { const a = pink(m), b = pink(m); biquad(a, sr, 'bp', 240, 0.4); biquad(b, sr, 'bp', 1150, 0.45); const ka = 1 / rms([a]), kb = 0.6 / rms([b]), g = breath(m, 7 + c, 0.45), h = breath(m, 13 - c, 0.25), q = breath(m, 90, 0.75); for (let i = 0; i < m; i++) a[i] = a[i] * ka * g[i] + b[i] * kb * h[i] * q[i]; biquad(a, sr, 'hp', 60); ch.push(seam(a, n)); } return [sr, ...toRms(ch, 0.12)]; },
+    // water chuckling along a hull: mid-sized bubbles in little runs over a soft wash
+    hull() { const sr = 24000, n = floor(sr * 7.3), m = n + floor(sr * 0.5), o = F(m), w = pink(m); bubbles(o, sr, 170, 1.3, 5.4, 0.4, null, 0.14); biquad(w, sr, 'bp', 760, 0.5); const g = breath(m, 95, 0.15), h = breath(m, 41, 0.3), k = 1.2 * rms([o]) / rms([w]); for (let i = 0; i < m; i++) o[i] = (o[i] * (0.3 + 0.7 * g[i]) + w[i] * k * g[i]) * h[i]; biquad(o, sr, 'lp', 4400); return [sr, ...toRms([seam(o, n)], 0.12)]; },
     // head under: slow bubbles and the thud of the sea
     under() { const sr = 16000, n = floor(sr * 5), m = n + floor(sr * 0.5), ch = []; const lo = noise(m); { let a = 0; for (let i = 0; i < m; i++) { a = 0.985 * a + lo[i] * 0.17; lo[i] = a; } } biquad(lo, sr, 'lp', 170); const kl = 0.11 / rms([lo]), lg = breath(m, 9, 0.4); for (let c = 0; c < 2; c++) { const o = F(m); bubbles(o, sr, 26, 3.2, 13, 0.5, null, 0.22); biquad(o, sr, 'lp', 1500); for (let i = 0; i < m; i++) o[i] += lo[i] * kl * lg[i]; ch.push(seam(o, n)); } return [sr, ...toRms(ch, 0.12)]; },
   };
@@ -183,6 +189,16 @@ export function kitchen() {
     blow() { const sr = 32000, L = 0.9, n = floor(sr * L), w = noise(n), t0 = noise(n); sweep(w, sr, 1, curve([[0, 650], [0.12, 1900], [0.5, 1300], [1, 700]]), 0.6); biquad(t0, sr, 'bp', 310, 2.2); for (let i = 0; i < n; i++) { const t = i / sr, e = ss(0, 0.03, t) * (0.75 * exp(-t * 8) + 0.25 * exp(-t * 3.4)); w[i] = (w[i] + t0[i] * 1.6) * e; } biquad(w, sr, 'lp', 5200); return [sr, 0.7, tail(w, sr, 0.15)]; },
     // forty tons, a long way off: no treble left, all chest
     boom() { const sr = 16000, L = 3, n = floor(sr * L), ch = []; const b = thump(sr, L, 74, 36, 0.16, 1.7, 0.03); for (let c = 0; c < 2; c++) { const o = noise(n), g = breath(n, 60, 0.35); sweep(o, sr, 0, curve([[0, 500], [0.06, 1700], [0.4, 700], [1, 260]]), 0.6); for (let i = 0; i < n; i++) { const t = i / sr; o[i] = o[i] * g[i] * ss(0, 0.09, t) * (0.7 * exp(-t * 3.2) + 0.3 * exp(-t * 1.3)) + b[i] * 0.8; } ch.push(tail(o, sr, 0.5)); } return [sr, 0.85, ...ch]; },
+    // the bottom of the board meets a bit of chop: a small hollow slap and what it leaves behind
+    lap() { const sr = 32000, L = 0.42, n = floor(sr * L), o = thump(sr, L, rr(250, 330), rr(150, 190), 0.02, 0.1, 0.004), w = noise(n), k = rr(38, 58); biquad(w, sr, 'bp', rr(520, 880), 0.8); env(w, sr, (t) => ss(0, 0.005, t) * exp(-t * k)); for (let i = 0; i < n; i++) o[i] = o[i] * 0.4 + w[i] * 1.2; bubbles(o, sr, 240, 1.2, 4.6, 0.11, (t) => ss(0.04, 0.2, t) * pow(1 - t, 2), 0.14); biquad(o, sr, 'lp', 3600); return [sr, 0.7, tail(o, sr, 0.08)]; },
+    // a gull, some way off: up quickly, a long fall, and the bit of echo open water gives back.
+    // One lazy mew, a short remark, three in a row, and the long laughing call
+    gull(v) {
+      const sr = 24000, C = [[[0, 0.66, 1]], [[0, 0.34, 1], [0.5, 0.26, 0.6]], [[0, 0.3, 0.8], [0.4, 0.3, 1], [0.78, 0.36, 0.9]], [[0, 0.55, 0.7], [0.68, 0.32, 1], [1.06, 0.29, 1], [1.4, 0.27, 0.85], [1.72, 0.26, 0.7], [2.03, 0.25, 0.5]]][v % 4], e = C[C.length - 1], n = floor(sr * (e[0] + e[1] + 0.9)), o = F(n), base = rr(0.9, 1.08);
+      const throat = (f) => 0.16 + exp(-pow((f - 1650) / 700, 2)) + 0.5 * exp(-pow((f - 3100) / 800, 2)), G = F(10);
+      for (const [at, len, a] of C) { const m = floor(len * sr), s = floor(at * sr); let ph = 0; for (let i = 0; i < m; i++) { const u = i / m, t = i / sr, f = base * (600 + 560 * ss(0, 0.2, u) - 470 * ss(0.28, 1, u) + 12 * sin(TAU * 31 * t)); ph += TAU * f / sr; if ((i & 63) === 0) for (let h = 1; h < 10; h++) G[h] = f * h < sr * 0.42 ? throat(f * h) : 0; let x = 0; for (let h = 1; h < 10; h++) x += G[h] * sin(h * ph); o[s + i] += x * a * ss(0, 0.09, u) * (1 - ss(0.62, 1, u)) * (0.9 + 0.1 * sin(TAU * 62 * t)); } }
+      const dry = o.slice(); biquad(dry, sr, 'lp', 1500); for (let k = 0; k < 16; k++) { const t = 0.05 + 0.6 * pow(R(), 1.4); mix(o, dry, 0.15 * exp(-t * 3.2) * (R() < 0.5 ? -1 : 1), floor(t * sr)); } biquad(o, sr, 'lp', 3800); biquad(o, sr, 'hp', 450); return [sr, 0.6, tail(o, sr, 0.3)];
+    },
     gasp() { const sr = 44100, L = 1.7, n = floor(sr * L), ch = []; for (let c = 0; c < 2; c++) { const o = noise(n), g = breath(n, 120, 0.3); sweep(o, sr, 1, curve([[0, 500], [0.12, 2300], [0.3, 3300], [1, 2000]]), 0.5); for (let i = 0; i < n; i++) { const t = i / sr; o[i] *= g[i] * pow(ss(0, 0.16, t), 1.5) * exp(-max(0, t - 0.16) * 4.2); } bubbles(o, sr, 1000, 0.5, 2, 0.14, (t) => ss(0.05, 0.14, t) * pow(1 - t, 2), 0.14); bubbles(o, sr, 50, 2.5, 7, 0.12, (t) => ss(0.05, 0.14, t) * pow(1 - t, 3), 0.16); biquad(o, sr, 'lp', 7000); ch.push(tail(o, sr, 0.3)); } return [sr, 0.75, ...ch]; },
   };
 

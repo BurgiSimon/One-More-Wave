@@ -107,12 +107,12 @@ void main(){
   // glow moves light around instead of adding it, and mostly spares dark shapes:
   // a silhouette in front of the sun has to stay a silhouette
   c=c-bright(c)*uGrade.x+bl*uGrade.x*mix(0.45,1.0,smoothstep(0.0,0.9,luma(c)*uThr.z));
-  if(uFx.x>0.001){ c*=1.0-lensRim; float spec=pow(clamp(dot(normalize(vec3(-lensN,1.15)),normalize(uSunS)),0.0,1.0),42.0)*lensMask; c+=(uSunCol*0.35+uHor*0.4)*spec*0.05; c*=1.0+0.10*lensMask; }
+  if(uFx.x>0.001){ c*=1.0-lensRim; float spec=pow(clamp(dot(normalize(vec3(-lensN,1.15)),normalize(uSunS)),0.0,1.0),42.0)*lensMask; c+=(uSunCol*0.35*uFx.w+uHor*0.4)*spec*0.05; c*=1.0+0.10*lensMask; }
   c*=uExposure*0.82*uBreath;
   if(under>0.001){
     vec3 top=mix(uLit,uWater,0.45)*0.85+uHor*0.12,bot=uDeep*0.85+uWater*0.05; vec3 w=mix(top,bot,smoothstep(-0.05,0.95,depth+0.25*(1.0-uv.y)));
     float sx=uSunS.x*0.35; float an=(p.x-sx)/(1.75-uv.y); float s1=texture2D(tN,vec2(an*0.50+uT*0.013,uT*0.021)).r,s2=texture2D(tN,vec2(an*1.25-uT*0.019,0.37-uT*0.017)).r; float s3=texture2D(tN,vec2(an*0.17-uT*0.008,0.71+uT*0.011)).r; float sh=smoothstep(0.50,1.05,s1*0.8+s2*0.5)*smoothstep(0.30,0.72,s3)*pow(clamp(uv.y*1.05,0.0,1.0),1.3)*(0.6+0.4*uUnd.y);
-    w+=(uSunCol*0.17+uLit*0.42)*sh*1.25*(1.0-0.45*uNight);
+    w+=(uSunCol*0.17+uLit*0.42)*sh*1.25*mix(0.62,1.0,uFx.w)*(1.0-0.45*uNight);
     vec3 seen=mix(c,bl*uThr.z,0.45); seen*=min(1.0,0.75/max(luma(seen),1e-3)); seen*=mix(vec3(0.55,0.95,1.0),normalize(uWater+0.05)*1.4,0.6); w=mix(w,seen,0.26*(1.0-0.6*depth));
     // bubbles: two sparse layers wobbling upward
     float bub=0.0; for(int i=0;i<2;i++){ float z=i==0?7.0:13.0; vec2 g=vec2(p.x*z+sin(uT*1.7+uv.y*9.0+float(i))*0.16,(uv.y-uT*(i==0?0.24:0.17))*z); vec2 id=floor(g); float rnd=hash(id+float(i)*17.0); if(rnd<uUnd.w*0.22){ vec2 q=fract(g)-0.5-(vec2(hash(id+3.1),hash(id+7.7))-0.5)*0.55; float rr=0.025+0.11*rnd/0.22; float d=length(q)/rr; bub+=(smoothstep(1.0,0.86,d)*smoothstep(0.45,0.95,d)*0.8+smoothstep(0.42,0.0,length(q/rr-vec2(-0.32,0.36)))*0.9)*(i==0?1.0:0.6); } }
@@ -178,7 +178,7 @@ export class Post {
     this.mUp = pass(UP_FS, { t: { value: null }, px: { value: new THREE.Vector2() }, k: { value: new THREE.Vector4(1, 1, 1, 0.6) } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4;
     this.u = { ...ENV.u, t: { value: this.main.texture }, tB: { value: this.b[0].texture }, tS: { value: this.soft.texture }, tL: { value: this.lensRT.texture }, tN: { value: noiseTexture() }, uPx: { value: new V2() }, uThr: { value: this.thr },
-      uFx: { value: new V4() },                       // lens water, speed, soft buffer is valid, -
+      uFx: { value: new V4() },                       // lens water, speed, soft buffer is valid, how far we look into the sun
       uGrade: { value: new V4(0.36, 1.12, 0.30, 0.012) }, // bloom amount, saturation, vignette, grain
       uUnd: { value: new V4() },                      // waterline level, choppiness, tilt, bubbles
       uFilm: { value: new V4() }, uShad: { value: new V3() }, uHigh: { value: new V3(1, 1, 1) }, uSunS: { value: new V3(0, 0.6, 0.8) }, uTubeV: { value: new V3(0.5, 0.5, 0) },
@@ -192,7 +192,8 @@ export class Post {
     // how much of a splash at p reaches the glass
     const near = (p, reach) => { const c = this.game.camera.position; const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z); return smooth(reach, 2.5, d); };
     const calm = () => (this.game.reduced ? 0.35 : 1); const splash = (n, big) => { n = Math.round(n * calm()); if (n > 0) this.lens.splash(n, this.asp, this.rx, this.ry, big); };
-        bus.on('land', (e) => { if (e.peak > 2.2) splash(5 * near(e.p, 8.5), 1); });
+    bus.on('land', (e) => { if (e.peak > 2.2) splash(5 * near(e.p, 8.5), 1); });
+    bus.on('punch', (e) => { splash(7 * e.power * near(e.p, 10), 1.05); });   // head on into white water
     bus.on('tubeExit', (e) => { if (e.time > 0.6) { splash(6, 1.1); this.breathT = this.game.reduced ? 0 : 1; } });  // the spit
   }
   // MSAA samples can change while playing; resize() follows and rebuilds the target
@@ -212,14 +213,15 @@ export class Post {
     const e = this.under * this.under * (3 - 2 * this.under); u.uUnd.value.set(e, calm, 0.10 * Math.sin(u.uT.value * 0.9) * calm, smooth(1.9, 0.3, r.underT) * (r.mode === 'under' ? 1 : 0.3));
     if (was > 0.5 && this.under <= 0.5) { this.lens.sheet(0.9 * calm); this.lens.splash(Math.round(7 * calm), this.asp, this.rx, this.ry, 1.2); }
     // the camera itself brushing the falling curtain
-    this.curtainT += dt; if (w.hollow(cam.position.x) > 0.35 && r.mode !== 'under') { const d = cam.position.x - w.peelX; if (d > -18 && d < 6) { const pr = w.project(cam.position.x, cam.position.y, cam.position.z, U.LIP + 1, U.TOP); const s = pr.side; if ((pr.dist < 0.42 || (this.side && s !== this.side && pr.dist < 1.2)) && this.curtainT > 8) { this.curtainT = 0; this.lens.sheet(0.55 * calm); this.lens.splash(Math.round(3 * calm), this.asp, this.rx, this.ry, 1); } this.side = pr.dist < 1.5 ? s : 0; } } else this.side = 0;
+    this.curtainT += dt; const C = cam.position, at = w.state(C.x), wh = Math.abs(C.z - at.zc) < 12 && r.mode !== 'under' && at.ho > 0.35 && at.d > -18 && at.d < 6; if (wh) { const pr = w.project(C.x, C.y, C.z, U.LIP + 1, U.TOP); const s = pr.side; if ((pr.dist < 0.42 || (this.side && s !== this.side && pr.dist < 1.2)) && this.curtainT > 8) { this.curtainT = 0; this.lens.sheet(0.55 * calm); this.lens.splash(Math.round(3 * calm), this.asp, this.rx, this.ry, 1); } this.side = pr.dist < 1.5 ? s : 0; } else this.side = 0;
     const L = this.lens; L.update(dt, calm * smooth(6, 18, r.speed)); u.uFilm.value.set(L.film, L.filmY, smooth(0.1, 1.15, L.filmT) * 1.1 - 0.35, L.filmX);
     // speed, tube and exposure
-    this.speed = damp(this.speed, r.mode === 'under' || g.reduced ? 0 : smooth(14.5, 20.5, r.speed) * (1 - 0.6 * r.tube), 2.2, dt); u.uFx.value.set(L.n || L.film > 0.003 ? 1 : 0, this.speed, 0, 0);
+    this.speed = damp(this.speed, r.mode === 'under' || g.reduced ? 0 : smooth(14.5, 20.5, r.speed) * (1 - 0.6 * r.tube), 2.2, dt); u.uFx.value.set(L.n || L.film > 0.003 ? 1 : 0, this.speed, 0, u.uFx.value.w);
     this.breathT = damp(this.breathT || 0, 0, 1.5, dt); this.breath = damp(this.breath, this.breathT, 7, dt); u.uBreath.value = 1 + 0.10 * r.tube + 0.17 * this.breath; this.tubeV = damp(this.tubeV, r.tube, 3, dt);
-    if (this.tubeV > 0.002) { const x = Math.max(w.peelX + 4, cam.position.x + 6), H = w.height(x); this.v.set(x, 0.42 * H, w.crestZ(x) - 0.75 * H).project(cam); u.uTubeV.value.set(damp(u.uTubeV.value.x, clamp(this.v.x * 0.5 + 0.5, 0.2, 0.8), 4, dt), damp(u.uTubeV.value.y, clamp(this.v.y * 0.5 + 0.5, 0.25, 0.75), 4, dt), 0.34 * this.tubeV); } else u.uTubeV.value.z = 0;
+    if (this.tubeV > 0.002) { const m = w.dir, x = m * Math.max(w.peelX * m + 4, cam.position.x * m + 6), H = w.height(x); this.v.set(x, 0.42 * H, w.crestZ(x) - 0.75 * H).project(cam); u.uTubeV.value.set(damp(u.uTubeV.value.x, clamp(this.v.x * 0.5 + 0.5, 0.2, 0.8), 4, dt), damp(u.uTubeV.value.y, clamp(this.v.y * 0.5 + 0.5, 0.25, 0.75), 4, dt), 0.34 * this.tubeV); } else u.uTubeV.value.z = 0;
     // sun direction in view space lights the beads
     const s = ENV.u.uSunDir.value; this.v.copy(s).transformDirection(cam.matrixWorldInverse); u.uSunS.value.set(this.v.x, Math.max(0.25, this.v.y), 0.75);
+    u.uFx.value.w = smooth(0.55, -0.35, this.v.z);   // with the sun at our back beads lose their spark and the shafts under water go soft
     u.uSeed.value = g.reduced ? 1 : Math.floor(u.uT.value * 24) % 64; // grain runs at film speed
     this._grade();
   }

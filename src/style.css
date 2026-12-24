@@ -41,9 +41,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .at-title #go{opacity:1;transform:none;transition:opacity 1s 1.7s,transform 1.6s 1.7s var(--swell)}
 .at-title #go>*{animation:bob 5.2s 3.4s ease-in-out infinite} /* the parts bob, the hit area stays put */
 .at-title.at-pause #go{opacity:0;transition:opacity .3s}
-.left #go{left:auto;right:max(calc(5.5vw - 4px),16px)}
 @keyframes bob{0%,100%{translate:0 0;rotate:0deg}40%{translate:0 -4px;rotate:-.7deg}75%{translate:0 2px;rotate:.5deg}}
-@media (max-aspect-ratio:4/5){#go,.left #go{left:0;right:0;margin:auto;width:max-content;bottom:calc(var(--b) + clamp(40px,11vh,120px))}}
+@media (max-aspect-ratio:4/5){#go{left:0;right:0;margin:auto;width:max-content;bottom:calc(var(--b) + clamp(40px,11vh,120px))}}
 
 .menu-btn{position:absolute;top:calc(var(--t) + 10px);right:calc(var(--r) + 10px);width:48px;height:48px;display:grid;place-items:center;border-radius:50%;pointer-events:auto;transition:opacity .4s;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 58%,transparent),color-mix(in srgb,var(--ink) 40%,transparent) 55%,transparent)}
 .menu-btn svg{width:28px;height:28px;fill:none;stroke:var(--foam);stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 3px rgb(0 20 30/.55))}
@@ -54,7 +53,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 
 /* ---------- during a ride ---------- */
 .low{position:absolute;isolation:isolate;left:0;right:0;bottom:calc(var(--b) + clamp(14px,4.5vh,44px));display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px);padding:0 16px;text-align:center;transition:opacity .5s}
-.at-title .low,.watching .low,.at-pause .low{opacity:0}
+.at-title .low,.watching .low,.at-pause .low,.at-title .card,.watching .card,.at-pause .card{opacity:0}
 .moments{position:relative;isolation:isolate;opacity:0;transition:opacity .5s}
 .moments.on{opacity:1}
 .moments.gone{animation:drift 1.7s ease-in forwards}
@@ -68,7 +67,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .swell path{fill:none;stroke:var(--foam);stroke-width:1.7;stroke-linejoin:round}
 /* a little shade on the water, so the words never fight the glitter */
 .moments::before,.hint::before{content:'';position:absolute;z-index:-1;inset:-26px -90px -18px;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 62%,transparent),color-mix(in srgb,var(--ink) 44%,transparent) 46%,color-mix(in srgb,var(--ink) 14%,transparent) 78%,transparent)}
-.hint::before{inset:-16px -56px;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 80%,transparent),color-mix(in srgb,var(--ink) 62%,transparent) 60%,transparent)}
+.hint::before{inset:-16px -56px;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 70%,transparent),color-mix(in srgb,var(--ink) 52%,transparent) 55%,color-mix(in srgb,var(--ink) 16%,transparent) 82%,transparent)}
 
 .hint{position:relative;isolation:isolate;height:34px;font:500 clamp(17px,1.35vw,20px)/34px var(--text);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .6s var(--swell);white-space:nowrap}
 .hint.on{opacity:1;transform:none}
@@ -76,6 +75,19 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .cap{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border:1.5px solid currentColor;border-radius:6px;font:600 14px/1 var(--text);margin:0 1px;vertical-align:middle}
 .cap.wide{padding:0 9px}
 .cap svg{width:16px;height:16px;margin:0 -2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- where you are: a name printed on the empty sky ---------- */
+.card{position:absolute;left:max(5.5vw,calc(var(--l) + 22px));top:calc(var(--t) + clamp(16px,8.5vh,88px));max-width:calc(100% - 100px);color:var(--print);pointer-events:none;visibility:hidden;transition:visibility 0s 1.1s,opacity .9s}
+.card.right{left:auto;right:calc(var(--r) + max(5.5vw,74px));text-align:right}
+.card p{margin:0;font:600 clamp(31px,4.4vw,62px)/1.02 var(--show);letter-spacing:-.02em}
+.card .w{display:inline-block;overflow:hidden;padding:.06em .04em .24em;margin:0 -.04em -.24em;vertical-align:top}
+.card b{display:inline-block;font-weight:600;transform:translateY(118%) rotate(1.5deg);transition:transform .8s cubic-bezier(.5,0,.8,.45) calc(.07s*var(--i))}
+.card .nb{white-space:nowrap}
+.card .sun{display:inline-block;width:.36em;height:.36em;border-radius:50%;background:var(--sun);margin:0 .02em 0 .1em}
+.card small{display:block;margin-top:.55em;font:500 clamp(16px,1.35vw,20px)/1.3 var(--text);opacity:0;transition:opacity .5s}
+.card.on{visibility:visible;transition-delay:0s}
+.card.on b{transform:none;transition:transform 1.25s var(--swell) calc(.05s + .16s*var(--i))}
+.card.on small{opacity:.92;transition:opacity .9s .75s}
 
 .thumb{position:absolute;left:0;top:0;opacity:0;transition:opacity .5s}
 .thumb::before{content:'';position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
@@ -140,9 +152,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .check{display:inline-flex;align-items:center;gap:12px;min-height:44px}
 .check input{width:22px;height:22px;margin:0;accent-color:var(--foam)}
 
+.sheet h4{font:600 16px/1.2 var(--text);margin:24px 0 4px}
 .sheet dl{margin:0;max-width:400px}
 .sheet dl div{display:grid;grid-template-columns:minmax(104px,2fr) 5fr;gap:14px;padding:8px 0;font-size:16px;line-height:1.35;align-items:baseline}
-.sheet dl .gap{margin-top:14px}
 .sheet dt{opacity:.8}
 .sheet dd{margin:0}
 .sheet dl div:has(.cap){align-items:center}
@@ -166,7 +178,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}
-  .sheet,.board,.board .wake,.hint,#go,.tile .art{transition-duration:.01s!important;transition-delay:0s!important}
+  .sheet,.board,.board .wake,.hint,.card b,#go,.tile .art{transition-duration:.01s!important;transition-delay:0s!important}
 }
 #sorry{position:fixed;inset:0;display:grid;align-content:center;gap:14px;padding:32px max(32px,14vw);background:linear-gradient(#0b2a3a,#12506055),#0b2a3a;font-size:18px;line-height:1.5}
 #sorry p{margin:0;font:600 clamp(40px,8vw,72px)/1 var(--show);letter-spacing:-.02em}

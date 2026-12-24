@@ -5,25 +5,28 @@
 //  - whatever wakes the game (Paddle out, Resume, taking over from the autopilot)
 //    never doubles as a move: a hold must be released once before it counts, and
 //    an absolute device like the mouse fades in from neutral
+//  - steering is the board's own: right turns right, whichever way it points. Out on
+//    open water a turn can be held for as long as you like, and a hand that rests
+//    near the middle means straight ahead
 //  - in the air the vertical axis flips, but only if it was moved *after* take-off,
 //    so crouching with Down through the lip stays a crouch
-import { clamp, damp } from './mathx.js';
+import { clamp, damp, smooth } from './mathx.js';
 
 const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], UP = ['ArrowUp', 'KeyW'], DN = ['ArrowDown', 'KeyS'], H = ['Space', 'ShiftLeft', 'ShiftRight', 'KeyJ'];
 const GAME_KEYS = new Set([...L, ...R, ...UP, ...DN, ...H]);
 const AUTO_AFTER = 25; // main.js hands over to the autopilot after this many idle seconds
+const CRUISE = 0.35;   // out at sea they pass more slowly: hands off is how you ride to an island
 const curve = (v, dead, full, pow) => { const a = Math.abs(v); return a <= dead ? 0 : Math.sign(v) * Math.min(1, (a - dead) / (full - dead)) ** pow; };
 
 export class Input {
   constructor(game) {
     this.game = game;
     this.steer = 0; this.hold = false; this.pitch = 0; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.idle = 0;
-    this.mirror = false;     // riding left: the picture is flipped, so steering is too
     this.haptics = true;
     this.watching = false;   // "Just watch": autopilot until any input
     this.k = new Map(); this.seq = 0; this.airSeq = 0; this.wasAir = false; this.sinceKey = 9;
     this.block = false;      // true while a hold that began as a wake-up press is still down
-    this.mouse = { x: 0, y: 0, c: null, down: false, inside: true, travel: 0, armed: false, gain: 0, wheel: 0 };
+    this.mouse = { x: 0, y: 0, c: null, down: false, inside: true, travel: 0, armed: false, gain: 0, wheel: 0, rest: 0, out: 9, last: 0 };
     this.touches = [];       // {id, x0, y0, x, y, ya, age, role: 'steer'|'hold'|'maybe', pull}
     this.pad = { on: false, steer: 0, hold: false, pitch: 0, prev: 0, edge: 0, padY: 0 };
     this.watchT = 0;
@@ -31,6 +34,7 @@ export class Input {
   }
 
   get playing() { return this.game.mode === 'play' && !this.game.paused; }
+  get open() { const r = this.game.rider; return r.pocket < 0.3 && !(this.game.dir?.with > 0.5); }   // nobody is riding a wave just now
 
   // --- lifecycle, called by the UI ---------------------------------------
   // Start or resume: forget what was held, and require a fresh press.
@@ -76,14 +80,14 @@ export class Input {
     // --- mouse: window-level moves, so the menu button does not eat the steering
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') { const t = this._touch(e.pointerId); if (t) { t.x = e.clientX; t.y = e.clientY; } return; }
-      const m = this.mouse, dx = e.clientX - m.x, dy = e.clientY - m.y; m.x = e.clientX; m.y = e.clientY; m.inside = true; if (!dx && !dy) return;
+      const m = this.mouse, dx = e.clientX - m.x, dy = e.clientY - m.y; m.x = e.clientX; m.y = e.clientY; m.inside = true; if (!dx && !dy) return; m.rest = 0;
       m.travel += Math.min(80, Math.abs(dx) + 0.5 * Math.abs(dy)); if (!this.playing) return;
       if (m.c === null) m.c = m.x - dx; else { const to = innerWidth / 2 - m.c, k = 0.35 * Math.abs(dx); m.c += clamp(to, -k, k); }
       if (this.watching) { if (this.watchT > 1.2 && m.travel > 60) this._real('mouse'); return; }
       if (this.kind === 'mouse') { if (m.travel > 10) { this._real(); m.armed = true; } }
       else if (this.kind !== 'touch' && m.travel > 110 && this.sinceKey > 1.4 && !this.k.size) this._real('mouse');
     });
-    document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.mouse.inside = false; });
+    document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { this.mouse.inside = false; this.mouse.out = 0; } });
     addEventListener('wheel', (e) => { if (!this.playing || e.ctrlKey) return; this._real(); this.mouse.wheel = clamp(this.mouse.wheel + Math.sign(e.deltaY) * 0.3, -0.75, 0.75); }, { passive: true });
 
     el.addEventListener('click', () => { if (g.paused) g.setPaused(false); });
@@ -91,9 +95,10 @@ export class Input {
       if (!this.playing) return;
       if (e.pointerType === 'mouse') { this._real('mouse'); this.mouse.down = true; this.mouse.x = e.clientX; try { el.setPointerCapture(e.pointerId); } catch { /* already gone */ } return; }
       this._real('touch');
+      const turned = this.touches.find((t) => t.turned); if (turned && e.clientX < turned.x) { turned.role = 'hold'; turned.turned = false; }   // the left thumb is back: the right one only holds again
       const steering = this.touches.some((t) => t.role !== 'hold'), holding = this.touches.some((t) => t.role === 'hold');
       const role = steering ? 'hold' : holding || e.clientX < innerWidth * 0.46 ? 'steer' : 'maybe';
-      this.touches.push({ id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ya: e.clientY, age: 0, role, pull: false });
+      this.touches.push({ id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ya: e.clientY, age: 0, alone: 0, role, pull: false, turned: false });
     });
     const up = (e) => { if (e.pointerType === 'mouse') { this.mouse.down = false; return; } const i = this.touches.findIndex((t) => t.id === e.pointerId); if (i >= 0) this.touches.splice(i, 1); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -145,9 +150,9 @@ export class Input {
 
   _last(codes) { let s = 0; for (let i = 0; i < codes.length; i++) s = Math.max(s, this.k.get(codes[i]) || 0); return s; }
 
-  update(dt) { if (!(dt > 0)) dt = 0; // a first frame can arrive with a clock that ran backwards
-   
-    this.idle += dt; this.sinceKey += dt; this.watchT += dt;
+  update(dt) {
+    if (!(dt > 0)) dt = 0; // a first frame can arrive with a clock that ran backwards
+    const open = this.open; this.idle += open && this.idle < AUTO_AFTER ? dt * CRUISE : dt; this.sinceKey += dt; this.watchT += dt;
     const g = this.game, air = g.rider.mode === 'air', m = this.mouse; if (air && !this.wasAir) this.airSeq = this.seq; this.wasAir = air;
     m.travel *= Math.exp(-2.2 * dt);
 
@@ -167,15 +172,18 @@ export class Input {
 
     if (this.kind === 'keys') s = ks;
     else if (this.kind === 'mouse') {
-      m.gain = damp(m.gain, m.armed ? 1 : 0, 3.2, dt);
-      if (m.inside || m.down) s = curve(((m.x - (m.c ?? m.x)) / innerWidth) * 2, 0.05, 0.62, 1.3) * m.gain;
+      m.gain = damp(m.gain, m.armed ? 1 : 0, 3.2, dt); m.rest += dt; m.out += dt; const off = ((m.x - (m.c ?? m.x)) / innerWidth) * 2;
+      // the middle is wherever the hand comes to rest: a mouse left almost straight becomes straight, so nobody drifts in circles
+      if (open && m.c !== null && m.rest > 0.35 && Math.abs(off) < 0.11) m.c = damp(m.c, m.x, 1.8, dt);
+      if (m.inside || m.down) s = m.last = curve(off, 0.05, 0.62, 1.3) * m.gain;
+      else if (open) s = m.last * smooth(4.5, 3, m.out);   // a long turn may run off the edge of the window and still be a turn
       if (m.wheel) { if (air && Math.abs(m.wheel) > 0.05) p = Math.sign(m.wheel); m.wheel -= Math.sign(m.wheel) * Math.min(Math.abs(m.wheel), dt); }
     } else if (this.kind === 'pad') { s = P.steer; if (P.pitch) p = P.pitch; }
     else if (this.kind === 'touch') { this._thumbs(dt, air); s = this.ts; h = h || this.th; if (this.tp) p = this.tp; }
     if (m.down) { h = true; this.idle = 0; } if (P.hold) h = true;
 
     if (this.block && !h) this.block = false;
-    this.hold = h && !this.block; this.pitch = p; if (this.mirror) s = -s;
+    this.hold = h && !this.block; this.pitch = p;
     // Keys are on/off, so give them an analogue edge: quick to bite, quicker to swap rails, a touch softer to let go.
     const rate = this.kind === 'keys' ? (s === 0 ? 13 : s * this.steer < 0 ? 26 : 16) : this.kind === 'touch' ? 26 : 30;
     this.steer = damp(this.steer, s, rate, dt); if (Math.abs(this.steer) < 0.004) this.steer = 0; if (Math.abs(s - this.steer) < 0.01) this.steer = s;
@@ -188,14 +196,16 @@ export class Input {
     const span = clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 72); let s = 0, h = false, p = 0; const T = this.touches;
     let steerer = T[0]; for (let i = T.length - 1; i >= 0; i--) if (T[i].role === 'steer' || (T[i].role === 'maybe' && steerer.role === 'hold')) steerer = T[i];
     for (let i = 0; i < T.length; i++) {
-      const t = T[i]; this.idle = 0; t.age += dt; const dx = t.x - t.x0;
+      const t = T[i]; this.idle = 0; t.age += dt; t.alone = T.length === 1 ? t.alone + dt : 0; if (t.role === 'hold' && t.age > 0.14 && t.alone < 0.2) t.x0 = t.x; const dx = t.x - t.x0;
       // a lone thumb on the right: a still press is a hold, an instant swipe is steering
       if (t.role === 'maybe') { if (Math.abs(dx) > 9) t.role = 'steer'; else if (t.age > 0.06) t.role = 'hold'; }
       else if (t.role === 'hold' && t.age < 0.14 && T.length === 1 && Math.abs(dx) > 12) t.role = 'steer';
+      else if (t.role === 'hold' && t.alone > 0.2 && Math.abs(dx) > 26) { t.role = 'steer'; t.turned = t.pull = true; t.y0 = t.y - span * 0.9; } // one-handed: the holding thumb may steer as well, and still holds until it moves up
       if (t.role === 'hold') h = true;
       if (t !== steerer) continue;
-      s = curve(dx / span, 0.07, 1, 1.15);
-      const lim = span * 1.3; if (Math.abs(dx) > lim) t.x0 = t.x - Math.sign(dx) * lim;             // the anchor follows, so reversing is always short
+      // a thumb that came down close to the edge of the glass gets its full turn in the room it has
+      const room = Math.min(span, Math.max(24, (dx < 0 ? t.x0 : innerWidth - t.x0) - 10)); s = curve(dx / room, 0.07, 1, 1.15);
+      const lim = room * 1.3; if (Math.abs(dx) > lim) t.x0 = t.x - Math.sign(dx) * lim;             // the anchor follows, so reversing is always short
       if (t.role !== 'steer') continue;
       t.y0 = Math.min(t.y0, t.y + span * 0.35); t.y0 = Math.max(t.y0, t.y - span * 1.2);
       const vy = (t.y - t.y0) / span; if (!t.pull && vy > 0.75 && vy > 0.45 * Math.abs(dx) / span) t.pull = true; else if (t.pull && vy < 0.45) t.pull = false;
