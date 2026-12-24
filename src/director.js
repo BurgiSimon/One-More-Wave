@@ -74,7 +74,8 @@ class Programme {
 export class Director {
   constructor(wave, bus, seed = 7) {
     this.wave = wave; this.bus = bus; this.rand = rng(seed); this.cur = null; this.calm = false; this.size = 1; this._t = 0; this._x = 0; this._vx = 0; this._vz = 0; this._z = 0;
-    this.v = 11; this.star = 13; this.barrelIn = 30; this._stall = 0; this._out = false; this._cov = 0; this.with = 0; this._gone = 0; this._ft = 0; this.own = null; this.closing = 0; this._close = null; this._lastClose = 0; this._since = 0; this._tt = 0;
+    this.v = 11; this.star = 13; this.barrelIn = 30; this._stall = 0; this._out = false; this._cov = 0; this.with = 0; this._gone = 0; this._ft = 0; this.own = null; this.closing = 0; this._close = null; this._shutK = NaN; this._lastClose = 0; this._since = 0; this._tt = 0;
+    this._dull = 0; for (const e of ['launch', 'snap', 'cutback', 'tubeEnter', 'tubeExit', 'closeout']) bus.on(e, () => { this._dull = 0; });
     this.own = this.stand(0, 1, 12, 1); this._field(0, true); bus.on('start', () => this.begin());
   }
   // a new break on line k whose curl on side `dir` sits `back` metres behind x
@@ -87,7 +88,7 @@ export class Director {
   _voice(b) {
     const mid = () => (b.hasA && b.hasB ? (b.a + b.b) / 2 : b.hasA ? 1e9 : -1e9), D = this;
     b.hollow = (q) => { const v = q > mid() ? b.right.value(q, false, 9) : b.left.value(-q, false, 9); return b.mix < 1 && b.was ? lerp(b.was(q, false), v, b.mix) : v; };
-    b.size = (q) => { const f = smooth(-14, 14, q - mid()), v = (f <= 0 ? b.left.value(-q, true, 26) : f >= 1 ? b.right.value(q, true, 26) : lerp(b.left.value(-q, true, 26), b.right.value(q, true, 26), f)) * D.size * (1 + 0.05 * noise1(q * 0.021)) * (b === D.own && D.closing > 0 ? 1 + 0.16 * D.closing * smooth(70, 25, Math.abs(q - D._x)) : 1); return b.mix < 1 && b.was ? lerp(b.was(q, true), v, b.mix) : v; };
+    b.size = (q) => { const f = smooth(-14, 14, q - mid()), v = (f <= 0 ? b.left.value(-q, true, 26) : f >= 1 ? b.right.value(q, true, 26) : lerp(b.left.value(-q, true, 26), b.right.value(q, true, 26), f)) * D.size * (1 + 0.05 * noise1(q * 0.021)) * (D.closing > 0 && b.k === D._shutK ? 1 + 0.16 * D.closing * smooth(70, 25, Math.abs(q - D._x)) : 1); return b.mix < 1 && b.was ? lerp(b.was(q, true), v, b.mix) : v; };
   }
   // what kind of place the wave will be running into there, so many seconds from now
   taste(x, k, eta = 0) { const w = this.wave, t = w.world?.taste(x, k * GAP - w.flow * Math.min(eta, 25)); return t && t.w > 0.35 ? t.kind : null; }
@@ -106,7 +107,7 @@ export class Director {
   // Keep the lines around the rider breaking somewhere worth looking at, and
   // timed so that whoever heads for one arrives at an open face.
   _field(x, first = false) {
-    const w = this.wave, R = this.rand, vx = this._vx, vz = this._vz, way = this._way || Math.sign(vx || 1);
+    const w = this.wave, R = this.rand, vx = this._vx, vz = this._vz, way = this._way || Math.sign(vx || 1), brisk = Math.abs(vx) > 6;
     for (const k of w.breaks.keys()) if (Math.abs(k - w.k) > LINES + 1) w.breaks.delete(k);
     for (let k = w.k - LINES; k <= w.k + LINES; k++) {
       const L = w.breaks.get(k) || [], mine = k === w.k, off = k - w.k;
@@ -116,21 +117,25 @@ export class Director {
         if (b.dying) continue; if (b === this.own) { near++; continue; }
         const right = b.hasB ? x - b.b : -1e9, left = b.hasA ? b.a - x : -1e9, out = Math.max(right, left);     // metres from its curls to the rider, on the open side
         if (out > 420 || out < -420) { b.dying = true; continue; }
-        if (out > -170) near++;
+        // land in its way: a curl does not run up the beach, that shoulder lies down
+        if (w.world) for (const s of [-1, 1]) if ((s > 0 ? b.hasB : b.hasA) && !b.dying && w.world.shore(b.curl(s) + s * 10, k * GAP - 3).d < 0) { if (b.hasA && b.hasB && b.b - b.a < 74) b.dying = true; else this._spend(L, b, s, this.own); }
+        if (b.dying) continue;
+        // nobody looks back: one that has fallen well behind does not count, so the next can stand up ahead
+        if (out > -170 && !(brisk && x * way - (way > 0 ? (b.hasB ? b.b : b.a) : -(b.hasA ? b.a : b.b)) > 130)) near++;
         for (const s of [-1, 1]) if (s > 0 ? b.hasB : b.hasA) { const c = b.curl(s) + s * b.roam * eta, d = (X - c) * s; if (d > -70 && d < 190 && Math.abs(d - 38) < Math.abs(bd - 38)) { best = b; bs = s; bd = d; } }
       }
       if (mine) { if (!near && !this.own && (first || this.with < 0.1)) this._seed(k, x + (R() < 0.5 ? -1 : 1) * (130 + 110 * R()), R() < 0.5 ? -1 : 1, first); continue; }
-      if (Math.abs(off) === 1 && eta > 0) {
+      if (Math.abs(off) === 1 && eta > 0 && eta < 24) {
         // the one you are heading for: its curl hurries or waits a little, so that it is still ahead of you
         if (best) { const need = best.roam + (bd - 38) / Math.max(eta, 2); if (best.rise >= 1) best[bs > 0 ? 'rb' : 'ra'] = clamp(need, 5.5, 13); }
         else if (eta > 4.6) { const s = R() < 0.75 ? way : -way; this._seed(k, X - s * (36 + ROAM * eta), s, false, 8 + 20 * R()); }
         continue;
       }
-      if (!near) this._seed(k, x + Math.sign(vx || 1) * (R() < 0.65 ? 1 : -1) * (Math.abs(off) >= 2 ? 230 * R() : 120 + 130 * R()), R() < 0.5 ? -1 : 1, first || Math.abs(off) >= LINES, 6 + 50 * R());
+      if (!near) this._seed(k, x + Math.sign(vx || 1) * (R() < (brisk ? 0.9 : 0.65) ? 1 : -1) * (Math.abs(off) >= 2 ? 230 * R() : 120 + 130 * R()), R() < 0.5 ? -1 : 1, first || Math.abs(off) >= LINES, 6 + 50 * R());
     }
   }
   // a wave to come upon: its curl on side s starts at X, unless that would be on top of another
-  _seed(k, X, s, up, half = 6 + 40 * this.rand()) { const L = this.wave.breaks.get(k); if (L) for (const b of L) if (!b.dying && b.d(X) < 170 && b.d(X) > -190) return null; return this.stand(X, s, 0, up ? 1 : 0, k, half); }
+  _seed(k, X, s, up, half = 6 + 40 * this.rand()) { if (this.wave.world?.shore(X, k * GAP).d < 12) return null; const L = this.wave.breaks.get(k); if (L) for (const b of L) if (!b.dying && b.d(X) < 170 && b.d(X) > -190) return null; return this.stand(X, s, 0, up ? 1 : 0, k, half); }
 
   // which programmes and curls each break has left. Curls that meet close the wave out; ones that have run far apart part company.
   _weather(dt, Q, own) {
@@ -143,21 +148,25 @@ export class Director {
     for (let i = 0; i < Q.length; i++) for (let j = 0; j < Q.length; j++) {
       const p = Q[i], q = Q[j]; if (p === q || !p || !q || p.dying || q.dying) continue; const meet = p.hasB && q.hasA && p.b >= q.a && p.b - q.a < 40 && p.b < (q.hasB ? q.b : GONE) && q.a > (p.hasA ? p.a : -GONE);
       if (p.rise < 1 || q.rise < 1) { // one is still standing up: they wait for each other nose to nose
-        if (meet) { if (p === own && this.wave.dir > 0) q.a = p.b; else if (q === own && this.wave.dir < 0) p.b = q.a; else p.b = q.a = (p.b + q.a) / 2; } continue;
+        if (meet) { // a new one that appears across an old one gives way: only what nobody can see yet may move at once
+          const g = p.b - q.a, stay = g > 1 ? p.rise / (p.rise + q.rise + 1e-6) : p === own && this.wave.dir > 0 ? 1 : q === own && this.wave.dir < 0 ? 0 : 0.5; p.b = q.a = q.a + g * stay;
+        } continue;
       }
       if (meet) { this._join(Q, p, q, own); return; }
       // run into the back of the white water of the one ahead: this curl is spent, and lies down
       if (p.hasB && q.hasB && p.b < q.b && p.b > (q.hasA ? Math.max(q.a, q.b - 84) : q.b - 84)) { this._spend(Q, p, 1, own); return; } if (p.hasA && q.hasA && q.a > p.a && q.a < (p.hasB ? Math.min(p.b, p.a + 84) : p.a + 84)) { this._spend(Q, q, -1, own); return; }
     }
   }
-  _spend(Q, q, side, own) { let o = q; if (q.hasA && q.hasB) { if (q.b - q.a < 74) return;   // too narrow to be told apart yet
+  _spend(Q, q, side, own) { let o = q; if (q.rise < 1) { q.dying = true; return; }   // still standing up: half of it cannot be told apart from the sea behind it yet
+    if (q.hasA && q.hasB) { if (q.b - q.a < 74) return;   // too narrow to be told apart yet
     o = this._part(Q, q, own); if (!(side > 0 ? o.hasB : o.hasA)) o = q; } o.dying = true; }
   _part(Q, q, own) { // two curls that have lost sight of each other go on as two waves
     const o = new Break(q.k, 0, { amp: 1 }); o.a = q.a; o.b = q.b; o.va = q.va; o.vb = q.vb; o.age = q.age; o.life = q.life; o.amp = q.amp; o.roam = q.roam; o.ra = q.ra; o.rb = q.rb; o.left = q.left; o.right = q.right; o.was = null; o.mix = 1; const left = q === own && this.wave.dir < 0; o[left ? 'hasA' : 'hasB'] = false; q[left ? 'hasB' : 'hasA'] = false; this._voice(o); Q.push(o); return o;
   }
   _join(Q, p, q, own) { // p's right curl and q's left one have met: a closeout, and one wave where there were two
     const keep = q === own ? q : p, go = keep === p ? q : p, m = (p.b + q.a) / 2, ghost = (b) => ({ ...b, left: b.left, right: b.right }), P0 = ghost(p), Q0 = ghost(q); this._voice(P0); this._voice(Q0);
-    keep.was = (x, tall) => (tall ? (x < m ? P0.size(x) : Q0.size(x)) : x < m ? P0.hollow(x) : Q0.hollow(x)); keep.mix = 0; keep.scars = [...p.scars, ...q.scars, { x: p.b, off: 0 }]; if (p.b - q.a > 2) keep.scars.push({ x: q.a, off: 0 });
+    // what each was fades into the other across the seam, by the same measure as `agree` in wave.js has blended them up to now
+    keep.was = (x, tall) => { const f = 1 / (1 + Math.exp((m - x) / 4)); if (f < 0.002) return tall ? P0.size(x) : P0.hollow(x); if (f > 0.998) return tall ? Q0.size(x) : Q0.hollow(x); return tall ? lerp(P0.size(x), Q0.size(x), f) : lerp(P0.hollow(x), Q0.hollow(x), f); }; keep.mix = 0; keep.scars = [...p.scars, ...q.scars, { x: p.b, off: 0 }]; if (p.b - q.a > 2) keep.scars.push({ x: q.a, off: 0 });
     if (keep === p) { p.b = q.b; p.vb = q.vb; p.hasB = q.hasB; p.right = q.right; p.rb = q.rb; } else { q.a = p.a; q.va = p.va; q.hasA = p.hasA; q.left = p.left; q.ra = p.ra; }
     Q.splice(Q.indexOf(go), 1); if (keep === own || go === own) this._shut(m);
   }
@@ -175,9 +184,9 @@ export class Director {
     const going = b && way === w.dir, dNow = b ? (b.rise < 1 ? b.settled(x) : b.d(x)) : 999;
     // riding along a line with nothing breaking near, or away from what does: let it stand up behind you
     if (on && !(this.closing > 0.3) && !(w.world && w.world.swell(x + way * 30, w.k * GAP) < 0.6) && (!b || dNow > 95 || dNow < (going ? -80 : -46) || (!going && dNow > 60))) { this._gone += dt; if (this._gone > 0.45) { this._gone = 0; if (b && dNow > 60) b.dying = true; this._leave(); b = this.own = this.stand(x, way, 30, 0, w.k, 10); w.dir = way; } } else this._gone = 0;
-    const tend = this.own && way === w.dir && this.own.d(x) < 95 && r.u > 2.5 && (r.u < 14 || r.mode !== 'ride') ? 1 : 0; this.with = damp(this.with, tend, tend ? 3 : 0.7, dt);
+    const tend = this.own && way === w.dir && this.own.d(x) < 95 && r.u > 2.5 && (r.u < 14 || r.mode !== 'ride') ? 1 : 0; this.with = damp(this.with, tend, tend ? 3 : 0.7, dt); this._dull += this.with > 0.6 ? dt : 0.5 * dt;
 
-    this._ft -= dt; if (this._ft <= 0) { this._ft = 0.5; this._field(x); this._ahead(x); b = this.own; }
+    this._ft -= dt; if (this._ft <= 0) { this._ft = 0.5; this._field(x); this._ahead(x); this._stir(x); b = this.own; }
     for (const [k, Q] of w.breaks) {
       for (let i = 0; i < Q.length; i++) {
         const q = Q[i], own = q === b; for (const p of [q.left, q.right]) if (p.fade < 1) { p.fade += dt / 3; if (p.fade >= 1) p.old = null; }
@@ -189,12 +198,17 @@ export class Director {
     if (b && this.own === b) { this._tend(dt, r, b); w.peelX = b.curl(w.dir); w.peelSpeed = w.dir > 0 ? b.vb : b.va; } else { w.peelX = x - w.dir * 300; w.peelSpeed = ROAM; this.barrelIn = 99; r.pull = damp(r.pull || 0, 0, 5, dt); this.closing = damp(this.closing, 0, 2, dt); }
     r.closing = this.closing; r.d = b ? b.d(x) : 999;
   }
+  // Somebody is only gliding along, and nothing has happened for a while: whatever was planned here, the wave lifts and covers them.
+  _stir(x) {
+    const p = this.programme(), s = x * this.wave.dir; if (this._dull < 19 || !p || this.calm || p.force || p.fade < 1 || this._close || this.with < 0.85) return;
+    for (const q of p.S) if (q.kind === 'barrel' && q.x1 > s && q.x0 < s + 110) return; this._dull = 0; p.replan(s, [['ramp', 3], ['barrel', 12.5, 0.97], ['wall', 5]]);
+  }
   _leave() { this.own = null; this.with = 0; this.cur = null; this._cov = 0; this._close = null; }
 
   // What comes at you along your own line? Mostly nothing: it lies down before you meet.
   // Once in a while it is let through, and the wave closes out: see _tend.
   _ahead(x) {
-    const w = this.wave, b = this.own, L = w.breaks.get(w.k); if (!b || !L || this.with < 0.4) return; const dir = w.dir, due = !this.calm && !this._close && this.with > 0.85 && this._since > 60 && this._t - this._lastClose > 95 && this.programme()?.at(x * dir + 90).kind !== 'barrel';
+    const w = this.wave, b = this.own, L = w.breaks.get(w.k); if (!b || !L || this.with < 0.4) return; const dir = w.dir, due = !this.calm && !this._close && this.with > 0.85 && this._since > 90 && this._t - this._lastClose > 170 && this.programme()?.at(x * dir + 90).kind !== 'barrel';
     if (due) { const q = this._seed(w.k, x + dir * (225 + 30 * this.rand()), -dir, false, 14); if (q) { this._close = q; this._lastClose = this._t; } }
     for (const q of L) {
       if (q === b || q.dying) continue; const face = q.curl(-dir), same = q.curl(dir), gap = (face - x) * dir, lead = (same - x) * dir;
@@ -226,7 +240,7 @@ export class Director {
     // the curl follows the rider's *average* pace, so pumping gets you ahead of
     // it and stalling lets it come over you
     const V = dir > 0 ? 'vb' : 'va', v0 = b[V], vs = r.mode === 'under' ? v0 : r.vel.x * dir; this.v = damp(this.v, clamp(vs, 0, 24), 0.55, dt);
-    const q = this._close, gap = q && !q.dying && q.k === b.k ? (q.curl(-dir) - r.x) * dir : 1e9; this.closing = damp(this.closing, smooth(80, 30, gap) * smooth(0.4, 0.8, W), 5, dt);
+    const q = this._close, gap = q && !q.dying && q.k === b.k ? (q.curl(-dir) - r.x) * dir : 1e9; this.closing = damp(this.closing, smooth(80, 30, gap) * smooth(0.4, 0.8, W), 5, dt); if (q) this._shutK = b.k;   // the whole line swells for it, both walls alike, whichever of them the rider ends up on
     const e = d - this.star; let c = this.v + clamp(e * 0.62, -5.5, barrel ? 9 : 7.5);
     if (d < -10.5) c = Math.min(c, vs + (d + 10.5) * 1.6);   // never swallowed
     if (d > 34) c = Math.max(c, vs + (d - 34) * 0.8);        // never lonely

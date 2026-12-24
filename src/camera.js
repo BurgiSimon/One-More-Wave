@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { clamp, sat, lerp, smooth, damp, wrapPi, Spring } from './mathx.js';
 import { Wave, U, P, GAP } from './wave.js';
 
-const SIDES = [1, -1];
+const SIDES = [1, -1], AXES = ['x', 'y', 'z'];
 const VIEWS = [
   { name: 'Close', back: 5.0, side: 2.6, rise: 1.1, fov: 60 },
   { name: 'Classic', back: 5.9, side: 3.1, rise: 1.3, fov: 60 },
@@ -41,13 +41,15 @@ function over(off, half, knee, most) {
 
 // a quick guess at how high the water stands somewhere: good enough to look over, not to float on
 function rough(w, x, z) { const S = w.state(x, Math.round((z - 10) / GAP)), q = (z - S.zc) / S.H; return S.H * (1 + 0.3 * S.ho) * (q < 0 ? smooth(-2.1, -0.1 - 0.5 * S.ho, q) : smooth(2.4, 0.15, q)); }
+// white water stands in lumps on top of all that: how high, there
+function lumps(w, x, z) { const S = w.state(x, Math.round((z - 10) / GAP)), q = (z - S.zc) / S.H; return S.d > 3 ? 0 : 0.75 * lerp(smooth(2, -5, S.d), smooth(-13, -19, S.d), smooth(0.12, 0.62, S.ho)) * smooth(-2.3, -1.6, q) * smooth(1.5, 0.7, q); }
 
 export class Cam {
   constructor(game) {
     this.game = game; this.pos = new THREE.Vector3(-8, 3, -6); this.look = new THREE.Vector3(6, 2, 0);
     this.views = VIEWS.map((v) => v.name); this.view = 1; this._v = { ...VIEWS[1] };
     this.a = { x: new Axis(), y: new Axis(), z: new Axis(), lx: new Axis(), ly: new Axis(), lz: new Axis() }; this.o = { x: new Axis(), y: new Axis(), z: new Axis(), c: new Axis(), d: new Axis(), off: new Axis(), pan: new Axis(), at: new Axis() };
-    this.fov = 60; this.roll = 0; this.tube = 0; this._in = 0; this.air = 0; this.title = 1; this._tt = 0; this.first = true; this.time = 0; this.push = new THREE.Vector3();
+    this.fov = 60; this.roll = 0; this.tube = 0; this._in = 0; this.air = 0; this.title = 1; this._tt = 0; this.first = true; this.time = 0; this.push = new THREE.Vector3(); this._eased = new THREE.Vector3(); this._ev = new THREE.Vector3(); this._fresh = true;
     this.dip = new Spring(0, 95, 13); this.hit = 0; this.s = Wave.newSample(); this.T = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, fov: 60 }; this._m = new THREE.Vector3(); this._tip = { x: 0, y: 0, z: 0 };
     // sea: 0 riding a wave .. 1 out in the open · m, k: the way that wave runs and the line it is · yaw: where the open view points
     this.sea = 0; this._sea = 0; this._rate = 0; this.m = 1; this.k = 0; this.yaw = 0; this._yv = 0; this._on = true; this._far = false; this._away = 0; this._turn = 0;
@@ -66,7 +68,7 @@ export class Cam {
     const title = g.mode === 'title'; this._tt = title ? Math.min(1, this._tt + dt / 3) : Math.max(0, this._tt - dt / 2.8); if (this.first && title) this._tt = 1; this.title = smooth(0, 1, this._tt);
     this.air = damp(this.air, r.mode === 'air' ? 1 : 0, r.mode === 'air' ? 3.2 : 2.0, dt);
     this._sense(dt); const O = this.sea; if (O < 1) this._ride(cam.aspect, dt); else this.W.on = false; if (O > 0) this._open(cam.aspect, dt); else this.S.on = false;
-    const fov = this._join(r.p, O); if (this.first) this.fov = fov; this.first = false; this._clear(dt); this._frame(cam.aspect, r.p);
+    const fov = this._join(r.p, O); if (this.first) { this.fov = fov; this._fresh = true; } this.first = false; this._clear(dt); this._frame(cam.aspect, r.p);
     const calm = g.reduced ? 0 : 1; this.roll = damp(this.roll, clamp(-r.carve * 0.017, -0.075, 0.075) * calm * (1 - 0.7 * this.title), 3.6, dt); this.fov = damp(this.fov, fov, 2.6, dt); this.hit = damp(this.hit, 0, 9, dt); this.dip.step(dt, this.hit);
     this._apply(cam);
   }
@@ -114,7 +116,7 @@ export class Cam {
     // keep off the rocks
     const R = w.world?.shore(X, Z, this._rock), K = this._keep, k = R ? sat((4 - R.d) / 4) * 5 : 0; K.x = damp(K.x, k ? R.nx * k : 0, 6, dt); K.z = damp(K.z, k ? R.nz * k : 0, 6, dt); X += K.x; Z += K.z;
     // stay over the water that is really there; a swell between lens and surfer lifts the lens
-    const q = this._pr; w.under(X, Z, q); const under = Math.max(q.y, rough(w, p.x - c * D * 0.5, p.z - n * D * 0.5)); this._top = fresh ? under : damp(this._top, under, under > this._top ? 11 : 2.6, dt);
+    const q = this._pr; w.under(X, Z, q); const hx = p.x - c * D * 0.5, hz = p.z - n * D * 0.5, half = rough(w, hx, hz), white = lumps(w, hx, hz), under = Math.max(q.y + lumps(w, X, Z), half + white + Math.min(0.5, white * Math.max(0, half - y0))); this._top = fresh ? under : damp(this._top, under, under > this._top ? 11 : 2.6, dt);
     // near the top of a swell, and in the air, rise until the water behind it can be seen
     const far = air ? clamp(vh * r.airEta, 9, 34) : 17, ex = air ? v.x / vh : c, ez = air ? v.z / vh : n, yT = rough(w, p.x + ex * far, p.z + ez * far); let see = 0, crest = 0.8;
     for (let i = 0; i < 3; i++) { const a = far * 0.27 * i, h = rough(w, p.x + ex * a, p.z + ez * a); crest = Math.max(crest, h); see = Math.max(see, yT + (h + 0.4 - yT) * (far + D) / (far - a)); }
@@ -123,7 +125,7 @@ export class Cam {
     const y = o.y.step(dt, Y, 5.2, 0.6), chest = o.c.step(dt, y0 + 0.95, 9, 0.8);
     // the surfer stands a little below the middle, higher once in the air: the sky above, the landing below. When he
     // drops away, down the back of a swell or out of the sky, he drops through a picture that hardly tips
-    const at = o.at.step(dt, lerp(air ? 0.1 : -0.3, -0.44, Math.max(smooth(1.3, 3.4, y - chest), air ? smooth(-1, -6, v.y) : 0)), air ? 5 : 3.5, 0); S.x = X; S.y = y; S.z = Z; S.yaw = f + this.pan; S.pitch = clamp(Math.atan2(chest - y, D) - Math.atan(at * tv), -0.5, 0.42); S.fov = V.fov + 2 + calm * (6.5 * sp - 1.5 * A);
+    const at = o.at.step(dt, lerp(air ? 0.1 : -0.3, -0.44, Math.max(smooth(1.3, 3.4, y - chest), air ? smooth(-1, -6, v.y) : 0)), air ? 5 : 3.5, 0); S.x = X; S.y = y; S.z = Z; S.yaw = f + this.pan; S.pitch = clamp(Math.atan2(chest - y, D) - Math.atan(at * tv), -0.5, 0.42); S.fov = V.fov + 2 + 7 * tall + calm * (6.5 * sp - 1.5 * A);
   }
   // What is worth looking at out here? off: which side the open room is on, -1..1. pan: a small turn of the
   // head toward the next good wave, or into the turn. Slow, small, and it never touches where the board goes.
@@ -134,9 +136,11 @@ export class Cam {
     if (L) for (const B of L) for (const s of SIDES) { // the open face in front of each of its curls
       if (B.amp < 0.35 || B.dying) continue; const x = B.curl(s) + s * 14, dx = x - p.x, dz = w.crestZ(x, kk) - 3 - p.z, d = Math.hypot(dx, dz), a = wrapPi(Math.atan2(dz, dx) - this.yaw), q = smooth(170, 45, d) * smooth(6, 20, d) * smooth(1.5, 0.5, Math.abs(a)) * B.amp; if (q > W) { W = q; ang = a; }
     }
+    // riding along an island: a glance toward it, or it only ever slides past the edge of the picture
+    const h = g.world?.here; let room = 0.30; if (h?.land) { const a = wrapPi(Math.atan2(h.z - p.z, h.x - p.x) - this.yaw), q = 0.7 * smooth(h.r + 170, h.r + 60, h.dist) * smooth(2.5, 1.7, Math.abs(a)); if (q > W) { W = q; ang = a; room = 0.42; } }
     const turn = Math.abs(r.omega) > 0.5 ? r.omega * 0.5 : 0, sig = turn + W * clamp(ang * 2, -1, 1); if (Math.abs(sig) > 0.3) this._side = Math.sign(sig);
     if (fresh) { this.o.off.set(this._side); this.o.pan.set(0); } this.off = this.o.off.step(dt, this._side, 1.6, 0);
-    const most = 0.30 * half, want = clamp(W * ang * 0.4, -most, most) * (1 - 0.7 * sat(Math.abs(r.omega))) + clamp(r.omega * 0.05, -0.12, 0.12); this.pan = this.o.pan.step(dt, want, 2.4, 0);
+    const most = room * half, want = clamp(W * ang * 0.4, -most, most) * (1 - 0.7 * sat(Math.abs(r.omega))) + clamp(r.omega * 0.05, -0.12, 0.12); this.pan = this.o.pan.step(dt, want, 2.4, 0);
   }
 
   // where the lens would like to be
@@ -185,14 +189,18 @@ export class Cam {
 
   // never let the lens cut through the water: a soft cushion, then a hard floor
   _clear(dt) {
-    const w = this.game.wave, P0 = this.pos, q = this._m.copy(P0).add(this.push), k = w.lineAt(q.x, q.z), S = w.state(q.x, k), e = (q.z - S.zc) / S.H;
+    const w = this.game.wave, P0 = this.pos, R = w.world?.shore(P0.x, P0.z, this._rock); if (R && R.d < 1.6) { P0.x += R.nx * (1.6 - R.d); P0.z += R.nz * (1.6 - R.d); }   // nor through a rock: round it
+    const q = this._m.copy(P0).add(this.push), k = w.lineAt(q.x, q.z), S = w.state(q.x, k), e = (q.z - S.zc) / S.H;
     // search only the part of the line that can be nearest, and a good bit more: the end of a search is not a surface
     let pr = e < -3.4 ? w.project(q.x, q.y, q.z, -5, U.LOW, null, k) : e > 2.6 ? w.project(q.x, q.y, q.z, U.BACK, P + 5, null, k) : w.project(q.x, q.y, q.z, 0, P, null, k);
     if (pr.side < 0 && q.y > w.under(q.x, q.z, this._pq).y) pr.side = 1;   // at the very edge of a folding lip inside and outside are easily mistaken: nothing above the top of the water is under it
     if (pr.side > 0) this._front = pr.u < U.TOP; else if (this._front !== pr.u < U.TOP && Math.abs(e) < 2) pr = this._front ? w.project(q.x, q.y, q.z, 0, U.TOP, null, k) : w.project(q.x, q.y, q.z, U.TOP, P, null, k);   // caught in the lip: back out the way we came
     const sd = pr.side < 0 ? -pr.dist : pr.dist, want = 0.85;
     if (sd < want) { w.sample(q.x, pr.u, this.s, k); const g = Math.min(want - sd, 3), n = this.s.n, e = 1 - Math.exp(-lerp(34, 9, smooth(0, 0.6, sd)) * dt); this.push.x += n.x * g * e; this.push.y += n.y * g * e; this.push.z += n.z * g * e; }
-    this.push.multiplyScalar(Math.exp(-2.2 * dt)); P0.add(this.push);
+    this.push.multiplyScalar(Math.exp(-2.2 * dt));
+    // caught between two curls the way out can turn over from one frame to the next: the lens itself follows on a spring, so it slides out instead of shaking
+    const o = this._eased, v = this._ev, W = 24, x = Math.exp(-W * dt); if (this._fresh) { o.copy(this.push); v.set(0, 0, 0); this._fresh = false; }
+    for (const a of AXES) { const e = o[a] - this.push[a], j = (v[a] + W * e) * dt; v[a] = (v[a] - W * j) * x; o[a] = this.push[a] + (e + j) * x; } P0.add(o);
   }
 
   _apply(cam) {

@@ -97,7 +97,7 @@ export class Music {
     W.drums = up(W.drums, 0.13) ? (quiet ? 1 : up(W.drums > 1, 0.22) ? (up(W.drums > 2, 0.48) && (n === 'B' || b >= 4 || this.passes % 3 === 0) ? 3 : 2) : 1) : 0;
     if (n === 'A' && this.passes % 5 === 4 && b < 4 && W.drums > 1) W.drums = 1; // let one verse in five breathe before the beat
     W.gtr = up(W.gtr, 0.15) ? (up(W.gtr > 1, 0.45) && !quiet ? 2 : 1) : 0; W.comp = up(W.comp, 0.32) && !(quiet && b < 4) ? 1 : 0;
-    if (this.sea > 0.6) { if (quiet || this.passes % 2) W.drums = 0; if (quiet && b < 4) W.bass = 0; } // adrift: the beat comes and goes like the swell
+    if (this.sea > 0.5) { W.drums = quiet || this.passes % 2 ? 0 : Math.min(W.drums, 1); if (quiet && b < 4) W.bass = 0; } // adrift: the beat comes and goes like the swell
   }
   _bassNote(tok, c, nx) {
     const r = c.b; if (tok === 'R') return r; if (tok === 'O') return r + 12; if (tok === 'F') { const has = (i) => c.l.includes((r + i) % 12) || c.p.some((p) => p % 12 === (r + i) % 12), i = has(7) ? 7 : 5; return r + i > 47 ? r + i - 12 : r + i; }
@@ -177,7 +177,7 @@ export class Music {
     if (!this.on || this.calm) return; if (now - this.lastSing > 5) this.turns = 0; const F = this._P, P = F[(this.turns >> 2) % F.length]; if (up) this.half = this.turns++ % 4; this._put(now, P[up ? 0 : 1][this.half], v);
   }
   // off the lip: takes the place of the turn that led into it, with a harmony when it is a big one
-  accent(now, power) { if (!this.on || this.calm) return; if (this.lastV && !this.lastV.end && now - this.lastAt < 0.18 && this.lastSlot > now - 0.02) { this.lastV.kill(); this.lastSlot = -9; } const F = this._P, P = F[(Math.max(0, this.turns - 1) >> 2) % F.length]; this._put(now, P[1][this.half] + 1, 0.55 + 0.4 * power, power > 0.7 ? -2 : 0); }
+  accent(now, power) { if (!this.on || this.calm) return; if (this.lastV && !this.lastV.end && now - this.lastAt < 0.18 && this.lastSlot > now - 0.02) { if (this.lastSlot > now) this.lastV.kill(); else this.lastV.damp(now, 0.005); this.lastSlot = -9; } const F = this._P, P = F[(Math.max(0, this.turns - 1) >> 2) % F.length]; this._put(now, P[1][this.half] + 1, 0.55 + 0.4 * power, power > 0.7 ? -2 : 0); }
   step(now, d, v) { if (this.on && !this.calm) this._put(now, (this.at || 0) + d, v); } // relative to the last note
   _put(now, k, v, harmony = 0) {
     let t = this.slot(now); if (t < this.busy && v < 0.6) return; // a flourish has the floor
@@ -187,7 +187,7 @@ export class Music {
   // something swims or flies into view: a few notes from far off, in the hall more than in the room
   sighting(now, kind, pan = -0.35) {
     const F = { pelicans: [[2, 3, 4, 3, 5], 2, 0.5], fish: [[5, 6, 5, 6], 1, 0.35], turtle: [[2, 1, 0], 4, 0.5], dolphins: [[1, 3, 2, 5], 1, 0.6], burst: [[-2, 0, 1, 3, 5], 2, 0.6], flyingfish: [[4, 5, 6], 1, 0.35], whale: [[-4, -3], 6, 0.9], shearwaters: [[4, 3, 2, 3], 2, 0.4], flock: [[4, 5, 4, 6], 1, 0.4], sail: [[2, 4], 4, 0.5], fisher: [[2, 1], 4, 0.5],
-      'hello whale': [[-4, -2, 0], 4, 0.9], 'hello dolphins': [[2, 4, 3, 5], 1, 0.7], 'hello boat': [[2, 4, 4, 2], 2, 0.6] }[kind];   // and when they notice you, an answer
+      'hello whale': [[-4, -2, 0], 4, 0.9], 'hello fluke': [[0, -2, -4], 6, 0.8], 'hello dolphins': [[2, 4, 3, 5], 1, 0.7], 'hello boat': [[2, 4, 4, 2], 2, 0.6] }[kind];   // and when they notice you, an answer
     if (!F || !this.on || this.calm) return; const p = this.chordAt(now); if (!p) return; const [shape, gap, v] = F, t0 = this.slot(now) + 2 * p.sp;
     shape.forEach((d, k) => { const t = t0 + k * gap * p.sp, L = this.ladder(t), m = L[clamp(this._base(L) + d, 0, L.length - 1)], n = this.bank.note('inst/' + this.score.rider, m); if (n) this.mix.play(n.b, this.mix.shim, t, LEVEL.rider * v * 0.8, n.rate, { pan }); this.log?.({ k: 'far', t, m }); });
   }
@@ -229,7 +229,7 @@ export class Music {
   // slow things that move every frame
   update(now, st) {
     const d = this.mix.d, S = this.score; this.level = st.level; if (!S) return; const L = st.level, q = st.calm;
-    if (q && !this.calm) { this.ev = this.ev.filter((e) => e.k === 'pad'); } this.calm = q; this.sea = st.sea || 0; this.around.haven = st.haven || 0; this.around.deep = st.deep || 0; this.bloom = Math.max(0, this.bloom - (st.dt || 0.016) / 3.5); const open = (1 + 0.6 * this.bloom) * (1 - 0.3 * (st.omen || 0)); // before a wave the band holds its breath a little
+    if (q && !this.calm) { this.ev = this.ev.filter((e) => e.k === 'pad'); } this.calm = q; if (st.sea > 0.5 !== this.sea > 0.5) this.hurry = true; this.sea = st.sea || 0; this.around.haven = st.haven || 0; this.around.deep = st.deep || 0; this.bloom = Math.max(0, this.bloom - (st.dt || 0.016) / 3.5); const open = (1 + 0.6 * this.bloom) * (1 - 0.3 * (st.omen || 0)); // before a wave the band holds its breath a little
     // the beat gate: closes the instant you leave the water, opens on the grid
     if (this.gate && this.reopen > 0 && !q) { if (now + 0.05 >= this.reopen) { const T = Math.max(now, this.reopen - 0.006); d.rhythm.p.setTargetAtTime(1, T, 0.004); d.rhythm.v = 1; this.reopen = 0; } }
     else if (this.reopen === 0 && this.gate && !q) d.rhythm.to(1 - 0.82 * st.tube, now, 0.2); else if (!this.gate || q) d.rhythm.to(0, now, q ? 0.4 : 0.045);

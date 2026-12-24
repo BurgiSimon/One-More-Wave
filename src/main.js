@@ -93,6 +93,10 @@ class Game {
     all.traverse((o) => { const n = o.geometry?.instanceCount; if (o.visible && n !== 0) return; shy.push([o, o.visible, n]); o.visible = true; if (n === 0) o.geometry.instanceCount = 1; });
     this.tick(0.016); for (const [o] of shy) o.visible = true; this.render();
     for (const [o, v, n] of shy) { o.visible = v; if (n !== undefined) o.geometry.instanceCount = n; }
+    // that frame is only queued so far, and the first draw is where phones really build their shaders: wait until it is done, or the curtain rises on a frozen picture
+    const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush();
+    for (const t = performance.now(); performance.now() - t < 5000 && gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.UNSIGNALED;) await new Promise((r) => setTimeout(r, 12));
+    gl.deleteSync(f);
   }
 
   // one slice of world time

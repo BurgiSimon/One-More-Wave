@@ -114,7 +114,7 @@ export class Wave {
     const L = this.breaks.get(k), K = this._line(k), Y = o.lay; let n = 0;
     if (L) for (let i = 0; i < L.length; i++) {
       const B = L[i], e = B.d(x); if (e >= 250 || e <= -95) continue; let f = B.reach(e);
-      if (L.length > 1) for (let j = 0; j < L.length; j++) if (j !== i) f *= e > 0 ? clear(L[j], x, B.side(x), B) : tail(L[j], x, B);
+      if (L.length > 1) for (let j = 0; j < L.length; j++) if (j !== i) f *= e > 4 ? clear(L[j], x, B.side(x), B) : e < -4 ? tail(L[j], x, B) : lerp(tail(L[j], x, B), clear(L[j], x, B.side(x), B), smooth(-4, 4, e));   // the two do not quite agree at the curl: pass from one to the other, or the wave tears there
       if (f <= 0) continue; const q = Y[n] || (Y[n] = newLayer()); q.e = e; q.f = f; q.l = B.life; q.ho = B.rise < 1 ? smooth(0.55, 1, B.rise) * B.hollow(x) : B.hollow(x); q.H = B.size ? B.size(x) : B.H; n++;
       for (let j = n - 1; j > 0 && under(Y[j], Y[j - 1]); j--) { const t = Y[j]; Y[j] = Y[j - 1]; Y[j - 1] = t; }
     }
@@ -128,7 +128,7 @@ export class Wave {
     let w = 1 - dry, lee = 1; zc += lean;   // the breaking part hangs back, its shoulders lean toward the beach
     if (this.world) { lee = this.world.swell(x, zc); H *= w > 0 ? lerp(lee, Math.min(lee, 1.15), w) : lee; if (lee < 1) w *= lee; }
     // an unbroken roller is a long hill whatever its height: only where it stands up does it draw together
-    H = Math.max(H, 0.02); o.B = H < 4.8 ? H + (2.4 - 0.5 * H) * (1 - up) : H;
+    H = Math.max(H, 0.02); o.B = H < 4.8 ? H + (2.4 - 0.5 * H) * (1 - up * Math.min(1, lee)) : H;
     o.x = x; o.k = k; o.zc = zc; o.H = H; o.sw = Math.min(lee, 1); o.w = w; if (w > 0.02) { o.d = d; o.ho = ho; } else { o.d = FAR; o.ho = 0; } return o;
   }
   // control point i (0..23) of the line described by S, as [z, y]

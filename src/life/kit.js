@@ -162,7 +162,7 @@ export const BODY_VS = /* glsl */`varying vec3 vP,vN; varying vec2 vL; varying f
   vec3 q=position,n=normal; float x=q.x/uL; float t=clamp((0.45-x)/1.5,0.0,1.0); float k=iK.x; float ph=iK.y+x*2.4; float und=iK.z*t*t*sin(ph),da=iK.z*(1.7*t*t*cos(ph)*2.4*0.5-1.3*t*sin(ph)); // arch + tail beat
   float a=-k*x+da; vec2 c=abs(k)>1e-3?vec2(sin(k*x)/k,-(1.0-cos(k*x))/k):vec2(x,0.0); float ca=cos(a),sa=sin(a); if(abs(aW)>1.5) q.y+=abs(q.z)*iK.w;
   vec2 yy=vec2(-sa,ca)*q.y; q=vec3(c.x*uL+yy.x,(c.y+und)*uL+yy.y,q.z); n=vec3(n.x*ca-n.y*sa,n.x*sa+n.y*ca,n.z);
-  vL=position.xy/uL; vW=aW; vP=turn(q*iP.w,iR.xyz)+iP.xyz; vN=turn(n,iR.xyz); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.0); }`;
+  vL=position.xy/uL; vW=aW; vP=turn(q*iP.w,iR.xyz)+iP.xyz; vN=turn(n,iR.xyz); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vP-cameraPosition),1.0); }`;
 export const BODY_FS = /* glsl */`varying vec3 vP,vN; varying vec2 vL; varying float vW; uniform float uKind; uniform vec4 uTone; void main(){ vec3 n=normalize(vN);
   vec3 dark=mix(uTone.rgb,uDeep,0.35); vec3 belly=vec3(0.40,0.43,0.46); float y=vL.y*uTone.w; float cs=smoothstep(0.02,-0.55,y-0.18*smoothstep(0.2,-0.6,vL.x)); if(vW>0.5&&vW<1.5) cs*=uKind>1.5?0.55:0.15;
   vec3 alb=mix(dark,belly,cs); if(uKind>1.5&&vW<0.5) alb*=1.0-0.35*cs*smoothstep(0.35,0.65,abs(fract(vN.z*0.0+vL.y*46.0)-0.5)*2.0)*step(0.0,vL.x); if(uKind>1.5&&vW>1.2) alb=mix(alb,belly,0.62); float thin=0.0; if(abs(vW)>1.5){ alb=mix(uFoam*0.75,uWater,0.25); thin=1.2; }
@@ -177,7 +177,7 @@ export const BIRD_VS = /* glsl */`varying vec3 vP,vN; varying vec3 vL; varying f
   else { float L=mix(1.22,1.10,g)*(1.0+0.16*lng+0.22*fr); float a1=mix(0.10,mix(0.30,mix(0.10,0.34,fr),lng),g)+iK.w+iK.y*0.80*sin(iK.x),a2=mix(-0.13,mix(-0.20,mix(-0.10,-0.34,fr),lng),g)+iK.w*0.4+iK.y*0.95*sin(iK.x-0.85); float e=min(s,0.42),o=max(s-0.42,0.0);
     q.x=mix(q.x,0.10+(q.x-0.10)*mix(0.72,0.52,lng)-0.16*o,g)-o*iK.y*0.22*max(cos(iK.x-0.4),0.0); float tip=lng*smoothstep(0.62,1.03,s); q.x=mix(q.x,0.12-0.30*(s-0.62),tip*0.92)-lng*0.12*o+fr*(0.34*e-0.62*o);
     float a=mix(a1,a2,smoothstep(0.34,0.50,s)),in1=1.0-0.62*f,in2=1.0-0.80*f; q.z=m*L*(cos(a1)*e*in1+cos(a2)*o*in2)+m*0.05; q.x-=f*(0.30*e+1.25*o); q.y+=(L*(sin(a1)*e+sin(a2)*o)+0.10*o*o)*(1.0-f); n=vec3(0.05,cos(a),-m*sin(a)); }
-  vL=vec3(q.x,q.y,s); vW=aW; vG=iK.z; vP=turn(q*iP.w,iR.xyz)+iP.xyz; vN=turn(n,iR.xyz); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.0); }`;
+  vL=vec3(q.x,q.y,s); vW=aW; vG=iK.z; vP=turn(q*iP.w,iR.xyz)+iP.xyz; vN=turn(n,iR.xyz); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vP-cameraPosition),1.0); }`;
 export const BIRD_FS = /* glsl */`varying vec3 vP,vN; varying vec3 vL; varying float vW,vG; void main(){ float s=vL.z,body=vW==0.0?1.0:0.0; vec3 n=normalize(vN); float below=body>0.5?smoothstep(0.03,-0.04,vL.y):step(dot(n,uCam-vP),0.0); vec3 alb;
   if(vG<0.5){ alb=mix(vec3(0.20,0.175,0.16),vec3(0.10,0.09,0.09),smoothstep(0.45,0.8,s)); if(body>0.5) alb=mix(alb,vec3(0.62,0.52,0.40),smoothstep(0.30,0.42,vL.x)); }
   else if(vG<1.5) alb=body>0.5?vec3(0.85):mix(vec3(0.62,0.66,0.70),vec3(0.12),smoothstep(0.86,0.98,s));
@@ -191,11 +191,11 @@ export const BIRD_FS = /* glsl */`varying vec3 vP,vN; varying vec3 vL; varying f
 // Laid on open water anywhere      (iW.x = 1): iP x, z, half length, heading in (x, z)             · iK glow, seed/age, trail, height of the water
 // iR: kind, beat phase, opacity, softness (collar: how narrow) · iW: flat?, slope along x, slope along z, -1 to mirror
 // kinds: 0 dolphin 1 fish 2 turtle 3 jellyfish 4 foam ring 5 the collar of foam round something big lying in the water
-export const DECAL_VS = WAVE_GLSL + /* glsl */`varying vec2 vL; varying vec4 vR,vK; varying vec3 vP; varying float vF; void main(){ float tr=iK.z; vec2 l=vec2(position.x<0.0?position.x*(1.16+tr):position.x*1.16,position.y*(iR.x>2.5?1.16:0.9)); vL=l; vR=iR; vK=iK; vF=iW.x; vec2 d=vec2(l.x,l.y*iW.w*(iR.x>4.5?iR.w:1.0))*iP.z; float c=cos(iP.w),s=sin(iP.w); d=vec2(d.x*c-d.y*s,d.x*s+d.y*c); vec3 p,n; float lift=0.004;
+export const DECAL_VS = WAVE_GLSL + /* glsl */`varying vec2 vL; varying vec4 vR,vK; varying vec3 vP; varying float vF,vU; void main(){ float tr=iK.z; vec2 l=vec2(position.x<0.0?position.x*(1.16+tr):position.x*1.16,position.y*(iR.x>2.5?1.16:0.9)); vL=l; vR=iR; vK=iK; vF=iW.x; vec2 d=vec2(l.x,l.y*iW.w*(iR.x>4.5?iR.w:1.0))*iP.z; float c=cos(iP.w),s=sin(iP.w); d=vec2(d.x*c-d.y*s,d.x*s+d.y*c); vec3 p,n; float lift=0.004;
   if(iW.x>0.5&&iR.x<3.5){ vec2 e=vec2(iP.x,iP.y)-uCam.xz; float l=length(e); e/=max(l,0.1); d+=e*dot(d,e)*clamp(0.30*l/max(uCam.y-iK.w,0.5)-1.0,0.0,1.7); }   // drawn out away from the eye, like letters painted on a road, or flat water would hide them
   if(iW.x<0.5) waveAt(iP.x+d.x,iP.y+d.y/max(iK.w,0.05),p,n); else { p=vec3(iP.x+d.x,iK.w+dot(d,iW.yz)+waveSwell(iP.x+d.x,iP.y+d.y,uWT)-waveSwell(iP.x,iP.y,uWT)-dot(d,vec2(waveSwell(iP.x+0.5,iP.y,uWT)-waveSwell(iP.x-0.5,iP.y,uWT),waveSwell2(iP.x,iP.y,uWT).y)),iP.y+d.y); n=normalize(vec3(-iW.y,1.0,-iW.z)); lift=0.006; }
-  vec3 v=uCam-p; if(dot(n,v)<0.0) n=-n; vP=p+n*0.03; vP+=normalize(v)*(0.04+lift*length(v)); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.0); }`;
-export const DECAL_FS = /* glsl */`uniform sampler2D tS,tN; varying vec2 vL; varying vec4 vR,vK; varying vec3 vP; varying float vF;
+  vU=smoothstep(0.62,0.90,abs(n.y)); if(iW.x>0.5&&iR.x>2.5&&iR.x<3.5) vL.y*=iW.w; vec3 v=uCam-p; if(dot(n,v)<0.0) n=-n; vP=p+n*0.03; vP+=normalize(v)*(0.04+lift*length(v)); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vP-cameraPosition),1.0); }`;
+export const DECAL_FS = /* glsl */`uniform sampler2D tS,tN; varying vec2 vL; varying vec4 vR,vK; varying vec3 vP; varying float vF,vU;
   float sd(vec2 l,int c){ vec2 q=l/vec2(${SX.toFixed(2)},${SY.toFixed(2)}); vec2 k=clamp(q,-0.985,0.985); vec4 t=texture2D(tS,k*0.5+0.5); float v=c==0?t.r:c==1?t.g:c==2?t.b:t.a; return (v-0.5)*${(2 * SR).toFixed(2)}-length((q-k)*vec2(1.12,0.86)); }
   void main(){ vec2 l=vL; float kind=vR.x,a=0.0; vec3 glow=vec3(0.0); vec3 bio=vec3(0.035,0.44,0.70); float fade=smoothstep(1.16+vK.z,0.9+vK.z*0.55,-l.x); vec3 col=(uDeep*0.42+uWater*0.05)*(0.35+0.65*uAmb);
   if(kind<2.5){ int c=int(kind+0.5); if(c==2){ float f=max(abs(l.y)-0.17,0.0); l.x+=sin(vR.y)*f*0.75*step(-0.1,l.x+0.2); } else { float t=clamp((0.4-l.x)/1.5,0.0,1.3); if(c==0&&vF>0.5){ c=3; l.y-=t*t*0.05*sin(vR.y*0.5+l.x*2.4); } else l.y-=t*t*0.17*sin(vR.y+l.x*2.4); }
@@ -204,9 +204,13 @@ export const DECAL_FS = /* glsl */`uniform sampler2D tS,tN; varying vec2 vL; var
       float body=smoothstep(-0.05,0.13,d); float halo=exp(-pow(min(d,0.0)/0.085,2.0)); vec2 w=vec2(l.x*0.16+vK.y,l.y*0.42+vK.y*3.0); float n=texture2D(tN,w*vec2(3.1,5.2)).b,n2=texture2D(tN,w*vec2(0.55,1.0)+vec2(uTime*0.04,0.3)).r; float back=smoothstep(0.35,-1.1,l.x);
       float wid=0.075+0.06*max(-l.x-0.3,0.0),y=l.y-0.14*(n2-0.5)*back; float tail=exp(-pow(y/wid,2.0))*back*fade*(0.35+0.9*smoothstep(0.35,0.70,n2)); float speck=smoothstep(0.60,0.74,n)*exp(-pow(y/(wid*2.4),2.0))*back*fade*(1.0-body);
       float skin=body*(0.34+0.62*smoothstep(-0.7,1.0,l.x)*(0.7+0.7*(n-0.35))); glow=(mix(bio,vec3(0.20,0.72,0.92),0.55*body)*(skin+0.24*halo*(1.0-body))+bio*(tail*0.26*(1.0-body)+speck*0.34))*vK.x*vR.z; a*=1.0-0.45*vK.x; } }
-  else if(kind<3.5){ // jellyfish: bell, rim beads, trailing threads; +y is up the face
-    float ph=vR.y,pu=0.5+0.5*sin(ph); vec2 q=l; q.x*=1.0+0.16*pu; q.y-=0.28; float r=length(q*vec2(1.0,1.15-0.12*pu)); float bell=smoothstep(0.50,0.44,r)*smoothstep(-0.16,-0.08,q.y+0.10*cos(q.x*16.0)*0.25); float shell=smoothstep(0.30,0.48,r)*bell; float halo=exp(-r*r*3.4); float tx=q.x+0.05*sin(q.y*9.0+ph*1.3+vK.y*9.0); float th=(smoothstep(0.035,0.0,abs(abs(tx)-0.10))+smoothstep(0.03,0.0,abs(abs(tx)-0.27))*0.7+smoothstep(0.03,0.0,abs(tx))*0.6)*smoothstep(-1.15,-0.12,q.y)*smoothstep(0.02,-0.12,q.y);
-    glow=mix(bio,vec3(0.30,0.52,0.80),vK.y)*(shell*1.1+bell*0.35+th*0.42+halo*0.16*(0.6+0.4*pu))*vR.z*vK.x; }
+  else if(kind<3.5){ // jellyfish. Up a face it is seen from the side: bell, rim beads, trailing threads, +y is up. On level water we look down on it: a soft moon with a clover in it, and a few threads lying behind
+    float ph=vR.y,pu=0.5+0.5*sin(ph),I=0.0; vec2 q=l; q.x*=1.0+0.16*pu; q.y-=0.28; float r=length(q*vec2(1.0,1.15-0.12*pu)),halo=exp(-r*r*3.4);
+    float tx=q.x+0.05*sin(q.y*9.0+ph*1.3+vK.y*9.0),th=(smoothstep(0.035,0.0,abs(abs(tx)-0.10))+smoothstep(0.03,0.0,abs(abs(tx)-0.27))*0.7+smoothstep(0.03,0.0,abs(tx))*0.6)*smoothstep(-1.15,-0.12,q.y)*smoothstep(0.02,-0.12,q.y);
+    if(vU<1.0){ float bell=smoothstep(0.50,0.44,r)*smoothstep(-0.16,-0.08,q.y+0.10*cos(q.x*16.0)*0.25),shell=smoothstep(0.30,0.48,r)*bell; I=shell*1.1+bell*0.35+th*0.42; }
+    if(vU>0.0){ vec2 e=l-vec2(0.0,0.22); float d=length(e),R=(0.56+0.09*pu)*(1.0+0.025*cos(8.0*atan(e.y,e.x+1e-4))),px=fwidth(d),w=0.075+px; vec2 g=abs(mat2(0.8,0.6,-0.6,0.8)*e)-0.155*(0.85+0.3*pu); float k=(length(g)-0.095)/(0.035+px);
+      float disc=smoothstep(R+0.05+px,R-0.16,d),rim=exp(-pow((d-R*0.93)/w,2.0))*0.075/w,clover=exp(-k*k)*0.035/(0.035+px); I=mix(I,(disc*(0.07+0.15*smoothstep(0.0,R,d))+rim*0.30+clover*0.50+th*0.16*smoothstep(R-0.1,R+0.1,d))*mix(1.0,0.6,smoothstep(0.02,0.10,px)),vU); }
+    glow=mix(bio,vec3(0.30,0.52,0.80),vK.y)*(I+halo*0.16*(0.6+0.4*pu))*vR.z*vK.x; }
   else if(kind>5.5){ // a lantern's path on the water, laid toward the eye in pieces: vK.y of them come before this one
     float t=(vK.y+0.5+0.5*l.x)/3.0,n=texture2D(tN,vec2(l.x*0.30,l.y*0.10)+vR.y+vec2(uTime*0.06,0.0)).b; if(abs(l.x)<1.0) glow=vec3(1.0,0.56,0.22)*exp(-l.y*l.y*5.0)*pow(max(1.0-t,0.0),1.6)*smoothstep(0.0,0.04,t)*smoothstep(0.40,0.66,n)*vR.z; }
   else if(kind>4.5){ // foam worked up where a hull or a flank breaks the surface: a torn rim round a dark lee
@@ -216,7 +220,7 @@ export const DECAL_FS = /* glsl */`uniform sampler2D tS,tN; varying vec2 vL; var
     float t=vK.y; vec4 n=texture2D(tN,l*0.36+vR.y),m=texture2D(tN,l*0.95+vR.y*1.7); float r=length(l)*(1.0+(n.r-0.5)*0.9); float R=mix(0.30,0.95,1.0-pow(1.0-t,2.0)); float body=smoothstep(R,R*0.35,r)*(1.0-0.55*t*smoothstep(0.5,0.0,r/R)); float f=body*(0.62+m.a*0.45+1.1*(m.b-0.5)+0.5*(n.b-0.5))-0.12-0.80*t; a=smoothstep(0.0,0.75,f)*0.60*vR.z; col=uFoam*(0.38+0.55*uAmb)+uSunCol*0.05; glow=bio*vK.x*a*0.7; }
   float fg=fogOf(vP); col=applyFog(col,vP); gl_FragColor=vec4(col*a+glow*fg,a); if(a<0.003&&dot(glow,vec3(1.0))<0.002) discard; }`;
 
-const PUFF_VS = /* glsl */`attribute vec4 aP; uniform float uPx; varying float vA,vS,vM; varying vec3 vP; void main(){ vec4 m=viewMatrix*vec4(position,1.0); vA=aP.x; vM=aP.z; vS=aP.w; vP=position; float s=aP.y*uPx*projectionMatrix[1][1]*0.5/max(0.3,-m.z); vA*=min(1.0,s*0.8); gl_PointSize=clamp(s,1.5,420.0); gl_Position=projectionMatrix*m; }`;
+const PUFF_VS = /* glsl */`attribute vec4 aP; uniform float uPx; varying float vA,vS,vM; varying vec3 vP; void main(){ vec4 m=vec4(mat3(viewMatrix)*(position-cameraPosition),1.0); vA=aP.x; vM=aP.z; vS=aP.w; vP=position; float s=aP.y*uPx*projectionMatrix[1][1]*0.5/max(0.3,-m.z); vA*=min(1.0,s*0.8); gl_PointSize=clamp(s,1.5,420.0); gl_Position=projectionMatrix*m; }`;
 const PUFF_FS = /* glsl */`uniform sampler2D tN; varying float vA,vS,vM; varying vec3 vP; void main(){ vec2 q=gl_PointCoord*2.0-1.0; float r=dot(q,q); if(r>1.0) discard; vec3 V=normalize(vP-uCam); float b=pow(max(dot(V,uSunDir),0.0),3.0); float a=(1.0-r); if(vM>0.5){ float n=texture2D(tN,q*0.21+vS*7.0).r,n2=texture2D(tN,q*0.55+vS*3.0).b; a=a*a*smoothstep(0.42,0.95,n*0.8+n2*0.35+a*0.22)*0.42; } else a=smoothstep(0.0,0.45,a);
   vec3 c=uFoam*(0.30+0.62*uAmb)+uSunCol*(vM>0.5?0.10+0.30*b*r:0.10+0.60*b); c=mix(c,applyFog(c,vP),vM>0.5?0.45:0.8); gl_FragColor=vec4(c,a*vA); }`;
 
@@ -246,7 +250,7 @@ export class Hull {
       vertexShader: 'attribute float aW; uniform float uHail; uniform vec3 uR,uArm,uLamp; uniform vec4 uAt; varying vec3 vP,vN; varying float vW; varying vec2 vQ;' + TURN + /* glsl */`void main(){ vW=aW; vQ=position.xy; vN=vec3(0,1,0); vec3 q=position,n=normal;
         if(aW>1.5&&aW<2.5) vP=uAt.xyz+uAt.w*(turn(uLamp,uR)+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*q.x+vec3(0,1,0)*q.y)*(2.2+0.010*length(uAt.xyz-cameraPosition)));
         else { if(aW>9.5&&aW<10.6){ q-=uArm; float a=uHail,c=cos(a),s=sin(a); q=vec3(q.x,q.y*c+q.z*s,q.z*c-q.y*s); n=vec3(n.x,n.y*c+n.z*s,n.z*c-n.y*s); q+=uArm; } vP=turn(q,uR)*uAt.w+uAt.xyz; vN=turn(n,uR); }
-        gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.0); }`,
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vP-cameraPosition),1.0); }`,
       fragmentShader: SKY_GLSL + LIT + /* glsl */`uniform float uFade,uFar; uniform vec3 uPaint,uTrim; varying vec3 vP,vN; varying float vW; varying vec2 vQ; const vec3 lamp=vec3(1.0,0.56,0.22);
       void main(){ int w=int(vW+0.25);
         if(w==2){ float r=dot(vQ,vQ),g=(exp(-r*110.0)*3.4+exp(-r*7.0)*0.26)*smoothstep(1.0,0.5,r)*uNight*uFade; if(g<0.002) discard; gl_FragColor=vec4(lamp*g,0.0); return; }

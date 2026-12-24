@@ -93,24 +93,24 @@ export class Rider {
     this.grab = 0; this.grabKind = 0; this.grabT = 0; this.y0 = 0; this.nLaunch = v3(0, 1, 0); this.nLand = v3(0, 1, 0); this.airDir = v3(1, 0, 0);
     this.underT = 0; this.sinceLand = 9; this.landQ = 1; this.sinceLaunch = 9; this.t = 0; this.snapT = 9; this.dist = 0;
     // --- private
-    this._n = v3(); this._D = v3(); this._off = v3(); this._lp = v3(); this._gate = v3(); this._f = v3(); this._u = v3(); this._sf = 0; this._dive = 1; this._lipTired = 0; this._bank = 0; this._home = 0; this._soft = 0; this._pumpAt = -9; this._back = 0; this._leftT = 0; this._heavy = 0; this._want = 0; this._reb = 0; this._round = false; this._sink = 0; this._spit = 0; this._up = 9; this._upT = 0; this._lowT = 0; this._level = 0; this._om = 0; this._pend = 0; this._commit = 0; this._flipT = 0; this._try = 0; this._free = false; this._bump = 0; this.rush = 0; this._ran = false; this._pr = { u: 0, k: 0, y: 0 }; this._idle = 0; this._arc = 0; this._at = { k: NaN, y: 0, z: 0 }; this._shT = 0; this._sh = { turn: 0, c: 0, x: 0, z: 0, d: 1e9, nx: 0, nz: 1 }; this._so = { d: 1e9, nx: 0, nz: 1, place: null };
+    this._n = v3(); this._D = v3(); this._off = v3(); this._lp = v3(); this._gate = v3(); this._f = v3(); this._u = v3(); this._sf = 0; this._dive = 1; this._lipTired = 0; this._bank = 0; this._home = 0; this._soft = 0; this._pumpAt = -9; this._back = 0; this._leftT = 0; this._heavy = 0; this._want = 0; this._reb = 0; this._round = false; this._sink = 0; this._spit = 0; this._up = 9; this._upT = 0; this._lowT = 0; this._level = 0; this._om = 0; this._pend = 0; this._commit = 0; this._flipT = 0; this._try = 0; this._free = false; this._bump = 0; this.rush = 0; this._ran = false; this._pr = { u: 0, k: 0, y: 0 }; this._cut = 0; this._idle = 0; this._arc = 0; this._at = { k: NaN, y: 0, z: 0 }; this._shT = 0; this._sh = { turn: 0, c: 0, x: 0, z: 0, d: 1e9, nx: 0, nz: 1 }; this._so = { d: 1e9, nx: 0, nz: 1, place: null };
     this.reset(0, U.MID);
   }
   reset(x, u, v = 11, th = -0.15, side = this.side || 1, k = this.wave.k) {
     this.mode = 'ride'; this.x = x; this.u = u; this.k = k; this.side = side; this.va = v * Math.cos(th); this.vb = v * Math.sin(th); this.th = th; this.omega = this._om = 0;
     this.revert = 0; this.spin = this.flip = this.spinV = this.flipV = 0; this.grab = 0; this.charge = 0; this.inTube = false; this.tubeT = 0; this.boost = 0;
-    this._dive = 1; this._lipTired = 0; this._bank = 0; this._commit = this._home = 0; this._round = false; this._reb = 0; this._spit = 0; set3(this._off, 0, 0, 0); set3(this.carry, 0, 0, 0); this._idle = this._arc = 0; this._at.k = NaN;
+    this._dive = 1; this._lipTired = 0; this._bank = 0; this._commit = this._home = this._cut = 0; this._round = false; this._reb = 0; this._spit = 0; set3(this._off, 0, 0, 0); set3(this.carry, 0, 0, 0); this._idle = this._arc = 0; this._at.k = NaN;
     this.wave.sample(x, u, this.s, k); copy3(this.p, this.s.p); this._setVel(); this._soft = 0; this._orient(1); return this;
   }
   _setVel() { const s = this.s, a = this.va * this.side; set3(this.vel, a * s.eX.x + this.vb * s.eU.x, a * s.eX.y + this.vb * s.eU.y, a * s.eX.z + this.vb * s.eU.z); this.theta = this.side > 0 ? this.th : wrapPi(PI - this.th); }
   _wrap() { if (this.u < 0) { this.u += P; this.k--; } else if (this.u >= P) { this.u -= P; this.k++; } }
   // the same motion, told from the other side
-  _mirror() { this.side = -this.side; this.th = wrapPi(PI - this.th); this.va = -this.va; this._om = -this._om; this._left = false; this._leftT = 0; this._back = 0; this._round = false; this._commit = 0; this._lipTired = 0; this._wasUp = false; this._flipT = 0; this._dive = 1; this._bank = 0; }
+  _mirror() { this.side = -this.side; this.th = wrapPi(PI - this.th); this.va = -this.va; this._om = -this._om; this._cut = 0; this._left = false; this._leftT = 0; this._back = 0; this._round = false; this._commit = 0; this._lipTired = 0; this._wasUp = false; this._flipT = 0; this._dive = 1; this._bank = 0; }
 
   step(dt, input) {
     if (!(dt > 0)) return;   // the felt load divides by dt
     this.t += dt; this.sinceLand += dt; this.sinceLaunch += dt; this.popT += dt; this.snapT += dt;
-    this._sharpen(dt, clamp(input.steer, -1, 1)); this._upT = this.steer * this.side > 0.7 && this.mode !== 'under' ? this._upT + dt : 0;
+    this._sharpen(dt, clamp(input.steer, -1, 1)); this._upT = this.steer * this.side > 0.7 && this.mode !== 'under' ? this._upT + (this.mode === 'ride' && !(this.pull > 0.2) && !(this.tube > 0.2) && !(this._sh.c > 0.1) ? dt : 0) : 0;   // in the air the key spins, under a throwing lip it waits: neither asks for the sea
     if (this.mode === 'ride') this._ride(dt, input);
     else if (this.mode === 'air') this._air(dt, input);
     else this._under(dt, input);
@@ -131,12 +131,15 @@ export class Rider {
     copy3(this._n, s.n); const S0 = this.side;
     const hold = !!input.hold;
     // --- which way are we riding this line? A turn that has gone well past straight up or down is a new direction
-    const turned = Math.abs(this.th) > (this.pocket > 0.4 ? 106 : 94) * DEG && !this._round && !(this._reb > 0) && (this._commit > 0.6 || (this._back < 0.3 && !(this.pocket > 0.4 && this.th < 0) && !(this._home > 0.15 && Math.abs(this.steer) < 0.25 && (this.th < 0 || this.th > 1.9))));   // letting go in the middle of a cutback brings you back to the line; only leaning on carries you off the other way
+    const up0 = this.side * this.steer, turned = Math.abs(this.th) > (this.pocket > 0.4 ? 106 : 94) * DEG && !this._round && !(this._reb > 0) && (this._commit > 0.6 || (this._back < 0.3 && !(this._cut > 0 || (this.pocket > 0.4 && this.th < 0)) && !(this._home > 0.15 && Math.abs(this.steer) < 0.25 && (this.th < 0 || this.th > 1.9))));   // letting go in the middle of a cutback brings you back to the line; only leaning on carries you off the other way
     this._flipT = turned ? this._flipT + dt : 0; if (this._flipT > (this.pocket > 0.4 ? 0.1 : 0.02)) this._mirror();
+    this._cut = up0 > -0.25 && Math.abs(this.th) > 1 ? Math.max(0, this._cut - dt) : 0;   // coming out of a cutback
     const S = this.side, up = S * this.steer, going = d < 900 && S === w.sideAt(this.x, this.k);
     const pocket = this.pocket = damp(this.pocket, going ? smooth(75, 48, d) * smooth(-60, -30, d) * smooth(1.8, 2.8, s.H) * smooth(2.4, 4.2, u0) * smooth(16, 13.5, u0) : 0, going ? 4 : 7, dt);
     // whoever leans toward the wave from the flats in front of it means to ride it, not to spin round
     const zone = going && up > 0 ? smooth(75, 48, d) * smooth(-60, -30, d) * smooth(1.8, 2.8, s.H) * smooth(0.2, 1.8, u0) * smooth(U.TOP, U.LIP + 0.6, u0) : 0;
+    // and whoever leans away down in the trough is finishing a drop: the wave holds on to the turn until they have clearly had enough of it
+    const foot = up < -0.05 ? smooth(0.2, 0.6, pocket) * smooth(U.HIGH, U.MID, u0) : 0;
     this._idle = Math.abs(up) < 0.05 ? this._idle + dt : 0;
     // whoever dropped off the face without leaning on it until the wave let go still belongs to it: the turn finishes in the trough and comes back up
     this._home = !going || d < -4 || this._commit > 0.6 ? 0 : Math.max(this._home - dt / 2.6, pocket > 0.5 && u0 > U.TROUGH && u0 < U.LIP ? 1 : 0);
@@ -162,8 +165,8 @@ export class Rider {
     const lipOn = u0 < U.TIP && ((pocket > 0.45 && !over) || throwing > 0.3), canLaunch = lipOn && throwing < 0.4 && d > -5 && (this._up < 0.12 || hold || this.popT < 0.35);
 
     // --- steering: on a face choose a target heading and carve toward it, elsewhere just turn
-    const line = this._line(dt, up, vf, d, slot, cap, canLaunch, hold, s, lipOn), steepUp = up > 0.05 ? 1 - smooth(64, 82, this.th / DEG) : 1;
-    const guide = this._reb > 0 || this._round ? 1 : Math.abs(up) < 0.05 ? Math.max((u0 < U.LOW && this.th < 0.3) || this.th > 1.9 ? smooth(0, 0.5, this._home) : 0, Math.max(this.th < 0 ? smooth(0.4, 0.7, pocket) * (1 - this._commit) : 0, smooth(100, 62, Math.abs(this.th) / DEG)) * Math.max(face * Math.max(pocket, 0.5 * hill * lerp(0.4, 1, waits)), 0.3 * waits)) : Math.max(onFace, zone) * steepUp * (1 - this._commit);
+    const line = this._line(dt, up, vf, d, slot, cap, canLaunch, hold, s, lipOn), steepUp = up > 0.05 && !(this._cut > 0) ? 1 - smooth(64, 82, this.th / DEG) : 1;
+    const guide = this._reb > 0 || this._round ? 1 : Math.abs(up) < 0.05 ? Math.max((u0 < U.LOW && this.th < 0.3) || this.th > 1.9 ? smooth(0, 0.5, this._home) : 0, Math.max(this.th < 0 ? smooth(0.4, 0.7, pocket) * (1 - this._commit) : 0, smooth(100, 62, Math.abs(this.th) / DEG)) * Math.max(face * Math.max(pocket, 0.5 * hill * lerp(0.4, 1, waits)), 0.3 * waits)) : Math.max(onFace, zone, foot) * steepUp * (1 - this._commit);
     const press0 = clamp(line / 3, -1, 1), press = lerp(up, press0, guide), same = press * this._om > 0 && Math.abs(press) > 0.45;
     // a turn gathers: the rail sinks in over the first quarter second, then bites
     this.rail = damp(this.rail, same ? 1 : 0, same ? 5 : 9, dt);
@@ -329,11 +332,11 @@ export class Rider {
       if (!this._round && back > 0.3 && steer < -0.9 && this._leftT > 0.7 && th < -85 * DEG && slot < 0.1) { this._round = true; this._roundT = 0; }
       if (this._round) { this._back = 1; target = -PI - clamp((U.MID - 0.4 - u) * 0.30, -0.5, 0.35); if (d < 7) this._rebound(vf); else if ((this._roundT += dt) > 1.3) { this._round = false; this._commit = 1; } }
       // and whoever keeps leaning down in the trough means it: the wave lets go, the turn runs out over open water
-      else if (u < U.LOW && steer < -0.8 && slot < 0.1) { if ((this._lowT += dt) > 0.5) this._commit = Math.min(1, this._commit + dt / 0.25); } else this._lowT = 0;
+      else if (u < U.LOW && steer < -0.8 && slot < 0.1) { if ((this._lowT += dt) > 0.8) this._commit = Math.min(1, this._commit + dt / 0.25); } else this._lowT = 0;
     } else {
       this._lowT = 0; this._left = false; this._back = 0; this._commit = damp(this._commit, 0, 3, dt);
       // let go once the board has come all the way round, and it runs on to the white water by itself, which sends it back
-      if (this._round) { if (d < 8) this._rebound(vf); else if (steer > 0.25 || d > 26 || (this._roundT += dt) > 1.6) this._round = false; else target = -PI - clamp((U.MID - 0.4 - u) * 0.30, -0.5, 0.35); }
+      if (this._round) { if (d < 8) this._rebound(vf); else if (steer > 0.25) { this._round = false; this._cut = 1.6; } else if (d > 26 || (this._roundT += dt) > 1.6) this._round = false; else target = -PI - clamp((U.MID - 0.4 - u) * 0.30, -0.5, 0.35); }
     }
     // the foam throws you round: the second half of the figure eight is a gift
     if (this._reb > 0) { this._reb -= dt; this._back = 0; if (th > 20 * DEG && th < 52 * DEG) this._reb = 0; return (38 * DEG - th) * T.headGain; }
@@ -345,7 +348,7 @@ export class Rider {
     // hands off high on the face: the board levels out along the lip by itself
     const level = this._level = (1 - Math.abs(steer)) * smooth(U.HIGH - 1.2, U.LIP - 0.6, u) * smooth(0.0, 0.5, th) * (canLaunch || !lipOn ? 0 : 1);
     // headings live on a circle: a cutback aims past straight back, so measure the way the turn is going
-    let e = target - th; if (this._round || this._back > 0.3) { while (e > 0.6) e -= TAU; } else if (Math.abs(e) > PI) e = wrapPi(e);
+    let e = target - th; if (this._round || this._back > 0.3) { while (e > 0.6) e -= TAU; } else if (this._cut > 0) { while (e < -0.6) e += TAU; } else if (Math.abs(e) > PI) e = wrapPi(e);
     return e * T.headGain * lerp(0.42, 1, Math.max(Math.abs(steer), level));
   }
   _rebound(vf) {
@@ -372,7 +375,7 @@ export class Rider {
     }
     if (this.th > 0.6) this._wasUp = true; else if (this.u < U.LOW + 0.4) this._wasUp = false;
     if (this.pocket > 0.3 && this.th < -115 * DEG && !this._cb) { this._cb = true; this.bus.emit('cutback', { p: { ...this.p }, power: sat(vf / 16) }); }
-    if (this.th > -60 * DEG) this._cb = false;
+    if (Math.abs(this.th) < 60 * DEG) this._cb = false;
     // bottom turn: load banked in the rail comes back as projection up the face
     if (this._om > 0.8) this._bank = Math.min(1, this._bank + low * Math.abs(this.carve) * 0.55 * dt); else this._bank = damp(this._bank, 0, 5, dt);
     if (this._bank > 0.08 && this.th > 0.42) { this.boost += 1.7 * this._bank; this._bank = 0; }
@@ -382,7 +385,7 @@ export class Rider {
     const was = this._carving; this._carving = carving || (was && g > 0.8 && Math.sign(this.carve) === this._cd);
     if (was) { this._cg = Math.max(this._cg, g); this._ct += dt; if (!this._carving) this.bus.emit('carveEnd', { dir: this._cd, power: sat(this._cg / 5.5), time: this._ct, p: { ...this.p }, low: isLow }); }
     // tube
-    const cov = cover * smooth(U.TROUGH - 1.6, U.TROUGH - 0.4, this.u);
+    const cov = cover * smooth(U.TROUGH - 1.6, U.TROUGH - 0.4, this.u) * smooth(U.TIP + 0.5, U.LIP + 0.8, this.u);   // under the lip, not on top of it or behind the wave
     this.tube = damp(this.tube, cov, 7, dt);
     if (!this.inTube && cov > 0.6) { this.inTube = true; this.tubeT = 0; this.tubeDeep = 0; this.bus.emit('tubeEnter', { p: { ...this.p } }); }
     if (this.inTube) {

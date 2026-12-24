@@ -120,7 +120,7 @@ vec2 onDisc(vec3 d,vec3 c,float r){ vec2 q=(scr(d)-scr(c))/r,up=normalize(vec2(u
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 // one layer of stars on a stereographic grid; sized in pixels so they stay crisp
-float stars(vec2 p,float px,float keep){ vec2 i=floor(p),r=h22(i),f=p-i-0.08-0.84*r; float b=h22(i+71.7).x; if(b>keep) return 0.0; b/=keep; float tw=0.72+0.28*sin(uTime*(1.1+2.6*r.x)+r.y*40.0); return smoothstep(1.5,0.2,length(f)/px)*(0.18+0.82*b*b*b*b)*tw; }
+float stars(vec2 p,float px,float keep){ vec2 i=floor(p),r=h22(i),f=p-i-0.08-0.84*r; float b=h22(i+71.7).x; if(b>keep) return 0.0; b/=keep; float tw=0.72+0.28*sin(uTime*(1.1+2.6*r.x)+r.y*40.0); return smoothstep(1.5,0.2,length(f)/(px*(0.62+0.50*b)))*(0.18+0.82*b*b*b*b)*tw; }
 void main(){ vec3 d=normalize(vD); float pix=length(fwidth(d))*0.75;
   if(d.y<0.0){ // the sea beyond the edge of the ocean mesh, so the horizon is always water; ripples there still tip toward darker sky
     float l=max(uCam.y,0.3)/max(-d.y,1e-4),k=exp(-max(l-420.0,0.0)*0.0014); vec3 r=skyBase(vec3(d.x,mix(0.04,0.20,k),d.z)); vec3 w=mix(mix(uDeep,uWater,0.45)*(0.35+0.65*uAmb),r,mix(0.80,0.52,k)); float g=max(dot(normalize(vec3(d.x,0.0,d.z)),normalize(vec3(uSunDir.x,0.0,uSunDir.z))),0.0); w+=uSunCol*0.10*pow(g,260.0);
@@ -131,6 +131,7 @@ void main(){ vec3 d=normalize(vD); float pix=length(fwidth(d))*0.75;
   vec2 ga=vec2(dFdx(az),dFdy(az)); ga-=6.2831853*floor(ga/6.2831853+0.5); vec2 ge=vec2(dFdx(el),dFdy(el));
   #define AZT(uv,kx,ky) textureGrad(uNoise,uv,vec2(ga.x*(kx),ge.x*(ky)),vec2(ga.y*(kx),ge.y*(ky)))
   float front=0.5+0.5*dot(d.xz,uSkyAway.xy)/max(length(d.xz),1e-3); front*=front*uSkyAway.z; // cloud that faces the sun, and we see its lit side
+  vec3 litCloud=mix(uCloudLit,uSkyAnti*1.15,0.75*front*uSkyGlow*(1.0-uCloud.z)); // over there the low light on it is rose, no longer gold
   // --- night: stars, milky way, moon
   if(uStars>0.01){ vec2 p=d.xz/(1.0+d.y); float ps=pix/(1.0+d.y); float v=uStars*smoothstep(0.02,0.30,d.y);
     float band=dot(d,normalize(vec3(0.442,-0.749,-0.493)))-0.02; float mw=exp(-band*band*60.0); vec3 dn=texture2D(uNoise,p*1.5+0.3).rgb; float dust=dn.r*0.62+dn.b*0.38;
@@ -146,9 +147,9 @@ void main(){ vec3 d=normalize(vD); float pix=length(fwidth(d))*0.75;
     const float KB=3.0/6.2831853; vec2 uv=vec2(az*KB-uSkyT*0.0009,el*2.9+0.13); vec4 t=AZT(uv,KB,2.9); float n=t.r+(t.b-0.5)*0.13; vec2 to=mix(normalize(vec2(s.x*0.25,s.y)+1e-4),vec2(0.0,1.0),smoothstep(1.6,2.6,abs(da))); float n2=AZT(uv+to*vec2(0.02,0.085),KB,2.9).r;
     float env=smoothstep(0.012,0.055,el)*smoothstep(0.36,0.10,el); float a=smoothstep(0.50,0.68,n)*env*uCloud.y; float l=clamp(0.46+(n2-t.r)*4.6+(t.b-0.5)*0.9,0.0,1.0)*(0.62+0.75*near+0.42*front); lum=mix(lum,l,a); cov=max(cov,a*0.88); }
   if(uCloud.z>0.01){ // trade cumulus: two rows of flat-based puffs
-    float x=az-uSkyT*0.0013;
+    float x=az-uSkyT*0.0013,row=0.2*sin(x); // each heading reads another row, or the same cloud would stand over every third of the horizon
     for(int i=0;i<2;i++){ float b=i==0?0.040:0.135,sc=i==0?0.060:0.135,F=i==0?8.5:4.2; float v=(el-b)/sc; if(v<-0.15||v>1.6) continue; float r1=i==0?4.0:3.0,r2=i==0?21.0:8.0,k1=r1/6.2831853,k2=r2/6.2831853,w1=i==0?17.0/21.0:0.75,w2=i==0?61.0/21.0:2.875,off=float(i)*2.37,kv=F*0.62;
-      float t=AZT(vec2(x*k1+off*0.62,0.17+0.41*float(i)),k1,0.0).r-0.24*(1.0-uCloud.z); float H=smoothstep(0.44,0.78,t); if(H<0.02) continue;
+      float t=AZT(vec2(x*k1+off*0.62,0.17+0.41*float(i)+row),k1,0.0).r-0.24*(1.0-uCloud.z); float H=smoothstep(0.44,0.78,t); if(H<0.02) continue;
       // cauliflower: big billows carrying small ones, all pushed about by a warp so no cell stays a circle
       vec2 P=vec2(x*k2+off*F*0.40,(el-b)*kv)+0.07*t; P+=(AZT(P*w1+0.23,k2*w1,kv*w1).rb-0.5)*vec2(0.16,0.10); vec4 n=AZT(P,k2,kv),m=AZT(P*w2+0.37,k2*w2,kv*w2); float up=AZT(P+vec2(-0.012,0.040),k2,kv).g;
       float bill=0.58*(1.0-n.g*n.g)+0.27*(1.0-m.g*m.g)+0.22*(m.b-0.5); float fld=H*0.98+(bill-0.56)*0.66*smoothstep(0.0,0.35,H)-max(v,0.0)-0.07+0.10*(n.r-0.5);
@@ -160,9 +161,9 @@ void main(){ vec3 d=normalize(vD); float pix=length(fwidth(d))*0.75;
       float bill=0.58*(1.0-n.g*n.g)+0.27*(1.0-m.g*m.g)+0.22*(m.b-0.5),fld=H*1.10+(bill-0.56)*0.80*smoothstep(0.0,0.30,H)-v*(0.8+0.4*v)-0.05,body=smoothstep(0.0,0.07+0.10*v,fld);
       float high=smoothstep(0.0,0.75,v+0.25*(n.r-0.5)),l=clamp(0.10+0.42*high+0.50*clamp(0.5+2.4*(up-n.g)+0.5*(bill-0.56),0.0,1.0)*(0.45+0.55*high)+0.14*(1.0-smoothstep(0.02,0.28,fld)),0.0,1.0)*(0.70+0.42*front+0.35*near);
       float rain=smoothstep(0.62,0.72,t.r)*smoothstep(0.075,0.0,el)*smoothstep(0.40,0.62,AZT(vec2(x*K2*2.0+el*1.6,el*0.7),K2*2.0,0.7).r+0.06);
-      vec3 w=mix(uCloudDark,uCloudLit,clamp(l,0.0,1.0)); w=mix(w,uCloudDark,rain*0.45); w+=vec3(0.55,0.66,0.95)*uStorm.y*exp(-pow((az-uStorm.z)*6.0,2.0))*(0.25+0.75*bill); c=mix(c,mix(w,c,0.22+0.55*exp(-el*24.0)),max(body,rain*0.5)*uStorm.x); } }
-  vec3 cc=mix(uCloudDark,uCloudLit,clamp(lum,0.0,1.0));
-  if(uCloud.w>0.01&&sr<1.1){ vec2 e=s/max(sr,1e-3); float r=texture2D(uNoise,e*0.42+vec2(uSkyT*0.0006,0.2)).r; c=mix(c,uSkyGlowIn,uCloud.w*0.20*smoothstep(0.47,0.74,r)*smoothstep(0.03,0.16,sr)*exp(-sr*2.7)); }
+      vec3 w=mix(uCloudDark,litCloud,clamp(l,0.0,1.0)); w=mix(w,uCloudDark,rain*0.45); w+=vec3(0.55,0.66,0.95)*uStorm.y*exp(-pow((az-uStorm.z)*6.0,2.0))*(0.25+0.75*bill); c=mix(c,mix(w,c,0.22+0.55*exp(-el*24.0)),max(body,rain*0.5)*uStorm.x); } }
+  vec3 cc=mix(uCloudDark,litCloud,clamp(lum,0.0,1.0));
+  if(uCloud.w>0.01&&sr<1.1){ vec2 e=s/max(sr,1e-3); float r=texture2D(uNoise,e*0.42+vec2(uSkyT*0.0006,0.2)).r; c=mix(c,uSkyGlowIn,uCloud.w*0.20*smoothstep(0.47,0.74,r)*smoothstep(0.03,0.16,sr)*smoothstep(1.1,0.65,sr)*exp(-sr*2.7)); }
   c=mix(c,cc,cov);
   // --- sun: crisp, a little flattened, and redder the deeper it stands in the thick air near the sea
   float aa=length(vec2(dFdx(scr(d).x),dFdy(scr(d).y))); vec2 sd=onDisc(d,uSkySun,uSunA.z)*vec2(1.0,${SQUASH.toFixed(2)}); float rr=length(sd),ea=aa/uSunA.z; float disc=smoothstep(1.0+ea,1.0-ea,rr);
@@ -179,6 +180,7 @@ export class Environment {
     this.game = game; this.scene = game.scene; this.lightA = new THREE.Vector3(); this.lightB = new THREE.Vector3(); this.skyT = 0; this.glide = null; this.shift = 0; this.tall = 0;
     this.nextMeteor = 9; this.nextBolt = 14; this.bolt = 9; this.meteor = 0; this.flashed = false; this._build(); this.horizon = new Horizon(game, this); this.setPhase(0); this.islands = new Islands(game);
   }
+  setLite(on) { this.islands.setLite(on); }
   setMood(name) { const i = MOOD_ORDER.indexOf(name); if (i < 0) return; this.glide = null; this.setPhase(i); }
   // time-lapse to a mood: the sun really travels there, clouds race
   glideTo(name, secs = 7) { const n = MOOD_ORDER.length, i = MOOD_ORDER.indexOf(name); if (i < 0) return; let d = (i - ENV.phase) % n; if (d < 0.02) d += n; this.glide = { from: ENV.phase, d, t: 0, secs }; }

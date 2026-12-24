@@ -75,7 +75,7 @@ class Poster {
     this.rise = title && !(g.paused && w / hgt < 0.8) ? Math.min(1, this.rise + dt / 2.6) : Math.max(0, this.rise - dt / 1.15);
     // compose the poster: the surfer belongs right of the lettering. The camera has its own title shot; this is for one that has not
     this.shift = title ? 1 : damp(this.shift, 0, 1.7, dt); if (!title && this.shift < 0.004) this.shift = 0;
-    const sx = g.cam.setView ? 0 : this.shift * 0.075 * smooth(0.9, 1.5, w / hgt); if (sx > 0) cam.setViewOffset(w, hgt, -sx * w, 0, w, hgt); else if (cam.view?.enabled && !ui.lift) cam.clearViewOffset();
+    const sx = g.cam.setView ? 0 : this.shift * 0.075 * smooth(0.9, 1.5, w / hgt); if (sx > 0) cam.setViewOffset(w, hgt, -sx * w, 0, w, hgt); else if (cam.view?.enabled && !ui.lift && !ui.slide) cam.clearViewOffset();
     // where is the horizon, and how is it tilted?
     const f = this._f || (this._f = new THREE.Vector3()), a = this._a || (this._a = new THREE.Vector3()), b = this._b || (this._b = new THREE.Vector3());
     cam.getWorldDirection(f); f.y = 0; f.normalize(); const s = 0.25; a.set(f.x + f.z * s, 0, f.z - f.x * s).multiplyScalar(1000).add(cam.position).project(cam); b.set(f.x - f.z * s, 0, f.z + f.x * s).multiplyScalar(1000).add(cam.position).project(cam);
@@ -99,10 +99,11 @@ class Poster {
 // Per mood: is the lettering printed light (1) or dark (0), and what colour is the sun that ends the line?
 const INK = { golden: [0, '#d8432b'], dusk: [0, '#ffc94f'], night: [1, '#ffe9b0'], dawn: [0, '#e8583c'], noon: [0, '#ffd43a'] };
 const INK_LIN = MOOD_ORDER.map((m) => new THREE.Color((INK[m] || INK.golden)[1]));
-// The same question higher up, where the names of places go: at noon and dusk the sky is deep up there.
-const HIGH = { golden: 0, dusk: 1, night: 1, dawn: 0, noon: 1 };
+// The same question higher up, where the names of places go. There the sky is deep from just before sunset until the first
+// light, and again at noon. It is always one or the other: half way between the two inks lies the grey of the sky itself.
+const printLight = () => { const p = ENV.phase; return (p > 0.87 && p < 2.81) || (p > 3.93 && p < 4.45) ? 1 : 0; };
 const moodPos = () => { const n = MOOD_ORDER.length, p = ((ENV.phase % n) + n) % n, i = Math.floor(p); return [i, (i + 1) % n, smooth(0.35, 1, p - i)]; };
-const inkLight = (of = (m) => (INK[m] || INK.golden)[0]) => { const [i, j, t] = moodPos(); return lerp(of(MOOD_ORDER[i]), of(MOOD_ORDER[j]), smooth(0.35, 0.65, t)); };
+const of = (m) => (INK[m] || INK.golden)[0], inkLight = () => { const [i, j, t] = moodPos(); return lerp(of(MOOD_ORDER[i]), of(MOOD_ORDER[j]), smooth(0.35, 0.65, t)); };
 const sunInk = (c) => { const [i, j, t] = moodPos(); return c.copy(INK_LIN[i]).lerp(INK_LIN[j], t); };
 
 // ------------------------------------------------------ what you just did
@@ -142,7 +143,7 @@ class Moments {
 // wordmark: letters up out of the sea, a sun for a full stop, gone after a breath.
 const WATER = { reef: 'Hollow waves', bank: 'Waves to jump from', deep: 'Big rolling swell', arch: 'You can ride through', stacks: 'Room to ride between', island: 'Calm water in its shelter' };
 const REST = 420;      // s before the same name is worth printing again
-const PATIENCE = 11;   // s a name may wait for a quiet moment before it is dropped
+const PATIENCE = 11;   // s a name may wait for a quiet moment before it is dropped, once the place itself is behind you
 class PlaceCard {
   constructor(game, el) {
     this.game = game; this.el = h('div', { class: 'card', 'aria-hidden': 'true' }); el.append(this.el); this.next = null; this.wait = 0; this.on = false; this.t = 0; this.idle = 9; this.clock = 0; this.shown = new Map();
@@ -151,7 +152,7 @@ class PlaceCard {
   update(dt) {
     const g = this.game, r = g.rider, ui = g.ui, busy = ui.moments.live || !!ui.hints.cur || r.inTube; this.t += dt; this.clock += dt; this.idle = busy ? 0 : this.idle + dt;
     if (this.on) { if (this.t > 3.6 || busy) this.hide(busy && this.t < 1.3); return; }
-    const p = this.next; if (!p) return; this.wait += dt; if (this.wait > PATIENCE || !ui.mine) { if (this.wait > PATIENCE) this.next = null; return; }
+    const p = this.next; if (!p) return; this.wait += dt; if (this.wait > PATIENCE && g.world.here !== p) { this.next = null; return; } if (!ui.mine) return;   // as long as you are still there it can wait for you to finish
     if (this.idle > 0.9 && r.mode === 'ride' && ui.store.data.learned.steer) this.show(p);
   }
   show(p) {
@@ -206,10 +207,10 @@ export class UI {
     // some browsers only let sound start from a click or key, not from a controller: try again on the first one
     const nudge = () => { if (this.padStart && game.mode === 'play') { this.padStart = false; game.audio.unlock?.(); } }; addEventListener('pointerup', nudge); addEventListener('keydown', nudge);
   }
-  begin(e) { const g = this.game; if (g.mode === 'play') return; const t = e?.pointerType; g.input.kind = t === 'touch' || t === 'pen' ? 'touch' : e && e.detail === 0 ? 'keys' : t === 'mouse' ? 'mouse' : g.input.kind; g.start(); }
+  begin(e) { const g = this.game; if (g.mode === 'play') return; const t = e?.pointerType; g.input.kind = t === 'touch' || t === 'pen' ? 'touch' : e && e.detail === 0 ? 'keys' : t === 'mouse' ? 'mouse' : g.input.kind; if (t === 'mouse' && e.detail) { g.input.mouse.x = e.clientX; g.input.mouse.y = e.clientY; } g.start(); }   // a hand that clicks before it ever moved still rests somewhere
 
   _restore() {
-    const g = this.game, S = this.store.data; g.input.haptics = S.haptics !== false; if ('side' in S) { delete S.side; this.store.save(); }   // riding left used to be a setting; now you simply go left
+    const g = this.game, S = this.store.data; g.input.haptics = S.haptics !== false; if ('side' in S) { if (S.side === 'left' && S.learned) delete S.learned.steer; delete S.side; this.store.save(); }   // riding left used to be a setting; now you simply go left. Whoever had it on gets the arrows told once more: the first wave runs right
     if (S.mood && S.mood !== 'drift' && MOOD_ORDER.includes(S.mood)) { ENV.drift = false; g.env.setMood(S.mood); }
     try { if (Number.isInteger(S.board)) this.setBoard(S.board, true); if (Number.isInteger(S.view)) this.setView(S.view, true); if (S.music != null) g.audio.setMusic?.(S.music); if (S.sfx != null) g.audio.setSfx?.(S.sfx); } catch (e) { console.warn('Could not restore a setting', e); }
   }
@@ -236,16 +237,20 @@ export class UI {
   get mine() { return this.owned > 0.7; }
   announce(s) { this.live.textContent = s; }
 
-  // Upright phones: the sheet covers the wave, so the picture slides up until the surfer stands in the strip above it.
+  // The sheet covers part of the sea, so the picture makes room: up on upright phones, sideways everywhere else, until the
+  // surfer stands in the middle of what is left. Boards and light are chosen here, so they had better be in view.
   _lift(dt) {
-    const g = this.game, cam = g.camera, w = innerWidth, hh = innerHeight; if (g.mode !== 'play') return; let want = 0; const now = this.lift || 0;
-    if (g.paused && w / hh < 0.8) { const v = this._lv || (this._lv = new THREE.Vector3()), r = g.rider.p, strip = hh - this.menu.el.offsetHeight; v.set(r.x, r.y + 0.8, r.z).project(cam); want = clamp((0.5 - v.y * 0.5) * hh + now - strip * 0.55, 0, hh * 0.5); }
-    this.lift = damp(now, want, 6, dt); if (this.lift > 0.5) cam.setViewOffset(w, hh, 0, this.lift, w, hh); else if (now) { this.lift = 0; cam.clearViewOffset(); }
+    const g = this.game, cam = g.camera, w = innerWidth, hh = innerHeight; if (g.mode !== 'play') return; let want = 0, wide = 0; const now = this.lift || 0, was = this.slide || 0;
+    if (g.paused) {
+      const v = this._lv || (this._lv = new THREE.Vector3()), r = g.rider.p, el = this.menu.el; v.set(r.x, r.y + 0.8, r.z).project(cam);
+      if (w / hh < 0.8) want = clamp((0.5 - v.y * 0.5) * hh + now - (hh - el.offsetHeight) * 0.55, 0, hh * 0.5); else wide = clamp((w + el.offsetWidth + 40) / 2 - (v.x * 0.5 + 0.5) * w + was, 0, w * 0.5);
+    }
+    this.lift = damp(now, want, 6, dt); this.slide = damp(was, wide, 6, dt); if (this.lift > 0.5 || this.slide > 0.5) cam.setViewOffset(w, hh, -this.slide, this.lift, w, hh); else if (now || was) { this.lift = this.slide = 0; cam.clearViewOffset(); }
   }
   _palette() { // the interface is printed in the colours of the hour
     const u = ENV.u, d = u.uDeep.value, f = u.uFoam.value, c = this._c || (this._c = new THREE.Color()), st = document.documentElement.style, hex = (r, g, b) => '#' + c.setRGB(r, g, b).getHexString();
     const lum = 0.2126 * d.r + 0.7152 * d.g + 0.0722 * d.b, k = Math.min(0.78, 0.03 / Math.max(lum, 1e-4)); st.setProperty('--deep', hex(d.r * k, d.g * k, d.b * k)); st.setProperty('--ink', hex(d.r * k * 0.7, d.g * k * 0.7, d.b * k * 0.7)); st.setProperty('--foam', hex(lerp(f.r, 1, 0.35), lerp(f.g, 0.97, 0.35), lerp(f.b, 0.93, 0.35)));
-    const n = inkLight((m) => HIGH[m] ?? 1), t = (x, y, w) => lerp(x, lerp(y, w, 0.35), n); st.setProperty('--print', hex(t(d.r * 0.42, f.r, 1), t(d.g * 0.36, f.g, 0.97), t(d.b * 0.36, f.b, 0.93)));   // what is printed on the sky
+    const n = printLight(), t = (x, y, w) => lerp(x, lerp(y, w, 0.35), n); st.setProperty('--print', hex(t(d.r * 0.42, f.r, 1), t(d.g * 0.36, f.g, 0.97), t(d.b * 0.36, f.b, 0.93)));   // what is printed on the sky
     sunInk(c); st.setProperty('--sun', '#' + c.getHexString());
   }
   update(dt) {

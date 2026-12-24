@@ -61,7 +61,7 @@ const NAMES = {
 // ridden to the right carries you 12 m along and 6 m in every second: straight toward the arch, with the sun behind it.
 const HOME = {
   '0,0': null,
-  '0,-1': { name: 'Sun Gate', kind: 'arch', x: 640, z: -335, face: 0.38 },
+  '0,-1': { name: 'Sun Gate', kind: 'arch', x: 640, z: -380, face: 0.38 },
   '1,0': { name: 'Lantern Island', kind: 'island', form: 'light', x: 1040, z: -150 },
   '-1,-1': { name: 'The Sisters', kind: 'stacks', x: -620, z: -345 },
   '-1,0': { name: 'Little Palm', kind: 'island', form: 'cay', x: -950, z: -30 },

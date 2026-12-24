@@ -124,7 +124,7 @@ export class Surf {
     if (e.pop > 0.15) this.pop(e);
   }
   pop(e) { this.shot('pop', 0.2 + 0.24 * e.pop); }
-  grab() { this.shot('tapp', 0.26); }
+  grab() { this.shot('tapp', 0.5); }
   // a face takes you back like a slide. Flat water does not give: a slap, a crown of water, a long skid
   land(p, open = false, down = 0) {
     if (open) { const f = 1 - 0.55 * down; this.shot('lap', (0.2 + 0.2 * p) * f, { rate: 0.74 }); this.shot('thud', (0.14 + 0.36 * p) * f, { rate: 1.22 - 0.16 * p }); this.shot('splash', (0.2 + 0.36 * p) * f, { rate: 0.98 - 0.14 * p }, 0.004); this.shot('sheet', 0.12 + 0.2 * p, { rate: 0.72 }, 0.05); this.shot('rain', 0.08 + 0.14 * p, { rate: 0.88 }, 0.36); this.hit(0.25 + 0.55 * p); return; }
@@ -138,6 +138,8 @@ export class Surf {
   closeout(x, z) { const p = this._p || (this._p = { x: 0, z: 0 }); p.x = x; p.z = z; this.far('boom', 0.6, p, 40, { rate: 0.82 }); this.far('splash', 0.34, p, 40, { rate: 0.66 }, 0.05); this.far('rain', 0.3, p, 40, { rate: 0.72 }, 0.5); this.hit(0.25); }
   // birds over a shoal, all talking at once
   cries(p) { for (let i = 0; i < 4; i++) this.far('gull', rnd(0.16, 0.3), p, 60, { rate: rnd(0.95, 1.2) }, i * rnd(0.5, 0.9)); }
+  // the great tail goes up, streaming, and slides under without a splash
+  fluke(p) { this.far('rain', 0.5, p, 70, { rate: 0.62 }, 0.2); this.far('boom', 0.22, p, 70, { rate: 0.8 }, 1.6); }
   // a wave picks you up: the push arrives under your feet
   caught() { this.shot('whoomp', 0.26, { rate: 0.74 }); this.shot('sheet', 0.14, { rate: 0.66, pan: 0.2 * this.m }, 0.12); }
   tubeEnter() { this.shot('close', 0.5); }
@@ -148,9 +150,9 @@ export class Surf {
   lifeSplash(e, w) {
     const now = this.mix.ctx.currentTime, late = Math.min(0.8, w.d / 340); if (e.kind === 'whale') { this.shot('boom', 0.34, { pan: w.pan }, late); this.shot('rain', 0.1, { rate: 0.6, pan: w.pan }, late + 0.7); return; }
     if (e.kind === 'spout') { this.shot('blow', 0.17, { rate: 0.62, pan: w.pan }, late); return; }
-    if (now - (this._ls || -9) < 0.09) return; this._ls = now; const g = e.size / (1 + w.d / 16);
-    if (e.kind === 'flyingfish') { this.shot('splash', 0.5 * g, { rate: 1.75, pan: w.pan }); return; }
-    if (e.size < 0.5) this.shot('blow', 0.75 * g, { rate: rnd(1.2, 1.45), pan: w.pan }, 0.05); else this.shot('splash', 1.05 * g, { rate: rnd(1.25, 1.45), pan: w.pan });
+    if (now - (this._ls || -9) < (e.kind === 'flyingfish' ? 0.15 : 0.09)) return; this._ls = now; const g = e.size / (1 + w.d / 16);
+    if (e.kind === 'flyingfish') { this.shot('splash', 0.5 * g, { rate: rnd(1.45, 2.2), pan: w.pan }); return; }
+    if (e.size < 0.5) this.shot('blow', 0.75 * g, { rate: rnd(1.05, 1.5), pan: w.pan }, 0.05); else this.shot('splash', 1.05 * g, { rate: rnd(1.25, 1.45), pan: w.pan });
   }
   // for tests: what is sounding right now
   probe() { return { crest: this.crest, omen: this.omen, cave: this.cave, voices: this.field.voices.map((v) => v.src ? { part: v.part, k: v.src.k, x: v.x, d: v.D, g: v.out, shade: v.shade, side: v.side } : null) }; }

@@ -150,7 +150,7 @@ export class FX {
         // the face moves on under a sheet in flight and would slice it with the depth test: ride up on the water, and melt where it falls back in
         vec3 wq,wn; fx_near(p,wq,wn); float up=dot(p-wq,wn); p+=wn*max(0.0,0.10-up)*step(-1.4,up)*smoothstep(0.02,0.12,age); float sink=mix(1.0,smoothstep(0.02,0.45,up),smoothstep(0.05,0.30,age));
         vP=p; vS=vec4(t3.w,r,sink,t5.z); vQ=vec4(a01,t2.w,age,t5.w); vK=fx_keyhole(p);
-        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); fx_sprayLight(p,vAm,vSu); vAm+=uBio*vec3(0.03,0.42,0.46)*exp(-age*3.5); }`,
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition),1.0); fx_sprayLight(p,vAm,vSu); vAm+=uBio*vec3(0.03,0.42,0.46)*exp(-age*3.5); }`,
     SKY_GLSL + WATER + /* glsl */`
       in vec3 vP,vAm,vSu; in vec4 vS,vQ; in float vK; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
       void main(){
@@ -193,7 +193,7 @@ export class FX {
       in vec4 aP,aV,aK; out vec2 vC; out vec4 vT; out vec3 vAm,vSu,vW; out vec4 vPl; out vec3 vD; out vec3 vRel;
       void main(){ float t=fxT-aP.w; if(t<0.0||t>aV.w) CULL vec3 v; vec3 p=fx_fly(aP.xyz,aV.xyz,aK.y,aK.z,t,v); float a=t/aV.w, sd=fract(aK.w), den=floor(aK.w)/64.0; float R=aK.x*(0.30+0.95*(1.0-exp(-2.6*t))+0.22*t);
         vec3 q,n; fx_near(p,q,n); float h=dot(p-q,n); // slide along the water instead of sinking into it
-        p+=n*max(0.0,R*0.42-h)*step(-1.2,h); vec4 m=viewMatrix*vec4(p,1.0); float near=smoothstep(R*0.6+0.8,R*1.2+3.2,-m.z); /* the lens never sits inside a puff: they cost the most there and show the least */ float body=smoothstep(0.18,0.42,den), fs=smoothstep(0.35,0.98,dot(normalize(p-uCam),uSunDir)); float ke=fx_keyhole(p), al=den*mix(0.26+0.74*fs,1.0,body)*near*ke*ke*smoothstep(0.0,0.22,t)*pow(1.0-a,1.4); if(al<0.004||m.z>-0.4) CULL
+        p+=n*max(0.0,R*0.42-h)*step(-1.2,h); vec4 m=vec4(mat3(viewMatrix)*(p-cameraPosition),1.0); float near=smoothstep(R*0.6+0.8,R*1.2+3.2,-m.z); /* the lens never sits inside a puff: they cost the most there and show the least */ float body=smoothstep(0.18,0.42,den), fs=smoothstep(0.35,0.98,dot(normalize(p-uCam),uSunDir)); float ke=fx_keyhole(p), al=den*mix(0.26+0.74*fs,1.0,body)*near*ke*ke*smoothstep(0.0,0.22,t)*pow(1.0-a,1.4); if(al<0.004||m.z>-0.4) CULL
         R=min(R,-m.z*0.32); vec2 dv=(viewMatrix*vec4(v-fxCamV,0.0)).xy; float sp=length(dv); vec2 ax=sp>0.05?dv/sp:vec2(0.0,1.0); float st=1.0+min(sp*0.13,1.0); vec2 k=position.xy; vC=k;
         vT=vec4(k.y*0.12+sd*7.3,k.x*0.14+sd*3.7,sd,a); k=ax*k.y*st+vec2(-ax.y,ax.x)*k.x; m.xy+=k*R; gl_Position=projectionMatrix*m; // combed along its own flight
         vW=p+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*R; vPl=vec4(n,-dot(n,q-p)); vRel=vW-p; vD=vec3(al,R,body); fx_sprayLight(p,vAm,vSu); vAm*=1.12; vSu*=0.6; vec3 ti=uLit/max(uLit.r,max(uLit.g,uLit.b)); float th=(1.0-body)*(1.0-0.75*fs)*smoothstep(1.5,0.4,h); vAm*=mix(vec3(1.0),ti,0.80*th); vSu*=mix(vec3(1.0),ti,0.70*th); /* a thin veil over the wave keeps its colour: white added to deep blue prints as brown */ vAm+=uBio*vec3(0.02,0.20,0.24)*exp(-t*2.5); }`,
@@ -250,7 +250,7 @@ export class FX {
         // seen along its own surface a veil folds over and draws a hard hem: let it go before that
         vRise=smoothstep(0.04,0.42,abs(dot(normalize(cross(p1w-p,v)),normalize(p-cameraPosition))));
         float steep=mix(0.45,1.0,smoothstep(0.1,0.7,m.y)); vDen=fxAmt*(1.0+0.9*fxFar)*(0.10+1.1*gust)*(0.30+0.90*puff)*steep*smoothstep(-8.0,1.0,d)*(1.0-smoothstep(18.0,52.0,d))*smoothstep(1.2,3.5,m.x)*(1.0-smoothstep(0.0,1.5,abs(x-x0)));
-        vP=p; vS=vec4(x*fxDir,r,l,t); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); fx_sprayLight(p,vAm,vSu); vSu*=1.5; vAm+=uBio*vec3(0.0,0.10,0.12)*(1.0-r); }`,
+        vP=p; vS=vec4(x*fxDir,r,l,t); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition),1.0); fx_sprayLight(p,vAm,vSu); vSu*=1.5; vAm+=uBio*vec3(0.0,0.10,0.12)*(1.0-r); }`,
     SKY_GLSL + WATER + /* glsl */`
       in vec4 vS; in vec3 vAm,vSu,vP; in float vDen,vRise; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
       // the pattern is stamped at the lip and carried off: noise is read at the moment each bit of mist was born
@@ -288,7 +288,7 @@ export class FX {
     const o = add(this.game.scene, g, mat(HEAD + /* glsl */`
       in float aI; uniform vec3 fxHome; uniform float fxUnder; out vec2 vC; out float vA;
       void main(){ float s=fx_h11(aI), h=fx_h11(aI+0.7), life=0.9+1.1*h, T=fxT/life+s*9.0, t=fract(T), c=floor(T); float an=6.283*fx_h11(aI+c*0.31)+fxT*(1.6-1.2*t)*(s-0.3), R=(0.25+2.6*fx_h11(aI*0.7+c))*(0.35+0.75*t);
-        vec3 p=fxHome+vec3(cos(an)*R,-1.3+3.4*t*(0.5+s)+0.10*sin(fxT*7.0+aI),sin(an)*R*0.8); vec4 m=viewMatrix*vec4(p,1.0); if(m.z>-0.6) CULL m.xy+=position.xy*(0.018+0.085*s*s*s)*(0.7+0.5*t); vC=position.xy; vA=fxUnder*sin(3.14159*t); gl_Position=projectionMatrix*m; }`,
+        vec3 p=fxHome+vec3(cos(an)*R,-1.3+3.4*t*(0.5+s)+0.10*sin(fxT*7.0+aI),sin(an)*R*0.8); vec4 m=vec4(mat3(viewMatrix)*(p-cameraPosition),1.0); if(m.z>-0.6) CULL m.xy+=position.xy*(0.018+0.085*s*s*s)*(0.7+0.5*t); vC=position.xy; vA=fxUnder*sin(3.14159*t); gl_Position=projectionMatrix*m; }`,
     SKY_GLSL + /* glsl */`
       in vec2 vC; in float vA; out vec4 o;
       void main(){ float r=length(vC); if(r>1.0) discard; float ring=smoothstep(0.55,0.92,r)*(1.0-smoothstep(0.92,1.0,r)), hi=smoothstep(0.38,0.0,length(vC-vec2(-0.30,0.42))); vec3 c=(uLit*1.6+uFoam*1.2)*(0.5+0.5*uAmb)+uSunCol*0.5; float a=(0.10+0.65*ring+0.9*hi)*vA; o=vec4(c*3.0*a,a*0.5); }`, null, false), 9); o.visible = false; return o;
@@ -358,14 +358,15 @@ export class FX {
 
   // --------------------------------------------------------- one-shot moments
   // A crown: sheet thrown from all round the board in one instant, thinning at nose and tail so it opens as two wings.
+  // On open water (kind 2) it is seen from behind and all at once: low, wide and ragged, or it stands there like a glass bowl.
   _crown(p, P, n0, f, rt, seed, kind = 1) { // drifts with bx, bz
-    const V = this.V, R = Math.random, t = this.t, n = 44; let nx = n0.x * 0.5, ny = n0.y * 0.5 + 0.8, nz = n0.z * 0.5; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const V = this.V, R = Math.random, t = this.t, n = 44, wide = kind > 1.5 ? 1 : 0; let nx = n0.x * 0.5, ny = n0.y * 0.5 + 0.8, nz = n0.z * 0.5; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     const dir = (i, a, out, up) => { const c = Math.cos(a) * 0.8, q = Math.sin(a); V[i] = this.bx + (f.x * c + rt.x * q) * out + nx * up; V[i + 1] = (f.y * c + rt.y * q) * out + ny * up; V[i + 2] = this.bz + (f.z * c + rt.z * q) * out + nz * up; };
-    for (let i = 0; i < n; i++) { const a = i / (n - 1) * TAU, lump = 0.75 + 0.25 * Math.sin(a * 3 + seed * 9) + 0.2 * Math.sin(a * 7 + seed * 23), side = 0.55 + 0.45 * Math.abs(Math.sin(a)), c = Math.cos(a) * 0.75, q = Math.sin(a) * 0.24;
-      dir(0, a, 0.8 + 1.0 * P, 0.4); dir(3, a, 1.4 + 3.4 * P * side, (1.0 + 3.2 * P) * side); dir(6, a, 1.6 + 3.4 * P * side, (1.8 + 7.4 * P * lump) * side); V[9] = V[10] = V[11] = 0;
+    for (let i = 0; i < n; i++) { const a = i / (n - 1) * TAU, lump = 0.75 + 0.25 * Math.sin(a * 3 + seed * 9) + 0.2 * Math.sin(a * 7 + seed * 23) + 0.34 * wide * Math.sin(a * 11 + seed * 41), side = 0.55 + 0.45 * Math.abs(Math.sin(a)), c = Math.cos(a) * 0.75, q = Math.sin(a) * 0.24;
+      dir(0, a, 0.8 + 1.0 * P, 0.4); dir(3, a, 1.4 + 3.4 * P * side, (1.0 + 3.2 * P) * side); dir(6, a, (1.6 + 3.4 * P * side) * (1 + 0.5 * wide * lump), (1.8 + 7.4 * P * lump) * side * (1 - 0.42 * wide)); V[9] = V[10] = V[11] = 0;
       this._col(BURST, i > 0, p.x + f.x * c + rt.x * q, p.y + f.y * c + rt.y * q + 0.02, p.z + f.z * c + rt.z * q, t, 0.55 + 0.75 * P, (1.0 + 1.3 * P) * smooth(0.12, 0.65, Math.abs(Math.sin(a))), a * 1.5, seed, 0.75, kind); }
     for (let i = 0; i < 340 * P * this.Q; i++) { const a = R() * TAU, k = 0.35 + 0.9 * Math.sqrt(R()), side = 0.55 + 0.45 * Math.abs(Math.sin(a)); dir(3, a, (1.4 + 3.8 * P) * k * side, (1.2 + 7.6 * P) * k * side); const c = Math.cos(a) * 0.75, q = Math.sin(a) * 0.24; this.drop(p.x + f.x * c + rt.x * q, p.y + f.y * c + rt.y * q + 0.05, p.z + f.z * c + rt.z * q, V[3], V[4], V[5], t + R() * 0.05, 0.5 + 0.9 * R(), 0.006 + 0.016 * R() * R(), 0.6); }
-    for (let i = 0; i < 17 * P * this.Q; i++) { const a = R() * TAU, k = 0.6 + 0.6 * R(); dir(3, a, (1.2 + 3.0 * P) * k, (0.8 + 4.2 * P) * k); this.puff(p.x + f.x * Math.cos(a) * 0.6 + V[3] * 0.04, p.y + 0.15 + V[4] * 0.04, p.z + f.z * Math.cos(a) * 0.6 + rt.z * Math.sin(a) * 0.2 + V[5] * 0.04, V[3], V[4], V[5], t + 0.1 * R(), 0.9 + 1.1 * R(), 0.5 + 0.8 * P * R(), 0.08 + 0.10 * P, 2.1 + R(), 1.2); }
+    for (let i = 0; i < 17 * P * this.Q * (1 - 0.35 * wide); i++) { const a = R() * TAU, k = 0.6 + 0.6 * R(); dir(3, a, (1.2 + 3.0 * P) * k * (1 + 0.5 * wide), (0.8 + 4.2 * P) * k * (1 - 0.6 * wide)); this.puff(p.x + f.x * Math.cos(a) * 0.6 + V[3] * 0.04, p.y + 0.15 + V[4] * 0.04, p.z + f.z * Math.cos(a) * 0.6 + rt.z * Math.sin(a) * 0.2 + V[5] * 0.04, V[3], V[4], V[5], t + 0.1 * R(), 0.9 + 1.1 * R(), (0.5 + 0.8 * P * R()) * (1 - 0.3 * wide), (0.08 + 0.10 * P) * (1 - 0.45 * wide), 2.1 + R(), 1.2); }
   }
   // A fan thrown off the top in one crisp stroke: rays spread across the way you travel, from over the rider's head (a = 0) to
   // out the back (a > 0; in the open, to either side). Drifts with bx, bz.
