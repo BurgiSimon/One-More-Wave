@@ -39,7 +39,7 @@ export class Autopilot {
         steer = 0.28 * Math.sin(r.t * 0.9); hold = r.inTube && r.tubeT > 0.7 && r.tubeT < 0.7 + this.sink;
       } else switch (this.phase) {
         case 'tube': this._go('glide', 1.0); break;
-        case 'glide': steer = 0.22 * Math.sin(this.t * 1.7); if (this.t > this.len) this._go(r.u < U.MID ? 'climb' : 'drop'); break;
+        case 'glide': steer = 0.22 * Math.sin(this.t * 1.7); if (this.t > this.len) { this.plan = this._idea(kind, r.d, dir.calm); this._go(r.u < U.MID ? 'climb' : 'drop'); } break;
         case 'drop': // down the face with weight on, off again as the nose comes round
           steer = -0.8; hold = this.t > 0.08; if (r.u < U.LOW + 0.45 || this.t > 2.2) { this._go('climb'); this.plan = this._idea(kind, r.d, dir.calm); } break;
         case 'climb': {

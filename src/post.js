@@ -97,17 +97,17 @@ void main(){
     if(uFilm.x>0.003){ // thin sheet sliding off the glass, torn into rivulets as it drains
       vec2 a=vec2(p.x*0.17+uFilm.w,p.y*0.055+uFilm.y*0.5); vec4 n0=texture2D(tN,a); float nx=texture2D(tN,a+vec2(0.03,0.0)).r-n0.r,ny=texture2D(tN,a+vec2(0.0,0.03)).r-n0.r; vec2 b=vec2(p.x*0.52-uFilm.w,p.y*0.10+uFilm.y); float mx=texture2D(tN,b+vec2(0.03,0.0)).r-texture2D(tN,b).r;
       float top=smoothstep(uFilm.z-0.30,uFilm.z+0.30,1.0-uv.y+(n0.r-0.5)*0.9)*uFilm.x; vec2 gf=vec2(nx+mx*0.55,ny*0.7); h.xy-=gf*3.2*top; lensRim+=top*0.55*abs(mx+nx*0.5); film0=top; }
-    float m=smoothstep(0.16,0.30,h.z); float g2=length(h.xy); lensN=h.xy*max(m,step(0.001,film0)); off+=lensN*vec2(0.075/uAsp,0.075)*uFx.x; lensRim+=m*smoothstep(0.7,1.9,g2)*0.42; lensMask=max(m,film0*0.5); }
+    float m=smoothstep(0.02,0.70,h.z); lensN=h.xy*max(m,step(0.001,film0)); off+=lensN*vec2(0.006/uAsp,0.006)*uFx.x; lensMask=max(m,film0*0.5); }
   vec2 su=clamp(uv+off,vec2(0.001),vec2(0.999)); vec3 c=scene(su);
   float soft=max(lensMask*0.9,under*(0.35+0.65*edge));
   if(uFx.y>0.004){ // speed: the very edge of the frame draws out along the radius
     float k=uFx.y*edge; if(k>0.003){ vec2 d=c0*-0.030*uFx.y; vec3 a=texture2D(tS,su+d*0.5).rgb+texture2D(tS,su+d).rgb+texture2D(tS,su+d*1.6).rgb; c=mix(c,a/3.0,min(k*0.85,0.8)); } }
-  if(soft>0.004&&uFx.z>0.5) c=mix(c,texture2D(tS,su).rgb,soft);
+  if(soft>0.004&&uFx.z>0.5){ vec3 s=texture2D(tS,su).rgb; if(lensMask>0.01){ vec2 d=vec2(0.016/uAsp,0.016)*lensMask; s=(s+texture2D(tS,su+d).rgb+texture2D(tS,su-d).rgb+texture2D(tS,su+vec2(d.x,-d.y)).rgb+texture2D(tS,su+vec2(-d.x,d.y)).rgb)*0.2; } c=mix(c,s,soft); } // water on the glass is far out of focus
   vec3 bl=texture2D(tB,su).rgb;
   // glow moves light around instead of adding it, and mostly spares dark shapes:
   // a silhouette in front of the sun has to stay a silhouette
   c=c-bright(c)*uGrade.x+bl*uGrade.x*mix(0.45,1.0,smoothstep(0.0,0.9,luma(c)*uThr.z));
-  if(uFx.x>0.001){ c*=1.0-lensRim; float spec=pow(clamp(dot(normalize(vec3(-lensN,1.15)),normalize(uSunS)),0.0,1.0),42.0)*lensMask; c+=(uSunCol*0.35+uHor*0.4)*spec*0.8; }
+  if(uFx.x>0.001){ c*=1.0-lensRim; float spec=pow(clamp(dot(normalize(vec3(-lensN,1.15)),normalize(uSunS)),0.0,1.0),42.0)*lensMask; c+=(uSunCol*0.35+uHor*0.4)*spec*0.05; c*=1.0+0.10*lensMask; }
   c*=uExposure*0.82*uBreath;
   if(under>0.001){
     vec3 top=mix(uLit,uWater,0.45)*0.85+uHor*0.12,bot=uDeep*0.85+uWater*0.05; vec3 w=mix(top,bot,smoothstep(-0.05,0.95,depth+0.25*(1.0-uv.y)));
@@ -147,18 +147,18 @@ class LensWater {
   splash(n, asp, rx, ry, big = 1) {
     const R = Math.random; const clear = Math.min(0.24, 0.17 + 0.05 * asp);
     for (let i = 0; i < n; i++) { let x = 0, y = 0; for (let k = 0; k < 8; k++) { x = R() * asp; y = 0.06 + R() * 0.9; const dx = x - rx, dy = y - ry, c = Math.hypot((x / asp - 0.5) * 1.5, (y - 0.5) * 1.4); if (Math.hypot(dx, dy) > clear && R() < 0.25 + c) break; }
-      const s = R(); this.add(x, y, (0.0075 + 0.026 * s * s) * big * (asp < 0.8 ? 0.8 : 1), 1.5 + 1.7 * R() + s); } }
+      const s = R(); this.add(x, y, (0.012 + 0.022 * s) * big * (asp < 0.8 ? 0.8 : 1), 1.0 + 0.9 * R()); } }
   sheet(k) { if (k <= this.film) return; if (this.film < 0.05) { this.filmT = 0; this.filmX = Math.random() * 7; } this.film = Math.min(1, k); this.filmT = Math.min(this.filmT, 0.15); }
   update(dt, speed) {
     const R = Math.random, A = this.a.array, B = this.b.array; let n = 0;
     for (let i = 0; i < MAX_DROPS; i++) { const d = this.d[i]; if (!d.on) continue; d.age += dt; const q = d.age / d.life; if (q >= 1) { d.on = false; continue; }
       const heavy = smooth(0.013, 0.021, d.r); d.slip -= dt; if (d.slip < 0) { d.run = R() < 0.35 + 0.6 * heavy && heavy > 0.05 ? 0.10 + 0.55 * heavy * R() + 0.1 : 0; d.slip = d.run ? 0.25 + R() * 0.7 : 0.15 + R() * 0.5; }
       d.vy = damp(d.vy, -d.run, d.run ? 5 : 9, dt); d.vx = damp(d.vx, d.run ? Math.sin(d.age * 5 + d.seed * 40) * 0.05 : 0, 6, dt); d.y += d.vy * dt; d.x += d.vx * dt;
-      if (d.vy < -0.06) { d.shed += -d.vy * dt; d.r *= 1 - 0.32 * dt * (-d.vy / 0.4); if (d.shed > 0.035 + 0.05 * R() && this.n < 40) { d.shed = 0; const s = this.add(d.x + (R() - 0.5) * d.r * 0.5, d.y + d.r * (1.2 + d.tail), d.r * (0.22 + 0.2 * R()), 0.7 + 0.9 * R()); s.h = 0.6; } }
+      if (d.vy < -0.06) { d.shed += -d.vy * dt; d.r *= 1 - 0.32 * dt * (-d.vy / 0.4); if (d.shed > 0.10 + 0.10 * R() && this.n < 12) { d.shed = 0; const s = this.add(d.x + (R() - 0.5) * d.r * 0.5, d.y + d.r * (1.2 + d.tail), d.r * (0.22 + 0.2 * R()), 0.7 + 0.9 * R()); s.h = 0.6; } }
       d.tail = damp(d.tail, clamp(-d.vy * 3, 0, 0.95), 7, dt); if (d.y < -0.1) { d.on = false; continue; }
       // lands with a tiny overshoot, trembles with the board, then evaporates from the rim inward
-      const land = d.age < 0.22 ? 1 + 0.35 * Math.sin(d.age * 30) * Math.exp(-d.age * 14) : 1; d.h = damp(d.h, 1, 26, dt); const dry = 1 - smooth(0.62, 1, q); const tr = 1 + 0.018 * Math.sin(d.age * 37 + d.seed * 50) * speed; const k = n * 4;
-      A[k] = d.x; A[k + 1] = d.y + 0.0006 * speed * Math.sin(d.age * 43 + d.seed * 90); A[k + 2] = d.r * 1.3 * land * tr * (0.55 + 0.45 * dry); A[k + 3] = 1; B[k] = d.h * (0.16 + 0.84 * dry); B[k + 1] = d.seed; B[k + 2] = d.tail; B[k + 3] = 0; n++; }
+      const land = d.age < 0.22 ? 1 + 0.35 * Math.sin(d.age * 30) * Math.exp(-d.age * 14) : 1; d.h = damp(d.h, 1, 26, dt); const dry = 1 - smooth(0.35, 1, q); const tr = 1 + 0.018 * Math.sin(d.age * 37 + d.seed * 50) * speed; const k = n * 4;
+      A[k] = d.x; A[k + 1] = d.y + 0.0006 * speed * Math.sin(d.age * 43 + d.seed * 90); A[k + 2] = d.r * 1.3 * land * tr * (0.55 + 0.45 * dry); A[k + 3] = 1; B[k] = d.h * dry; B[k + 1] = d.seed; B[k + 2] = d.tail; B[k + 3] = 0; n++; }
     this.n = n; this.g.instanceCount = n; if (n) { this.a.needsUpdate = true; this.b.needsUpdate = true; }
     this.filmT += dt; this.filmY += dt * (0.42 + 0.3 * this.film); this.film = this.film > 0.004 ? this.film * Math.exp(-dt * lerp(0.7, 3.2, smooth(0.15, 0.9, this.filmT))) : 0;
   }
@@ -183,7 +183,7 @@ export class Post {
       uUnd: { value: new V4() },                      // waterline level, choppiness, tilt, bubbles
       uFilm: { value: new V4() }, uShad: { value: new V3() }, uHigh: { value: new V3(1, 1, 1) }, uSunS: { value: new V3(0, 0.6, 0.8) }, uTubeV: { value: new V3(0.5, 0.5, 0) },
       uT: { value: 0 }, uAsp: { value: 1.7 }, uSeed: { value: 0 }, uBreath: { value: 1 } };
-    this.final = pass(FINAL_FS, this.u, hi ? {} : { defines: { FXAA: 1 } });
+    this.finalA = pass(FINAL_FS, this.u); this.finalX = pass(FINAL_FS, this.u, { defines: { FXAA: 1 } }); this.final = hi ? this.finalA : this.finalX;
     this.lens = new LensWater(); this.v = new THREE.Vector3(); this.black = new THREE.Color(0, 0, 0); this.asp = 1.7;
     this.under = 0; this.speed = 0; this.breath = 0; this.tubeV = 0; this.rx = 0.9; this.ry = 0.4; this.curtainT = 9; this.side = 0; this._warm = false;
     this._listen(game.bus);
@@ -192,12 +192,12 @@ export class Post {
     // how much of a splash at p reaches the glass
     const near = (p, reach) => { const c = this.game.camera.position; const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z); return smooth(reach, 2.5, d); };
     const calm = () => (this.game.reduced ? 0.35 : 1); const splash = (n, big) => { n = Math.round(n * calm()); if (n > 0) this.lens.splash(n, this.asp, this.rx, this.ry, big); };
-    bus.on('snap', (e) => { if (e.power > 0.35) splash(9 * e.power * near(e.p, 13), 0.8); });
-    bus.on('land', (e) => splash((3 + 3.2 * Math.min(4, e.peak)) * near(e.p, 13), 0.95));
-    bus.on('wipeout', (e) => splash(8 * near(e.p, 20), 1));
-    bus.on('tubeEnter', () => splash(5, 0.8));
-    bus.on('tubeExit', (e) => { if (e.time > 0.6) { splash(11, 1); this.breath = this.game.reduced ? 0 : 1; } });  // the spit
+        bus.on('land', (e) => { if (e.peak > 2.2) splash(5 * near(e.p, 8.5), 1); });
+    bus.on('tubeExit', (e) => { if (e.time > 0.6) { splash(6, 1.1); this.breathT = this.game.reduced ? 0 : 1; } });  // the spit
   }
+  // MSAA samples can change while playing; resize() follows and rebuilds the target
+  setQuality(s) { this.final = s.aa ? this.finalA : this.finalX; if (this.main.samples !== s.aa) { this.main.samples = s.aa; this.main.dispose(); } }
+  kit() { const s = new THREE.Scene(); for (const m of [this.mHalf, this.mFirst, this.mDown, this.mUp, this.finalA, this.finalX]) { const q = new THREE.Mesh(this.q.geometry, m); s.add(q); } return s; } // all passes at once, for compiling
   resize(w, h) {
     this.main.setSize(w, h); this.asp = this.u.uAsp.value = this.lens.mat.uniforms.uAsp.value = w / h; this.u.uPx.value.set(1 / w, 1 / h); const s = (v, k) => Math.max(2, Math.round(v / k));
     this.half.setSize(s(w, 2), s(h, 2)); this.lensRT.setSize(s(w, 2), s(h, 2)); this.soft.setSize(s(w, 4), s(h, 4)); for (let i = 0; i < this.levels; i++) this.b[i].setSize(s(w, 4 << i), s(h, 4 << i));
@@ -210,13 +210,13 @@ export class Post {
     // underwater: the surface rises past the lens, and falls away just before the pop back up
     const wet = r.mode === 'under' && r.underT < 1.78, was = this.under; this.under = wet ? Math.min(1, this.under + dt / 0.42) : Math.max(0, this.under - dt / 0.5);
     const e = this.under * this.under * (3 - 2 * this.under); u.uUnd.value.set(e, calm, 0.10 * Math.sin(u.uT.value * 0.9) * calm, smooth(1.9, 0.3, r.underT) * (r.mode === 'under' ? 1 : 0.3));
-    if (was > 0.5 && this.under <= 0.5) { this.lens.sheet(0.9 * calm); this.lens.splash(Math.round(16 * calm), this.asp, this.rx, this.ry, 1.1); }
+    if (was > 0.5 && this.under <= 0.5) { this.lens.sheet(0.9 * calm); this.lens.splash(Math.round(7 * calm), this.asp, this.rx, this.ry, 1.2); }
     // the camera itself brushing the falling curtain
-    this.curtainT += dt; if (w.hollow(cam.position.x) > 0.35 && r.mode !== 'under') { const d = cam.position.x - w.peelX; if (d > -18 && d < 6) { const pr = w.project(cam.position.x, cam.position.y, cam.position.z, U.LIP + 1, U.TOP); const s = pr.side; if ((pr.dist < 0.42 || (this.side && s !== this.side && pr.dist < 1.2)) && this.curtainT > 1.6) { this.curtainT = 0; this.lens.sheet(0.85 * calm); this.lens.splash(Math.round(9 * calm), this.asp, this.rx, this.ry, 1); } this.side = pr.dist < 1.5 ? s : 0; } } else this.side = 0;
+    this.curtainT += dt; if (w.hollow(cam.position.x) > 0.35 && r.mode !== 'under') { const d = cam.position.x - w.peelX; if (d > -18 && d < 6) { const pr = w.project(cam.position.x, cam.position.y, cam.position.z, U.LIP + 1, U.TOP); const s = pr.side; if ((pr.dist < 0.42 || (this.side && s !== this.side && pr.dist < 1.2)) && this.curtainT > 8) { this.curtainT = 0; this.lens.sheet(0.55 * calm); this.lens.splash(Math.round(3 * calm), this.asp, this.rx, this.ry, 1); } this.side = pr.dist < 1.5 ? s : 0; } } else this.side = 0;
     const L = this.lens; L.update(dt, calm * smooth(6, 18, r.speed)); u.uFilm.value.set(L.film, L.filmY, smooth(0.1, 1.15, L.filmT) * 1.1 - 0.35, L.filmX);
     // speed, tube and exposure
     this.speed = damp(this.speed, r.mode === 'under' || g.reduced ? 0 : smooth(14.5, 20.5, r.speed) * (1 - 0.6 * r.tube), 2.2, dt); u.uFx.value.set(L.n || L.film > 0.003 ? 1 : 0, this.speed, 0, 0);
-    this.breath = damp(this.breath, 0, 1.5, dt); u.uBreath.value = 1 + 0.10 * r.tube + 0.17 * this.breath; this.tubeV = damp(this.tubeV, r.tube, 3, dt);
+    this.breathT = damp(this.breathT || 0, 0, 1.5, dt); this.breath = damp(this.breath, this.breathT, 7, dt); u.uBreath.value = 1 + 0.10 * r.tube + 0.17 * this.breath; this.tubeV = damp(this.tubeV, r.tube, 3, dt);
     if (this.tubeV > 0.002) { const x = Math.max(w.peelX + 4, cam.position.x + 6), H = w.height(x); this.v.set(x, 0.42 * H, w.crestZ(x) - 0.75 * H).project(cam); u.uTubeV.value.set(damp(u.uTubeV.value.x, clamp(this.v.x * 0.5 + 0.5, 0.2, 0.8), 4, dt), damp(u.uTubeV.value.y, clamp(this.v.y * 0.5 + 0.5, 0.25, 0.75), 4, dt), 0.34 * this.tubeV); } else u.uTubeV.value.z = 0;
     // sun direction in view space lights the beads
     const s = ENV.u.uSunDir.value; this.v.copy(s).transformDirection(cam.matrixWorldInverse); u.uSunS.value.set(this.v.x, Math.max(0.25, this.v.y), 0.75);

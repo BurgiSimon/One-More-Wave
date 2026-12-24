@@ -45,6 +45,12 @@ export class Director {
     this.calm = false; const x = this._x || 0; this._old = this.sections.slice(); this._fade = 0; const S = this.sections; while (S.length > 1 && S[S.length - 1].x0 > x + 20) S.pop();
     const last = S[S.length - 1]; if (last.kind === 'barrel') last.x1 = Math.min(last.x1, Math.max(last.x0 + 20, x + 45)); else last.x1 = Math.min(last.x1, x + 40); this.end = last.x1; this._set = OPENING; this._si = 0; while (this.end < x + 700) this._next();
   }
+  // the set of the day: everything beyond the next hundred metres is relaid, one third bigger
+  bigSet() {
+    const x = this._x || 0, S = this.sections, at = x + 110; if (this.calm || this._fade < 1 || this.sectionAt(at).kind === 'barrel' || this.sectionAt(x).kind === 'barrel') return false;
+    this._old = S.map((q) => ({ ...q })); this._fade = 0; while (S.length > 1 && S[S.length - 1].x0 > at) S.pop(); const last = S[S.length - 1]; last.x1 = Math.max(last.x0 + 20, at); this.end = last.x1;
+    this._set = [['wall', 5, 1.15], ['ramp', 15, 1.36], ['barrel', 14, 1.32], ['mellow', 8]]; this._si = 0; while (this.end < x + 700) this._next(); this.bus.emit('set', { in: 110 / 12 }); return true;
+  }
   _push(kind, len, k = 1) { const K = KIND[kind], v = (0.95 + 0.1 * this.rand()) * k; this.sections.push({ kind, x0: this.end, x1: this.end + len, hollow: K.hollow, H: K.H * v, star: K.star }); this.end += len; }
   _next() {
     if (this.forceNext) { const k = this.forceNext; this.forceNext = null; return this._push(k, 10 * PACE); }
@@ -63,18 +69,20 @@ export class Director {
     const w = this.wave; w.t += dt; this._t += dt; this._x = rider.x; if (this._fade < 1) { this._fade += dt / 3; if (this._fade >= 1) this._old = null; }
     while (this.end < rider.x + 700) this._next();
     while (this.sections.length > 1 && this.sections[0].x1 < rider.x - 220) this.sections.shift();
-    const s = this.sectionAt(rider.x + 5); if (s !== this.cur) { this.cur = s; this._out = false; this.bus.emit('section', { kind: s.kind }); }
+    const s = this.sectionAt(rider.x + 5); if (s !== this.cur) { this.cur = s; this._out = false; this._cov = 0; this.bus.emit('section', { kind: s.kind }); }
     // next barrel, for telegraphing (audio swell, birds, camera)
     let nb = 1e9; for (const q of this.sections) if (q.kind === 'barrel' && q.x1 > rider.x) { nb = Math.max(0, q.x0 - rider.x); break; } this.barrelIn = nb / 12;
 
     // --- where should the curl sit?
     const d = rider.x - w.peelX, barrel = s.kind === 'barrel', air = rider.mode === 'air';
     // a tube never backs off on top of you: the end of it keeps its distance until you are out
-    const more = barrel ? HOLD - (s.x1 - rider.x) : 0; if (more > 0 && d < 9 && rider.mode !== 'under') { let on = false; for (const q of this.sections) { if (on) q.x0 += more; if (q === s) on = true; if (on) q.x1 += more; } this.end += more; }
+    // and it never runs out before it has covered you: fast surfers cross the metres quicker, not the tube
+    if (rider.inTube) this._cov += dt; const owed = barrel && this._cov < (s.least ??= 1 + 3 * this.rand()) && !(this._out && d > 6);
+    const more = barrel ? (owed ? 48 : HOLD) - (s.x1 - rider.x) : 0; if (more > 0 && (owed || d < 9) && rider.mode !== 'under') { let on = false; for (const q of this.sections) { if (on) q.x0 += more; if (q === s) on = true; if (on) q.x1 += more; } this.end += more; }
     const left = s.x1 - rider.x;
     this._stall = damp(this._stall, rider.holding ? 1 : 0, rider.holding ? 1.1 : 1.6, dt);
     let star = s.star;
-    const leaving = barrel && left < 42;                     // let the curl drop back before the wave backs off: out of the mouth, into the light
+    const leaving = barrel && left < 42 && !owed;                     // let the curl drop back before the wave backs off: out of the mouth, into the light
     if (leaving) star = 13; else if (barrel) { const go = rider.drive || 0; star += -4.5 * this._stall * (1 - go) + 14 * go; if (rider.inTube) this._out = true; if (air) star = 15; star = lerp(Math.max(star, 14), star, smooth(0.5, 0.95, w.hollow(w.peelX + 2))); }   // the curl closes in only once it is throwing itself. hold: sink back into it. pump: drive for daylight
     else { star += 2.6 * noise1(this._t * 0.16 + 3.1); if (air) star = Math.max(star, 15); }                                  // the curl breathes, nearer and farther
     this.star = damp(this.star, star, star < this.star ? 1.5 : barrel ? 2.0 : 1.0, dt);

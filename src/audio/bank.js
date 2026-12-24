@@ -14,10 +14,15 @@ const ZONES = {
 const zone = (inst) => ZONES[inst].map((m) => `${inst}/${m}`);
 const many = (id, n) => range(0, n - 1, 1).map((i) => `${id}/${i}`);
 export const VARIANTS = { 'drum/tap': 4, 'drum/swirl': 3, 'drum/shaker': 4, 'drum/conga': 3, 'shot/crack': 4, 'shot/sheet': 3, 'shot/rain': 3, 'shot/splash': 3, 'shot/thud': 2, 'shot/bite': 4, 'shot/whoomp': 2 };
-export const SURF = ['loop/roar', 'loop/rail', 'loop/wind', 'room/hall', 'loop/foam', 'loop/tear', 'loop/shore', 'room/tube', ...many('shot/bite', 4), ...many('shot/crack', 4), ...many('shot/sheet', 3), ...many('shot/rain', 3), ...many('shot/splash', 3), ...many('shot/thud', 2), ...many('shot/whoomp', 2), 'shot/lift', 'shot/pop', 'shot/tapp', 'shot/close', 'shot/spit', 'shot/plunge', 'shot/gasp', 'loop/under'];
+export const SURF = ['loop/roar', 'loop/rail', 'loop/wind', 'room/hall', 'loop/foam', 'loop/tear', 'loop/shore', 'room/tube', ...many('shot/bite', 4), ...many('shot/crack', 4), ...many('shot/sheet', 3), ...many('shot/rain', 3), ...many('shot/splash', 3), ...many('shot/thud', 2), ...many('shot/whoomp', 2), 'shot/lift', 'shot/pop', 'shot/tapp', 'shot/close', 'shot/spit', 'shot/plunge', 'shot/gasp', 'loop/under', 'shot/blow', 'shot/boom'];
 const KITS = { brushes: ['kick', 'tap', 'swirl', 'shaker', 'ride'], soul: ['kick', 'tap', 'swirl', 'shaker', 'ride', 'stick'], heart: ['heart', 'shaker', 'swirl', 'stick'], light: ['kick', 'tap', 'swirl', 'shaker'], hands: ['kick', 'shaker', 'stick', 'conga'] };
 // everything one score needs, most important first
 export const band = (s) => [...zone('pad/' + s.pad), ...zone('inst/' + s.arp), ...zone('inst/' + s.rider), 'room/spring', ...zone('inst/bass'), ...KITS[s.kit].flatMap((d) => (VARIANTS['drum/' + d] ? many('drum/' + d, VARIANTS['drum/' + d]) : ['drum/' + d])), ...zone('inst/ep'), ...zone('inst/' + s.lead), 'drum/swell', 'drum/crash', 'drum/kick', 'drum/heart', ...zone('pad/air'), 'drum/buoy'];
+
+// what a first ride needs, cheapest wins first: the sea, one take of every blow,
+// then enough of the band to begin. The slow cooks (foam 0.7 s, shore, spring) come last.
+export const FIRST = ['loop/roar', 'loop/rail', 'shot/bite/0', 'shot/thud/0', 'shot/splash/0', 'shot/crack/0', 'shot/sheet/0', 'shot/lift', 'shot/whoomp/0', 'loop/tear', 'loop/wind'];
+export const openers = (s) => [...zone('pad/' + s.pad), ...zone('inst/' + s.arp).slice(0, 14)];
 
 export class Bank {
   constructor() { this.raw = new Map(); this.buf = new Map(); this.asked = new Set(); this.queue = []; this.flying = null; this.ctx = null; this.worker = undefined; this.rr = {}; }

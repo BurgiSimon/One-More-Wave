@@ -60,15 +60,16 @@ const flat = Object.fromEntries(Object.entries(K).map(([k, a]) => {
 const HOLLOW = [[-34, 'pile'], [-21, 'pile'], [-13, 'tube'], [0, 'tube'], [3.4, 'thrw'], [7.5, 'pitch'], [17, 'wall'], [34, 'wall'], [78, 'swell'], [500, 'swell']];
 const SOFT = [[-34, 'pile'], [-9, 'pile'], [0, 'crumble'], [8, 'wall'], [17, 'wall'], [34, 'wall'], [78, 'swell'], [500, 'swell']];
 
-function keyAt(track, d) {
-  if (d <= track[0][0]) return [flat[track[0][1]], flat[track[0][1]], 0];
+const KA = [null, null, 0], KB = [null, null, 0]; // reused: this runs a thousand times a frame
+function keyAt(track, d, o) {
+  if (d <= track[0][0]) { o[0] = o[1] = flat[track[0][1]]; o[2] = 0; return o; }
   for (let i = 0; i < track.length - 1; i++) {
     if (d < track[i + 1][0]) {
       const t = (d - track[i][0]) / (track[i + 1][0] - track[i][0]);
-      return [flat[track[i][1]], flat[track[i + 1][1]], t * t * (3 - 2 * t)];
+      o[0] = flat[track[i][1]]; o[1] = flat[track[i + 1][1]]; o[2] = t * t * (3 - 2 * t); return o;
     }
   }
-  const l = flat[track[track.length - 1][1]]; return [l, l, 0];
+  o[0] = o[1] = flat[track[track.length - 1][1]]; o[2] = 0; return o;
 }
 
 export class Wave {
@@ -102,7 +103,7 @@ export class Wave {
   // Fill out[2*i], out[2*i+1] with the (z, y) of control point i at x.
   controls(x, out) {
     const d = x - this.peelX, H = this.height(x), ho = this.hollow(x), cz = this.crestZ(x);
-    const [a, b, t] = keyAt(HOLLOW, d), [p, q, s] = keyAt(SOFT, d);
+    const A = keyAt(HOLLOW, d, KA), B = keyAt(SOFT, d, KB), a = A[0], b = A[1], t = A[2], p = B[0], q = B[1], s = B[2]; this.cH = H; this.cHo = ho; // kept for whoever needs them at the same x
     const w = smooth(0.12, 0.62, ho);
     for (let i = 0; i < N; i++) {
       const j = i * 3;
@@ -169,7 +170,7 @@ export class Wave {
     return { u: bu, dist: Math.sqrt(bd), side: Math.sign(side) || 1 };
   }
   // How enclosed is (x) by the tube: 0 outside, 1 fully covered.
-  cover(x) { const d = x - this.peelX; return smooth(0.35, 0.7, this.hollow(x)) * smooth(3.0, -0.5, d) * smooth(-19, -13, d); }
+  cover(x, ho = this.hollow(x)) { const d = x - this.peelX; return smooth(0.35, 0.7, ho) * smooth(3.0, -0.5, d) * smooth(-19, -13, d); }
 }
 const E0 = { y: 0, z: 0, dy: 0, dz: 0 }, E1 = { y: 0, z: 0, dy: 0, dz: 0 }, E2 = { y: 0, z: 0, dy: 0, dz: 0 };
 

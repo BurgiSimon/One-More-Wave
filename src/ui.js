@@ -19,7 +19,7 @@ const listOf = (v) => { try { const a = typeof v === 'function' ? v() : v; retur
 const nameOf = (o, i) => { const s = typeof o === 'string' ? o : o?.label || o?.name || o?.title || o?.id || `No. ${i + 1}`; return s.charAt(0).toUpperCase() + s.slice(1); };
 
 const ARROW = { right: 'M4 10h12M11 5l5 5-5 5', left: 'M16 10H4M9 5l-5 5 5 5', up: 'M10 16V4M5 9l5-5 5 5', down: 'M10 4v12M5 11l5 5 5-5' };
-const cap = (k) => (ARROW[k] ? `<kbd class="cap" aria-label="${k} arrow">${svg('0 0 20 20', `<path d="${ARROW[k]}"/>`)}</kbd>` : `<kbd class="cap${k.length > 1 ? ' wide' : ''}">${k}</kbd>`);
+const cap = (k) => (ARROW[k] ? `<kbd class="cap"><span class="sr">${k} arrow</span>${svg('0 0 20 20', `<path d="${ARROW[k]}"/>`)}</kbd>` : `<kbd class="cap${k.length > 1 ? ' wide' : ''}">${k}</kbd>`);
 const withCaps = (s) => s.replace(/\{(\w+)\}/g, (_, k) => cap(k));
 
 // ------------------------------------------------------------ the wordmark
@@ -131,7 +131,7 @@ class Moments {
     if (!name) return; if (!this.live) { this.line.textContent = ''; this.n = 0; this.live = true; this.el.classList.remove('gone'); this.el.classList.add('on'); }
     const before = this.line.offsetWidth, first = this.n === 0; if (!first && this.last === name) { this.t = 0; return; }
     // later names join the sentence in lower case unless they are proper names (Indy, 360 ...)
-    const text = !first && /^(Air|Big|Off|Top|Tube|Deep|Floater|Roundhouse|Backflip|Front|Double|Cutback)/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
+    const text = !first && !/^(Indy|Method|Mute|Stalefish|\d)/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
     const w = h('span', { class: 'word' }, h('b', { style: `--p:${sat(power).toFixed(2)}` }, first ? '' : ',\u00a0', text, /tube|green/i.test(name) && detail ? h('small', {}, detail) : null));
     this.line.append(w); this.n++; this.last = name; this.t = 0;
     const room = innerWidth * (innerWidth < 700 ? 0.9 : 0.62); while (this.line.children.length > 4 || (this.line.children.length > 1 && this.line.offsetWidth > room)) { this.line.firstChild.remove(); const b = this.line.firstChild.firstChild; if (b.firstChild.nodeValue === ',\u00a0') { b.firstChild.nodeValue = ''; const t = b.childNodes[1]; t.nodeValue = t.nodeValue[0].toUpperCase() + t.nodeValue.slice(1); } }
@@ -159,10 +159,10 @@ const HINTS = {
   letgo: { any: 'Let go at the bottom' },
   climb: { keys: 'Hold {Space} and head straight up', mouse: 'Hold and head straight up', touch: 'Pull down and head straight up', pad: 'Hold {A} and head straight up' },
   lip: { any: 'Let go at the lip' },
-  spin: { any: 'Steer to spin, hold to grab' },
-  grab: { any: 'Hold to grab the board' },
-  flip: { keys: '{up} or {down} to flip', mouse: 'Scroll to flip', touch: 'Swipe up or down to flip', pad: 'Right stick flips' },
-  tube: { any: 'Hold still, let it cover you' },
+  spin: { keys: '{up} or {down} to spin, {Space} to grab', mouse: 'Move sideways to spin, press to grab', touch: 'Drag sideways to spin, pull down to grab', pad: 'Stick to spin, {A} to grab' },
+  grab: { keys: 'Hold {Space} to grab the board', mouse: 'Hold the button to grab the board', touch: 'Pull down to grab the board', pad: 'Hold {A} to grab the board' },
+  flip: { keys: '{up} or {down} to flip', mouse: 'Scroll to flip', touch: 'Swipe up to flip', pad: 'Right stick flips' },
+  tube: { any: 'Stay still, let it cover you' },
 };
 const REST = { steer: 3, letgo: 2, lip: 2, flip: 14, tube: 20, grab: 8 }; // seconds before the same hint may speak again
 class Hints {
@@ -176,7 +176,7 @@ class Hints {
   learn(k) { if (this.done[k]) return; this.done[k] = 1; this.store.save(); }
   want() {
     const g = this.game, r = g.rider, D = this.done; if (g.mode !== 'play' || g.zen > 0.5 || g.input.watching || r.mode === 'under') return null;
-    if (r.mode === 'air') { if (r.airEta < 0.3) return null; return !D.spin ? (r.airEta + r.airT > 0.9 ? 'spin' : null) : !D.grab ? 'grab' : !D.flip && r.airEta + r.airT > 1.3 ? 'flip' : null; }
+    if (r.mode === 'air') { if (r.airEta < 0.3 || !D.steer) return null; return !D.spin ? (r.airEta + r.airT > 0.9 ? 'spin' : null) : !D.grab ? 'grab' : !D.flip && r.airEta + r.airT > 1.3 ? 'flip' : null; }
     if (r.tube > 0.3) return D.tube ? null : 'tube';
     if (!D.steer) return 'steer';
     const drop = r.theta < -0.25 && r.u > U.LOW - 0.3;
@@ -190,13 +190,13 @@ class Hints {
     const w = this.want(); this.t += dt; this.gap += dt; this.clock += dt;
     if (this.cur) {
       const urgent = w && w !== this.cur && this.t > 0.35 && (w === 'letgo' || w === 'lip' || g.rider.mode === 'air'); // the second half of a move must not wait its turn
-      if (urgent) this.show(w); else if (w !== this.cur && this.t > (g.rider.mode === 'air' ? 0.8 : 1.5)) this.hide();
+      if (urgent) this.show(w); else if (this.cur === 'tube' ? this.t > 2.6 : w !== this.cur && this.t > (g.rider.mode === 'air' ? 0.8 : 1.5)) this.hide(); // the tube is worth more than the words: say it once and be quiet
     } else if (w && (this.gap > 1.1 || g.rider.mode === 'air' || w === 'letgo' || w === 'lip') && this.gap > 0.25 && (this.seen[w] || 0) < 9 && this.clock - (this.last[w] ?? -99) > (REST[w] || 5)) this.show(w);
     if (this.cur && this.kind !== i.kind) this.show(this.cur);
   }
   show(k) {
     const kind = this.kind = this.game.input.kind, left = this.game.input.mirror, H = HINTS[k]; if (this.cur !== k) this.seen[k] = (this.seen[k] || 0) + 1; this.cur = k; this.t = 0;
-    let s = H[kind] || H.any; const up = left ? 'left' : 'right', down = left ? 'right' : 'left'; s = s.replace('<UP>', up).replace('<DOWN>', down); if (k === 'steer') s = s.replace('{up}', `{${up}}`).replace('{down}', `{${down}}`);
+    let s = H[kind] || H.any; const up = left ? 'left' : 'right', down = left ? 'right' : 'left'; s = s.replace('<UP>', up).replace('<DOWN>', down); if (k === 'steer' || k === 'spin') s = s.replace('{up}', `{${up}}`).replace('{down}', `{${down}}`);
     this.el.innerHTML = `<span>${withCaps(s)}</span>`; this.el.classList.add('on');
   }
   hide() { if (!this.cur) return; this.last[this.cur] = this.clock; this.cur = null; this.gap = 0; this.el.classList.remove('on'); }
@@ -217,7 +217,7 @@ class Thumbs {
 
 // ------------------------------------------------------------------ the UI
 class Store {
-  constructor() { this.data = {}; try { this.data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* private mode: play on without memory */ } }
+  constructor() { this.data = {}; try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === 'object' && !Array.isArray(d)) this.data = d; } catch { /* private mode: play on without memory */ } }
   set(k, v) { this.data[k] = v; this.save(); }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* fine */ } }
 }
@@ -232,7 +232,7 @@ export class UI {
     this.go = boardButton('Paddle out', (e) => { e.stopPropagation(); this.begin(e); }, { id: 'go' });
     this.title = h('div', { class: 'title', onclick: (e) => this.begin(e) }, h('h1', { class: 'sr' }, 'One More Wave'), this.go);
     // ride
-    this.low = h('div', { class: 'low' }); this.menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': 'Menu', title: 'Menu', onclick: (e) => { e.stopPropagation(); game.setPaused(true); }, html: svg('0 0 28 28', '<path d="M4 10.5C7.5 10.5 7.5 7.5 10.7 7.5S14 10.5 17.3 10.5S20.500 7.500 24 7.500M4 19.500C7.500 19.500 7.500 16.500 10.700 16.500S14 19.500 17.300 19.500S20.500 16.500 24 16.500"/>') });
+    this.low = h('div', { class: 'low' }); this.menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': 'Menu', title: 'Menu', onclick: (e) => { e.stopPropagation(); game.setPaused(true); }, html: svg('0 0 28 28', '<path d="M4 8.5C7.5 8.5 7.5 5.500 10.7 5.500S14 8.5 17.3 8.5S20.500 5.500 24 5.500M4 15.500C7.500 15.500 7.500 12.500 10.700 12.500S14 15.500 17.300 15.500S20.500 12.500 24 12.500M4 22.500C7.500 22.500 7.500 19.500 10.700 19.500S14 22.500 17.300 22.500S20.500 19.500 24 19.500"/>') });
     this.curtain = h('div', { class: 'curtain' }); this.live = h('p', { class: 'sr', 'aria-live': 'polite' });
     this.thumbs = new Thumbs(game, el); el.append(this.title, this.low, this.menuBtn);
     this.moments = new Moments(game, this.low); this.hints = new Hints(game, this.low, this.store);
@@ -248,7 +248,7 @@ export class UI {
   _restore() {
     const g = this.game, S = this.store.data; g.input.mirror = S.side === 'left'; g.input.haptics = S.haptics !== false; this._mirror();
     if (S.mood && S.mood !== 'drift' && MOOD_ORDER.includes(S.mood)) { ENV.drift = false; g.env.setMood(S.mood); }
-    try { if (S.board != null) this.setBoard(S.board, true); if (S.view != null) this.setView(S.view, true); if (S.music != null) g.audio.setMusic?.(S.music); if (S.sfx != null) g.audio.setSfx?.(S.sfx); } catch (e) { console.warn('Could not restore a setting', e); }
+    try { if (Number.isInteger(S.board)) this.setBoard(S.board, true); if (Number.isInteger(S.view)) this.setView(S.view, true); if (S.music != null) g.audio.setMusic?.(S.music); if (S.sfx != null) g.audio.setSfx?.(S.sfx); } catch (e) { console.warn('Could not restore a setting', e); }
   }
   _mirror() { const left = this.game.input.mirror; this.game.canvas.style.transform = left ? 'scaleX(-1)' : ''; document.body.classList.toggle('left', left); }
   setSide(side) { this.game.input.mirror = side === 'left'; this.store.set('side', side); this._mirror(); }
@@ -275,6 +275,12 @@ export class UI {
   get mine() { return this.owned > 0.7; }
   announce(s) { this.live.textContent = s; }
 
+  // Upright phones: the sheet covers the wave, so the picture slides up until the surfer stands in the strip above it.
+  _lift(dt) {
+    const g = this.game, cam = g.camera, w = innerWidth, hh = innerHeight; if (g.mode !== 'play') return; let want = 0; const now = this.lift || 0;
+    if (g.paused && w / hh < 0.8) { const v = this._lv || (this._lv = new THREE.Vector3()), r = g.rider.p, strip = hh - this.menu.el.offsetHeight; v.set(r.x, r.y + 0.8, r.z).project(cam); want = clamp((0.5 - v.y * 0.5) * hh + now - strip * 0.55, 0, hh * 0.5); }
+    this.lift = damp(now, want, 6, dt); if (this.lift > 0.5) cam.setViewOffset(w, hh, 0, this.lift, w, hh); else if (now) { this.lift = 0; cam.clearViewOffset(); }
+  }
   _palette() { // the interface is printed in the colours of the hour
     const u = ENV.u, d = u.uDeep.value, f = u.uFoam.value, c = this._c || (this._c = new THREE.Color()), st = document.documentElement.style, hex = (r, g, b) => '#' + c.setRGB(r, g, b).getHexString();
     const lum = 0.2126 * d.r + 0.7152 * d.g + 0.0722 * d.b, k = Math.min(0.78, 0.03 / Math.max(lum, 1e-4)); st.setProperty('--deep', hex(d.r * k, d.g * k, d.b * k)); st.setProperty('--ink', hex(d.r * k * 0.7, d.g * k * 0.7, d.b * k * 0.7)); st.setProperty('--foam', hex(lerp(f.r, 1, 0.35), lerp(f.g, 0.97, 0.35), lerp(f.b, 0.93, 0.35)));
@@ -282,11 +288,11 @@ export class UI {
   }
   update(dt) { if (!(dt > 0)) dt = 0;
    
-    const g = this.game; this.t += dt; this.still += dt; if (this.travel) this._travel(dt);
+    const g = this.game; this.t += dt; this.still += dt; if (g.paused && g.mode === 'play') g.cam.update(dt); if (this.travel) this._travel(dt);
     if (Math.abs(ENV.phase - this.paletteAt) > 0.012) { this.paletteAt = ENV.phase; this._palette(); }
     if (++this.frames === 2) this.curtain.classList.add('up'); if (g.manual && !this.off) { this.off = true; this.curtain.classList.add('off'); }               // first real picture is on screen: raise the curtain
     const title = g.mode === 'title'; if (title && this.frames % 30 === 0) this.calm.update(true);
-    this.poster.update(g.paused ? 0 : dt, this); if (g.paused) { this.menu.update(dt); return; }
+    this.poster.update(g.paused ? 0 : dt, this); this._lift(dt); if (g.paused) { this.menu.update(dt); return; }
     this.owned = g.mode === 'play' && g.zen < 0.5 && !g.input.watching ? this.owned + dt : 0; const quiet = g.zen > 0.5 && !title; if (quiet !== this.quiet) { this.quiet = quiet; document.body.classList.toggle('quiet', quiet); if (quiet) { this.moments.clear(); this.hints.hide(); } }
     this.moments.update(dt); this.hints.update(dt); this.thumbs.update();
     const hide = !title && this.still > (g.input.kind === 'mouse' ? 2.5 : 1.2); if (hide !== this.cursorHidden) { this.cursorHidden = hide; document.body.classList.toggle('no-cursor', hide); }
@@ -299,9 +305,9 @@ const TILE = { golden: ['#3d6f9e', '#e79f6b', '#ffd9a0', '#1b7a80', '#0b3a48', 5
 const tileArt = (k) => { const [a, b, c, d, e, x, y, r, s] = TILE[k] || TILE.golden; return `background:linear-gradient(${d},${e}) 0 100%/100% 36% no-repeat,radial-gradient(circle at ${x}% ${y}%,${s} ${r}px,transparent ${r + 0.8}px),linear-gradient(${a},${b} 38%,${c} 64%)`; };
 const driftArt = () => `background:${MOOD_ORDER.map((k, i) => { const [a, b, c, d, e] = TILE[k] || TILE.golden; return `linear-gradient(${a},${b} 38%,${c} 64%,${d} 64%,${e}) ${i * 25}% 0/20.5% 100% no-repeat`; }).join(',')}`;
 const CONTROLS = {
-  keys: (u, d) => [['Climb', `{${u}}`], ['Drop', `{${d}}`], ['Hold', '{Space}'], ['Flip in the air', '{up} {down}'], ['Menu', '{Esc}']],
+  keys: (u, d) => [['Climb', `{${u}} or move the mouse ${u}`], ['Drop', `{${d}} or move the mouse ${d}`], ['Hold', '{Space} or the mouse button'], ['Flip in the air', '{up} {down} or scroll'], ['Menu', '{Esc}']],
   mouse: (u, d) => [['Climb', `Move ${u}`], ['Drop', `Move ${d}`], ['Hold', 'Press the button'], ['Flip in the air', 'Scroll'], ['Menu', '{Esc}']],
-  touch: (u, d) => [['Climb', `Drag ${u}`], ['Drop', `Drag ${d}`], ['Hold', 'Pull down, or a second thumb'], ['Flip in the air', 'Swipe up or down']],
+  touch: (u, d) => [['Climb', `Drag ${u}`], ['Drop', `Drag ${d}`], ['Hold', 'Pull down, or a second thumb'], ['Flip in the air', 'Swipe up']],
   pad: (u, d) => [['Climb', `Stick ${u}`], ['Drop', `Stick ${d}`], ['Hold', '{A} or right trigger'], ['Flip in the air', 'Right stick'], ['Menu', 'Start']],
 };
 const MOVES = [['Pump', 'Hold on the drop, let go at the bottom'], ['Fly', 'Hold, go straight up, let go at the lip'], ['Spin and grab', 'Steer to spin, hold to grab'], ['Tube', 'Stay low, hold to slow, keep still']];
@@ -316,7 +322,7 @@ class Menu {
     this.scroll = h('div', { class: 'scroll', tabindex: '-1' }, h('header', {}, h('h2', { id: 'menu-h' }), this.log = h('p', { class: 'log' }), this.resume, h('div', { class: 'row' }, this.watchBtn, this.fullBtn)), this.body);
     this.el = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'menu-h', inert: true },
       h('div', { class: 'edge', html: '<svg class="side" viewBox="0 0 60 1000" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M-2400 0H22C46 120 52 210 34 330C16 450 10 520 26 650C40 770 44 880 24 1000H-2400Z"/><path class="line" vector-effect="non-scaling-stroke" d="M34 0C58 120 62 214 44 336C27 452 20 522 37 652C51 772 55 880 36 1000"/></svg><svg class="top" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 4000V34C120 10 220 8 350 26C480 44 560 48 690 32C800 18 900 16 1000 30V4000Z"/><path class="line" vector-effect="non-scaling-stroke" d="M0 22C120 -2 220 -3 350 15C480 33 560 37 690 21C800 7 900 5 1000 19"/></svg>' }), this.scroll);
-    this.el.addEventListener('keydown', (e) => { if (e.key === 'Tab') this._trap(e); }); this.el.addEventListener('click', (e) => e.stopPropagation());
+    this.el.addEventListener('keydown', (e) => { if (e.key === 'Tab') this._trap(e); }); this.el.addEventListener('pointermove', () => this.el.classList.remove('pad')); this.el.addEventListener('click', (e) => e.stopPropagation());
   }
   _group(title, ...kids) { return h('section', {}, h('h3', {}, title), ...kids); }
   // native radios: arrow keys, focus and screen readers come for free
@@ -340,7 +346,7 @@ class Menu {
     const vol = (v, d) => (typeof v === 'number' ? v : d), snd = []; if (g.audio.setMusic) snd.push(this._slider('Music', vol(S.music, vol(g.audio.music, 1)), (v) => g.audio.setMusic(v), 'music')); if (g.audio.setSfx) snd.push(this._slider('Surf', vol(S.sfx, vol(g.audio.sfx, 1)), (v) => g.audio.setSfx(v), 'sfx'));
     if (g.input.canBuzz) snd.push(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: g.input.haptics, onchange: (e) => { g.input.haptics = e.target.checked; ui.store.set('haptics', e.target.checked); if (e.target.checked) g.input.buzz(12, 0.3, 0.3, 120); } }), h('span', {}, 'Vibration')));
     if (snd.length) out.push(this._group(snd.length === 1 && g.input.canBuzz ? 'Feel' : 'Sound', ...snd));
-    this.ctl = h('dl', { class: 'keys' }); this.kind = kind; out.push(this._group('Controls', this.ctl)); this._controls();
+    this.ctl = h('dl', { class: 'keys' }); this.kind = kind; out.splice(1, 0, this._group('Controls', this.ctl)); this._controls();
     this.el.querySelector('h2').textContent = title ? 'On the beach' : 'Between sets'; this.log.textContent = this._session(); this.log.hidden = title;
     this.body.replaceChildren(...out);
   }
@@ -358,7 +364,7 @@ class Menu {
     ][o?.kind] || `<path d="M0 0H242V60H0Z" fill="${a}"/><path d="M150 0L128 60H156L178 0Z" fill="${b}"/><path d="M186 0L164 60H172L194 0Z" fill="${c}"/>`;
     return `<svg viewBox="0 0 242 60" aria-hidden="true"><clipPath id="${id}"><path d="${BOARD}"/></clipPath><g clip-path="url(#${id})">${art}<path d="M0 30H242" stroke="#0004" stroke-width="1.2"/></g></svg>`;
   }
-  _controls() { const m = this.game.input.mirror, rows = CONTROLS[this.kind](m ? 'left' : 'right', m ? 'right' : 'left'); this.ctl.innerHTML = [...rows, ...MOVES].map(([a, b], i) => `<div${i === rows.length ? ' class="gap"' : ''}><dt>${a}</dt><dd>${withCaps(b)}</dd></div>`).join(''); }
+  _controls() { const m = this.game.input.mirror, rows = CONTROLS[this.kind === 'mouse' ? 'keys' : this.kind](m ? 'left' : 'right', m ? 'right' : 'left'); this.ctl.innerHTML = [...rows, ...MOVES].map(([a, b], i) => `<div${i === rows.length ? ' class="gap"' : ''}><dt>${a}</dt><dd>${withCaps(b)}</dd></div>`).join(''); }
   // The session, told the way you would tell it afterwards. No table, no score.
   _session() {
     const s = this.game.flow.session || {}, n = (v) => v || 0, t = n(s.time), min = Math.round(t / 60), km = n(s.dist) / 1000, few = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], nb = (x) => x.replace(/ /g, '\u00a0');
@@ -366,7 +372,7 @@ class Menu {
     if (n(s.tube) > 0.5) best.push(`longest tube ${nb(s.tube.toFixed(1) + ' s')}`); if (n(s.air) > 0.3) best.push(`biggest air ${nb(s.air.toFixed(1) + ' s')}`); if (n(s.turns) > 0) best.push(nb(`${s.turns} turn${s.turns > 1 ? 's' : ''}`));
     const tail = best.join(', '); return `${time} in the water, ${nb(dist)} down the line.${tail ? ' ' + tail[0].toUpperCase() + tail.slice(1) + '.' : ''}`;
   }
-  open() { this.build(); this.isOpen = true; this.el.inert = false; this.el.classList.add('on'); this.scroll.scrollTop = 0; this.back = document.activeElement; this.resume.focus({ preventScroll: true }); }
+  open() { this.build(); this.isOpen = true; this.el.classList.toggle('pad', this.game.input.kind === 'pad'); this.el.inert = false; this.el.classList.add('on'); this.scroll.scrollTop = 0; this.back = document.activeElement; this.resume.focus({ preventScroll: true }); }
   close() { if (!this.isOpen) return; this.isOpen = false; this.el.classList.remove('on'); this.el.inert = true; }
   leave() { const g = this.game, title = g.mode === 'title'; g.setPaused(false); if (title) this.ui.begin(); }
   async fullscreen() { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { this.noFull = true; this.fullBtn.hidden = true; this.ui.announce('Full screen is not available here'); this.resume.focus(); return; } this.fullBtn.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; }
@@ -374,7 +380,7 @@ class Menu {
   _trap(e) { const s = this._stops(), i = s.indexOf(document.activeElement); if (!e.shiftKey && i === s.length - 1) { e.preventDefault(); s[0].focus(); } else if (e.shiftKey && i <= 0) { e.preventDefault(); s[s.length - 1].focus(); } }
   // controller: up/down walks the stops, left/right changes the value, A presses, B or Start leaves
   update() {
-    const P = this.game.input.pollPad(), e = P.edge, on = (...b) => b.some((i) => e & (1 << i)); if (!e) return;
+    const P = this.game.input.pollPad(), e = P.edge, on = (...b) => b.some((i) => e & (1 << i)); if (!e) return; this.el.classList.add('pad');
     if (on(9, 1)) { this.game.setPaused(false); return; } const s = this._stops(), a = document.activeElement, i = s.indexOf(a), dy = (on(13, 18) ? 1 : 0) - (on(12, 17) ? 1 : 0), dx = (on(15, 20) ? 1 : 0) - (on(14, 19) ? 1 : 0);
     if (dy) { const t = s[clamp(i + dy, 0, s.length - 1)] || s[0]; t.focus(); t.closest('section,header')?.scrollIntoView({ block: 'nearest' }); }
     else if (dx && a?.type === 'radio') { const r = [...this.el.querySelectorAll(`input[name="${a.name}"]`)], t = r[(r.indexOf(a) + dx + r.length) % r.length]; t.focus(); t.click(); }

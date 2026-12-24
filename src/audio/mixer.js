@@ -43,12 +43,12 @@ export class Mixer {
     this.bass = G(1, this.rhythm); this.drums = G(1, this.rhythm); this.drumHall = G(0.06, this.hallIn); this.rhythm.connect(this.drumHall); // after the gate, so an air is truly without drums
 
     // water
-    this.sfxOut = G(1, this.master); this.sfxLP = B('lowpass', top, 0.4, this.sfxOut); this.shelf = B('highshelf', 6000, 0.7, this.sfxLP); this.shelf.gain.value = -5; this.sfx = G(1, this.shelf);
+    this.sfxOut = G(1); this.sfxOut.channelCount = 2; this.sfxOut.channelCountMode = 'explicit'; this.keepLR = G(1, this.master); this.swapLR = G(0, this.master); this.sfxOut.connect(this.keepLR); { const sp = ctx.createChannelSplitter(2), me = ctx.createChannelMerger(2); this.sfxOut.connect(sp); sp.connect(me, 0, 1); sp.connect(me, 1, 0); me.connect(this.swapLR); } this.sfxLP = B('lowpass', top, 0.4, this.sfxOut); this.shelf = B('highshelf', 2500, 0.7, this.sfxLP); this.shelf.gain.value = -7; this.sfx = G(1, this.shelf);
     this.tubeSend = G(0); this.sfx.connect(this.tubeSend); this.tubeMus = G(0); this.colour.connect(this.tubeMus); this.tubeRet = G(1, this.master);
 
     // dials for everything that is played live
     const D = (p, tc) => new Dial(p, p.value, tc);
-    this.d = { out: D(this.out.gain, 0.12), sea: D(this.sea.frequency, 0.09), music: D(this.music.gain, 0.1), dry: D(this.dry.gain, 0.05), lp: D(this.lp.frequency, 0.12), hp: D(this.hp.frequency, 0.1), rhythm: D(this.rhythm.gain, 0.05), bass: D(this.bass.gain, 0.08), hall: D(this.hallSend.gain, 0.2), hallTone: D(this.hallIn.frequency, 0.2), pad: D(this.pad.gain, 0.4), padLP: D(this.padLP.frequency, 0.4), gtr: D(this.gtr.gain, 0.25), ep: D(this.ep.gain, 0.3), lead: D(this.lead.gain, 0.25), rider: D(this.rider.gain, 0.15), trem: D(this.tremDepth.gain, 0.6), gtrSpring: D(this.gtrSpring.gain, 0.5), sfx: D(this.sfxOut.gain, 0.1), sfxLP: D(this.sfxLP.frequency, 0.08), tube: D(this.tubeSend.gain, 0.18), tubeMus: D(this.tubeMus.gain, 0.25), tubeRet: D(this.tubeRet.gain, 0.1) };
+    this.d = { keepLR: D(this.keepLR.gain, 0.05), swapLR: D(this.swapLR.gain, 0.05), out: D(this.out.gain, 0.12), sea: D(this.sea.frequency, 0.09), music: D(this.music.gain, 0.1), dry: D(this.dry.gain, 0.05), lp: D(this.lp.frequency, 0.12), hp: D(this.hp.frequency, 0.1), rhythm: D(this.rhythm.gain, 0.05), bass: D(this.bass.gain, 0.08), hall: D(this.hallSend.gain, 0.2), hallTone: D(this.hallIn.frequency, 0.2), pad: D(this.pad.gain, 0.4), padLP: D(this.padLP.frequency, 0.4), gtr: D(this.gtr.gain, 0.25), ep: D(this.ep.gain, 0.3), lead: D(this.lead.gain, 0.25), rider: D(this.rider.gain, 0.15), trem: D(this.tremDepth.gain, 0.6), gtrSpring: D(this.gtrSpring.gain, 0.5), sfx: D(this.sfxOut.gain, 0.1), sfxLP: D(this.sfxLP.frequency, 0.08), tube: D(this.tubeSend.gain, 0.18), tubeMus: D(this.tubeMus.gain, 0.25), tubeRet: D(this.tubeRet.gain, 0.1) };
     this.top = top;
   }
   // rooms are plugged in when their impulses are cooked

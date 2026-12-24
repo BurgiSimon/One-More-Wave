@@ -11,9 +11,16 @@ const DRUM = { kick: 0.46, heart: 0.52, tap: 0.46, swirl: 0.2, shaker: 0.17, rid
 const DPAN = { tap: 0.08, swirl: -0.22, shaker: 0.32, ride: -0.34, stick: 0.24, conga0: -0.3, conga1: -0.12 };
 // how each player sits against the beat, seconds. Laid back, shaker on top.
 const FEEL = { kick: 0, heart: 0, tap: 0.011, swirl: -0.02, shaker: -0.004, ride: 0.002, stick: 0.006, conga0: 0.004, conga1: 0.004 };
-const RIDER_LO = 60, RIDER_HI = 88;
+const RIDER_LO = 60, RIDER_HI = 88, RING = 0.6, keep = (a, b) => (b.length >= 3 ? b : a);
 // [bottom turns, top turns] in steps of the chord's ladder, four linked turns to a phrase
-const PHRASES = [[[0, 1, 2, 1], [2, 3, 4, 0]], [[0, 1, 0, -1], [3, 2, 4, 1]], [[1, 0, 2, 0], [3, 2, 5, 2]]];
+const PHRASES = {
+  golden: [[[0, 1, 2, 1], [2, 3, 4, 0]], [[0, 1, 0, -1], [3, 2, 4, 1]], [[1, 0, 2, 0], [3, 2, 5, 2]]],     // open arches
+  dusk: [[[1, 0, -1, -2], [3, 2, 1, 0]], [[-2, 0, -1, 0], [1, 3, 2, 1]], [[0, -1, 0, -2], [2, 4, 1, 1]]],   // sighs: every phrase falls
+  night: [[[-1, -1, 0, -2], [2, 4, 3, 2]], [[0, -2, 0, -2], [4, 3, 5, 4]], [[-2, -1, -2, -1], [3, 2, 3, 5]]], // wide leaps, much left open
+  dawn: [[[-1, 0, 1, 2], [1, 2, 3, 4]], [[0, 2, 1, 3], [1, 3, 2, 4]], [[2, 1, 0, 1], [4, 3, 2, 3]]],         // rising steps
+  noon: [[[0, 2, 0, 2], [2, 0, 2, 4]], [[0, 0, 1, 1], [3, 3, 2, 2]], [[2, 0, 1, -1], [3, 1, 2, 0]]],        // rocking and repeated notes
+};
+const HOME = { golden: 71, dusk: 70, night: 74, dawn: 69, noon: 73 }; // where the voice sits (B4, Bb4, D5, A4, C#5)
 
 export class Music {
   constructor(mix, bank, log = null) {
@@ -21,11 +28,11 @@ export class Music {
     this.plan = []; this.ev = []; this.pads = []; this.strings = [null, null, null, null, null, null]; this.bassV = null; this.leadV = null; this.shim = [];
     this.form = 0; this.bar = 0; this.barT = 0; this.count = 0; this.sec = null; this.tier = { bass: 0, drums: 0, gtr: 0, comp: 0 }; this.sincelead = 0;
     this.air = false; this.inTube = false; this.under = false; this.calm = false; this.title = false; this.gate = 1; this.reopen = 0;
-    this.at = 0; this.turns = 0; this.half = 0; this.lastSing = -9; this.lastV = null; this.lastAt = -9; this.lastSlot = -9; this.busy = 0;
+    this.at = 0; this.turns = 0; this.half = 0; this.lastSing = -9; this.lastV = null; this.lastAt = -9; this.lastSlot = -9; this.busy = 0; this.sung = [];
   }
 
   // ------------------------------------------------------------ housekeeping
-  setMood(name) { const s = SCORES[name] || SCORES.golden; if (s === this.want) return; this.want = s; this.bank.want(band(s), !this.on || !this.score); }
+  setMood(name) { const s = SCORES[name] || SCORES.golden; if (s === this.want) return; this.want = s; this.bank.want(band(s)); }
   _ready(s) { return this.bank.has(band(s).slice(0, 5 + 14)); } // pads and the arpeggio instrument are enough to begin
   start(t) { if (this.on || !this.want || !this._ready(this.want)) return false; this.on = true; this.score = this.want; this.barT = t; this.form = 0; this.bar = 0; this.sec = null; this.level = 0; this.visits = { [this.want.name]: 0 }; return true; }
   chordAt(t) { const P = this.plan; for (let i = P.length - 1; i >= 0; i--) if (t >= P[i].t0 - 0.001) return P[i]; return P[0] || null; }
@@ -62,7 +69,7 @@ export class Music {
     // drums
     if (W.drums) { const isFill = last && W.drums > 1, D = S.drums[isFill ? 'fill' : W.drums > 2 ? 'b' : 'a']; for (const e of D) { if (W.drums === 1 && !(e.drum === 'shaker' || e.drum === 'swirl' || e.drum === 'heart')) continue; this._add('drum', t(e.step) + FEEL[e.drum], { d: e.drum, v: e.v * (W.drums === 1 ? 0.75 : 1) }); } if (b === 0 && W.drums > 2) this._add('drum', T, { d: 'crash', v: 0.5 }); }
     // the written melody, only on the passes that call for it
-    if (this.leading) { const L = sec.lead; for (let i = 0; i < L.length; i++) if (L[i].bar === b) this._add('lead', t(L[i].step) + 0.01, { m: L[i].m, d: L[i].dur * sp, from: L[i].slide ? -2 : i && L[i - 1].bar === b && L[i - 1].step + L[i - 1].dur >= L[i].step ? L[i - 1].m - L[i].m : 0, last: !L[i + 1] || L[i + 1].bar * 16 + L[i + 1].step > b * 16 + L[i].step + L[i].dur }); }
+    if (this.leading) { const L = sec.lead; for (let i = 0; i < L.length; i++) if (L[i].bar === b) this.sung.push({ t: t(L[i].step), d: L[i].dur * sp, m: L[i].m }), this._add('lead', t(L[i].step) + 0.01, { m: L[i].m, d: L[i].dur * sp, from: L[i].slide ? -2 : i && L[i - 1].bar === b && L[i - 1].step + L[i - 1].dur >= L[i].step ? L[i - 1].m - L[i].m : 0, last: !L[i + 1] || L[i + 1].bar * 16 + L[i + 1].step > b * 16 + L[i].step + L[i].dur }); }
     this._add('pulse', T, { v: 1 }); this._add('pulse', t(2) + 0.03, { v: 0.55 }); this._add('pulse', t(8), { v: 0.9 }); this._add('pulse', t(10) + 0.03, { v: 0.5 });
     // cymbal breathing into the next section, a buoy somewhere out there
     if (last && !this.calm && (this.level > 0.3 || this.want !== S)) this._add('swell', T + 16 * sp - 2.24, { v: this.want !== S ? 0.6 : 0.32 });
@@ -74,17 +81,17 @@ export class Music {
     if (this.want !== S && this._ready(this.want)) { this.score = this.want; const v = this.visits, n = this.score.name; v[n] = (v[n] ?? -1) + 1; this.form = v[n] * 3 - 1; /* each time the hour comes round, the tune picks up further along */ this.sec = this.score.sections.intro; this.turning = true; this.leading = false; this.log?.({ k: 'section', t: this.barT, name: this.score.name + ' intro' }); return; }
     this.form = this.sec ? this.form + 1 : 0; const name = S.form[this.form % S.form.length]; this.sec = S.sections[name]; this.passes = (this.passes || 0) + 1;
     // melody on roughly two sections in three once things flow; B always sings
-    this.leading = this.level > 0.44 && !this.calm && (name === 'B' || name === 'C' || this.sincelead > 0); this.sincelead = this.leading && name !== 'C' ? 0 : this.sincelead + 1;
+    this.leading = this.level > 0.30 && !this.calm && (name === 'B' || name === 'C' || this.sincelead > 0); this.sincelead = this.leading && name !== 'C' ? 0 : this.sincelead + 1;
     this.log?.({ k: 'section', t: this.barT, name: S.name + ' ' + name, lead: this.leading, level: this.level });
   }
   _orchestrate(sec, b) {
     const L = this.level, W = this.tier, n = sec.name, up = (x, on) => L > (x ? on - 0.07 : on);
     if (this.calm || n === 'intro') { W.bass = n === 'intro' && !this.calm && L > 0.4 ? 1 : 0; W.drums = 0; W.gtr = 0; W.comp = 0; return; }
     const quiet = n === 'C'; // the section where everybody listens
-    W.bass = up(W.bass, 0.17) ? (up(W.bass > 1, 0.4) && !quiet ? 2 : 1) : 0;
-    W.drums = up(W.drums, 0.24) ? (quiet ? 1 : up(W.drums > 1, 0.34) ? (up(W.drums > 2, 0.58) && (n === 'B' || b >= 4 || this.passes % 3 === 0) ? 3 : 2) : 1) : 0;
+    W.bass = up(W.bass, 0.09) ? (up(W.bass > 1, 0.30) && !quiet ? 2 : 1) : 0;
+    W.drums = up(W.drums, 0.13) ? (quiet ? 1 : up(W.drums > 1, 0.22) ? (up(W.drums > 2, 0.48) && (n === 'B' || b >= 4 || this.passes % 3 === 0) ? 3 : 2) : 1) : 0;
     if (n === 'A' && this.passes % 5 === 4 && b < 4 && W.drums > 1) W.drums = 1; // let one verse in five breathe before the beat
-    W.gtr = up(W.gtr, 0.27) ? (up(W.gtr > 1, 0.55) && !quiet ? 2 : 1) : 0; W.comp = up(W.comp, 0.42) && !(quiet && b < 4) ? 1 : 0;
+    W.gtr = up(W.gtr, 0.15) ? (up(W.gtr > 1, 0.45) && !quiet ? 2 : 1) : 0; W.comp = up(W.comp, 0.32) && !(quiet && b < 4) ? 1 : 0;
   }
   _bassNote(tok, c, nx) {
     const r = c.b; if (tok === 'R') return r; if (tok === 'O') return r + 12; if (tok === 'F') { const has = (i) => c.l.includes((r + i) % 12) || c.p.some((p) => p % 12 === (r + i) % 12), i = has(7) ? 7 : 5; return r + i > 47 ? r + i - 12 : r + i; }
@@ -103,6 +110,7 @@ export class Music {
       case 'gfill': { let k = 0; for (const m of e.m) { n = B.note('inst/' + S.arp, m); if (!n) return; const t = e.t + k * 0.012, i = 3 + k++; this.strings[i]?.damp(t, 0.045); this.strings[i] = M.play(n.b, M.gtr, t, LEVEL[S.arp] * e.v * 1.15, n.rate, { pan: 0.12 * k }); this.log?.({ k: 'gtr', t, m }); } return; }
       case 'bass': { n = B.note('inst/bass', e.m); if (!n) return; this.bassV?.damp(e.t - 0.012, 0.025); const v = this.bassV = M.play(n.b, M.bass, e.t, LEVEL.bass * e.v, n.rate); v?.damp(e.t + e.d, 0.07); if (v) v.end = false; this.log?.({ k: 'bass', t: e.t, m: e.m }); return; }
       case 'comp': { const P = e.c.p; for (let i = Math.max(1, P.length - 4); i < P.length; i++) { n = B.note('inst/ep', P[i]); if (!n) return; const v = M.play(n.b, M.ep, e.t + i * 0.007 + rnd(0, 0.005), LEVEL.ep * e.v * rnd(0.9, 1.05), n.rate, { pan: 0.14 * (i - 3) }); v?.damp(e.t + e.d, 0.12); } return; }
+      case 'voice': return this._voice(e);
       case 'lead': return this._lead(e);
       case 'drum': return this._drum(e.d, e.t, e.v);
       case 'pulse': return void (this.inTube && !this.calm && M.play(B.get('drum/heart') || B.get('drum/kick'), M.sfx, e.t, 0.2 * e.v, 0.92)); // your own heart, only audible inside the wave
@@ -131,32 +139,51 @@ export class Music {
   // still feel instant, takes its pitch from the chord sounding *then*, and
   // follows a slow arc so a run of linked turns climbs and falls like a tune.
   slot(now) { const p = this.chordAt(now); if (!p) return now; const r = (now - p.bar) / p.sp, k0 = Math.floor(r) - 1; for (let k = k0; k < k0 + 5; k++) { const g = p.bar + (k + (((k % 2) + 2) % 2 ? (p.swing - 0.5) * 2 : 0)) * p.sp; if (g >= now + 0.004) return g - now <= 0.12 ? g : now + 0.004; } return now; }
-  ladder(t) { const p = this.chordAt(t); if (!p) return []; const c = p.next && p.t0 + (p.bar + 16 * p.sp - p.t0) - t < 0.09 && t < p.bar + 16 * p.sp ? p.next : p.c; if (this._lc === c) return this._l; const o = []; for (let m = RIDER_LO; m <= RIDER_HI; m++) if (c.l.includes(m % 12)) o.push(m); this._lc = c; this._root = c.b % 12; return (this._l = o); }
+  // Notes ring on, so within RING of a change only what also fits the next chord
+  // is offered, and nothing a semitone from the written melody while it sings.
+  ladder(t) {
+    const p = this.chordAt(t); if (!p) return []; const P = this.plan, nx = P[P.indexOf(p) + 1], left = nx ? nx.t0 - t : 9, c = left < 0.09 ? nx.c : p.c; let pcs = c.l;
+    const rub = (n, m) => { const d = (n - m + 120) % 12; return d === 1 || d === 11; }; this._root = c.b % 12;
+    if (left >= 0.09 && left < RING && nx.c !== c) pcs = keep(pcs, pcs.filter((n) => !nx.c.p.some((m) => rub(n, m)) && !nx.c.g.some((m) => rub(n, m))));
+    if (this.leading) { const M = this.sung = this.sung.filter((e) => e.t + e.d > t - 0.3); pcs = keep(pcs, pcs.filter((n) => !M.some((e) => e.t < t + RING && rub(n, e.m)))); }
+    const o = []; for (let m = RIDER_LO; m <= RIDER_HI; m++) if (pcs.includes(m % 12)) o.push(m); return o;
+  }
   _near(L, m) { let b = 0; for (let i = 1; i < L.length; i++) if (Math.abs(L[i] - m) < Math.abs(L[b] - m)) b = i; return b; }
   sing(m, t, v, long = 1) {
-    if (!Number.isFinite(m)) return null; const id = 'inst/' + (this.chordAt(t)?.S || this.score).rider, n = this.bank.note(id, m); if (!n || this.calm) return null; this.lastSing = t; const x = this.mix.play(n.b, this.mix.rider, t, LEVEL.rider * v, n.rate, { pan: clamp((m - 75) * 0.022, -0.35, 0.35) }); if (long < 1) x?.damp(t + 0.25, 0.2); this.log?.({ k: 'rider', t, m }); return x;
+    if (!Number.isFinite(m)) return null; const id = 'inst/' + (this.chordAt(t)?.S || this.score).rider, n = this.bank.note(id, m); if (!n || this.calm) return null; this.lastSing = t; const x = this.mix.play(n.b, this.mix.rider, t, LEVEL.rider * v, n.rate, { pan: clamp((m - 74.5) * 0.022, -0.35, 0.35) }); if (long < 1) x?.damp(t + 0.25, 0.2); this.log?.({ k: 'rider', t, m }); return x;
   }
-  _base(L) { return this._near(L, 71); } // home, around the B above middle C
+  _base(L) { return this._near(L, HOME[this.score?.name] || 71); } // home
+  get _P() { return PHRASES[this.score?.name] || PHRASES.golden; }
   // Linked turns play a phrase: bottom turns take the lower line, turns off the
   // top the upper one, so they interlock into an arch that ends where it began.
   // Same shape over every chord - that is what makes it a tune and not a scale.
   turn(now, up, v) {
-    if (!this.on || this.calm) return; if (now - this.lastSing > 5) this.turns = 0; const P = PHRASES[(this.turns >> 2) % PHRASES.length]; if (up) this.half = this.turns++ % 4; this._put(now, P[up ? 0 : 1][this.half], v);
+    if (!this.on || this.calm) return; if (now - this.lastSing > 5) this.turns = 0; const F = this._P, P = F[(this.turns >> 2) % F.length]; if (up) this.half = this.turns++ % 4; this._put(now, P[up ? 0 : 1][this.half], v);
   }
   // off the lip: takes the place of the turn that led into it, with a harmony when it is a big one
-  accent(now, power) { if (!this.on || this.calm) return; if (this.lastV && !this.lastV.end && now - this.lastAt < 0.18 && this.lastSlot > now - 0.02) { this.lastV.kill(); this.lastSlot = -9; } const P = PHRASES[(Math.max(0, this.turns - 1) >> 2) % PHRASES.length]; this._put(now, P[1][this.half] + 1, 0.55 + 0.4 * power, power > 0.7 ? -2 : 0); }
+  accent(now, power) { if (!this.on || this.calm) return; if (this.lastV && !this.lastV.end && now - this.lastAt < 0.18 && this.lastSlot > now - 0.02) { this.lastV.kill(); this.lastSlot = -9; } const F = this._P, P = F[(Math.max(0, this.turns - 1) >> 2) % F.length]; this._put(now, P[1][this.half] + 1, 0.55 + 0.4 * power, power > 0.7 ? -2 : 0); }
   step(now, d, v) { if (this.on && !this.calm) this._put(now, (this.at || 0) + d, v); } // relative to the last note
   _put(now, k, v, harmony = 0) {
     let t = this.slot(now); if (t < this.busy && v < 0.6) return; // a flourish has the floor
     const L = this.ladder(t); if (!L.length) return; if (t - this.lastSlot < 0.03) t += this.beat / 4; // never two at once: answer on the next 16th
     let i = clamp(this._base(L) + k, 0, L.length - 1); while (i > 2 && L[i] > 85) i -= 2; this.at = i - this._base(L); this.lastSlot = t; this.lastAt = now; this.lastV = this.sing(L[i], t, v); if (harmony && L[i + harmony]) this.sing(L[i + harmony], t + 0.012, v * 0.5);
   }
+  // something swims or flies into view: a few notes from far off, in the hall more than in the room
+  sighting(now, kind) {
+    const F = { pelicans: [[2, 3, 4, 3, 5], 2, 0.5], fish: [[5, 6, 5, 6], 1, 0.35], turtle: [[2, 1, 0], 4, 0.5], dolphins: [[1, 3, 2, 5], 1, 0.6], burst: [[-2, 0, 1, 3, 5], 2, 0.6], flyingfish: [[4, 5, 6], 1, 0.35], whale: [[-4, -3], 6, 0.9] }[kind];
+    if (!F || !this.on || this.calm) return; const p = this.chordAt(now); if (!p) return; const [shape, gap, v] = F, t0 = this.slot(now) + 2 * p.sp;
+    shape.forEach((d, k) => { const t = t0 + k * gap * p.sp, L = this.ladder(t), m = L[clamp(this._base(L) + d, 0, L.length - 1)], n = this.bank.note('inst/' + this.score.rider, m); if (n) this.mix.play(n.b, this.mix.shim, t, LEVEL.rider * v * 0.8, n.rate, { pan: -0.35 }); this.log?.({ k: 'far', t, m }); });
+  }
+  // the last sliver of sun turns green: once an evening the choir opens for two seconds
+  glow(now) {
+    if (!this.on || this.calm) return; const p = this.chordAt(now); if (!p) return; for (const m of p.c.p.slice(-3)) { const n = this.bank.note('pad/air', m + 12); if (!n) continue; const v = this.mix.play(n.b, this.mix.shim, now, LEVEL.shim * 1.5, n.rate, { loop: true, attack: 0.9, offset: rnd(0, 2) }); v?.damp(now + 2.6, 1.1); }
+    this.flourish(now, [0, 2, 4, 5, 7], 0.6, 2);
+  }
   // a named move gets a little figure that ends at home
   flourish(now, shape, v, gap = 1) {
-    if (!this.on || this.calm) return; const p = this.chordAt(now); if (!p) return; const step = p.sp * gap; let t0 = this.slot(now) + p.sp * 2; if (t0 < this.busy) return; const L0 = this.ladder(t0), base = clamp(this._base(L0), 0, Math.max(1, L0.length - 2 - Math.max(...shape)));
-    shape.forEach((d, k) => { const tk = t0 + k * step + (k % 2 && gap === 1 ? (p.swing - 0.5) * 2 * p.sp : 0), L = this.ladder(tk); let i = clamp(base + d, 0, L.length - 1); if (k === shape.length - 1) { for (const o of [0, 1, -1, 2]) { const q = L[i + o]; if (q !== undefined && [0, 7, 4, 3].includes((q - this._root + 120) % 12)) { i += o; break; } } if (v > 0.68 && L[i - 3] !== undefined) this.sing(L[i - 3], tk + 0.012, v * 0.4); } this.sing(L[i], tk + rnd(0, 0.005), v * (0.55 + 0.45 * (k + 1) / shape.length)); });
-    this.busy = t0 + shape.length * step;
+    if (!this.on || this.calm) return; const p = this.chordAt(now); if (!p) return; const step = p.sp * gap; let t0 = this.slot(now) + p.sp * 2; if (t0 < this.busy) return;     shape.forEach((d, k) => this._add('voice', t0 + k * step + (k % 2 && gap === 1 ? (p.swing - 0.5) * 2 * p.sp : 0), { d, v, i: k, n: shape.length, top: Math.max(...shape) })); this.ev.sort((a, z) => a.t - z.t); this.busy = t0 + shape.length * step;
   }
+  _voice(e) { const { d, v, i: k, n } = e, tk = Math.max(e.t, this.mix.ctx.currentTime), L = this.ladder(tk); if (!L.length) return; let i = clamp(clamp(this._base(L), 0, Math.max(1, L.length - 2 - e.top)) + d, 0, L.length - 1); if (k === n - 1) { for (const o of [0, 1, -1, 2]) { const q = L[i + o]; if (q !== undefined && [0, 7, 4, 3].includes((q - this._root + 120) % 12)) { i += o; break; } } if (v > 0.68 && L[i - 3] !== undefined) this.sing(L[i - 3], tk + 0.012, v * 0.4); } this.sing(L[i], tk + rnd(0, 0.005), v * (0.55 + 0.45 * (k + 1) / n)); }
 
   // ----------------------------------------------------------- big gestures
   launch(now) { // the floor drops away: no beat, no bass, just air and a held chord
@@ -183,8 +210,8 @@ export class Music {
     if (this.gate && this.reopen > 0 && !q) { if (now + 0.05 >= this.reopen) { const T = Math.max(now, this.reopen - 0.006); d.rhythm.p.setTargetAtTime(1, T, 0.004); d.rhythm.v = 1; this.reopen = 0; } }
     else if (this.reopen === 0 && this.gate && !q) d.rhythm.to(1 - 0.82 * st.tube, now, 0.2); else if (!this.gate || q) d.rhythm.to(0, now, q ? 0.4 : 0.045);
     const lift = this.air ? 1 : 0, slowLfo = 0.5 + 0.5 * Math.sin(now * 0.38), T = this.mix.top;
-    d.hp.to(lift ? 230 + 190 * st.airUp : 24, now, lift ? 0.18 : 0.03); d.lp.to(q ? 1700 : T + (780 - T) * Math.min(1, st.tube * 1.25), now, st.tube > 0.1 ? 0.22 : 0.09);
-    d.hall.to((0.34 + 0.1 * lift + 0.22 * st.tube) * (q ? 1.3 : 1), now); d.hallTone.to(5200 - 3300 * st.tube, now); d.tubeMus.to(0.22 * st.tube, now);
+    d.hp.to(lift ? 230 + 190 * st.airUp : 24, now, lift ? 0.18 : 0.03); const slo = q ? 0 : (st.slow || 0); d.lp.to(q ? 1700 : (T + (780 - T) * Math.min(1, st.tube * 1.25)) * (2300 / T) ** slo, now, st.tube > 0.1 ? 0.22 : 0.09);
+    d.hall.to((0.34 + 0.1 * lift + 0.16 * slo + 0.22 * st.tube) * (q ? 1.3 : 1), now); d.hallTone.to(5200 - 3300 * st.tube, now); d.tubeMus.to(0.22 * st.tube, now);
     // in the barrel the whole band breathes once every two beats, like a pulse
     st.pulse = 1; if (st.tube > 0.2) { const ph = (((now - this.barT) / this.beat / 2) % 1 + 1) % 1; st.pulse = 1 - 0.55 * st.tube * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI)); } d.dry.to((1 - 0.48 * st.tube) * (1 - 0.42 * lift), now, 0.06);
     const sing = Math.max(0, 1 - (now - this.lastSing) / 1.6); // everyone leaves room for the rider

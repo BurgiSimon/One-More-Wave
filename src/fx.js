@@ -58,13 +58,13 @@ uniform float fxShut; out vec2 vC; out vec2 vL; out vec3 vAm,vSu;
 void fx_streak(vec3 p, vec3 v, float size, float alpha, float seed){
   mat4 VP=projectionMatrix*viewMatrix; vec4 a=VP*vec4(p,1.0), b=VP*vec4(p-(v-fxCamV)*fxShut*(0.35+0.9*seed),1.0); alpha*=mix(1.0,fx_keyhole(p),0.7); if(min(a.w,b.w)<0.5||alpha<0.004) CULL
   vec2 h=fxRes*0.5, sa=a.xy/a.w*h, sb=b.xy/b.w*h, d=sa-sb; float L=length(d); vec2 t=L>1e-3?d/L:vec2(0.0,1.0);
-  float px=size*projectionMatrix[1][1]*h.y/a.w, w=clamp(px,0.8,fxRes.y*0.022), q=position.y;
+  float px=size*projectionMatrix[1][1]*h.y/a.w, w=clamp(px,0.8,fxRes.y*0.0085), q=position.y;
   vec2 s=mix(sb,sa,q*0.5+0.5)+t*q*w+vec2(-t.y,t.x)*position.x*w; float hl=0.5*L/w;
-  vC=vec2(position.x,q*(1.0+hl)); vL=vec2(hl,alpha*min(px/0.8,1.0)*smoothstep(0.8,3.2,a.w)/(1.0+0.35*hl)); gl_Position=vec4(s/h*a.w,a.z,a.w);
+  vC=vec2(position.x,q*(1.0+hl)); vL=vec2(hl,alpha*min(px/0.8,1.0)*smoothstep(1.2,6.0,a.w)/(1.0+0.75*hl)); gl_Position=vec4(s/h*a.w,a.z,a.w);
   fx_sprayLight(p,vAm,vSu); float tw=pow(0.5+0.5*sin(fxT*(9.0+17.0*seed)+seed*61.0),18.0); vSu*=0.65+3.2*tw; vAm+=uBio*vec3(0.02,0.30,0.34)*alpha; }`;
 const DROP_FS = SKY_GLSL + WATER + /* glsl */`
 in vec2 vC; in vec2 vL; in vec3 vAm,vSu; out vec4 o;
-void main(){ float y=vC.y/(1.0+vL.x)*0.5+0.5, r=length(vec2(vC.x/mix(0.30,1.0,sqrt(y)),max(abs(vC.y)-vL.x,0.0))); float m=1.0-smoothstep(0.30,1.0,r); if(m<=0.0) discard; m*=mix(0.35,1.0,y); o=fx_water(vAm,vSu,m*vL.y*2.4,0.75); }`;
+void main(){ float y=vC.y/(1.0+vL.x)*0.5+0.5, r=length(vec2(vC.x/mix(0.30,1.0,sqrt(y)),max(abs(vC.y)-vL.x,0.0))); float m=1.0-smoothstep(0.05,1.0,r); if(m<=0.0) discard; m*=mix(0.10,1.0,y*y); o=fx_water(vAm,vSu,m*vL.y*2.4,0.75); }`;
 
 // ------------------------------------------------------------------- ring pools
 // Two rings share one instanced draw: the rider's own spray can never be evicted
@@ -115,6 +115,9 @@ export class FX {
     const g = new THREE.InstancedBufferGeometry(), p = new Float32Array(ROWS * 2 * 3), idx = []; for (let r = 0; r < ROWS; r++) for (let s = 0; s < 2; s++) { p[(r * 2 + s) * 3] = s; p[(r * 2 + s) * 3 + 1] = r / (ROWS - 1); if (r && s) { const a = r * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); const id = new Float32Array(CHANNELS * W); for (let i = 0; i < id.length; i++) id[i] = i; g.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 1)); g.instanceCount = id.length;
     const m = mat(HEAD + /* glsl */`
+      // nearest bit of wave in this cross-section
+      void fx_near(vec3 p,out vec3 q,out vec3 n){ int c=int(waveCol(p.x)+0.5); float b=1e9,bu=8.0; vec3 a,t; for(int i=0;i<6;i++){ float u=4.0+float(i)*2.4; waveColEval(c,u,a,t); vec2 e=a.yz-p.yz; float d=dot(e,e); if(d<b){ b=d; bu=u; } }
+        for(int i=0;i<2;i++){ waveColEval(c,bu,a,t); bu+=clamp(dot(p.yz-a.yz,t.yz)/max(dot(t.yz,t.yz),1e-4),-1.2,1.2); } waveColEval(c,bu,a,t); q=a; vec3 e,te; waveColEval(c+1,bu,e,te); n=-normalize(cross(e-a,t)); }
       in float aId; uniform sampler2D fxSheet,fxNoise; out vec3 vP,vAm,vSu; out vec4 vS,vQ; out float vK;
       vec4 T(int ch,int c,int r){ return texelFetch(fxSheet,ivec2(c,ch*${TEX}+r),0); }
       void main(){
@@ -124,26 +127,30 @@ export class FX {
         float age=max(fxT-t0.w,0.0), a01=age/t1.w, r=position.y, g=1.0-r;
         // three launch velocities make a curved fan; noise breaks its symmetry so the lip of the sheet is never a ruler line
         vec3 v=t2.xyz*g*g+t3.xyz*2.0*g*r+t4.xyz*r*r; vec2 nz=textureLod(fxNoise,vec2(t3.w*0.21+t5.z,r*0.10+t5.z*1.7),0.0).rb-0.5; v*=1.0+(0.55*nz.x+0.25*nz.y)*r;
-        vec3 vel; vec3 p=fx_fly(t0.xyz+t1.xyz*r,v,t4.w,9.8,age,vel); vP=p; vS=vec4(t3.w,r,length(v)*min(age,0.6),t5.z); vQ=vec4(a01,t2.w,age,t5.w); vK=fx_keyhole(p);
+        vec3 vel; vec3 p=fx_fly(t0.xyz+t1.xyz*r,v,t4.w,9.8,age,vel);
+        // the face moves on under a sheet in flight and would slice it with the depth test: ride up on the water, and melt where it falls back in
+        vec3 wq,wn; fx_near(p,wq,wn); float up=dot(p-wq,wn); p+=wn*max(0.0,0.10-up)*step(-1.4,up)*smoothstep(0.02,0.12,age); float sink=mix(1.0,smoothstep(0.02,0.45,up),smoothstep(0.05,0.30,age));
+        vP=p; vS=vec4(t3.w,r,sink,t5.z); vQ=vec4(a01,t2.w,age,t5.w); vK=fx_keyhole(p);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); fx_sprayLight(p,vAm,vSu); vAm+=uBio*vec3(0.03,0.42,0.46)*exp(-age*3.5); }`,
     SKY_GLSL + WATER + /* glsl */`
       in vec3 vP,vAm,vSu; in vec4 vS,vQ; in float vK; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
       void main(){
-        float a=vQ.x, r=vS.y, s=vS.x, z=vS.w, age=vQ.z; vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=vP-uCam; float l=length(V); V/=l;
-        // material coordinates: s along the rail's path, r outward. Low frequency in r = streaks that point the way the water flies.
-        float big=texture(fxNoise,vec2(s*0.17+z,r*0.14+z*3.1)).r; vec4 q=texture(fxNoise,vec2(s*0.50+z*2.0,r*0.11+z)); vec4 w=texture(fxNoise,vec2(s*0.55+z,r*0.62+z*1.3));
-        float ray=smoothstep(0.33,0.66,0.35*q.b+0.65*q.r), weak=1.0-clamp(vQ.y,0.0,1.0), cell=0.55*w.b+0.45*w.r;
-        // each ray of water has its own reach; then holes open and run together
-        float reach=0.20+0.62*big+0.30*ray, edge=smoothstep(reach+0.02,reach-0.10,r*(0.80+0.25*a))*smoothstep(1.0,0.90,r);
-        float eat=mix(-0.05+0.42*weak,0.86,smoothstep(0.0,0.85,a))+0.16*r*r-0.16*(1.0-r)*(1.0-a), hold=mix(0.42*(1.0-weak),0.10,a)*ray+mix(0.60+0.36*weak,0.94,a)*cell+0.10*big, soft=0.040+0.24*clamp(fwidth(s)*14.0,0.0,1.0), hole=smoothstep(eat-soft,eat+soft*1.4,hold);
-        float cover=hole*edge, ridge=cover*(1.0-smoothstep(eat+0.02,eat+0.15+soft,hold)); // surface tension rolls the torn edges into bright cords
-        float tip=edge*smoothstep(reach-0.24,reach-0.04,r)*exp(-age*1.6);
-        float nv=abs(dot(n,V)), graze=min(1.0/max(nv,0.38),2.2)*smoothstep(0.02,0.16,nv), root=smoothstep(0.0,0.06+0.12*a+0.45*vQ.w*min(age*3.0,1.0),r+0.02*ray);
-        float thick=(0.25+0.75*vQ.y)*((0.10+0.85*ray*ray*ray*(1.2-0.6*r))*(1.0-0.85*a)+0.75*ridge+0.6*tip)/(1.0+1.3*age), tau=thick*graze*cover*root*(1.0-smoothstep(0.66,1.0,a))*smoothstep(1.6,4.6,l)*min(vQ.y*5.0,1.0)*vK*vK; if(tau<0.004) discard;
+        float a=vQ.x, r=vS.y, s=vS.x, z=vS.w, age=vQ.z, dn=min(vQ.y,1.9); vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=vP-uCam; float l=length(V); V/=l;
+        // material coordinates: s along the rail's path in metres, r outward. Low frequency in r = threads that point the way the water flies.
+        vec4 h=texture(fxNoise,vec2(s*0.19+z,r*0.16+z*3.1)), q=texture(fxNoise,vec2(s*0.46+z*2.0,r*0.055+z)), w=texture(fxNoise,vec2(s*0.80+z,r*0.95+z*1.3));
+        // how far this bit has come apart: 0 a wet film, 1 nothing but beads. Outward and later both mean further.
+        float R=r*(1.45-0.90*h.r), apart=smoothstep(0.06,0.86,R+0.75*a), blur=clamp(fwidth(s)*9.0,0.0,1.0);
+        float ray=0.58*q.b+0.42*q.r, soft=0.055+0.16*blur, cut=mix(0.41,0.63,apart), cord=smoothstep(cut-soft,cut+soft*1.6,ray);
+        float grit=0.62*w.b+0.38*w.r, bead=mix(1.0,smoothstep(0.42-0.10*blur,0.66,grit)*1.35,smoothstep(0.25,0.85,apart)); // threads neck and pinch off
+        float film=(1.0-apart)*(1.0-apart)*smoothstep(0.10+0.5*apart,0.40+0.5*apart,h.g+0.25*(w.r-0.5)); // the skin between them opens in round holes
+        float base=exp(-r*(5.0+5.0*a))*(1.0-smoothstep(0.10,0.55,a)); // white water only where it leaves the board
+        float thin=1.0/(1.0+2.6*age*(0.35+r)); // the same water over more and more air
+        float nv=abs(dot(n,V)), graze=min(1.0/max(nv,0.45),1.8)*smoothstep(0.02,0.22,nv), foot=smoothstep(0.0,0.05+0.55*smoothstep(0.02,0.40,a),r+0.10*(ray-0.4)*step(0.02,a));
+        float body=1.15*cord*bead*thin+0.34*film*thin+1.5*base*(0.35+0.9*grit)+0.10*(1.0-r)*thin*h.r;
+        float tau=(0.20+0.80*dn)*body*graze*foot*smoothstep(1.0,0.72,r)*(1.0-smoothstep(0.55,1.0,a))*smoothstep(1.8,6.5,l)*min(dn*5.0,1.0)*vK*vK*vS.z; if(tau<0.004) discard;
         float spark=smoothstep(0.70,0.80,w.b+0.10*sin(fxT*21.0+s*37.0+r*23.0));
-        // comb marks: light and shade along the rays, so a sheet never reads as paper
-        float comb=smoothstep(0.25,0.75,0.45*w.b+0.30*q.b+0.25*q.r+0.10*(big-0.5)); vec3 A=vAm*mix(vec3(0.44,0.52,0.60),vec3(1.12,1.10,1.06),clamp(comb+0.55*ridge+0.4*tip,0.0,1.0));
-        o=fx_water(A,vSu*(0.55+0.75*comb+0.9*ridge+0.9*tip+3.0*spark),tau,0.92); }`);
+        vec3 A=vAm*mix(vec3(0.62,0.70,0.78),vec3(1.10,1.08,1.05),clamp(0.25+0.9*cord*bead+0.6*base,0.0,1.0));
+        o=fx_water(A,vSu*(0.75+0.7*cord+3.0*spark),tau,mix(0.60,0.92,clamp(tau,0.0,1.0))); }`);
     this.sheets = add(this.game.scene, g, m, 7);
   }
   // Write one column of a sheet. V[0..8] holds the three launch velocities (root, middle, tip), V[9..11] the span of the root;
@@ -171,30 +178,33 @@ export class FX {
         vec3 q,n; nearest(p,q,n); float h=dot(p-q,n); p+=n*max(0.0,R*0.42-h)*step(-1.2,h); vec4 m=viewMatrix*vec4(p,1.0); float near=smoothstep(R*0.5+0.4,R+2.6,-m.z); float body=smoothstep(0.18,0.42,den), fs=smoothstep(0.35,0.98,dot(normalize(p-uCam),uSunDir)); float ke=fx_keyhole(p), al=den*mix(0.26+0.74*fs,1.0,body)*near*ke*ke*smoothstep(0.0,0.22,t)*pow(1.0-a,1.4); if(al<0.004||m.z>-0.4) CULL
         R=min(R,-m.z*0.42); vec2 dv=(viewMatrix*vec4(v-fxCamV,0.0)).xy; float sp=length(dv); vec2 ax=sp>0.05?dv/sp:vec2(0.0,1.0); float st=1.0+min(sp*0.13,1.0); vec2 k=position.xy; vC=k;
         vT=vec4(k.y*0.12+sd*7.3,k.x*0.14+sd*3.7,sd,a); k=ax*k.y*st+vec2(-ax.y,ax.x)*k.x; m.xy+=k*R; gl_Position=projectionMatrix*m; // combed along its own flight
-        vW=p+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*R; vPl=vec4(n,-dot(n,q-p)); vRel=vW-p; vD=vec3(al,R,body); fx_sprayLight(p,vAm,vSu); vAm=mix(vAm,vec3(dot(vAm,vec3(0.3,0.5,0.2))),0.30-0.30*uNight)*1.12; vSu*=0.6; vAm+=uBio*vec3(0.02,0.20,0.24)*exp(-t*2.5); }`,
+        vW=p+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*R; vPl=vec4(n,-dot(n,q-p)); vRel=vW-p; vD=vec3(al,R,body); fx_sprayLight(p,vAm,vSu); vAm*=1.12; vSu*=0.6; vec3 ti=uLit/max(uLit.r,max(uLit.g,uLit.b)); float th=(1.0-body)*(1.0-0.75*fs)*smoothstep(1.5,0.4,h); vAm*=mix(vec3(1.0),ti,0.80*th); vSu*=mix(vec3(1.0),ti,0.70*th); /* a thin veil over the wave keeps its colour: white added to deep blue prints as brown */ vAm+=uBio*vec3(0.02,0.20,0.24)*exp(-t*2.5); }`,
     SKY_GLSL + WATER + /* glsl */`
       in vec2 vC; in vec4 vT; in vec3 vAm,vSu,vW; in vec4 vPl; in vec3 vD; in vec3 vRel; out vec4 o; uniform sampler2D fxNoise;
-      void main(){ float r2=dot(vC,vC); if(r2>1.0) discard; float b=1.0-r2; vec4 n=texture(fxNoise,vT.xy), f=texture(fxNoise,vT.xy*vec2(1.6,1.5)+0.3), g=texture(fxNoise,vT.xy*vec2(19.0,31.0)*mix(1.0,0.35,vD.z)+vT.z); float d=b*b*smoothstep(0.24+0.18*vT.w,mix(0.70,0.82,vD.z),0.55*n.r+0.45*f.r+0.16*(b-0.5))*mix(mix(1.0,0.62+0.80*smoothstep(0.35,0.85,0.5*g.b+0.5*g.r),smoothstep(0.006,0.030,fwidth(vT.x)*19.0+fwidth(vT.y)*31.0)),0.80+0.40*g.b,vD.z)*1.4;
+      void main(){ float r2=dot(vC,vC); if(r2>1.0) discard; float b=1.0-r2; vec4 n=texture(fxNoise,vT.xy), f=texture(fxNoise,vT.xy*vec2(1.6,1.5)+0.3), g=texture(fxNoise,vT.xy*vec2(19.0,31.0)*mix(1.0,0.35,vD.z)+vT.z); float d=b*b*smoothstep(0.24+0.18*vT.w,mix(0.70,0.82,vD.z),0.55*n.r+0.45*f.r+0.16*(b-0.5))*mix(mix(1.0,0.86+0.30*smoothstep(0.35,0.85,0.5*g.b+0.5*g.r),smoothstep(0.006,0.030,fwidth(vT.x)*19.0+fwidth(vT.y)*31.0)),0.80+0.40*g.b,vD.z)*1.4;
         d*=smoothstep(0.10*vD.y,0.62*vD.y+0.05,dot(vRel,vPl.xyz)+vPl.w)*smoothstep(-0.10,0.30*vD.y+0.05,vW.y); float tau=d*vD.x*3.0; if(tau<0.003) discard; o=fx_water(vAm,vSu,tau,mix(0.30,0.62,vD.z)); }`), 6, this.game.scene);
   }
   // --------------------------------------------------------------- spindrift
   _veil(mat, HEAD) {
-    const nx = this.game.quality.high ? 110 : 64, nr = 9, L = 3, pos = new Float32Array(nx * nr * L * 3), idx = []; let k = 0;
+    const nx = this.game.quality.high ? 110 : 64, nr = 17, L = 3, pos = new Float32Array(nx * nr * L * 3), idx = []; let k = 0;
     for (let l = 0; l < L; l++) for (let i = 0; i < nx; i++) for (let r = 0; r < nr; r++) { pos[k++] = (i / (nx - 1)) ** 1.35; pos[k++] = r / (nr - 1); pos[k++] = l; if (i && r) { const e = (l * nx + i) * nr + r; idx.push(e, e - 1, e - nr, e - nr, e - 1, e - nr - 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const m = mat(HEAD + /* glsl */`
-      uniform sampler2D fxNoise; out vec4 vS; out vec3 vAm,vSu,vP; out float vDen;
-      void main(){ float d=mix(-9.0,58.0,position.x), x=fxPeel+d, r=position.y, l=position.z; vec3 q,n; vec4 m=waveMeta(int(waveCol(x)+0.5)); float over=smoothstep(0.25,0.65,m.y)*smoothstep(9.0,1.5,d); waveAt(x,14.6+0.6*l+2.0*over,q,n); // from the back of a throwing lip, never into the tube
+      uniform sampler2D fxNoise; out vec4 vS; out vec3 vAm,vSu,vP; out float vDen,vRise;
+      vec3 veil(float x,float r,float l,out vec4 m,out vec3 v,out float gust,out float puff,out float t){ float d=x-fxPeel; vec3 q,n; m=waveMeta(int(waveCol(x)+0.5)); float over=smoothstep(0.25,0.65,m.y)*smoothstep(9.0,1.5,d); waveAt(x,14.6+0.6*l+2.0*over,q,n); // from the back of a throwing lip, never into the tube
         // gusts travel down the line and lean on the lip; between them it barely smokes
-        float gust=smoothstep(0.38,0.68,textureLod(fxNoise,vec2(x*0.013-fxT*0.035,fxT*0.021),0.0).r), puff=smoothstep(0.34,0.68,textureLod(fxNoise,vec2(x*0.047-fxT*0.05,fxT*0.05+l*0.37),0.0).r);
-        float t=r*(0.24+0.85*gust+0.35*puff+0.10*l); vec3 v; vec3 p=fx_fly(q+vec3(0.0,0.01,0.0),vec3(1.2,0.9+2.0*gust+1.5*puff+0.5*l,0.5-0.6*l),2.0,1.3,t,v);
+        gust=smoothstep(0.38,0.68,textureLod(fxNoise,vec2(x*0.013-fxT*0.035,fxT*0.021),0.0).r); puff=smoothstep(0.34,0.68,textureLod(fxNoise,vec2(x*0.047-fxT*0.05,fxT*0.05+l*0.37),0.0).r);
+        t=r*(0.24+0.85*gust+0.35*puff+0.10*l); return fx_fly(q+vec3(0.0,0.01,0.0),vec3(1.2,0.9+2.0*gust+1.5*puff+0.5*l,0.5-0.6*l),2.0,1.3,t,v); }
+      void main(){ float d=mix(-9.0,58.0,position.x), x=fxPeel+d, r=position.y, l=position.z, gust,puff,t,g1,p1,t1; vec4 m,m1; vec3 v,v1; vec3 p1w=veil(x+0.5,r,l,m1,v1,g1,p1,t1), p=veil(x,r,l,m,v,gust,puff,t);
+        // seen along its own surface a veil folds over and draws a hard hem: let it go before that
+        vRise=smoothstep(0.04,0.42,abs(dot(normalize(cross(p1w-p,v)),normalize(p-cameraPosition))));
         float steep=mix(0.45,1.0,smoothstep(0.1,0.7,m.y)); vDen=(0.10+1.1*gust)*(0.30+0.90*puff)*steep*smoothstep(-8.0,1.0,d)*(1.0-smoothstep(18.0,52.0,d))*smoothstep(1.2,3.5,m.x);
         vP=p; vS=vec4(x,r,l,t); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); fx_sprayLight(p,vAm,vSu); vSu*=1.5; vAm+=uBio*vec3(0.0,0.10,0.12)*(1.0-r); }`,
     SKY_GLSL + WATER + /* glsl */`
-      in vec4 vS; in vec3 vAm,vSu,vP; in float vDen; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
+      in vec4 vS; in vec3 vAm,vSu,vP; in float vDen,vRise; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
       // the pattern is stamped at the lip and carried off: noise is read at the moment each bit of mist was born
       void main(){ float x=vS.x+vS.z*7.7, r=vS.y, tb=fxT-vS.w; float a=texture(fxNoise,vec2(x*0.115,tb*0.16+vS.z*0.31)).r, b=texture(fxNoise,vec2(x*0.33,tb*0.34)).b, c=texture(fxNoise,vec2(x*0.65,tb*0.9)).r;
-        float s=smoothstep(0.34+0.30*r,0.86,0.55*a+0.27*b+0.18*c); float e=1.0-r; float tau=vDen*s*e*e*smoothstep(0.0,0.06,r+0.02)*2.2*smoothstep(1.0,4.0,length(vP-uCam)); if(tau<0.003) discard; o=fx_water(vAm,vSu,tau,0.45); }`);
+        float s=smoothstep(0.34+0.30*r,0.86,0.55*a+0.27*b+0.18*c); float e=1.0-r; float tau=vDen*vRise*s*e*e*smoothstep(0.0,0.06,r+0.02)*2.2*smoothstep(1.0,4.0,length(vP-uCam)); if(tau<0.003) discard; o=fx_water(vAm,vSu,tau,0.45); }`);
     return add(this.game.scene, g, m, 5);
   }
   _comb(mat, HEAD, n) {
@@ -249,7 +259,7 @@ export class FX {
     // loose drops: launched with the sheet, so they ride its fingers and outlive it
     let n = (40 * run + 2700 * S * S) * h * this.Q + R(); for (; n >= 1; n--) { const r = Math.sqrt(R()), g = 1 - r, j = 0.8 + 2.6 * S; this._throw(0, 0.3 + 1.4 * S, 0.4, 0); this._throw(3, 0.5 + 5.2 * S, 0.9 + 3.0 * S * up1, 0.3); this._throw(6, 0.6 + 5.6 * S, 1.9 + 7.2 * S * up1, 0.6);
       const k = 0.82 + 0.4 * R(), f = R() * 0.7 - 0.1; const vx = (V[0] * g * g + V[3] * 2 * g * r + V[6] * r * r) * k + (R() - 0.5) * j, vy = (V[1] * g * g + V[4] * 2 * g * r + V[7] * r * r) * k + (R() - 0.5) * j, vz = (V[2] * g * g + V[5] * 2 * g * r + V[8] * r * r) * k + (R() - 0.5) * j;
-      this.drop(bx + s[3] * f, by + s[4] * f, bz + s[5] * f, vx, vy, vz, t - R() * h, 0.45 + 0.9 * R() * (0.4 + A), 0.004 + 0.016 * R() ** 3 * (0.5 + S), 0.5 + 0.8 * R()); }
+      this.drop(bx + s[3] * f, by + s[4] * f, bz + s[5] * f, vx, vy, vz, t - R() * h, 0.45 + 0.9 * R() * (0.4 + A), 0.004 + 0.011 * R() ** 4 * (0.5 + S), 0.5 + 0.8 * R()); }
     n = 60 * S * h * this.Q + R(); for (; n >= 1 && S > 0.12; n--) { const r = 0.35 + 0.65 * R(), k = 0.75 + 0.4 * R(); const j = 1.2 + 3.0 * S; this.puff(bx, by + 0.1, bz, lerp(V[3], V[6], r) * k + (R() - 0.5) * 2 * j, lerp(V[4], V[7], r) * k + (R() - 0.4) * j, lerp(V[5], V[8], r) * k + (R() - 0.5) * 2 * j, t, 0.5 + 0.7 * R(), 0.40 + 0.7 * S * R(), 0.025 + 0.06 * S, 1.8 + 1.4 * R(), 1.6); }
   }
 
@@ -335,7 +345,7 @@ export class FX {
   _ring(q) { const w = this.game.wave, a = Math.random() * TAU, H = w.height(this._sx); this._sc = Math.cos(a); this._ss = Math.sin(a); this._sy = (0.45 + this._ss * q) * H; this._sz = w.crestZ(this._sx) + (-0.62 + this._sc * q) * H; }
   _spit(dt, t) {
     const w = this.game.wave, r = this.game.rider, R = Math.random, k = this.spitP * smooth(0, 0.35, this.spit), X = w.peelX, px = r.vel.x;
-    let n = 90 * k * this.Q * dt + R(); for (; n >= 1; n--) { this._sx = X + 1.6 - 3 * R(); this._ring(0.10 + 0.26 * Math.sqrt(R())); this.puff(this._sx, this._sy, this._sz, px + 5 + 10 * R(), this._ss * 1.6 + 0.6, this._sc * 1.6 - 3.0, t - R() * dt, 0.8 + 0.9 * R(), 0.5 + 0.7 * R(), 0.16 + 0.24 * k * R(), 1.1 + 0.8 * R(), 0.2); }
+    let n = 170 * k * this.Q * dt + R(); for (; n >= 1; n--) { this._sx = X + 1.6 - 3 * R(); this._ring(0.10 + 0.26 * Math.sqrt(R())); this.puff(this._sx, this._sy, this._sz, px + 5 + 10 * R(), this._ss * 1.6 + 0.6, this._sc * 1.6 - 3.0, t - R() * dt, 0.7 + 0.8 * R(), 0.9 + 0.9 * R(), 0.07 + 0.09 * k * R(), 1.1 + 0.8 * R(), 0.2); }
     n = 2600 * k * this.Q * dt + R(); for (; n >= 1; n--) { this._sx = X + 1.5 - 4 * R(); this._ring(0.08 + 0.32 * Math.sqrt(R())); this.drop(this._sx, this._sy, this._sz, px + 6 + 13 * R(), this._ss * 2.4 + 0.8, this._sc * 2.4 - 2.6, t - R() * dt, 0.5 + 0.8 * R(), 0.004 + 0.010 * R() * R(), 0.9 + R(), 5); }
   }
 
@@ -347,7 +357,7 @@ export class FX {
     const slice = r.mode !== 'under' && dt > 0; if (slice) { const STEP = 0.013; this.acc += dt; let n = Math.min(8, Math.floor(this.acc / STEP)); this.acc = Math.min(this.acc - n * STEP, STEP); for (let i = n - 1; i >= 0; i--) { const back = Math.min(this.acc + i * STEP, dt), f = 1 - back / dt; for (let j = 0; j < 20; j++) s[j] = b[j] + (a[j] - b[j]) * f; if (r.mode === 'ride') this._rail(s, t - back, STEP); else this._wet(s, t - back, STEP, r.airT); } }
     else { this.cut = true; this.skirt = false; }
     if (dt > 0) { this._curl(dt, t); if (this.spit > 0) { this.spit -= dt; this._spit(dt, t); } }
-    const un = u.fxUnder; un.value = damp(un.value, r.mode === 'under' ? 1 : 0, r.mode === 'under' ? 6 : 16, dt); this.bubbles.visible = un.value > 0.02; if (r.mode === 'under') u.fxHome.value.set(r.p.x, r.p.y, r.p.z);
+    const un = u.fxUnder; un.value = r.mode === 'under' && r.underT < 1.78 ? smooth(0.45, 0.85, g.post?.under || 0) : damp(un.value, 0, 18, dt); this.bubbles.visible = un.value > 0.02; if (r.mode === 'under') u.fxHome.value.set(r.p.x, r.p.y, r.p.z);
     b.set(a); this.drops.flush(); this.mist.flush(); if (this.dirty) { this.tex.needsUpdate = true; this.dirty = false; }
   }
 }

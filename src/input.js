@@ -23,7 +23,7 @@ export class Input {
     this.watching = false;   // "Just watch": autopilot until any input
     this.k = new Map(); this.seq = 0; this.airSeq = 0; this.wasAir = false; this.sinceKey = 9;
     this.block = false;      // true while a hold that began as a wake-up press is still down
-    this.mouse = { x: 0, y: 0, down: false, inside: true, travel: 0, armed: false, gain: 0, wheel: 0 };
+    this.mouse = { x: 0, y: 0, c: null, down: false, inside: true, travel: 0, armed: false, gain: 0, wheel: 0 };
     this.touches = [];       // {id, x0, y0, x, y, ya, age, role: 'steer'|'hold'|'maybe', pull}
     this.pad = { on: false, steer: 0, hold: false, pitch: 0, prev: 0, edge: 0, padY: 0 };
     this.watchT = 0;
@@ -34,14 +34,14 @@ export class Input {
 
   // --- lifecycle, called by the UI ---------------------------------------
   // Start or resume: forget what was held, and require a fresh press.
-  settle() { this.touches.length = 0; this.mouse.down = false; this.mouse.armed = false; this.mouse.gain = 0; this.mouse.travel = 0; this.mouse.wheel = 0; this.block = true; this.steer = 0; this.idle = 0; }
+  settle() { this.touches.length = 0; this.mouse.down = false; this.mouse.armed = false; this.mouse.c = null; this.mouse.gain = 0; this.mouse.travel = 0; this.mouse.wheel = 0; this.block = true; this.steer = 0; this.idle = 0; }
   release() { this.k.clear(); this.touches.length = 0; this.mouse.down = false; this.mouse.wheel = 0; }
   watch() { this.release(); this.watching = true; this.watchT = 0; this.idle = 1e9; this.mouse.travel = 0; }
 
   // Any genuine input lands here first.
   _real(kind) {
     if (this.idle > AUTO_AFTER || this.watching) { const w = this.watching; this.watching = false; this.settle(); this.game.ui?.onWake?.(w); }
-    if (kind && kind !== this.kind) { this.kind = kind; if (kind === 'mouse') { this.mouse.armed = false; this.mouse.gain = 0; } }
+    if (kind && kind !== this.kind) { this.kind = kind; if (kind === 'mouse') { this.mouse.armed = false; this.mouse.c = null; this.mouse.gain = 0; } }
     this.idle = 0;
   }
 
@@ -49,7 +49,7 @@ export class Input {
     const g = this.game, el = g.canvas;
     addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) { this.k.clear(); return; }
-      if ((e.code === 'Escape' || e.code === 'KeyP') && g.mode === 'play') {
+      if ((e.code === 'Escape' || e.code === 'KeyP') && (g.mode === 'play' || g.paused)) {
         if (e.repeat) return; e.preventDefault(); if (this.watching) this._real('keys'); else g.setPaused(!g.paused); return;
       }
       if (g.paused) return;                                    // the menu is ordinary HTML: leave its keys alone
@@ -78,6 +78,7 @@ export class Input {
       if (e.pointerType !== 'mouse') { const t = this._touch(e.pointerId); if (t) { t.x = e.clientX; t.y = e.clientY; } return; }
       const m = this.mouse, dx = e.clientX - m.x, dy = e.clientY - m.y; m.x = e.clientX; m.y = e.clientY; m.inside = true; if (!dx && !dy) return;
       m.travel += Math.min(80, Math.abs(dx) + 0.5 * Math.abs(dy)); if (!this.playing) return;
+      if (m.c === null) m.c = m.x - dx; else { const to = innerWidth / 2 - m.c, k = 0.35 * Math.abs(dx); m.c += clamp(to, -k, k); }
       if (this.watching) { if (this.watchT > 1.2 && m.travel > 60) this._real('mouse'); return; }
       if (this.kind === 'mouse') { if (m.travel > 10) { this._real(); m.armed = true; } }
       else if (this.kind !== 'touch' && m.travel > 110 && this.sinceKey > 1.4 && !this.k.size) this._real('mouse');
@@ -85,6 +86,7 @@ export class Input {
     document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.mouse.inside = false; });
     addEventListener('wheel', (e) => { if (!this.playing || e.ctrlKey) return; this._real(); this.mouse.wheel = clamp(this.mouse.wheel + Math.sign(e.deltaY) * 0.3, -0.75, 0.75); }, { passive: true });
 
+    el.addEventListener('click', () => { if (g.paused) g.setPaused(false); });
     el.addEventListener('pointerdown', (e) => {
       if (!this.playing) return;
       if (e.pointerType === 'mouse') { this._real('mouse'); this.mouse.down = true; this.mouse.x = e.clientX; try { el.setPointerCapture(e.pointerId); } catch { /* already gone */ } return; }
@@ -108,7 +110,8 @@ export class Input {
     const b = this.game.bus;
     b.on('land', (e) => this.buzz(10 + 10 * Math.min(1, e.peak / 4), 0.25 + 0.5 * Math.min(1, e.peak / 4), 0.3, 130 + 40 * Math.min(4, e.peak)));
     b.on('snap', (e) => this.buzz(6 + 8 * e.power, 0.1 + 0.3 * e.power, 0.35 + 0.4 * e.power, 110));
-    b.on('pump', (e) => { if (e.q > 0.6) this.buzz(0, 0.12, 0.18, 70); });
+    b.on('pump', (e) => { if (e.q * e.charge > 0.6) this.buzz(7, 0.12, 0.18, 70); });
+    b.on('launch', (e) => this.buzz(8, 0.1 + 0.2 * Math.min(1, e.up / 12), 0.35, 90)); b.on('tubeExit', (e) => { if (e.time > 1.2) this.buzz(16, 0.3, 0.5, 340); });
     b.on('tubeEnter', () => this.buzz(8, 0.22, 0.08, 420));
     b.on('wipeout', () => this.buzz(18, 0.5, 0.2, 260));
   }
@@ -124,7 +127,8 @@ export class Input {
   // --- gamepad: polled, also by the menu while the world is paused --------
   pollPad() {
     const P = this.pad; P.edge = 0; P.on = false; let gp = null;
-    const list = navigator.getGamepads?.(); if (list) for (let i = 0; i < list.length; i++) if (list[i]?.connected) { gp = list[i]; break; }
+    let list = null; if (!this.noPad) try { list = navigator.getGamepads?.(); } catch { this.noPad = true; } // a frame may not be allowed to look
+    if (list) for (let i = 0; i < list.length; i++) if (list[i]?.connected && list[i].mapping === 'standard') { gp = list[i]; if (gp.timestamp > (this.gp?.timestamp || 0)) break; }
     this.gp = gp; if (!gp) { P.steer = P.pitch = 0; P.hold = false; P.prev = 0; return P; }
     const b = gp.buttons, on = (i) => !!b[i] && (b[i].pressed || b[i].value > 0.35), ax = gp.axes;
     let bits = 0; for (let i = 0; i < Math.min(17, b.length); i++) if (on(i)) bits |= 1 << i;
@@ -164,7 +168,7 @@ export class Input {
     if (this.kind === 'keys') s = ks;
     else if (this.kind === 'mouse') {
       m.gain = damp(m.gain, m.armed ? 1 : 0, 3.2, dt);
-      if (m.inside || m.down) s = curve((m.x / innerWidth - 0.5) * 2, 0.05, 0.62, 1.3) * m.gain;
+      if (m.inside || m.down) s = curve(((m.x - (m.c ?? m.x)) / innerWidth) * 2, 0.05, 0.62, 1.3) * m.gain;
       if (m.wheel) { if (air && Math.abs(m.wheel) > 0.05) p = Math.sign(m.wheel); m.wheel -= Math.sign(m.wheel) * Math.min(Math.abs(m.wheel), dt); }
     } else if (this.kind === 'pad') { s = P.steer; if (P.pitch) p = P.pitch; }
     else if (this.kind === 'touch') { this._thumbs(dt, air); s = this.ts; h = h || this.th; if (this.tp) p = this.tp; }
@@ -194,9 +198,9 @@ export class Input {
       const lim = span * 1.3; if (Math.abs(dx) > lim) t.x0 = t.x - Math.sign(dx) * lim;             // the anchor follows, so reversing is always short
       if (t.role !== 'steer') continue;
       t.y0 = Math.min(t.y0, t.y + span * 0.35); t.y0 = Math.max(t.y0, t.y - span * 1.2);
-      const vy = (t.y - t.y0) / span; if (!t.pull && !air && vy > 0.75 && vy > 0.45 * Math.abs(dx) / span) t.pull = true; else if (t.pull && vy < 0.45) t.pull = false;
+      const vy = (t.y - t.y0) / span; if (!t.pull && vy > 0.75 && vy > 0.45 * Math.abs(dx) / span) t.pull = true; else if (t.pull && vy < 0.45) t.pull = false;
       if (t.pull) h = true;
-      if (!air || t.pull || this.game.rider.airT < 0.16) t.ya = t.y; else p = curve((t.y - t.ya) / span, 0.5, 1, 1);
+      if (!air || t.pull || this.game.rider.airT < 0.16) t.ya = t.y; else p = Math.min(0, curve((t.y - t.ya) / span, 0.5, 1, 1));   // down is always hold: on the water it loads the board, in the air it grabs it. Up flips.
     }
     this.ts = s; this.th = h; this.tp = p; this.steerer = steerer; this.span = span;
   }

@@ -2,14 +2,14 @@
 // sounds, audio/bank.js serves them, audio/mixer.js is the desk, audio/surf.js
 // the water and audio/music.js the band. This file wires them to the game and
 // looks after the browser's audio context.
-import { Bank, SURF, band } from './audio/bank.js';
+import { Bank, SURF, FIRST, openers, band } from './audio/bank.js';
 import { Mixer } from './audio/mixer.js';
 import { Surf } from './audio/surf.js';
 import { Music } from './audio/music.js';
 import { SCORES } from './audio/scores.js';
 
 const sat = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), num = (v, d = 0) => (Number.isFinite(v) ? v : d), taper = (v) => v * v; // sliders feel even with a square law
-const TRIM = { music: 0.8, sfx: 1.15 }; // the balance between the band and the sea
+const TRIM = { music: 0.8, sfx: 1.35 }; // the balance between the band and the sea
 
 export class Audio {
   constructor(game, { ctx = null } = {}) {
@@ -24,7 +24,7 @@ export class Audio {
       setTimeout(() => this._order(), 120); // let the first frames of the game through, then start cooking
     }
   }
-  _order() { if (this._ordered) return; this._ordered = true; const s = SCORES[this.game.env?.name] || SCORES.golden; const b = band(s); this.bank.want(SURF.slice(0, 4)); this.bank.want(b.slice(0, 19)); this.bank.want(SURF); this.bank.want(b); }
+  _order() { if (this._ordered) return; this._ordered = true; const s = SCORES[this.game.env?.name] || SCORES.golden; const b = band(s), late = (n) => n === 'loop/foam' || n === 'loop/shore' || n === 'room/spring' || n.startsWith('pad/air'); this.bank.want(FIRST); this.bank.want(openers(s)); this.bank.want(b.filter((n) => n.startsWith('inst/' + s.rider) || n.startsWith('inst/bass') || n.startsWith('drum/'))); this.bank.want(['room/hall', 'room/tube', ...SURF.filter((n) => !late(n))]); this.bank.want(b.filter((n) => !late(n))); this.bank.want(SURF); this.bank.want(b); }
 
   // Call from a click or key press. Never throws; safe to call again and again.
   async unlock() {
@@ -58,6 +58,7 @@ export class Audio {
   _bus() {
     const b = this.game.bus; if (!b?.on) return; const on = (n, f) => b.on(n, (e) => { if (!this.ready || this.paused || this.hidden) return; try { f(e || {}, this.ctx.currentTime, this.band, this.surf); } catch (x) { if (!this._warned) { this._warned = true; console.warn('audio:', n, x); } } });
     on('carve', (e, t, m, s) => { s.carve(e); const p = sat((num(e.power, 0.4) - 0.3) / 0.6); m.turn(t, e.dir >= 0, 0.42 + 0.26 * p); });
+    on('carveEnd', (e, t, m, s) => s.carveEnd({ power: num(e.power), time: num(e.time), dir: e.dir }));
     on('snap', (e, t, m, s) => { const p = num(e.power, 0.5); s.snap({ ...e, power: p }); m.accent(t, p); });
     on('cutback', (e, t, m, s) => { s.cutback({ power: num(e.power, 0.6) }); m.step(t, -2, 0.5); });
     on('floater', (e, t, m, s) => { s.floater(); m.step(t, 1, 0.5); });
@@ -66,11 +67,12 @@ export class Audio {
     on('pop', (e, t, m, s) => s.pop({ pop: num(e.pop, 0.5) }));
     on('grab', (e, t, m, s) => { s.grab(); m.step(t, 2, 0.42); });
     on('land', (e, t, m, s) => { const w = sat(0.2 + 0.45 * sat((num(e.impact, 2.4) - 1) / 3.2) + 0.4 * sat(num(e.peak, 3) / 6)); s.land(w); m.land(t, w); }); // weight: how hard, and from how high
-    on('tubeEnter', (e, t, m, s) => { s.tubeEnter(); m.inTube = true; });
-    on('tubeExit', (e, t, m, s) => { s.tubeExit({ time: num(e.time, 1) }); m.inTube = false; });
+    on('tubeEnter', (e, t, m) => { m.inTube = true; });
+    on('tubeExit', (e, t, m, s) => { s.tubeExit({ time: num(e.time, 1) }); m.inTube = false; this._out = true; });
     on('wipeout', (e, t, m, s) => { s.wipeout(); m.dunk(); });
     on('resurface', (e, t, m, s) => { s.resurface(); m.surface(t); });
     on('moment', (e, t, m) => { const p = num(e.power, 0.5), [shape, gap] = figure(e.name || ''); m.flourish(t, shape, 0.42 + 0.4 * p, gap); });
+    on('life', (e, t, m) => m.sighting(t, e.kind)); on('lifeSplash', (e, t, m, s) => s.lifeSplash(e, this._where(e.p))); on('greenFlash', (e, t, m) => m.glow(t));
     b.on('start', () => { this._hello = true; });
   }
 
@@ -85,13 +87,14 @@ export class Audio {
     this.band.setMood(g.env?.name || 'golden');
     if (!this.band.on) this.band.start(now + 0.12); else if (this._hello) { this._hello = false; this.band.flourish(now, [0, 1, 2, 4], 0.6, 1); }
     const title = g.mode === 'title', L = sat(num(g.flow?.level)), k = 1 - Math.exp(-dt * 1.5); this.level += ((title ? Math.min(L, 0.12) : L) - this.level) * k;
-    st.title = title; st.level = this.level; st.calm = this.paused; st.tube = sat(num(r?.tube)); st.airUp = r?.mode === 'air' ? sat(num(r.airPeak) / 5) : 0; st.sfx = this.paused ? 0 : title ? 0.45 : 1; st.fx = this.paused ? 0 : 1; st.amb = this.paused ? 0.55 : title ? 1.5 : 1;
+    { const L = g.input?.mirror ? 1 : 0; this.mix.d.keepLR.to(1 - L, now); this.mix.d.swapLR.to(L, now); } st.title = title; st.level = this.level; st.slow = sat(num(g.slow) / 0.42); st.calm = this.paused; const lens = sat(num(g.cam?.tube)); if (lens < 0.1) this._out = false; st.tube = Math.max(sat(num(r?.tube)), this._out ? 0 : 0.8 * lens); if (st.tube > 0.3 && !this._in) { this._in = true; if (!this.paused) this.surf.tubeEnter(); } else if (st.tube < 0.1) this._in = false; st.airUp = r?.mode === 'air' ? sat(num(r.airPeak) / 5) : 0; st.sfx = this.paused ? 0 : title ? 0.45 : 1; st.fx = this.paused ? 0 : 1; st.amb = this.paused ? 0.55 : title ? 1.5 : 1;
     if (r) { this.surf.update(now, dt, r, g, st); if (!this.paused) this._follow(now, r); }
     this.band.update(now, st); this.band.pump(now, Math.min(1, 0.16 + 2.2 * this._gap));
     // the desk
     const under = r?.mode === 'under' && !this.paused; d.sea.to(under ? 360 : m.top, now, under ? 0.045 : 0.11); d.tube.to(0.34 * st.tube * (this.paused ? 0 : 1), now); d.sfxLP.to(st.tube > 0.05 ? m.top + (3400 - 1500 * sat(-num(r?.d) / 11) - m.top) * Math.min(1, st.tube * 1.2) : m.top, now, st.tube > 0.5 ? 0.12 : 0.05);
     d.music.to(TRIM.music * taper(this._m) * (under ? 0.6 : 1) * (1 - 0.22 * this.surf.duck) * (st.pulse || 1) * (1 - 0.2 * st.tube), now, this.surf.duck > 0.25 ? 0.03 : 0.1); d.sfx.to(TRIM.sfx * taper(this._s), now); d.tubeRet.to(0.5 + 0.5 * taper(this._s), now); d.out.to(this.hidden ? 0 : taper(this._v) * (this.paused ? 0.7 : 1), now, this.paused ? 0.35 : 0.14);
   }
+  _where(p) { const g = this.game, c = g.camera?.position || g.rider.p; if (!p) return { d: 20, pan: 0 }; const z = p.z - c.z, d = Math.hypot(p.x - c.x, z); return { d, pan: Math.max(-0.7, Math.min(0.7, 0.9 * z / Math.max(8, d))) }; }
   // the parts of a trick that have no event of their own
   _follow(now, r) {
     if (r.mode === 'air') { const q = Math.floor(Math.abs(num(r.spin)) / Math.PI + 0.3); if (q > this._spin && this._spin < 7) { this._spin = q; this.band.step(now, 1, 0.42 + 0.04 * q); } } // one note per half turn: a spin is a rising run

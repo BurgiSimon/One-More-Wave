@@ -64,7 +64,7 @@ export class Rider {
     this.grab = 0; this.grabKind = 0; this.grabT = 0; this.y0 = 0; this.nLaunch = v3(0, 1, 0); this.nLand = v3(0, 1, 0); this.airDir = v3(1, 0, 0);
     this.underT = 0; this.sinceLand = 9; this.landQ = 1; this.sinceLaunch = 9; this.t = 0; this.snapT = 9; this.dist = 0;
     // --- private
-    this._n = v3(); this._D = v3(); this._off = v3(); this._lp = v3(); this._gate = v3(); this._f = v3(); this._u = v3(); this._sf = 0; this._dive = 1; this._lipTired = 0; this._bank = 0; this._soft = 0; this._pumpAt = -9; this._back = 0; this._leftT = 0; this._heavy = 0; this._want = 0;
+    this._n = v3(); this._D = v3(); this._off = v3(); this._lp = v3(); this._gate = v3(); this._f = v3(); this._u = v3(); this._sf = 0; this._dive = 1; this._lipTired = 0; this._bank = 0; this._soft = 0; this._pumpAt = -9; this._back = 0; this._leftT = 0; this._heavy = 0; this._want = 0; this._reb = 0; this._round = false; this._sink = 0; this._spit = 0; this._up = 9; this._level = 0;
     this.reset(0, U.MID);
   }
   reset(x, u, v = 11, theta = -0.15) {
@@ -109,15 +109,16 @@ export class Rider {
     const cover = w.cover(this.x), slot = Math.max(smooth(0.1, 0.55, cover), 0.75 * this.pull);
     const throwing = Math.max(smooth(0.35, 0.6, s.hollow) * smooth(6.5, 4.5, d), this.pull);
     const cap = lerp(U.LIP + 0.05, U.HIGH - 0.2, throwing);     // how high the board may go: a throwing lip leaves less room
-    const canLaunch = throwing < 0.4 && d > -5;
+    this._up = steer > 0.25 ? 0 : (this._up ?? 9) + dt;            // the lip only throws those who ask for it: right (or a pop) flies, hands off floats, left snaps
+    const canLaunch = throwing < 0.4 && d > -5 && (this._up < 0.12 || hold || this.popT < 0.35);
 
     // --- steering: choose a target heading, carve toward it
     const wDes = this._line(dt, steer, vf, d, slot, cap, canLaunch, hold);
     // a turn gathers: the rail sinks in over the first quarter second, then bites
     const press = clamp(wDes / 3, -1, 1), same = press * this.omega > 0 && Math.abs(press) > 0.45;
     this.rail = damp(this.rail, same ? 1 : 0, same ? 5 : 9, dt);
-    let wMax = lerp(T.turn, T.turnFast, smooth(9, 20, vf)) * (0.84 + 0.30 * this.rail) * (1 + 0.12 * this.charge) * lerp(0.46, 1, Math.abs(steer));  // hands off = glide
-    if (wDes < 0) wMax *= 1 + Math.max(0.80 * high, 0.45 * this._back);                       // whip off the top
+    let wMax = lerp(T.turn, T.turnFast, smooth(9, 20, vf)) * (0.84 + 0.30 * this.rail) * (1 + 0.12 * this.charge) * lerp(0.46, 1, this._reb > 0 ? 1 : Math.max(Math.abs(steer), this._level || 0));  // hands off = glide
+    if (this._reb > 0) wMax *= 1.8; else if (wDes < 0) wMax *= 1 + Math.max(0.80 * high, 0.45 * this._back);                       // whip off the top
     else wMax *= 1 + 0.28 * low * (1 + 0.8 * smooth(-0.9, -1.7, this.theta));                                 // drive through the bottom turn
     const want = this._want = clamp(wDes, -wMax, wMax); this.omega = damp(this.omega, want, T.turnResp + 7 * high * (wDes < 0 ? 1 : 0), dt);
     this.theta += this.omega * dt;
@@ -137,6 +138,7 @@ export class Rider {
     if (u0 < U.TROUGH) drag += 1.1 * (U.TROUGH - u0);            // flats are slow
     vf -= drag * dt;
     const give = this.boost * (1 - Math.exp(-T.boostRate * dt)); this.boost -= give; vf = Math.min(vf + give, T.vMax);
+    const sp = (this._spit || 0) * (1 - Math.exp(-3.6 * dt)); this._spit = (this._spit || 0) - sp; vf = Math.min(vf + sp, T.vMax);   // the tube breathes out and takes you with it: a longer, deeper ride leaves faster
     this.drive = damp(this.drive, 0, 0.9, dt);
 
     // --- rail grip: sideways motion bends into forward motion instead of dying.
@@ -178,7 +180,7 @@ export class Rider {
     this.lean = damp(this.lean, clamp(0.5 * press + this.carve / 4.4, -1, 1), 13, dt);   // the body goes first, the board follows
     this.spray = damp(this.spray, sat((Math.abs(this.carve) - 0.75) / 2.2) * smooth(6, 12, vf), 16, dt);
     this.revert = damp(this.revert, 0, 4.2, dt);
-    this.compress = clamp(this.crouch.step(dt, clamp(0.22 + 0.62 * (hold ? 1 : 0) + 0.10 * (this.load - 1) + 0.34 * this.tube + 0.12 * Math.abs(this.lean), 0.05, 1.05)), -0.1, 1.25);
+    this.compress = clamp(this.crouch.step(dt, clamp(0.22 + 0.62 * (hold ? 1 : 0) + 0.10 * (this.load - 1) + 0.34 * this.tube + 0.12 * Math.abs(this.lean) + (this._sink = damp(this._sink || 0, 0, 5, dt)), 0.05, 1.05)), -0.1, 1.25);
     this._orient(dt);
     this._moments(dt, d, vf, high, low, cover);
   }
@@ -207,13 +209,24 @@ export class Rider {
       const want = u > U.MID + 0.1 ? 1 : u < lerp(U.LOW + 0.25, U.LOW - 0.6, back) && this.vb < 1 ? 0 : this._dive > 0.5 ? 1 : 0; this._dive = damp(this._dive, want, want ? 6 : 8, dt);
       const scoop = lerp(38, 15, smooth(U.TROUGH, U.MID - 0.2, u)) * DEG;
       target = lerp(trim, lerp(scoop, -(T.dive + T.cut * back) * DEG, this._dive), (-steer) ** 0.8);
-    } else { this._left = false; this._back = 0; }
+      // still leaning on it past straight down: carry it level across the face, all the way back to the white water
+      if (!this._round && back > 0.3 && steer < -0.9 && this._leftT > 0.7 && th < -85 * DEG && slot < 0.1) { this._round = true; this._roundT = 0; }
+      if (this._round) { this._back = 1; target = -PI - clamp((U.MID - 0.4 - u) * 0.30, -0.5, 0.35); if (d < 7) this._rebound(vf); else if ((this._roundT += dt) > 1.8) { this._round = false; this._leftT = -3; } }
+    } else { this._left = false; this._back = 0; this._round = false; }
+    // the foam throws you round: the second half of the figure eight is a gift
+    if (this._reb > 0) { this._reb -= dt; this._back = 0; if (th > 20 * DEG) this._reb = 0; return (38 * DEG - th) * T.headGain; }
     if (slot > 0) {
       // in the tube steering picks a line, high or low, and the board holds it
       const line = U.LOW + 1.0 + (steer > 0 ? 1.15 : 1.25) * steer + 0.22 * Math.sin(this.t * 1.9);
       target = lerp(target, clamp((line - u) * 0.36, -0.62, 0.55), slot);
     }
-    return (target - th) * T.headGain * lerp(0.42, 1, Math.abs(steer));
+    // hands off high on the face: the board levels out along the lip by itself
+    const level = this._level = (1 - Math.abs(steer)) * smooth(U.HIGH - 1.2, U.LIP - 0.6, u) * smooth(0.0, 0.5, th) * (canLaunch ? 0 : 1);
+    return (target - th) * T.headGain * lerp(0.42, 1, Math.max(Math.abs(steer), level));
+  }
+  _rebound(vf) {
+    this._round = false; this._reb = 0.8; this._leftT = -4; this._dive = 0; this.snapT = 0; this.boost += 3; this.crouch.kick(-3);
+    const e = { power: sat(0.4 + vf / 26), p: { ...this.p }, high: 0.6 }; this.bus.emit('snap', e); this.bus.emit('rebound', e);   // 'snap' gives it spray, sound, rumble and camera for free
   }
   // The lip as a soft ceiling: a spring that turns climbing into sliding along.
   _lip(dt, u, cap, canLaunch, steer) {
@@ -229,8 +242,8 @@ export class Rider {
     if (this.u > U.LIP - 0.6 && Math.abs(this.theta) < 0.6) { this.floatT += dt; if (this.floatT > 0.42 && !this._fl) { this._fl = true; this.bus.emit('floater', { p: { ...this.p } }); } }
     else if (this.u < U.HIGH) { this.floatT = 0; this._fl = false; }
     // off the top: the whip, then a slingshot back down the face
-    if (high > 0.3 && this.omega < -2.4 && this.theta < 0.5 && this.snapT > 0.8 && this._wasUp) {
-      this.snapT = 0; this._wasUp = false; const power = sat((Math.abs(this.omega) * vf - 20) / 42);
+    if (Math.abs(this.steer) > 0.2 && high > 0.3 && this.omega < -2.4 && this.theta < 0.5 && this.snapT > 0.8 && this._wasUp) {
+      this.snapT = 0; this._wasUp = false; const power = (1 - Math.exp(-Math.max(0, Math.abs(this.omega) * vf - 14) / 40)) * lerp(0.7, 1, high);
       this.boost += 1.4 + 2.4 * power; this.crouch.kick(-2.5 * power); this.bus.emit('snap', { power, p: { ...this.p }, high });
     }
     if (this.theta > 0.6) this._wasUp = true; else if (this.u < U.LOW + 0.4) this._wasUp = false;
@@ -250,7 +263,7 @@ export class Rider {
     if (!this.inTube && cov > 0.6) { this.inTube = true; this.tubeT = 0; this.tubeDeep = 0; this.bus.emit('tubeEnter', { p: { ...this.p } }); }
     if (this.inTube) {
       this.tubeT += dt; this.tubeDeep = Math.max(this.tubeDeep, -d);
-      if (cov < 0.18) { this.inTube = false; if (this.tubeT > 1.2) this.boost += 3.6; this.bus.emit('tubeExit', { time: this.tubeT, deep: this.tubeDeep, p: { ...this.p } }); }
+      if (cov < 0.18) { this.inTube = false; if (this.tubeT > 1.2) this._spit = 3.4 + 0.35 * Math.min(8, this.tubeT) + 0.38 * Math.min(10, this.tubeDeep); this.bus.emit('tubeExit', { time: this.tubeT, deep: this.tubeDeep, p: { ...this.p } }); }
     }
   }
   _release() {
@@ -272,9 +285,9 @@ export class Rider {
     const v = Math.hypot(this.va, this.vb);
     // The lip gives small climbs a hand and rounds off the biggest ones; the
     // difference is fed in over the first tenth of a second.
-    this._lift = lerp(1.6, -1.3, smooth(2, 11, this.vel.y)) + T.popGain * pop;
+    this._lift = lerp(1.6, -1.3, smooth(2, 11, this.vel.y)) + T.popGain * pop + 0.7 * Math.max(0, s.H - 5.6);   // a set wave throws harder
     this.y0 = this.p.y; this.airPeak = 0; copy3(this.nLaunch, s.n); copy3(this.nLand, s.n); this.tube = 0; this.popT = 9; this.boost = 0;
-    this._steerAtLaunch = true; this._soft = 0.3; this.crouch.kick(-4.5); copy3(this.airDir, this.vel); this.floatT = 0; this._fl = false; this._aimLand(); this.airEta = this._eta(this._lp.y);
+    this._steerAtLaunch = true; this._wind = lerp(0, 380, smooth(7.0, 10.4, this.vel.y + this._lift)) * DEG; this._soft = 0.3; this.crouch.kick(-4.5); copy3(this.airDir, this.vel); this.floatT = 0; this._fl = false; this._spit = 0; this._aimLand(); this.airEta = this._eta(this._lp.y);
     this.bus.emit('launch', { speed: v, up: this.vel.y + this._lift, pop, p: { ...this.p } });
   }
   _aimLand() { // the patch of face we are coming home to, and the lip we have to clear on the way
@@ -323,7 +336,7 @@ export class Rider {
     if (steer < 0.3) this._steerAtLaunch = false;
     // the climb input should not instantly spin you, and a key simply left down
     // from the climb winds a relaxed spin that ends by itself
-    const eff = this._steerAtLaunch ? smooth(0.2, 0.4, this.airT) * smooth(430 * DEG, 330 * DEG, Math.abs(this.spin)) * steer : steer;
+    const eff = this._steerAtLaunch ? smooth(0.2, 0.4, this.airT) * smooth(this._wind + 50 * DEG, this._wind - 50 * DEG, Math.abs(this.spin)) * steer : steer;
     this.spinV = damp(this.spinV, eff * T.spinRate * (1 + 0.2 * this.grab), eff ? 9 : 1.6, dt);
     this.flipV = damp(this.flipV, pitch * T.flipRate, pitch ? 8 : 1.6, dt);
     // Finish the rotation for the player as the water comes up. Only a spin that
@@ -348,7 +361,8 @@ export class Rider {
     const total = len3(v3d), tang = Math.hypot(a, b), v = Math.min(TUNE.vMax, Math.max(tang, total * lerp(0.86, 0.97, q)));
     const th = clamp(Math.atan2(b, a), -68 * DEG, 35 * DEG); this.va = v * Math.cos(th); this.vb = v * Math.sin(th); this.theta = th; this.omega = 0; this.boost = 0.6 * q + (hold ? 0.6 : 0);
     this.revert = (Math.abs(half) % 2) * PI * (Math.sign(half) || 1); this.spin = this.flip = this.spinV = this.flipV = 0; this.grab = 0;
-    this.mode = 'ride'; this.sinceLand = 0; this.holding = hold; this.charge = hold ? 0.4 : 0; this.crouch.kick(4.0 + Math.min(6, this.airPeak * 0.8 - vn * 0.5)); this._wasUp = false; this._pending = 0; this._bank = 0; this._dive = 1; this._lipTired = 1;  // a held climb first falls with the wave, then rises again
+    this.mode = 'ride'; this.sinceLand = 0; this.holding = hold; this.charge = hold ? 0.4 : 0; this._reb = 0; this._round = false; this._sink = Math.min(0.75, 0.22 + 0.11 * this.airPeak); this.crouch.kick(5.0 + Math.min(8, this.airPeak * 1.3 - vn * 0.5));  // the knees take the whole fall: deep within a tenth, tall again after half a second
+    this._wasUp = false; this._pending = 0; this._bank = 0; this._dive = 1; this._lipTired = 1;  // a held climb first falls with the wave, then rises again
    
     set3(this._off, this.p.x - s.p.x, this.p.y - s.p.y, this.p.z - s.p.z); this._setVel(); this._soft = 0.3; this._orient(1 / 120);
     this.bus.emit('land', { ...info, q, p: { ...this.p } });

@@ -71,19 +71,19 @@ function detailTexture() {
     src = d; m = q;
   }
   const t = new THREE.DataTexture(mips[0].data, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.mipmaps = mips; t.generateMipmaps = false;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
   t.needsUpdate = true; return t;
 }
 
 // ---------------------------------------------------------------------------
 // The water's memory. Channels: R fresh foam, G lace (what foam leaves behind),
 // B ripple height (m), A ripple velocity (m/s).
-const MAP = { LX: 40, LS: 17.6, BACK: 25, S0: -6.0 }; // metres covered; how far behind the rider; arc of the first row
+const MAP = { LX: 40, LS: 20.0, BACK: 25, S0: -8.4 }; // metres covered; how far behind the rider; arc of the first row
 const MAX_STAMPS = 160;
 
 class WaterMemory {
   constructor(renderer, high) {
-    this.r = renderer; this.w = high ? 896 : 448; this.h = high ? 352 : 176;
+    this.r = renderer; this.w = high ? 896 : 448; this.h = high ? 400 : 200;
     const target = () => new THREE.WebGLRenderTarget(this.w, this.h, {
       type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
       wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, depthBuffer: false, stencilBuffer: false, generateMipmaps: false,
@@ -209,7 +209,7 @@ export class Ocean {
     this.v = { // private to the water shader
       uOcDet: val(detailTexture()), uOcNoise: val(noiseTexture()), uOcBase: val(new THREE.Vector2()),
       uOcMap: val(null), uOcMapA: val(new THREE.Vector4()), uOcMapPx: val(new THREE.Vector2(1 / this.memory.w, 1 / this.memory.h)),
-      uOcTail: v3(), uOcNose: v3(), uOcHead: v3(), uOcBoardN: v3(), uOcRider: val(new THREE.Vector4()),
+      uOcRich: val(high ? 1 : 0), uOcTail: v3(), uOcNose: v3(), uOcHead: v3(), uOcBoardN: v3(), uOcRider: val(new THREE.Vector4()),
     };
     this.mat = this._material(); this.mesh = new THREE.Mesh(this._geometry(), this.mat); this.mesh.frustumCulled = false; game.scene.add(this.mesh);
     this.trail = { on: false, x: 0, s: 0, half: 0.2 }; this.vis = 1; this._listen(game.bus);
@@ -310,7 +310,7 @@ export class Ocean {
       this.memory.push(t.x, t.s, x, s, t.half, k, -dir, hard, foam, foam * 0.8, lerp(34, 56, hard) * dt * sp * (0.75 + 0.25 * r.load));
       if (hard > 0.3) for (let i = 0; i < 2; i++) { // gobs flung clear of the track
         if (R() > hard * 60 * dt) continue; const d = t.half * (0.8 + 1.6 * R() * R()), j = R(), gx = lerp(t.x, x, j), gs = lerp(t.s, s, j), ox = n * dir, os = -c * dir / k;
-        this.memory.push(gx + ox * d, gs + os * d, gx + ox * (d + 0.25), gs + os * (d + 0.25), 0.05 + 0.13 * R(), k, 1, 2, 1.0, 0.75, -0.25);
+        this.memory.push(gx + ox * d, gs + os * d, gx + ox * (d + 0.12), gs + os * (d + 0.12), 0.04 + 0.08 * R(), k, 1, 2, 0.55, 0.62, -0.25);
       }
     }
     t.on = true; t.x = x; t.s = s;
@@ -345,10 +345,12 @@ export class Ocean {
     for (let c = 0; c < nc; c++) {
       const x = this.colX(c), m = c * 4 + 3; w.controls(x, C);
       for (let i = 0, k = c * 4; i < N; i++, k += row) { D[k] = C[i * 2]; D[k + 1] = C[i * 2 + 1]; D[k + 2] = x; }
-      D[m] = w.height(x); D[m + row] = w.hollow(x); D[m + 2 * row] = x - w.peelX; D[m + 3 * row] = w.cover(x);
+      D[m] = w.cH; D[m + row] = w.cHo; D[m + 2 * row] = x - w.peelX; D[m + 3 * row] = w.cover(x, w.cHo);
     }
     this.tex.needsUpdate = true;
   }
+
+  setLite(on) { if (this.high) this.v.uOcRich.value = on ? 0 : 1; }   // drops the second bubble layer and the rider's mirror image
 
   update(dt) {
     const w = this.game.wave, r = this.game.rider, v = this.v, { LX, LS, BACK, S0 } = MAP, wrap = (a, m) => a - Math.floor(a / m) * m;
@@ -398,7 +400,7 @@ export class Ocean {
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
       fragmentShader: SKY_GLSL + /* glsl */`
       in vec3 vP,vN; in vec4 vQ,vM,vW; in vec3 vZc; out vec4 o; uniform float uWT,uX0;
-      uniform sampler2D uOcDet,uOcNoise,uOcMap; uniform vec4 uOcMapA,uOcRider; uniform vec2 uOcMapPx; uniform vec3 uOcTail,uOcNose,uOcHead,uOcBoardN;
+      uniform sampler2D uOcDet,uOcNoise,uOcMap; uniform vec4 uOcMapA,uOcRider; uniform vec2 uOcMapPx; uniform float uOcRich; uniform vec3 uOcTail,uOcNose,uOcHead,uOcBoardN;
       #define SAT(x) clamp(x,0.0,1.0)
 
       // light that has travelled through water: t 0 = metres of it, 1 = a thin sheet
@@ -410,7 +412,7 @@ export class Ocean {
       // nearest approach of a ray to a segment, as a soft 0..1 hit (after iq)
       float ocRayCap(vec3 ro,vec3 rd,vec3 a,vec3 b,float r,float soft){
         vec3 ba=b-a,oa=ro-a; float od=dot(oa,rd),db=dot(rd,ba),bb=dot(ba,ba),ob=dot(oa,ba); vec2 h=vec2(-od*bb+db*ob,ob-od*db)/max(bb-db*db,1e-4);
-        if(h.x<0.0) return 0.0; vec3 to=a+ba*SAT(h.y)-ro; float t=max(dot(to,rd),0.02); return smoothstep(r+soft*t,r-soft*t*0.6,length(to-rd*t)); }
+        float front=smoothstep(-0.35,0.25,h.x); if(front<=0.0) return 0.0; vec3 to=a+ba*SAT(h.y)-ro; float t=max(dot(to,rd),0.02); return front*smoothstep(r+soft*t,r-soft*t*0.6,length(to-rd*t)); }
 
       void main(){
         float u=vQ.w,s=vQ.z,H=max(vM.x,0.5),d=vM.z,cover=vM.w,pile=vW.x,lipAct=vW.y,thr=vW.z,impact=vW.w,zc=vZc.x; vec2 q=vQ.xy; vec3 I=vP-uCam;
@@ -418,6 +420,11 @@ export class Ocean {
         vec2 qx=dFdx(q),qy=dFdy(q); // explicit gradients, so a texture nobody needs here can be skipped without breaking mipmaps
         #define NOI(uv,k) textureGrad(uOcNoise,(uv)*k,qx*k,qy*k)
         #define DET(uv,k) textureGrad(uOcDet,(uv)*k,qx*k,qy*k)
+        // Fetches every pixel makes: plain texture() has the same derivatives here and is far cheaper than explicit gradients
+        #define DEX(uv,k) texture(uOcDet,(uv)*k)
+        // up here, before anything can branch or discard, the derivatives are always sound
+        vec4 a=DEX(q+uTime*vec2(0.14,-0.07),${S(22, 30)}),r=DEX(q+vec2(1.4,0.0),${S(62, 7)});
+        vec4 b=DEX(q.yx+uTime*vec2(-0.06,0.05),${S(76, 92)}); vec4 big=texture(uOcNoise,q*${S(9, 13)});
         // at silhouettes lean the normal back toward the eye instead of flipping it
         vec3 n0=normalize(vN); float nv0=dot(n0,V); if(nv0<0.03) n0=normalize(n0+V*(0.03-nv0));
         vec3 X=normalize(vec3(1,0,0)-n0*n0.x),T=cross(X,n0);
@@ -436,15 +443,13 @@ export class Ocean {
         }
 
         // ---- shape: slow swell, ripples, and the ribs of a stretching face
-        vec4 a=DET(q+uTime*vec2(0.14,-0.07),${S(22, 30)}),r=DET(q+vec2(1.4,0.0),${S(62, 7)});
-        vec4 b=textureGrad(uOcDet,(q.yx+uTime*vec2(-0.06,0.05))*${S(76, 92)},qx.yx*${S(76, 92)},qy.yx*${S(76, 92)});
         float calm=mix(1.0,0.55,face);
         vec2 g=a.xy*vec2(0.036,0.050)*calm+b.yx*vec2(0.020,0.022)*calm*mix(1.0,1.5,far)+vec2(r.x,r.y*0.11)*mix(0.018,0.062,face*(1.0-0.75*sheet*smoothstep(12.0,13.5,u)));
 
         // ---- the water's memory
         vec4 M=vec4(0.0); vec2 mg=vec2(0.0),fg=vec2(0.0),mp=vec2((vP.x-uX0)*${LXI},s*${LSI}),win=mp+vec2(uOcMapA.z,-uOcMapA.w*${LSI});
         if(win.x>0.0&&win.x<1.0&&win.y>0.0&&win.y<1.0){
-          vec2 mu=mp+uOcMapA.xy,e=uOcMapPx,k=vec2(${LXI},${LSI})/(2.0*e); M=textureLod(uOcMap,mu,0.0);
+          vec2 mu=mp+uOcMapA.xy,e=uOcMapPx,k=vec2(${LXI},${LSI})/(2.0*e); M=textureLod(uOcMap,mu,0.0)*smoothstep(0.0,0.06,win.y); // memory runs out softly on the flats
           vec2 gx=textureLod(uOcMap,mu+vec2(e.x,0.0),0.0).rb-textureLod(uOcMap,mu-vec2(e.x,0.0),0.0).rb;
           vec2 gy=textureLod(uOcMap,mu+vec2(0.0,e.y),0.0).rb-textureLod(uOcMap,mu-vec2(0.0,e.y),0.0).rb;
           mg=vec2(gx.y,gy.y)*k; fg=vec2(gx.x,gy.x)*k; mg/=1.0+0.9*length(mg);
@@ -473,16 +478,18 @@ export class Ocean {
         }
 
         // ---- sun on the water: facets up close, one broad path far away
-        vec4 fine=DET(q+uTime*vec2(-0.20,0.13),${S(320, 220)}); vec3 ns=normalize(n-X*fine.x*0.070-T*fine.y*0.060); vec3 Hh=normalize(V+uSunDir);
+        // a facet can tip ~20 degrees at most; past 30 the lobe is below the cut-off for any roughness, so the result is exactly 0
+        vec3 Hh=normalize(V+uSunDir); float sunRefl=0.0;
+        if(dot(n,Hh)>0.86){ vec4 fine=DET(q+uTime*vec2(-0.20,0.13),${S(320, 220)}); vec3 ns=normalize(n-X*fine.x*0.070-T*fine.y*0.060);
         float nh=max(dot(ns,Hh),1e-3),s2=mix(0.0016,0.030,smoothstep(3.0,110.0,dist)); float D=exp(-(1.0/(nh*nh)-1.0)/s2)/(s2*nh*nh*nh*nh);
-        float sunRefl=D*(0.03+0.97*pow(SAT(1.0-dot(V,Hh)),5.0))*0.10*(1.0-0.45*SAT(uSunDir.y));
+        sunRefl=D*(0.03+0.97*pow(SAT(1.0-dot(V,Hh)),5.0))*0.10*(1.0-0.45*SAT(uSunDir.y));
         sunRefl=max(sunRefl-0.22-1.0*SAT(uSunDir.y*1.3-0.2),0.0)*mix(1.0,1.15,far); // a high sun finds every facet: ask more of each
         // past a few metres the facets average out; ripples big enough to survive keep the path from closing into a slab
         sunRefl*=mix(1.0,0.10+1.05*smoothstep(-0.35,0.65,b.z+0.5*fine.z+0.35*a.z),smoothstep(5.0,22.0,dist)*(1.0-0.75*far));
-        float cap=mix(3.6,1.5,far)*(1.0-0.45*uNight); sunRefl=cap*(1.0-exp(-sunRefl/cap))*open*smoothstep(0.6,3.2,dist);
+        float cap=mix(3.6,1.5,far)*(1.0-0.45*uNight); sunRefl=cap*(1.0-exp(-sunRefl/cap))*open*smoothstep(0.6,3.2,dist); }
 
         // ---- foam. "ink" is how much is there, the bubbles decide where it shows
-        vec4 big=NOI(q,${S(9, 13)}); float ink=max(M.r*1.05,M.g*0.80); // rafts and quiet patches
+        float ink=max(M.r*1.05,M.g*0.80); // rafts and quiet patches
         // old foam pulled into a net of threads as the water climbs: the lace, stretched six times along the flow
         float fil=0.0;
         if(face>0.0){
@@ -506,10 +513,10 @@ export class Ocean {
           vec2 sT=vec2(dot(uSunDir,X),dot(uSunDir,T)); sT/=max(length(sT),0.2); float fresh=SAT(M.r*1.5-M.g*0.55+pile+0.8*impact+0.8*landing+0.9*fil);
           #define FOM(uv,k) textureGrad(uOcNoise,(uv)*k,jx*k,jy*k)
           vec4 w1=FOM(qf,${S(92, 58)}); bub=w1.a; float relief=0.0;
-          #ifdef OC_HIGH
+          if(uOcRich>0.5){
           vec4 w2=FOM(qf,${S(271, 196)}); bub=mix(bub*0.70+w2.a*0.40,0.42+0.45*w2.a+0.75*(w2.r-0.5),fresh*0.65);
           vec4 w3=FOM(qf+sT*0.035,${S(271, 196)}); relief=(w2.a-w3.a)*0.55+(w2.r-w3.r)*2.2;
-          #endif
+          }
           // air just under the surface joins the bubbles up
           cov=SAT((bub+ink*1.28-1.0)/mix(mix(0.34,0.46,smoothstep(1.5,7.0,dist)),0.80,far))*smoothstep(0.02,0.22,ink); cov*=mix(0.80,1.0,SAT(ink));
           cov=max(cov,0.42*fresh*smoothstep(0.25,1.1,ink));
@@ -535,9 +542,8 @@ export class Ocean {
           float up=-rp.y,al2=dot(rp.xz,f.xz),off=max(dot(rp.xz,rp.xz)-al2*al2*0.62,0.0);
           float drop=up>0.25?exp(-off/(0.42+0.16*up))*0.95/(1.0+0.05*up)*smoothstep(0.25,0.8,up):0.0;
           shade=SAT(max(max(contact*0.85,shd*smoothstep(0.0,0.10,uSunDir.y+0.08)),drop))*uOcRider.w;
-          #ifdef OC_HIGH
+          if(uOcRich>0.5)
           mir=max(ocRayCap(vP,R,uOcRider.xyz,uOcHead,0.19,0.07),ocRayCap(vP,R,uOcTail,uOcNose,0.13,0.06))*uOcRider.w*smoothstep(90.0,40.0,rr);
-          #endif
         }
         refl=mix(refl,uDeep*0.55*amb,mir*0.8)*(1.0-0.55*shade); sunRefl*=(1.0-mir)*(1.0-min(1.0,1.3*shade)); body=mix(body,uDeep*0.42*amb,0.70*shade); foam*=1.0-0.48*shade;
 
@@ -557,7 +563,7 @@ export class Ocean {
           col+=uBio*(vec3(0.004,0.10,0.34)*stir*0.8+vec3(0.03,0.62,0.80)*stir*stir*(0.12+0.88*cov*bub)*1.15+vec3(0.25,0.95,1.0)*glint*(min(stir,0.8)*1.7+0.03*face));
         }
 
-        col=applyFog(col,vP); col=mix(col,skyBase(vec3(I.x,max(I.y,0.004),I.z)),smoothstep(420.0,1100.0,dist)); o=vec4(col,al); }`,
+        col=applyFog(col,vP); if(dist>420.0) col=mix(col,skyBase(vec3(I.x,max(I.y,0.004),I.z)),smoothstep(420.0,1100.0,dist)); o=vec4(col,al); }`,
     });
   }
 }

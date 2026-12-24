@@ -20,5 +20,5 @@ export function noiseTexture(size = 256) {
     const w = 0.035 * s, [f1, f2] = wor(c1, 9, (x + w + 1) % 1, (y + w + 1) % 1), [h1, h2] = wor(c2, 21, x, y); const lace = Math.max(1 - (f2 - f1) * 3.4, 0) * 0.7 + Math.max(1 - (h2 - h1) * 3.0, 0) * 0.45;
     d[k] = Math.max(0, Math.min(255, 127.5 + s * 150)); d[k + 1] = Math.min(255, f1 * 220); d[k + 2] = Math.max(0, Math.min(255, 127.5 + t * 150)); d[k + 3] = Math.min(255, lace * 230);
   }
-  tex = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.UnsignedByteType); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; return tex;
+  tex = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.UnsignedByteType); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 2; tex.needsUpdate = true; return tex;
 }

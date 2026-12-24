@@ -22,7 +22,7 @@ export const MOODS = {
     cloudLit: '#ffd8aa', cloudDark: '#cc8078', cirrus: 0.85, bands: 0.75, cumulus: 0, rays: 0.8, stars: 0, moon: 0, land: '#3a4f5c', landLit: '#a8785a', mist: 0.34, lamps: 0 },
   dusk: { label: 'Afterglow',
     skyPow: 1.12, sunCol: '#ff7a55', sunPow: 1.9, top: '#2a2f68', mid: '#b5597c', hor: '#ff9d6c', glowIn: '#ff9f4c', glowOut: '#f25a5c', disc: '#ffcc80', discPow: 4.2,
-    deep: '#111f49', water: '#2f4a82', lit: '#cf7a9c', foam: '#f7cfd4', fog: '#cf6f86', fogDen: 0.0033, amb: 0.55, night: 0.25, bio: 0.25, exposure: 1.05,
+    deep: '#1a2d66', water: '#34508c', lit: '#cf7a9c', foam: '#f7cfd4', fog: '#cf6f86', fogDen: 0.0033, amb: 0.55, night: 0.25, bio: 0.25, exposure: 1.05,
     cloudLit: '#ffac78', cloudDark: '#74407c', cirrus: 1, bands: 0.9, cumulus: 0, rays: 0.55, stars: 0.12, moon: 0, land: '#2b2650', landLit: '#8a4468', mist: 0.26, lamps: 0.75 },
   night: { label: 'Phosphor moon',
     skyPow: 1.0, sunCol: '#bcd4ff', sunPow: 0.95, top: '#050b20', mid: '#10264c', hor: '#2f5580', glowIn: '#2f5580', glowOut: '#2f5580', disc: '#000000', discPow: 0,
@@ -97,7 +97,7 @@ vec3 skyBase(vec3 d){ float h=max(d.y,0.0);
   // it can not clip. Soft steps in the distance print it as faint rings of light.
   vec3 v=(d-uSkySun)*vec3(1.0,1.35,1.0); float a=length(v),q=a*11.0,f=fract(q); a=mix(a,(q-f+f*f*f*(f*(f*6.0-15.0)+10.0))/11.0,0.55);
   c=mix(c,uSkyGlowOut*1.12,uSkyGlow*0.88*exp(-a*a*7.0)); c=mix(c,uSkyGlowIn*1.2,uSkyGlow*0.95*exp(-a*6.2));
-  float m=length(d-uSkyMoon); c+=uSkyMoonCol*(0.13*exp(-m*4.2)+0.20*exp(-m*17.0)); return c; }
+  if(uSkyMoonCol.b>0.0){ float m=length(d-uSkyMoon); c+=uSkyMoonCol*(0.13*exp(-m*4.2)+0.20*exp(-m*17.0)); } return c; }
 vec3 applyFog(vec3 c, vec3 p){ vec3 v=p-uCam; float l=length(v); float f=1.0-exp(-pow(l*uFogDen,1.35)); vec3 d=v/max(l,1e-3); vec3 fc=mix(uFog,skyBase(vec3(d.x,max(d.y,0.015),d.z)),0.6); return mix(c,fc,f); }
 `;
 
@@ -134,8 +134,12 @@ void main(){ vec3 d=normalize(vD); float pix=length(fwidth(d))*0.75;
   if(uCloud.z>0.01){ // trade cumulus: two rows of flat-based puffs
     float x=az-uSkyT*0.0013;
     for(int i=0;i<2;i++){ float b=i==0?0.040:0.135,sc=i==0?0.060:0.135,F=i==0?8.5:4.2; float v=(el-b)/sc; if(v<-0.15||v>1.6) continue; float X=x*(i==0?1.0:0.72)+float(i)*2.37;
-      float t=texture2D(uNoise,vec2(X*0.62,0.17+0.41*float(i))).r-0.24*(1.0-uCloud.z); vec4 n=texture2D(uNoise,vec2(X*F*0.45,(el-b)*F*0.62)+0.07*t); float bill=0.80-1.7*n.g*n.g; float H=smoothstep(0.46,0.76,t); float fld=H*1.05+(bill-0.50)*0.42*smoothstep(0.0,0.3,H)-max(v,0.0)-0.05;
-      float a=smoothstep(0.0,0.10,fld)*smoothstep(-0.03,0.05,v+(n.b-0.5)*0.10)*smoothstep(0.0,0.2,uCloud.z)*seam; float l=clamp(0.12+0.95*smoothstep(-0.05,0.75,v+(bill-0.5)*0.9),0.0,1.0); lum=mix(lum,l,a*(1.0-cov*0.3)); cov=max(cov,a*(i==0?0.86:0.96)); } }
+      float t=texture2D(uNoise,vec2(X*0.62,0.17+0.41*float(i))).r-0.24*(1.0-uCloud.z); float H=smoothstep(0.44,0.78,t); if(H<0.02) continue;
+      // cauliflower: big billows carrying small ones, all pushed about by a warp so no cell stays a circle
+      vec2 P=vec2(X*F*0.40,(el-b)*F*0.62)+0.07*t; P+=(texture2D(uNoise,P*0.8+0.23).rb-0.5)*vec2(0.16,0.10); vec4 n=texture2D(uNoise,P),m=texture2D(uNoise,P*2.9+0.37); float up=texture2D(uNoise,P+vec2(-0.012,0.040)).g;
+      float bill=0.58*(1.0-n.g*n.g)+0.27*(1.0-m.g*m.g)+0.22*(m.b-0.5); float fld=H*0.98+(bill-0.56)*0.66*smoothstep(0.0,0.35,H)-max(v,0.0)-0.07+0.10*(n.r-0.5);
+      float a=smoothstep(0.0,0.09+0.10*v,fld)*smoothstep(-0.03,0.06,v+(n.b-0.5)*0.16)*smoothstep(0.0,0.2,uCloud.z)*seam;
+      float bulge=clamp(0.5+2.6*(up-n.g)+0.55*(bill-0.56),0.0,1.0), high=smoothstep(-0.05,0.55,v+0.25*(n.r-0.5)), thinE=1.0-smoothstep(0.02,0.30,fld); float l=clamp(0.10+0.50*high+0.46*bulge*(0.45+0.55*high)+0.16*thinE,0.0,1.0); lum=mix(lum,l,a*(1.0-cov*0.3)); cov=max(cov,a*(i==0?0.86:0.96)); } }
   vec3 cc=mix(uCloudDark,uCloudLit,clamp(lum,0.0,1.0));
   if(uCloud.w>0.01&&sr<1.1){ vec2 e=s/max(sr,1e-3); float r=texture2D(uNoise,e*0.42+vec2(uSkyT*0.0006,0.2)).r; c=mix(c,uSkyGlowIn,uCloud.w*0.20*smoothstep(0.47,0.74,r)*smoothstep(0.03,0.16,sr)*exp(-sr*2.7)); }
   c=mix(c,cc,cov);
@@ -143,7 +147,8 @@ void main(){ vec3 d=normalize(vD); float pix=length(fwidth(d))*0.75;
   float aa=length(vec2(dFdx(scr(d).x),dFdy(scr(d).y))); vec2 sd=onDisc(d,uSkySun,uSunA.z)*vec2(1.0,${SQUASH.toFixed(2)}); float rr=length(sd),ea=aa/uSunA.z; float disc=smoothstep(1.0+ea,1.0-ea,rr);
   vec3 dc=uDisc*mix(vec3(0.86,0.34,0.09),vec3(1.0),smoothstep(-0.02,0.066,el)); dc=mix(dc,vec3(0.25,2.4,0.40),uFlash); c=mix(c,dc,disc*(1.0-cov*0.80));
   c+=uDisc*uSkyGlow*(1.0-disc)*(0.075*exp(-max(rr-1.0,0.0)*2.4)+0.028*exp(-max(rr-1.0,0.0)*0.55));
-  if(uMoonVis>0.005){ vec2 m=onDisc(d,uSkyMoon,uSunA.w); float r=length(m); if(r<1.1){ float em=aa/uSunA.w,mask=smoothstep(1.0+em,1.0-em,r),z=sqrt(max(0.0,1.0-r*r)); float ph=smoothstep(-0.15,0.55,dot(vec3(m,z),vec3(0.66,0.36,0.66))+0.12); float mare=texture2D(uNoise,m*0.11+vec2(0.36,0.72)).r; vec3 mc=vec3(1.0,0.97,0.90)*(0.62+0.38*z)*(1.0-0.46*smoothstep(0.47,0.66,mare)); c=mix(c,mix(c*1.15,mc*1.9,ph),mask*uMoonVis*(1.0-cov*0.6)); } }
+  if(uMoonVis>0.005){ vec2 m=onDisc(d,uSkyMoon,uSunA.w); float r=length(m); if(r<1.1){ float em=aa/uSunA.w,mask=smoothstep(1.0+em,1.0-em,r),z=sqrt(max(0.0,1.0-r*r)); float ph=smoothstep(-0.10,0.75,dot(vec3(m,z),vec3(0.36,0.20,0.91))+0.30); // near enough full to read as a disc, not an egg
+    float mare=texture2D(uNoise,m*0.11+vec2(0.36,0.72)).r; vec3 mc=vec3(1.0,0.97,0.90)*(0.62+0.38*z)*(1.0-0.46*smoothstep(0.47,0.66,mare)); c=mix(c,mix(c*1.15+mc*0.22,mc*1.35,ph),mask*uMoonVis*(1.0-cov*0.6)); } }
   if(uFlash>0.002){ vec2 g=vec2(s.x/0.030,el/0.0085); c=mix(c,vec3(0.12,1.5,0.26),uFlash*0.8*exp(-dot(g,g))); g*=0.30; c+=vec3(0.02,0.30,0.08)*uFlash*exp(-dot(g,g)); }
   if(uMetA.w>0.002){ vec3 ab=uMetB.xyz-uMetA.xyz; float t=dot(d-uMetA.xyz,ab)/dot(ab,ab); if(t>0.0&&t<1.02){ float q=dot(d,normalize(cross(uMetA.xyz,uMetB.xyz)))/(pix*(0.25+0.6*t)); c+=vec3(0.85,0.93,1.0)*uMetA.w*t*t*t*exp(-q*q)*2.4*smoothstep(1.02,1.0,t); } }
   c+=(ign(gl_FragCoord.xy)-0.5)*0.006*(0.15+c); gl_FragColor=vec4(max(c,0.0),1.0); }`;

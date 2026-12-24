@@ -249,7 +249,7 @@ export class Life {
     // they overtake, settle into the pocket of lift down the line, then slide off into the haze
     P.rel = damp(P.rel, ahead < 20 ? 4.6 : P.t < 24 ? 1.5 : 7, 0.6, dt); P.lead += (this.vx + P.rel) * dt; if (ahead > 210) { P.on = false; return; }
     for (let i = 0; i < P.n; i++) { const b = P.b[i], oy = b.y; b.x = P.lead - b.sx; w.point(b.x, U.CREST, this.q); const n = noise1(P.t * 0.31 + i * 0.35 + 5), clearR = r.mode === 'air' ? smooth(9, 3, Math.abs(b.x - r.p.x)) : smooth(5, 1, Math.abs(b.x - r.p.x)) * 0.5;
-      const ty = this.q.y + 0.75 + 0.42 * n + 3.2 * clearR + 0.05 * i, tz = this.q.z + 0.35 + b.sz + 0.5 * noise1(P.t * 0.23 + i * 0.3) + 2.6 * clearR; const oz = b.vz;
+      const ty = this.q.y + 1.15 + 0.42 * n + 3.2 * clearR + 0.05 * i, tz = this.q.z - 1.5 + b.sz + 0.5 * noise1(P.t * 0.23 + i * 0.3) + 4.4 * clearR; /* over the shoulder of the face, where the lift is: in front of the spindrift, clear of the lip line from below */ const oz = b.vz;
       b.vy += ((ty - b.y) * 3.0 - b.vy * 2.9) * dt; b.vz += ((tz - b.z) * 2.6 - b.vz * 2.9) * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       // the leader takes a few slow strokes and the stroke travels down the line, bird by bird
       const cyc = (P.t - i * 0.34 + 1.5) % 7.4, beat = smooth(0, 0.3, cyc) * smooth(2.3, 1.6, cyc); b.amp = damp(b.amp, Math.max(beat * 0.85, sat(b.vy * 0.45)), 5, dt); b.ph += dt * (5.6 + b.amp) * (b.amp > 0.05 ? 1 : 0.2);
