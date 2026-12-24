@@ -555,7 +555,7 @@ export class Ocean {
         // crest z, and where the rim of the lip sits in u (it slides as the lip falls)
         vP=p; vN=n; vQ=vec4(x,s-uOcBase.y,s,u); vM=m; vW=vec4(pile,lipAct,thr,impact);
         vZc=vec4(texelFetch(uWave,ivec2(c,16),0).x,14.0+thr*(1.0-0.85*smoothstep(0.0,3.4,d)),lump,waveSide(c));
-        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition),1.0); }`,
       fragmentShader: SKY_GLSL + ISLAND_GLSL + /* glsl */`
       in vec3 vP,vN; in vec4 vQ,vM,vW,vZc; in vec2 vWas; out vec4 o; uniform float uWT,uX0,uOcFront; uniform vec2 uOcArc; uniform vec3 uOcWide;
       uniform sampler2D uOcDet,uOcNoise,uOcMap,uOcOld,uOcChart; uniform vec4 uOcMapA,uOcOldA,uOcChartA,uOcRider,uOcRocks[${ROCKS}]; uniform vec2 uOcMapPx; uniform float uOcRich; uniform vec3 uOcTail,uOcNose,uOcHead,uOcBoardN;
@@ -749,7 +749,8 @@ export class Ocean {
           float sunF=SAT(dot(nf,uSunDir)*0.80+0.30+relief)*mix(1.0,0.30,cover*(1.0-open)),hgt=SAT(0.25+0.55*bub+0.35*ink+relief*0.6);
           hgt*=mix(1.0,smoothstep(-0.05,0.85,vZc.z+0.25*(w1.r-0.5)),SAT(pile+impact));
           vec3 cool=(uTop*0.45+uMid*0.22+uWater*0.35+uFoam*0.12)*amb;
-          foam=mix(cool,uFoam*amb*0.74,hgt)+uFoam*uSunCol*(0.19*sunF*sunF+0.06*pow(fwdL,4.0)*(0.5+bub)); float m=max(foam.r,max(foam.g,foam.b));
+          float dim=uNight*SAT(pile)*(1.0-far); // close by, a whole hill of white water is not a lamp: the moon models it, the rest sinks back
+          foam=mix(cool,uFoam*amb*0.74,hgt)*(1.0-0.52*dim)+uFoam*uSunCol*(0.19*sunF*sunF*(1.0+1.8*dim)+0.06*pow(fwdL,4.0)*(0.5+bub)); float m=max(foam.r,max(foam.g,foam.b));
           foam/=1.0+0.35*max(m-0.75,0.0);
         }
         // milky water under and around fresh foam
@@ -783,7 +784,7 @@ export class Ocean {
 
         // ---- night: whatever is disturbed, shines
         if(uBio>0.001){
-          float stir=SAT(M.r*0.62+min(abs(M.a),1.2)*0.40+M.g*0.16)+0.45*lipAct*smoothstep(0.9,0.0,aM)+0.4*pile+0.35*impact+curtain*0.20*strands+0.7*landing;
+          float stir=SAT(M.r*0.62+min(abs(M.a),1.2)*0.40+M.g*0.16)+0.45*lipAct*smoothstep(0.9,0.0,aM)+pile*mix(0.16,0.4,far)+0.35*impact+curtain*0.20*strands+0.7*landing;
           vec2 qs=curtain>0.02?vec2(q.x,aM-uWT*7.0):q; float tw=textureLod(uOcNoise,qs*${S(560, 500)}+vec2(floor(uTime*4.0)*0.37,0.0),dist*0.12).b,glint=smoothstep(0.71,0.86,tw)*smoothstep(40.0,5.0,dist);
           col+=uBio*(vec3(0.004,0.10,0.34)*stir*0.8+vec3(0.03,0.62,0.80)*stir*stir*(0.12+0.88*cov*bub)*1.15+vec3(0.25,0.95,1.0)*glint*(min(stir,0.8)*1.7+0.03*face));
         }

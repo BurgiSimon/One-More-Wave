@@ -7,13 +7,16 @@
 // front. The colours are one set of six per hour of the day (env.js).
 //
 // Every place is one mesh, built once from its own seed the first time it comes
-// near, far out where the haze has it. Its waterline stays just inside the
+// near, far out where the haze has it. The bigger ones take ten milliseconds and
+// more, so they are made in small steps over a second or so: whatever builds land is
+// a generator, and every `yield` is a place where the next frame may come first. Its waterline stays just inside the
 // circles world.js says are solid, so what you see is what you ride round. A
 // second small mesh carries its lights and is only drawn after sundown.
 //
 // ISLAND_GLSL lets the water mirror the land (end of this file).
 import * as THREE from 'three';
-import { TAU, clamp, lerp, sat, smooth, rng } from './mathx.js';
+import { TAU, clamp, damp, lerp, sat, smooth, rng } from './mathx.js';
+import { GAP } from './wave.js';
 import { ENV, SKY_GLSL } from './env.js';
 import { noiseTexture } from './noise.js';
 
@@ -46,9 +49,10 @@ class Kit {
     for (let i = v0 * 3; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
   }
   // a closed skin: `rows` rings of `cols` points, point(i, j) -> [x, y, z, tone]
-  skin(cols, rows, point, { m = ROCK, lime = 0, lamp = 0, out = [0, 0, 0] } = {}) {
-    const v0 = this.n, i0 = this.idx.length; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const p = point(i, j); this.vert(p[0], p[1], p[2], m, p[3] ?? 0.5, 0, lamp, lime); }
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols; i++) { const a = v0 + j * cols + i, b = v0 + j * cols + (i + 1) % cols; this.quad(a, b, b + cols, a + cols); } this.shade(v0, i0, out); return v0;
+  skin(cols, rows, point, how) { const g = this.weave(cols, rows, point, how); for (;;) { const s = g.next(); if (s.done) return s.value; } }
+  *weave(cols, rows, point, { m = ROCK, lime = 0, lamp = 0, out = [0, 0, 0] } = {}) {
+    const v0 = this.n, i0 = this.idx.length; for (let j = 0; j < rows; j++) { for (let i = 0; i < cols; i++) { const p = point(i, j); this.vert(p[0], p[1], p[2], m, p[3] ?? 0.5, 0, lamp, lime); } if (j % 2) yield; }
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols; i++) { const a = v0 + j * cols + i, b = v0 + j * cols + (i + 1) % cols; this.quad(a, b, b + cols, a + cols); } yield; this.shade(v0, i0, out); return v0;
   }
   // go over what was just made and decide what it is made of, now that its slopes are known
   dress(v0, fn) { for (let i = v0; i < this.n; i++) { const k = i * 3, m = fn(this.pos[k], this.pos[k + 1], this.pos[k + 2], this.nor[k + 1], this.ton[i * 4], i - v0); if (m) for (let c = 0; c < 4; c++) this.mat[i * 4 + c] = m[c]; } }
@@ -101,17 +105,18 @@ class Kit {
   // One body of land under several overlapping circles. height(x, z): the lie of
   // the land. sandy(a) 0..1: beach or cliff in that direction. Rings run from the
   // middle out to the shore, over the edge and down under the water.
-  mass(rocks, { N = 108, I = 15, height, sandy = () => 0, cliff = () => 9, lime = 0, dress = null, valley = () => 0, inner = 1 }) {
+  *mass(rocks, { N = 108, I = 15, height, sandy = () => 0, cliff = () => 9, lime = 0, dress = null, valley = () => 0, inner = 1 }) {
     const c0 = rocks[0], shore = new Float64Array(N); for (let i = 0; i < N; i++) shore[i] = this._edge(rocks, i / N * TAU);
     const edge = (a) => { const f = mod1(a / TAU) * N, i = Math.floor(f) % N; return lerp(shore[i], shore[(i + 1) % N], f - Math.floor(f)); };
     const rim = (a) => { const s = sandy(a), x = c0.dx + Math.cos(a) * edge(a) * 0.93, z = c0.dz + Math.sin(a) * edge(a) * 0.93, v = valley(x, z); return { s, c: lerp(0.935 - 0.03 * v, 0.79, s), y: lerp(cliff(a) * (1 - 0.45 * v), 3.0, s) }; };
     const inland = (a, q, R, L) => { const x = c0.dx + Math.cos(a) * q * L, z = c0.dz + Math.sin(a) * q * L; return lerp(Math.max(height(x, z), Math.min(R.y, 3)), R.y, smooth(R.c - lerp(0.12, 0.30, R.s), R.c, q)); };
     const foot = (j, R) => { const A = [[0.945, 0.74], [0.957, 0.42], [0.966, 0.16], [0.982, 0.03], [1.0, -0.16], [1.05, -0.5]][j], B = [[0.815, 2.5], [0.86, 1.95], [0.915, 1.2], [0.965, 0.42], [1.0, -0.12], [1.08, -2.2]][j], ya = j < 3 ? R.y * A[1] + 0.5 * j : A[1] * 11; return [lerp(A[0], B[0], R.s), lerp(ya, B[1], R.s)]; };
-    const row = (a, j) => { const R = rim(a); if (j < I) { const q = R.c * Math.pow((j + 0.02) / (I - 1 + 0.02), inner); return [q, inland(a, q, R, edge(a)), R]; } const f = foot(j - I, R); return [f[0], f[1], R]; };
-    const v0 = this.skin(N, I + 6, (i, j) => { const a = i / N * TAU, L = shore[i], [q, y] = row(a, j), x = c0.dx + Math.cos(a) * q * L, z = c0.dz + Math.sin(a) * q * L; return [x, y, z, 0.62 - 0.5 * valley(x, z)]; }, { lime, out: [c0.dx, -40, c0.dz] });
-    this.dress(v0, (x, y, z, ny, t, i) => { const j = Math.floor(i / N), a = (i % N) / N * TAU, s = sandy(a); if (j >= I - 1) return [0, smooth(0.35, 0.6, s), 0, 0]; const m = dress ? dress(x, y, z, ny, t) : smooth(0.42, 0.72, ny); return j === I - 2 ? [m * (1 - 0.6 * s), 0, 0, 0] : [m, 0, 0, 0]; });
+    const row = (a, j, R) => { if (j < I) { const q = R.c * Math.pow((j + 0.02) / (I - 1 + 0.02), inner); return [q, inland(a, q, R, edge(a)), R]; } const f = foot(j - I, R); return [f[0], f[1], R]; };
+    const rims = Array.from({ length: N }, (_, i) => rim(i / N * TAU)); yield;
+    const v0 = yield* this.weave(N, I + 6, (i, j) => { const a = i / N * TAU, L = shore[i], [q, y] = row(a, j, rims[i]), x = c0.dx + Math.cos(a) * q * L, z = c0.dz + Math.sin(a) * q * L; return [x, y, z, 0.62 - 0.5 * valley(x, z)]; }, { lime, out: [c0.dx, -40, c0.dz] }); yield;
+    this.dress(v0, (x, y, z, ny, t, i) => { const j = Math.floor(i / N), a = (i % N) / N * TAU, s = sandy(a); if (j >= I - 1) return [0, smooth(0.35, 0.6, s), 0, 0]; const m = dress ? dress(x, y, z, ny, t) : smooth(0.42, 0.72, ny); return j === I - 2 ? [m * (1 - 0.6 * s), 0, 0, 0] : [m, 0, 0, 0]; }); yield;
     // the ground under a point given as direction and share of the way to the shore
-    return (a, q) => { const L = edge(a); let p = row(a, 0), y = p[1]; for (let j = 1; j < I + 6; j++) { const n = row(a, j); if (n[0] >= q) { y = lerp(p[1], n[1], sat((q - p[0]) / (n[0] - p[0] || 1))); break; } p = n; y = n[1]; } return [c0.dx + Math.cos(a) * q * L, y, c0.dz + Math.sin(a) * q * L]; };
+    return (a, q) => { const L = edge(a), R = rim(a); let p = row(a, 0, R), y = p[1]; for (let j = 1; j < I + 6; j++) { const n = row(a, j, R); if (n[0] >= q) { y = lerp(p[1], n[1], sat((q - p[0]) / (n[0] - p[0] || 1))); break; } p = n; y = n[1]; } return [c0.dx + Math.cos(a) * q * L, y, c0.dz + Math.sin(a) * q * L]; };
   }
   // how far the land reaches from the middle of its first circle, a little uneven and never outside the circles
   _edge(rocks, a) { const o = rocks[0], c = Math.cos(a), s = Math.sin(a); let R = o.r; for (const q of rocks) { const dx = q.dx - o.dx, dz = q.dz - o.dz, b = c * dx + s * dz, d = q.r * q.r - (dx * dx + dz * dz - b * b); if (d > 0) R = Math.max(R, b + Math.sqrt(d)); } return R * (0.985 - 0.022 * (1 + this.ring(a, 3.1, 4)) - 0.012 * (1 + this.ring(a, 8, 5))); }
@@ -123,9 +128,9 @@ class Kit {
     this.dress(v0, (x, y, z, ny) => { const up = y / H; return [green * (lime ? smooth(0.10, 0.62, ny + 0.80 * smooth(0.45, 0.92, up) + 0.25 * this.noise(x * 0.12, z * 0.12) - 0.10) : smooth(0.5, 0.8, ny) * smooth(0.6, 0.85, up)), 0, 0, 0]; });
     return [q.dx + Math.cos(la) * lean * H, H, q.dz + Math.sin(la) * lean * H];
   }
-  finish() {
-    const g = new THREE.BufferGeometry(), n = this.n, N = new Int8Array(n * 4), b8 = (a, k) => { const o = new Uint8Array(n * k); for (let i = 0; i < o.length; i++) o[i] = Math.round(sat(a[i]) * 255); return new THREE.BufferAttribute(o, k, true); }; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) N[i * 4 + c] = Math.round(clamp(this.nor[i * 3 + c], -1, 1) * 127);
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aM', b8(this.mat, 4)); g.setAttribute('aT', b8(this.ton, 4)); g.setAttribute('aB', b8(this.bla, 4)); g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1)); return g;
+  *finish() {
+    const g = new THREE.BufferGeometry(), n = this.n, N = new Int8Array(n * 4), b8 = (a, k) => { const o = new Uint8Array(n * k); for (let i = 0; i < o.length; i++) o[i] = Math.round(sat(a[i]) * 255); return new THREE.BufferAttribute(o, k, true); }; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) N[i * 4 + c] = Math.round(clamp(this.nor[i * 3 + c], -1, 1) * 127); yield;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true)); yield; g.setAttribute('aM', b8(this.mat, 4)); g.setAttribute('aT', b8(this.ton, 4)); yield; g.setAttribute('aB', b8(this.bla, 4)); g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1)); return g;
   }
 }
 const mod1 = (a) => a - Math.floor(a);
@@ -134,52 +139,52 @@ const mod1 = (a) => a - Math.floor(a);
 // a stretch of beach facing direction a, as wide as w radians to either side
 const cove = (at, w) => (a) => smooth(w + 0.28, w - 0.12, Math.abs(fold(a - at)));
 const FORMS = {
-  volcano(k, p) {
+  *volcano(k, p) {
     const R = k.r, [m, b] = p.rocks, h = m.h, beach = LEE + (R() - 0.5) * 1.1, far = beach + Math.PI * (0.62 + 0.25 * R()), main = cove(beach, 0.95), small = cove(far, 0.26), sandy = (a) => Math.max(main(a), small(a)), hump = Math.atan2(b.dz, b.dx), o = hump + 2.0 + 0.9 * R();
     // a steep summit, a shoulder on the side of the low land, a lesser peak across from it
     const peaks = [[0, 0, h, 1.04 * m.r, 1.5], [Math.cos(hump) * m.r * 0.32, Math.sin(hump) * m.r * 0.32, h * 0.80, 0.72 * m.r, 1.35], [Math.cos(o) * m.r * 0.36, Math.sin(o) * m.r * 0.36, h * 0.56, 0.62 * m.r, 1.2], [b.dx, b.dz, b.h, b.r, 0.9]];
     const folds = (x, z) => { const a = Math.atan2(z, x), d = Math.hypot(x, z) / m.r, v = Math.abs(k.ring(a + 0.35 * d, 2.1 + 0.5 * d)) * 1.7 + 0.45 * Math.abs(k.ring(a - 0.3 * d, 5.2, 2)); return sat(v) * smooth(0.02, 0.24, d); };
     const height = (x, z) => { let y = 0; for (const [px, pz, ph, pr, e] of peaks) { const d = Math.hypot(x - px, z - pz) / pr; y = smax(y, ph * Math.pow(Math.max(0, 1 - Math.hypot(d, 0.10) + 0.02), e), 7); } y *= (1 - 0.40 * folds(x, z)) * (1 + 0.13 * k.noise(x * 0.045 + 5, z * 0.045)); const over = Math.max(0, y - 0.62 * h); return y - 0.55 * over * over / (over + 0.10 * h); }; // the top is worn down: a broad old mountain, not a hat
-    const g = k.mass([m, b], { N: 120, I: 18, height, sandy, valley: folds, cliff: (a) => 9 + 6 * k.ring(a, 2.3, 7), inner: 1.15, dress: (x, y, z, ny) => smooth(0.30, 0.50, ny + 0.10 * k.noise(x * 0.06, z * 0.06) + 0.16 * smooth(0.55, 0.25, y / h)) });
-    grove(k, g, beach, 0.95, 15); grove(k, g, far, 0.2, 4); thicket(k, g, beach, 1.05, 16, 0.76); thicket(k, g, hump, 0.8, 10, 0.6); k.tower(p.rocks[2], { N: 14, green: 0.8, lean: 0.06 });
+    const g = yield* k.mass([m, b], { N: 120, I: 18, height, sandy, valley: folds, cliff: (a) => 9 + 6 * k.ring(a, 2.3, 7), inner: 1.15, dress: (x, y, z, ny) => smooth(0.30, 0.50, ny + 0.10 * k.noise(x * 0.06, z * 0.06) + 0.16 * smooth(0.55, 0.25, y / h)) });
+    yield* grove(k, g, beach, 0.95, 15); yield* grove(k, g, far, 0.2, 4); yield* thicket(k, g, beach, 1.05, 16, 0.76); yield* thicket(k, g, hump, 0.8, 10, 0.6); k.tower(p.rocks[2], { N: 14, green: 0.8, lean: 0.06 }); yield;
     village(k, g, beach + 0.25 * (R() - 0.5), 2 + (R() < 0.5 ? 1 : 0));
   },
-  saddle(k, p) {
+  *saddle(k, p) {
     const R = k.r, [m, b] = p.rocks, beach = LEE + (R() - 0.5) * 1.4, far = beach + Math.PI * 0.75, main = cove(beach, 0.62), small = cove(far, 0.2), sandy = (a) => Math.max(main(a), small(a));
     const folds = (x, z) => sat(1.5 * Math.abs(k.noise(x * 0.034, z * 0.034)) + 0.5 * Math.abs(k.noise(x * 0.08 + 9, z * 0.08)));
     const hill = (q, x, z, e) => { const d = Math.hypot(x - q.dx, z - q.dz) / (q.r * 1.04); return q.h * Math.pow(Math.max(0, 1 - Math.pow(d, 1.35)), e); };
     const height = (x, z) => smax(hill(m, x, z, 1.35), hill(b, x, z, 1.2), 7) * (1 - 0.20 * folds(x, z));
-    const g = k.mass([m, b], { N: 120, I: 17, height, sandy, valley: folds, cliff: (a) => 10 + 7 * k.ring(a, 2.6, 7), dress: (x, y, z, ny) => smooth(0.40, 0.62, ny + 0.10 * k.noise(x * 0.07, z * 0.07)) });
-    grove(k, g, beach, 0.6, 11); grove(k, g, far, 0.16, 3); thicket(k, g, beach, 0.7, 12, 0.76); k.tower(p.rocks[2], { N: 14, green: 0.6, lean: 0.08 }); village(k, g, beach, 1 + (R() < 0.6 ? 1 : 0));
+    const g = yield* k.mass([m, b], { N: 120, I: 17, height, sandy, valley: folds, cliff: (a) => 10 + 7 * k.ring(a, 2.6, 7), dress: (x, y, z, ny) => smooth(0.40, 0.62, ny + 0.10 * k.noise(x * 0.07, z * 0.07)) });
+    yield* grove(k, g, beach, 0.6, 11); yield* grove(k, g, far, 0.16, 3); yield* thicket(k, g, beach, 0.7, 12, 0.76); k.tower(p.rocks[2], { N: 14, green: 0.6, lean: 0.08 }); yield; village(k, g, beach, 1 + (R() < 0.6 ? 1 : 0));
     // a few pines along the skyline give the hills their size
     for (let i = 0; i < 4; i++) { const a = R() * TAU, q = 0.12 + 0.2 * R(), c = g(a, q); k.pine(c[0], c[1] - 0.4, c[2], 6 + 4 * R(), 0.12 * (R() - 0.5)); }
   },
-  cay(k, p) {
+  *cay(k, p) {
     const R = k.r, [m, b] = p.rocks, face = LEE + (R() < 0.5 ? -1 : 1) * (0.5 + 0.5 * R());
-    const g = k.mass([m, b], { N: 72, I: 7, height: (x, z) => 3.2 + 1.5 * smooth(m.r * 0.8, 0, Math.hypot(x - m.dx, z - m.dz)) + 0.5 * k.noise(x * 0.08, z * 0.08), sandy: () => 1, dress: (x, y, z) => smooth(0.70, 0.45, Math.hypot(x - m.dx, z - m.dz) / m.r + 0.12 * k.noise(x * 0.09, z * 0.09)) });
-    for (let i = 0; i < 34; i++) { const a = R() * TAU, q = 0.46 * Math.sqrt(R()), c = g(a, q), r = 2.6 + 2.8 * R(); k.bush(c[0], c[1] - 0.2, c[2], r, r * (0.8 + 0.5 * R()) * (1.25 - q), 0.42 + 0.2 * R()); }
-    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.5 * R(), n = 2 + Math.floor(R() * 2); for (let j = 0; j < n; j++) { const c = g(a + 0.16 * (R() - 0.5) * j, 0.40 + 0.24 * R()); k.palm(c[0], c[1], c[2], 6.5 + 6.5 * R(), a + 1.1 * (R() - 0.5), 0.10 + 0.32 * R()); } }
+    const g = yield* k.mass([m, b], { N: 72, I: 7, height: (x, z) => 3.2 + 1.5 * smooth(m.r * 0.8, 0, Math.hypot(x - m.dx, z - m.dz)) + 0.5 * k.noise(x * 0.08, z * 0.08), sandy: () => 1, dress: (x, y, z) => smooth(0.70, 0.45, Math.hypot(x - m.dx, z - m.dz) / m.r + 0.12 * k.noise(x * 0.09, z * 0.09)) });
+    for (let i = 0; i < 34; i++) { const a = R() * TAU, q = 0.46 * Math.sqrt(R()), c = g(a, q), r = 2.6 + 2.8 * R(); k.bush(c[0], c[1] - 0.2, c[2], r, r * (0.8 + 0.5 * R()) * (1.25 - q), 0.42 + 0.2 * R()); if (i % 8 === 7) yield; }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.5 * R(), n = 2 + Math.floor(R() * 2); for (let j = 0; j < n; j++) { const c = g(a + 0.16 * (R() - 0.5) * j, 0.40 + 0.24 * R()); k.palm(c[0], c[1], c[2], 6.5 + 6.5 * R(), a + 1.1 * (R() - 0.5), 0.10 + 0.32 * R()); } if (i % 2) yield; }
     const far = g(face + 0.55, 0.88); k.palm(far[0], far[1], far[2], 8.5, face + 0.55, 0.55); village(k, g, face, 3);
     // a jetty from the huts out over the shallows. It ends where the solid circle does, or you could ride through its lamp
     const a = face - 0.42, q = g(a, 0.93), c = Math.cos(a), s = Math.sin(a), end = m.r * 0.07 + 1.4; k.box(q[0] + c * (end - 6), 1.75, q[2] + s * (end - 6), 6.2, 0.08, 0.75, a, WOOD, 0.62);
     for (let i = 0; i < 6; i++) for (const o of [-0.62, 0.62]) { const l = end - i * 2.3; k.box(q[0] + c * l - s * o, 0.2, q[2] + s * l + c * o, 0.09, i ? 1.7 : 2.5, 0.09, a, WOOD, 0.35); } k.light(q[0] + c * end - s * 0.62, 3.0, q[2] + s * end + c * 0.62, 1, 0.9);
   },
-  light(k, p) {
+  *light(k, p) {
     const R = k.r, [m, b] = p.rocks, side = Math.atan2(b.dz, b.dx), h = m.h, beach = side + 1.35 * (Math.abs(fold(side + 1.35 - LEE)) < Math.abs(fold(side - 1.35 - LEE)) ? 1 : -1), sandy = cove(beach, 0.42);
     const height = (x, z) => { const d = Math.hypot(x - m.dx, z - m.dz) / m.r, e = Math.hypot(x - b.dx, z - b.dz) / b.r; return smax(h * (0.70 + 0.30 * smooth(1, 0, d)) * smooth(1.25, 0.9, d), b.h * (0.75 + 0.25 * smooth(1, 0, e)) * smooth(1.25, 0.85, e), 5) + 0.6 * k.noise(x * 0.07, z * 0.07); };
-    const g = k.mass([m, b], { N: 108, I: 12, height, sandy, cliff: (a) => { const x = m.dx + Math.cos(a) * m.r, z = m.dz + Math.sin(a) * m.r; return Math.max(6, height(x * 0.86, z * 0.86) * (0.84 + 0.14 * k.ring(a, 4, 7))); }, valley: (x, z) => sat(1.4 * Math.abs(k.noise(x * 0.10, z * 0.10))) * smooth(0.72, 0.95, Math.hypot(x, z) / m.r), dress: (x, y, z, ny) => smooth(0.45, 0.72, ny) });
-    const away = side + Math.PI, t = g(away, 0.34); k.lighthouse(t[0], t[1] - 0.6, t[2], 17); const s = g(away + 0.9, 0.42), yaw = away + 1.9; k.box(s[0], s[1] + 1.4, s[2], 3.6, 1.9, 2.3, yaw, WHITE, 0.55); gable(k, s, 3.6, 2.3, 3.3, yaw); k.light(s[0] + Math.cos(yaw + 1.57) * 2.6, s[1] + 1.8, s[2] + Math.sin(yaw + 1.57) * 2.6, 1, 0.8);
+    const g = yield* k.mass([m, b], { N: 108, I: 12, height, sandy, cliff: (a) => { const x = m.dx + Math.cos(a) * m.r, z = m.dz + Math.sin(a) * m.r; return Math.max(6, height(x * 0.86, z * 0.86) * (0.84 + 0.14 * k.ring(a, 4, 7))); }, valley: (x, z) => sat(1.4 * Math.abs(k.noise(x * 0.10, z * 0.10))) * smooth(0.72, 0.95, Math.hypot(x, z) / m.r), dress: (x, y, z, ny) => smooth(0.45, 0.72, ny) });
+    const away = side + Math.PI, t = g(away, 0.34); k.lighthouse(t[0], t[1] - 0.6, t[2], 17); yield; const s = g(away + 0.9, 0.42), yaw = away + 1.9; k.box(s[0], s[1] + 1.4, s[2], 3.6, 1.9, 2.3, yaw, WHITE, 0.55); gable(k, s, 3.6, 2.3, 3.3, yaw); k.light(s[0] + Math.cos(yaw + 1.57) * 2.6, s[1] + 1.8, s[2] + Math.sin(yaw + 1.57) * 2.6, 1, 0.8);
     for (let i = 0; i < 3; i++) { const o = i * 1.6 - 1.6, c = Math.cos(yaw), n = Math.sin(yaw); for (const f of [-1, 1]) k.box(s[0] + c * o - n * f * 2.32, s[1] + 1.8, s[2] + n * o + c * f * 2.32, 0.36, 0.5, 0.04, yaw, WOOD, 0.2, 1); }
     for (const [q, d, l] of [[side - 0.35, 0.45, 8], [side + 0.15, 0.62, 6.5], [side - 0.1, 0.3, 9], [away - 1.1, 0.5, 6]]) { const c = g(q, d); k.pine(c[0], c[1] - 0.3, c[2], l, 0.1 * (R() - 0.5)); }
-    thicket(k, g, side, 1.2, 14, 0.62); grove(k, g, beach, 0.3, 3); k.tower(p.rocks[2], { N: 14, green: 0, lean: 0.05 }); k.tower(p.rocks[3], { N: 14, green: 0, lean: 0.07 });
+    yield* thicket(k, g, side, 1.2, 14, 0.62); yield* grove(k, g, beach, 0.3, 3); k.tower(p.rocks[2], { N: 14, green: 0, lean: 0.05 }); k.tower(p.rocks[3], { N: 14, green: 0, lean: 0.07 });
   },
-  karst(k, p) {
-    const R = k.r, S = p.rocks; for (let i = 0; i < S.length; i++) { const top = k.tower(S[i], { lime: 1, N: i ? (i > 2 ? 16 : 26) : 38, lean: 0.03 }), q = S[i], n = [16, 11, 7, 4, 1][i]; for (let j = 0; j < n; j++) { const a = R() * TAU, d = q.r * 0.62 * Math.sqrt(R()), e = d / q.r, r = lerp(2, 4.2, R()) * (i > 2 ? 0.6 : 1); k.bush(lerp(q.dx, top[0], 1) + Math.cos(a) * d, q.h * (1 - 0.42 * e * e) - r * 0.5, q.dz + Math.sin(a) * d, r, r * 0.95, 0.5 + 0.1 * R()); } }
+  *karst(k, p) {
+    const R = k.r, S = p.rocks; for (let i = 0; i < S.length; i++) { const top = k.tower(S[i], { lime: 1, N: i ? (i > 2 ? 16 : 26) : 38, lean: 0.03 }), q = S[i], n = [16, 11, 7, 4, 1][i]; for (let j = 0; j < n; j++) { const a = R() * TAU, d = q.r * 0.62 * Math.sqrt(R()), e = d / q.r, r = lerp(2, 4.2, R()) * (i > 2 ? 0.6 : 1); k.bush(lerp(q.dx, top[0], 1) + Math.cos(a) * d, q.h * (1 - 0.42 * e * e) - r * 0.5, q.dz + Math.sin(a) * d, r, r * 0.95, 0.5 + 0.1 * R()); } yield; }
   },
-  stacks(k, p) { const R = k.r; p.rocks.forEach((q, i) => { const t = k.tower(q, { N: i ? 18 : 26, green: i < 2 ? 1 : 0.4, lean: 0.10 * (R() - 0.3), flat: i < 2 }); if (i < 1) { k.bush(t[0], t[1] - 1.8, t[2], 2.4, 1.9); k.bush(t[0] + 1.4, t[1] - 2.6, t[2] + 1, 1.8, 1.4); k.pine(t[0] - 0.4, t[1] - 0.8, t[2], 5.2, 0.16); } }); },
+  *stacks(k, p) { const R = k.r; p.rocks.forEach((q, i) => { const t = k.tower(q, { N: i ? 18 : 26, green: i < 2 ? 1 : 0.4, lean: 0.10 * (R() - 0.3), flat: i < 2 }); if (i < 1) { k.bush(t[0], t[1] - 1.8, t[2], 2.4, 1.9); k.bush(t[0] + 1.4, t[1] - 2.6, t[2] + 1, 1.8, 1.4); k.pine(t[0] - 0.4, t[1] - 0.8, t[2], 5.2, 0.16); } }); },
   // Feet 38 m apart, twenty metres of air underneath. Drawn as two outlines, the outer edge of the rock and the edge of
   // the opening, joined by a blocky section that is worn into ledges.
-  arch(k, p) {
+  *arch(k, p) {
     const [A, B] = p.rocks, R = k.r, c = (B.dx - A.dx) / 38, s = (B.dz - A.dz) / 38, M = 46, N = 20, tilt = R() < 0.5 ? -1 : 1;
     const OUT = [[-26, -6], [-26.0, 0], [-27.4, 5], [-26.6, 11], [-27.2, 17], [-24.6, 23], [-21.5, 28], [-15, 31.5], [-7, 32.0], [1, 34.0], [8, 33.2], [14, 30], [19.5, 26.5], [22, 21], [24.6, 15], [24.2, 9], [26.0, 4], [26.0, 0], [26, -6]], INN = [[-12, -6], [-12, 0], [-13.2, 4], [-12.8, 9], [-12.2, 13], [-9.8, 17], [-7.0, 19.8], [-4.4, 21.4], [-1.2, 21.9], [2.2, 21.4], [5.4, 20.2], [8.0, 17.8], [10.0, 14.6], [11.0, 11.4], [11.8, 8.4], [12.4, 5.4], [12.2, 2.6], [12, 0], [12, -6]];
     const on = (L, t) => { const f = clamp(t, 0, 1) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(f)), u = f - i, P = L[Math.max(0, i - 1)], Q = L[i], S = L[i + 1], T = L[Math.min(L.length - 1, i + 2)], h = (n) => 0.5 * (2 * Q[n] + (S[n] - P[n]) * u + (2 * P[n] - 5 * Q[n] + 4 * S[n] - T[n]) * u * u + (3 * Q[n] - P[n] - 3 * S[n] + T[n]) * u * u * u); return [h(0) * tilt, h(1)]; };
@@ -188,7 +193,7 @@ const FORMS = {
       const t = j / M, o = on(OUT, t), q = on(INN, t), a = i / N * TAU, up = sq(Math.cos(a)), side = sq(Math.sin(a)), foot = Math.pow(Math.abs(2 * t - 1), 2), mx = (o[0] + q[0]) / 2, my = (o[1] + q[1]) / 2; let x = mx + (o[0] - q[0]) / 2 * up, y = my + (o[1] - q[1]) / 2 * up;
       const ledge = k.noise(y * 0.42 + 3, side * 0.8) * 0.5 + k.noise(y * 0.16 + 40, x * 0.05) * 0.8, low = smooth(-1, 4, y); let d = lerp(4.6, 5.5, foot) * (1 + 0.15 * low * ledge + 0.12 * low * k.noise(x * 0.17, y * 0.17 + 20)); d *= 1 - 0.18 * Math.abs(up) * (1 - foot); y += up > 0 ? 0.9 * (1 - foot) * k.noise(x * 0.3, side * 1.2) : 0; const D = side * d; if (up > 0) x += low * 0.7 * ledge * Math.sign(mx);
       return [c * x - s * D, y, s * x + c * D, 0.54 - 0.26 * smooth(0.1, -0.9, up) * (1 - foot) + 0.10 * ledge]; }, { out: [0, 0, 0] });
-    faceOut(k, v0, N, M, path, c, s); k.dress(v0, (x, y, z, ny) => [smooth(0.50, 0.80, ny) * smooth(24, 28, y), 0, 0, 0]);
+    faceOut(k, v0, N, M, path, c, s); k.dress(v0, (x, y, z, ny) => [smooth(0.50, 0.80, ny) * smooth(24, 28, y), 0, 0, 0]); yield;
     const top = (x) => { for (let i = 0; i <= 40; i++) { const o = on(OUT, 0.25 + 0.5 * i / 40); if ((o[0] - x) * tilt >= 0) return o[1]; } return 26; };
     for (let i = 0; i < 12; i++) { const x = -17 + 34 * R(), d = 3.4 * (R() - 0.5), q = 1.0 + 1.5 * R(); k.bush(c * x - s * d, top(x) - 0.5 * q, s * x + c * d, q, q * 0.95, 0.44); }
     for (const x of [-5.5 * tilt, -2.4 * tilt, 9.5 * tilt]) k.pine(c * x, top(x) - 0.3, s * x, 4.4 + 2.8 * R(), 0.2 * (R() - 0.3)); k.tower(p.rocks[2], { N: 16, green: 0.3, lean: 0.07 });
@@ -198,8 +203,8 @@ const FORMS = {
 function faceOut(k, v0, N, M, path, c, s) { const P = k.pos, O = k.nor; let sum = 0; for (let j = 4; j < M - 4; j++) for (let i = 0; i < N; i++) { const q = (v0 + j * N + i) * 3, [x, y] = path(j / M); sum += O[q] * (P[q] - c * x) + O[q + 1] * (P[q + 1] - y) + O[q + 2] * (P[q + 2] - s * x); } if (sum < 0) for (let q = v0 * 3; q < O.length; q++) O[q] = -O[q]; }
 function gable(k, s, hx, hz, y, yaw) { const c = Math.cos(yaw), n = Math.sin(yaw), at = (a, b, d) => [s[0] + a * c - d * n, s[1] + b, s[2] + a * n + d * c], e = hx + 0.4, o = hz + 0.4, out = [s[0], s[1], s[2]]; k.flat([at(-e, y, o), at(e, y, o), at(e, y + 1.9, 0), at(-e, y + 1.9, 0)], WOOD, 0.62, 0, out); k.flat([at(-e, y, -o), at(e, y, -o), at(e, y + 1.9, 0), at(-e, y + 1.9, 0)], WOOD, 0.58, 0, out); k.flat([at(hx, y, hz), at(hx, y, -hz), at(hx, y + 1.7, 0)], WHITE, 0.5, 0, out); k.flat([at(-hx, y, hz), at(-hx, y, -hz), at(-hx, y + 1.7, 0)], WHITE, 0.5, 0, out); }
 // palms along the back of a beach, in twos and threes, leaning out over the sand
-function grove(k, g, at, w, n) { const R = k.r; for (let i = 0; i < n;) { const a = at + w * (2 * R() - 1), m = 1 + Math.floor(R() * 3); for (let j = 0; j < m && i < n; j++, i++) { const b = a + 0.10 * (R() - 0.5) * (j + 1), c = g(b, 0.785 + 0.075 * R()); k.palm(c[0], c[1], c[2], 6.5 + 6 * R(), b + 1.2 * (R() - 0.5), 0.06 + 0.32 * R()); } } }
-function thicket(k, g, at, w, n, q) { const R = k.r; for (let i = 0; i < n; i++) { const a = at + w * (2 * R() - 1), c = g(a, q + 0.05 * (R() - 0.5)), r = 1.8 + 2.4 * R(); k.bush(c[0], c[1] - 0.3, c[2], r, r * (0.8 + 0.4 * R()), 0.36 + 0.2 * R()); } }
+function* grove(k, g, at, w, n) { const R = k.r; for (let i = 0; i < n;) { const a = at + w * (2 * R() - 1), m = 1 + Math.floor(R() * 3); for (let j = 0; j < m && i < n; j++, i++) { const b = a + 0.10 * (R() - 0.5) * (j + 1), c = g(b, 0.785 + 0.075 * R()); k.palm(c[0], c[1], c[2], 6.5 + 6 * R(), b + 1.2 * (R() - 0.5), 0.06 + 0.32 * R()); } yield; } }
+function* thicket(k, g, at, w, n, q) { const R = k.r; for (let i = 0; i < n; i++) { const a = at + w * (2 * R() - 1), c = g(a, q + 0.05 * (R() - 0.5)), r = 1.8 + 2.4 * R(); k.bush(c[0], c[1] - 0.3, c[2], r, r * (0.8 + 0.4 * R()), 0.36 + 0.2 * R()); if (i % 6 === 5) yield; } }
 // huts looking out to sea from under the palms, and a fire on the sand in front of them
 function village(k, g, at, n) { const R = k.r; for (let i = 0; i < n; i++) { const a = at + 0.24 * (i - (n - 1) / 2) + 0.05 * (R() - 0.5), c = g(a, 0.80 + 0.02 * R()); k.hut(c[0], c[1] + 0.1, c[2], a + 0.4 * (R() - 0.5), 1.9 + 0.6 * R()); } const f = g(at + 0.14 * n, 0.90); k.light(f[0], f[1] + 0.5, f[2], 0, 1); }
 
@@ -210,7 +215,7 @@ attribute vec4 aN,aM,aT,aB; varying vec3 vP,vN,vL; varying vec4 vM,vT,vB; varyin
 void main(){ vec3 q=position; float sw=aT.y; vec3 o=modelMatrix[3].xyz; vM=aM; vT=aT; vB=aB; vN=aN.xyz; vL=q;
   // trade wind: everything leans a little inshore and breathes
   if(sw>0.0){ float t=uTime*1.3+o.x*0.7+q.x*0.10+q.z*0.13; q.xz+=sw*sw*(vec2(0.26,-0.42)+vec2(0.20,0.26)*sin(t)+vec2(0.10,-0.06)*sin(t*2.7+aB.w*6.0)); q.y+=sw*sw*0.12*sin(t*1.9+aB.w*6.3); }
-  vP=q+o; vFade=1.0-smoothstep(${GONE.toFixed(1)},${(FAR - 30).toFixed(1)},distance(uCam.xz,o.xz)); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.0); }`;
+  vP=q+o; vFade=1.0-smoothstep(${GONE.toFixed(1)},${(FAR - 30).toFixed(1)},distance(uCam.xz,o.xz)); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vP-cameraPosition),1.0); }`;
 const LAND_FS = () => SKY_GLSL + /* glsl */`
 varying vec3 vP,vN,vL; varying vec4 vM,vT,vB; varying float vFade; uniform sampler2D uNoise; uniform vec3 uRock,uRockLit,uLeaf,uLeafLit,uSand,uSandLit; uniform float uLamps;
 #define SAT(x) clamp(x,0.0,1.0)
@@ -228,8 +233,10 @@ void main(){
   float relief=0.0; if(bare>0.02){ vec2 b=vec2(0.020,0.012),e=vec2(0.0022,0.0030); relief=mix(texture2D(uNoise,vL.xy*b+0.11+e).g-texture2D(uNoise,vL.xy*b+0.11).g,texture2D(uNoise,vL.zy*b+0.53+e).g-texture2D(uNoise,vL.zy*b+0.53).g,smoothstep(0.35,0.65,k))*bare; }
   // canopy: round crowns, each with its own light side
   float crown=0.0; if(leaf>0.0&&blade<0.5){ vec2 c=vL.xz*0.085+vL.y*0.03; crown=texture2D(uNoise,c+normalize(L.xz+1e-3)*0.018).g-texture2D(uNoise,c).g; }
-  float nl=dot(n,L),l=0.46+0.40*nl+0.62*(vT.x-0.5)+mix(0.50*(g.r-0.5)+0.16*(g.b-0.5)+2.1*relief,0.62*crown+0.34*(t.r-0.5),leaf)*(1.0-0.8*max(vM.z,vM.w))*(1.0-blade); l+=0.12*max(uSunDir.y,0.0)*(n.y+0.4);
-  float half_=smoothstep(0.42,0.52,l),lit=smoothstep(0.64,0.78,l),val=0.46*half_+0.54*lit;
+  // from close by the broad patches of shade would read as camouflage: they soften, and a finer grain takes over
+  float by=bare*smoothstep(190.0,50.0,dist)*(1.0-blade),fine=0.0; if(by>0.01) fine=mix(texture2D(uNoise,vL.xy*sc*3.7+0.2).r,texture2D(uNoise,vL.zy*sc*3.7+0.6).r,smoothstep(0.2,0.8,k))-0.5;
+  float nl=dot(n,L),l=0.46+0.40*nl+0.62*(vT.x-0.5)+mix(0.50*(g.r-0.5)*(1.0-0.55*by)+0.16*(g.b-0.5)+2.1*relief*(1.0-0.45*by)+0.30*fine*by,0.62*crown+0.34*(t.r-0.5),leaf)*(1.0-0.8*max(vM.z,vM.w))*(1.0-blade); l+=0.12*max(uSunDir.y,0.0)*(n.y+0.4);
+  float half_=smoothstep(0.42-0.10*by,0.52+0.08*by,l),lit=smoothstep(0.64,0.78,l),val=0.46*half_+0.54*lit;
   // three values of whichever stuff it is
   vec3 rockA=mix(uRock,mix(uRock,uSand,0.24),lime),rockB=mix(uRockLit,mix(uRockLit,uSandLit,0.62),lime); vec3 c=mix(rockA,rockB,val); c=mix(c,mix(uLeaf,uLeafLit,val),leaf); c=mix(c,mix(uSand,uSandLit,SAT(0.35+0.75*val+0.4*(t.b-0.5))),sand);
   c=mix(c,mix(mix(uSand,uFoam*0.5,0.35)*0.92,mix(uSandLit,uFoam,0.55)*1.04,val),vM.z); c=mix(c,mix(uRock*0.75,mix(uRock,uRockLit,0.75)*0.9,val),vM.w*(1.0-sand));
@@ -251,24 +258,25 @@ void main(){
 // Lights. Quads that face the lens, or lie on the water. aL: place, aK: corner, kind, strength.
 //   kind 0 fire · 1 lamp · 2 lighthouse lamp · 3 its two beams · 4 the long reflection of any of them
 const LIGHT_VS = () => SKY_GLSL + /* glsl */`
-attribute vec4 aK; attribute vec2 aS; uniform float uLamps,uSpin; varying vec2 vQ; varying vec4 vC; varying float vKind;
+attribute vec4 aK; attribute vec2 aS; uniform float uLamps,uSpin,uWall; varying vec2 vQ; varying vec4 vC; varying float vKind;
 void main(){ float kind=aK.z; vec3 o=modelMatrix[3].xyz,w=position+o; vec3 v=w-uCam; float D=length(v); vKind=kind; vQ=aK.xy; float fade=(1.0-smoothstep(${GONE.toFixed(1)},${(FAR - 30).toFixed(1)},distance(uCam.xz,o.xz)))*uLamps; vec3 col=vec3(1.0,0.60,0.24); float flick=0.92+0.08*sin(uTime*(1.3+aS.y*2.0)+aS.y*40.0);
   vec2 bd=vec2(cos(uSpin),sin(uSpin)); vec2 to=normalize(uCam.xz-w.xz); float on=abs(dot(bd,to)),flash=pow(on,220.0);
   if(kind>3.5){ // stretched over the water between us and the light, broken up in the fragment
-    float h=max(w.y,0.6),c=max(uCam.y,0.6); vec2 a=uCam.xz,b=w.xz; float f0=0.18+0.55*c/(c+h),f=mix(f0,0.985,aK.y*0.5+0.5); vec2 q=mix(a,b,f),s=normalize(vec2(-v.z,v.x)); float wide=(aK.w>1.5?0.011:0.007)*D*f+0.25; q+=s*wide*aK.x; vC=vec4(col*(aK.w>1.5?0.35+2.0*flash:0.55*aK.w)*flick*fade,1.0); vQ=vec2(aK.x,q.x*0.05+q.y*0.11); vC.w=aK.y*0.5+0.5; gl_Position=projectionMatrix*viewMatrix*vec4(q.x,0.42,q.y,1.0); return; }
+    float h=max(w.y,0.6),c=max(uCam.y,0.6); vec2 a=uCam.xz,b=w.xz; vec2 in_=w.xz-o.xz; float ds=dot(in_,to),f1=1.0-(sqrt(max(aS.x*aS.x-dot(in_,in_)+ds*ds,0.0))-ds)/D,f0=min(16.0/D+0.30*c/(c+h),0.6),e=aK.y*0.5+0.5,f=mix(f0,max(f1,f0+0.02),e); vec2 q=mix(a,b,f),s=normalize(vec2(-v.z,v.x)); float wide=(aK.w>1.5?0.011:0.007)*D*f+0.25; q+=s*wide*aK.x; vC=vec4(col*(aK.w>1.5?0.35+2.0*flash:0.55*aK.w)*flick*fade,1.0); vQ=vec2(aK.x,q.x*0.05+q.y*0.11); vC.w=aK.y*0.5+0.5; vC.rgb*=smoothstep(-0.012,0.012,(w.y-uCam.y)/D-uWall); vec3 W=vec3(q.x,0.42,q.y); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(W-cameraPosition),1.0);
+    vec4 n=projectionMatrix*vec4(mat3(viewMatrix)*(mix(uCam,W,mix(0.68,0.98,e))-cameraPosition),1.0); gl_Position.z=n.z/n.w*gl_Position.w; return; } // away from the shore it is as deep as if it lay a third nearer: ordinary swell carries it, only a real wave hides it
   if(kind>2.5){ // two beams turning together. Seen end on they shorten into the flash
-    vec2 d=bd*aS.x; float x=aK.x*0.5+0.5,len=330.0; vec3 ax=vec3(d.x,0.0,d.y),q=w+ax*len*x; vec3 s=normalize(cross(ax,normalize(q-uCam))+vec3(0.0,1e-4,0.0)); q+=s*aK.y*(0.8+len*0.045*x); float toward=dot(d,to); vQ=vec2(x,aK.y); vC=vec4(vec3(1.0,0.86,0.62)*fade*(0.35+0.9*max(toward,0.0)*max(toward,0.0)),1.0); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.0); return; }
-  float big=kind>1.5?1.0:0.0; float r=mix(mix(2.6,3.4,step(0.5,1.0-kind)),mix(9.0,30.0,flash),big); r=max(r,D*mix(0.0085,0.024,big)); vec3 z=normalize(v),X=normalize(cross(z,vec3(0,1,0))),Y=cross(X,z); w-=z*min(2.5,D*0.3); w+=(X*aK.x+Y*aK.y)*r; if(big>0.5) col=vec3(1.0,0.84,0.58)*(0.7+2.2*flash); vC=vec4(col*aK.w*flick*fade*exp(-D*uFogDen*0.22),big); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }`;
+    vec2 d=bd*aS.x; float x=aK.x*0.5+0.5,len=330.0; vec3 ax=vec3(d.x,0.0,d.y),q=w+ax*len*x; vec3 s=normalize(cross(ax,normalize(q-uCam))+vec3(0.0,1e-4,0.0)); float wide=0.8+len*0.045*x; q+=s*aK.y*wide; float toward=dot(d,to); vQ=vec2(x,aK.y*wide); vC=vec4(vec3(1.0,0.86,0.62)*fade*(0.35+0.9*max(toward,0.0)*max(toward,0.0)),wide); /* metres across and how wide it is here, divided per pixel: a quad this tapered, told in shares, creases along its diagonal */ gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(q-cameraPosition),1.0); return; }
+  float big=kind>1.5?1.0:0.0; float r=mix(mix(2.6,3.4,step(0.5,1.0-kind)),mix(9.0,30.0,flash),big); r=max(r,D*mix(0.0085,0.024,big)); vec3 z=normalize(v),X=normalize(cross(z,vec3(0,1,0))),Y=cross(X,z); w-=z*min(2.5,D*0.3); w+=(X*aK.x+Y*aK.y)*r; if(big>0.5) col=vec3(1.0,0.84,0.58)*(0.7+2.2*flash); vC=vec4(col*aK.w*flick*fade*exp(-D*uFogDen*0.22),big); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.0); }`;
 const LIGHT_FS = () => SKY_GLSL + /* glsl */`
 varying vec2 vQ; varying vec4 vC; varying float vKind; uniform sampler2D uNoise;
 void main(){ vec3 c;
-  if(vKind>3.5){ float n=texture2D(uNoise,vec2(vQ.y,uTime*0.05)).b*0.6+texture2D(uNoise,vec2(vQ.y*2.3+0.4,vQ.x*0.05-uTime*0.09)).b*0.4,w=1.0-vQ.x*vQ.x; c=vC.rgb*w*w*smoothstep(0.44,0.62,n)*smoothstep(0.0,0.30,vC.w)*(0.35+0.65*vC.w); }
-  else if(vKind>2.5){ float x=vQ.x,y=vQ.y; c=vC.rgb*exp(-y*y*5.0)*pow(1.0-x,1.7)*0.11/(0.10+x); }
+  if(vKind>3.5){ float n=texture2D(uNoise,vec2(vQ.y,uTime*0.05)).b*0.6+texture2D(uNoise,vec2(vQ.y*2.3+0.4,vQ.x*0.05-uTime*0.09)).b*0.4,w=1.0-vQ.x*vQ.x; c=vC.rgb*w*w*smoothstep(mix(0.50,0.40,vC.w),mix(0.64,0.60,vC.w),n)*smoothstep(0.0,0.25,vC.w)*(0.55+0.45*vC.w); }
+  else if(vKind>2.5){ float x=vQ.x,y=vQ.y/vC.w; c=vC.rgb*exp(-y*y*5.0)*pow(1.0-x,1.7)*0.11/(0.10+x); }
   else { float r=length(vQ),f=max(1.0-r,0.0); c=vC.rgb*mix(2.4*exp(-r*r*70.0)+0.42*exp(-r*5.0),3.0*exp(-r*r*120.0)+0.75*exp(-r*7.0),vC.w)*f*f; }
   gl_FragColor=vec4(c,0.0); }`;
-function lightGeometry(L) {
+function lightGeometry(L, shore) { // shore: how far out the land goes, which is where a reflection can begin
   const pos = [], aK = [], aS = [], idx = [], quad = (l, kind, v, s) => { const o = pos.length / 3; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(l[0], l[1], l[2]); aK.push(x, y, kind, v); aS.push(s, l[5]); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-  for (const l of L) { quad(l, 4, l[3] === 2 ? 2 : l[4], 0); quad(l, l[3], l[4], 0); if (l[3] === 2) { quad(l, 3, 1, 1); quad(l, 3, 1, -1); } }
+  for (const l of L) { quad(l, 4, l[3] === 2 ? 2 : l[4], shore); quad(l, l[3], l[4], 0); if (l[3] === 2) { quad(l, 3, 1, 1); quad(l, 3, 1, -1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 4)); g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 2)); g.setIndex(idx); return g;
 }
 
@@ -277,33 +285,48 @@ export class Islands {
     this.game = game; this.made = new Map(); this.uSpin = { value: 0 }; this.uLamps = { value: 0 }; const u = { ...ENV.u, uNoise: { value: noiseTexture() }, uLamps: this.uLamps, uSpin: this.uSpin };
     const mat = (x) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: LAND_VS(), fragmentShader: LAND_FS(), side: THREE.DoubleSide, ...x });
     this.solid = mat({}); this.haze = mat({ transparent: true });   // up close it hides the sea behind it before that is shaded; far out it fades over the sky
-    this.glow = new THREE.ShaderMaterial({ uniforms: u, vertexShader: LIGHT_VS(), fragmentShader: LIGHT_FS(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+    this.uWall = { value: -1 }; this.glow = new THREE.ShaderMaterial({ uniforms: { ...u, uWall: this.uWall }, vertexShader: LIGHT_VS(), fragmentShader: LIGHT_FS(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
     // what the water may want to know: see ISLAND_GLSL
-    this.u = { uRocks: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1e5, 1, 0)) }, uRockN: { value: 0 } };
+    this.u = { uRocks: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1e5, 1, 0)) }, uRockN: { value: 0 }, uRockUp: { value: 9 } };
     game.world.adrift = game.mode === 'title'; this.update(0); while (this._build()); this.update(0);
+    // the haze a place first comes out of is a shader of its own. Nothing wears it yet: this stand-in lets warm() find it, or it would be compiled in the middle of a ride
+    for (const m of this.made.values()) { const o = new THREE.Mesh(m.body.geometry.clone(), this.haze); o.visible = false; game.scene.add(o); break; }
   }
-  // make the nearest place that has no body yet; one a tick is plenty
-  _build() {
-    for (const p of this.game.world.land) {
-      if (p.dist > FAR || this.made.has(p.id)) continue; const k = new Kit(p.seed); FORMS[p.form](k, p); const g = k.finish(), body = new THREE.Mesh(g, this.solid), lamps = k.lights.length ? new THREE.Mesh(lightGeometry(k.lights), this.glow) : null; body.matrixAutoUpdate = false; let top = 0; for (let i = 1; i < k.pos.length; i += 3) top = Math.max(top, k.pos[i]);
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, top / 2, 0), Math.hypot(p.r + 14, top / 2 + 4)); this.game.scene.add(body); if (lamps) { lamps.frustumCulled = false; lamps.matrixAutoUpdate = false; lamps.renderOrder = 2; this.game.scene.add(lamps); } this.made.set(p.id, { p, body, lamps, seen: 0 }); return true;
-    }
-    return false;
+  // Work on the nearest place that has no body yet, for about `ms` milliseconds: true while there is more to do. It is begun
+  // before it can be seen. If one is already close (somebody was put down next to it) it is finished on the spot.
+  _build(ms = Infinity) {
+    const t = performance.now(); if (!this.job) for (const p of this.game.world.land) if (!this.made.has(p.id)) { this.job = { p, steps: this._make(p) }; break; } if (!this.job) return false;
+    if (this.job.p.dist < GONE - 200) ms = Infinity; do if (this.job.steps.next().done) { this.job = null; break; } while (performance.now() - t < ms); return true;
   }
+  *_make(p) {
+    const k = new Kit(p.seed); yield* FORMS[p.form](k, p); yield; const g = yield* k.finish(), body = new THREE.Mesh(g, this.solid), lamps = k.lights.length ? new THREE.Mesh(lightGeometry(k.lights, p.rocks[0].r), this.glow) : null; body.visible = false; body.matrixAutoUpdate = false; let top = 0; for (let i = 1; i < k.pos.length; i += 3) top = Math.max(top, k.pos[i]);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, top / 2, 0), Math.hypot(p.r + 14, top / 2 + 4)); this.game.scene.add(body); if (lamps) { lamps.visible = false; lamps.frustumCulled = false; lamps.matrixAutoUpdate = false; lamps.renderOrder = 2; lamps.onBeforeRender = () => { this.uWall.value = m.wall; this.glow.uniformsNeedUpdate = true; }; this.game.scene.add(lamps); } const m = { p, body, lamps, seen: this.t || 0, wall: -1 }; this.made.set(p.id, m);
+  }
+  setLite(on) { this.lite = on; }   // only the big ones are mirrored in the water
   _drop() { let old = null; for (const m of this.made.values()) if (!m.body.visible && (!old || m.seen < old.seen)) old = m; if (!old) return; for (const o of [old.body, old.lamps]) if (o) { this.game.scene.remove(o); o.geometry.dispose(); } this.made.delete(old.p.id); }
 
   update(dt) {
-    const g = this.game, w = g.world; w.adrift = g.mode === 'title'; if (dt > 0) this._build(); if (this.made.size > KEEP) this._drop();
+    const g = this.game, w = g.world; w.adrift = g.mode === 'title'; if (dt > 0) this._build(1); if (this.made.size > KEEP) this._drop();
     this.t = (this.t || 0) + dt; this.uSpin.value = (this.t * TAU / 13) % TAU; this.uLamps.value = ENV.lamps; const cam = g.camera.position;
     for (const m of this.made.values()) {
       const p = m.p, x = p.X, z = p.Z + g.wave.drift, d = Math.hypot(x - cam.x, z - cam.z), on = d < FAR; m.body.visible = on; if (m.lamps) m.lamps.visible = on && ENV.lamps > 0.02; if (!on) continue; m.seen = this.t; const far = d > GONE - 20;
-      m.body.material = far ? this.haze : this.solid; m.body.renderOrder = far ? -8 : 0.005; m.body.position.set(x, 0, z); m.body.updateMatrix(); if (m.lamps) { m.lamps.position.set(x, 0, z); m.lamps.updateMatrix(); }
+      m.body.material = far ? this.haze : this.solid; m.body.renderOrder = far ? -8 : 0.005; m.body.position.set(x, 0, z); m.body.updateMatrix(); if (m.lamps) { m.lamps.position.set(x, 0, z); m.lamps.updateMatrix(); if (m.lamps.visible) m.wall = damp(m.wall, this._wall(cam, x, z, d - p.r), 4, dt); }
     }
     this._tell();
   }
-  // the nearest rocks with their heights, in the travelling frame, for landMirror below
+  // How steeply we have to look up to see over the waves between here and there: a lamp lower than that lays no light on our side of them
+  _wall(cam, x, z, reach) {
+    const w = this.game.wave, dz = z - cam.z, d = Math.hypot(x - cam.x, dz); let s = -1; if (Math.abs(dz) < 1) return s;
+    for (let k = Math.ceil(Math.min(z, cam.z) / GAP); k * GAP < Math.max(z, cam.z); k++) { const f = (k * GAP - cam.z) / dz, far = f * d; if (far > 6 && far < reach) s = Math.max(s, (0.9 * w.height(cam.x + (x - cam.x) * f, k) - cam.y) / far); } return s;
+  }
+  // The nearest rocks with their heights, in the travelling frame, for landMirror below. Every pixel of the sea goes through
+  // this list, so it holds only what moving water can show: a rock thinner than a degree is lost in the ripples. It grows
+  // into the mirror as it comes nearer. uRockUp: no ray from the water within 60 m of the lens can meet a rock if it climbs
+  // steeper than this, and most of what fills the screen is such water, looking up into empty sky.
   _tell() {
-    const w = this.game.world, R = this.u.uRocks.value; let n = 0; for (const p of w.land) { if (p.dist > 900) break; for (const q of p.rocks) if (n < R.length) R[n++].set(q.X, q.Z + this.game.wave.drift, q.r, q.h); } this.u.uRockN.value = n;
+    const w = this.game.world, r = this.game.rider, cam = this.game.camera.position, drift = this.game.wave.drift, R = this.u.uRocks.value, a = this.lite ? 0.030 : 0.012, b = this.lite ? 0.045 : 0.020; let n = 0, up = 0;
+    for (const p of w.land) { if (p.dist > 900) break; for (const q of p.rocks) { const z = q.Z + drift, k = smooth(a, b, q.r / Math.max(1, Math.hypot(q.X - r.x, z - r.p.z))); if (k > 0 && n < R.length) { R[n++].set(q.X, z, q.r * k, q.h * k); up = Math.max(up, q.h * k / Math.max(1, Math.hypot(q.X - cam.x, z - cam.z) - q.r * k - 72)); } } }
+    this.u.uRockN.value = n; this.u.uRockUp.value = up;
   }
 }
 
@@ -311,10 +334,10 @@ export class Islands {
 // much of the sky it hides. Every rock is one rounded peak, which is as much as moving water lets through. Needs the
 // uniforms in `islands.u` next to those of ENV.u, and SKY_GLSL in front of it.
 export const ISLAND_GLSL = /* glsl */`
-uniform vec4 uRocks[8]; uniform int uRockN; uniform vec3 uRock,uRockLit,uLeaf;
+uniform vec4 uRocks[8]; uniform int uRockN; uniform float uRockUp; uniform vec3 uRock,uRockLit,uLeaf;
 vec4 landMirror(vec3 p,vec3 r){
-  float l=max(length(r.xz),1e-4),up=max(r.y,0.0)/l,cov=0.0,at=0.0,big=0.0; vec2 d=r.xz/l;
+  float l=max(length(r.xz),1e-4),up=max(r.y,0.0)/l,cov=0.0,at=0.0,big=0.0; vec2 d=r.xz/l,o=p.xz-uCam.xz; if(up>uRockUp&&dot(o,o)<3600.0) return vec4(0.0);
   for(int i=0;i<8;i++){ if(i>=uRockN) break; vec4 q=uRocks[i]; vec2 v=q.xy-p.xz; float t=dot(v,d); if(t<=0.0||up*t>q.w) continue;
-    float y=up*t/q.w,wide=q.z*(1.0-pow(y,clamp(q.w/q.z,0.9,5.0))),soft=0.6+0.012*t,k=smoothstep(wide+soft,wide-soft,abs(v.x*d.y-v.y*d.x)); if(k>cov){ cov=k; at=t; big=q.z; } }
+    float y=up*t/q.w,wide=q.z*(1.0-pow(y,clamp(q.w/q.z,0.9,5.0))),soft=0.6+0.012*t+0.34*q.z*smoothstep(0.0,0.5,y),k=smoothstep(wide+soft,wide-soft,abs(v.x*d.y-v.y*d.x))*smoothstep(1.0,0.4,y); /* it dissolves upward: a ripple that catches only the top of the hill must not cut a hole in the sky */ if(k>cov){ cov=k; at=t; big=q.z; } }
   if(cov<0.004) return vec4(0.0);
   float lit=0.5-0.5*dot(d,normalize(uSunDir.xz)); vec3 c=mix(uRock*uAmb,uRockLit*(0.35+0.4*uAmb),lit*lit); c=mix(c,uLeaf*uAmb,0.55*smoothstep(26.0,50.0,big)); vec3 h=p+vec3(d.x,up,d.y)*at; return vec4(applyFog(c,uCam+(h-uCam)*0.7),cov); }`;

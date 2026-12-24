@@ -81,7 +81,9 @@ Metres, seconds. `+x` along the lines of swell, `+y` up, `-z` toward the beach (
 | `section` `set` | `{kind}` the wave changes · `{in}` a big set is on its way |
 | `place` | `{place}` within reach of somewhere |
 | `moment` | `{name, detail, power, best}` a named move, for the screen and the music |
-| `life` `lifeSplash` `greenFlash` | wildlife and light |
+| `closeout` | `{x}` two curls meet and the wave shuts down in one go |
+| `punch` | `{power, p}` head on into white water |
+| `life` `lifeSplash` `lifeGreet` `greenFlash` | wildlife and light. `lifeGreet{kind, p}`: an animal, or the boat, answers you |
 
 ### Shaders
 `ENV.u` uniform objects (share by reference) and `SKY_GLSL` (`skyBase(dir)`, `applyFog(col,pos)`, all the colour uniforms). `WAVE_GLSL` + `game.ocean.u` lets any vertex shader place things on the line the rider is on: `waveAt(x,u,p,n)`, `waveColEval`, `waveMeta(col)` = (H, hollow, d, cover), `waveSide(col)` = which way the nearer curl runs. `noiseTexture()` (R fbm, G worley, B fine, A foam lace; tileable, mipmapped). Everything outputs linear HDR to a half-float target; post tone-maps and converts to sRGB. Normal lit surfaces stay at or below about 1.0, sun glints may go to 3..6.

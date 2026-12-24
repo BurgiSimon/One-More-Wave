@@ -160,7 +160,7 @@ export class Horizon {
         if(k==2||k==3) vC.x*=i<${I.CARD}?1.0:smoothstep(13.0,19.5,az/D)*smoothstep(176.0,164.0,az/D);
         if(k==3) vUv=vec2(vUv.x,mix(B.y,B.w,s.y*s.y*0.8)); float azs=az+uShift; vec3 d=dirAt(azs,el); vAir=skyBase(dirAt(azs,0.012));
         if(k==3){ // lies on the water: same place on screen, but with the depth of the water there, so the wave covers it
-          float g=(camY-0.38)/tan(max(-el,1e-4)); vec4 p=projectionMatrix*viewMatrix*vec4(uCam.x+d.x/cos(el)*g,0.38,uCam.z+d.z/cos(el)*g,1.0); vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(d,1.0); gl_Position=vec4(q.xy,min(p.z/p.w,0.99999)*q.w,q.w); }
+          float g=(camY-0.38)/tan(max(-el,1e-4)); vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*(vec3(uCam.x+d.x/cos(el)*g,0.38,uCam.z+d.z/cos(el)*g)-cameraPosition),1.0); vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(d,1.0); gl_Position=vec4(q.xy,min(p.z/p.w,0.99999)*q.w,q.w); }
         else gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(d,1.0)).xyww; }`,
       fragmentShader: SKY_GLSL + /* glsl */`
       uniform sampler2D uAtlas,uNoise,uStreak; uniform vec3 uLand,uLandLit; uniform float uLamps,uMist; varying vec2 vUv,vS; varying vec4 vC; varying float vKind,vHaze; varying vec3 vAir;

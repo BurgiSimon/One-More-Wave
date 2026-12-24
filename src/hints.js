@@ -4,7 +4,8 @@
 //   on a wave     steer · pump, let go · climb, let go at the lip · spin, grab, flip ·
 //                 the tube. When you have had a good ride: that you may leave it
 //   at sea        swells are hills to fly off · any line stands up into a wave if you
-//                 ride along it · and both ways are open
+//                 ride along it · one that is breaking dead ahead: turn along it · and
+//                 both ways are open
 //   lost?         after a long time without a wave somebody says where one is breaking
 //
 // This file decides what to say and when. It draws nothing, so it runs without a page.
@@ -29,15 +30,16 @@ const HINTS = {
   off: { keys: 'Keep holding {<DOWN>} to turn off the wave', mouse: 'Stay <DOWN> to turn off the wave', touch: 'Keep dragging <DOWN> to turn off the wave', pad: 'Keep the stick <DOWN> to turn off the wave' },
   cross: { any: 'Ride straight at a swell to fly off it' },
   lift: { keys: 'Hold {Space}, let go as the swell lifts you', mouse: 'Hold the button, let go as the swell lifts you', touch: 'Pull down, let go as the swell lifts you', pad: 'Hold {A}, let go as the swell lifts you' },
+  catch: { keys: 'Turn {<ALONG>} along the wave to ride it', mouse: 'Move <ALONG>, along the wave, to ride it', touch: 'Drag <ALONG>, along the wave, to ride it', pad: 'Stick <ALONG>, along the wave, to ride it' },
   stand: { any: 'Ride along a swell’s face and it stands up' },
   ways: { any: 'Waves run to the <OTHER> as well' },
   lee: { any: 'No swell in the lee of the land' },
   call: { any: 'A wave is breaking <WHERE>' },
 };
-const AGAIN = { steer: 12, pump: 3, climb: 3, flip: 14, tube: 20, grab: 8, off: 24, cross: 13, lift: 6, stand: 12, ways: 45, call: 80 };   // seconds before the same hint may speak again
-const STAY = { steer: 10, tube: 2.6, off: 5, cross: 5, lift: 4.5, stand: 5.5, ways: 5, lee: 5, call: 4.5 };                       // these say it once and are quiet, whether or not you do it
-const MOST = { off: 4, cross: 3, lift: 5, stand: 4, ways: 2, lee: 1, call: 99 };                            // times in one session
-const NOW = new Set(['letgo', 'lip']);                                                                      // the second half of a move must not wait its turn
+const AGAIN = { steer: 12, pump: 9, climb: 3, flip: 14, tube: 20, grab: 8, off: 24, cross: 13, lift: 6, catch: 8, stand: 12, ways: 45, call: 80 };   // seconds before the same hint may speak again
+const STAY = { steer: 10, tube: 2.6, off: 5, cross: 5, lift: 4.5, catch: 3, stand: 5.5, ways: 5, lee: 5, call: 4.5 };                       // these say it once and are quiet, whether or not you do it
+const MOST = { pump: 4, climb: 4, spin: 4, grab: 4, flip: 3, off: 4, cross: 3, lift: 5, catch: 5, stand: 4, ways: 2, lee: 1, call: 99 };                            // times in one session
+const NOW = new Set(['letgo', 'lip', 'catch']);                                                             // the second half of a move must not wait its turn
 const LOST = 38, ROAMING = 80;   // s without a wave before anybody mentions one; those who know how to find one are left in peace for longer
 
 export class Hints {
@@ -45,7 +47,7 @@ export class Hints {
   constructor(game, el, learned, save) {
     this.game = game; this.el = el; this.done = learned; this.save = save; this.seen = {}; this.last = {}; this.clock = 0; this.cur = null; this.t = 0; this.gap = -1.2; this.hush = false;
     this.upT = this.downT = 0;
-    this.rode = 0; this.on = 0; this.free = 0; this.way = [0, 0]; this.k = null; this.calls = 0; this.other = ''; this.where = ''; this._look = 0;
+    this.rode = 0; this.on = 0; this.free = 0; this.way = [0, 0]; this.k = null; this.calls = 0; this.other = ''; this.where = ''; this.along = 'right'; this._look = 0;
     const b = game.bus, me = () => game.ui.mine; let flew = false; // only what the player did counts, never a trick the autopilot began
     b.on('pump', (e) => { if (me() && e.q > 0.4) this.learn('pump'); });
     b.on('launch', (e) => { flew = me(); if (!flew) return; if (!e.open) this.learn('air'); else { this.learn('cross'); if (e.pop > 0.2) this.learn('lift'); } });
@@ -71,6 +73,7 @@ export class Hints {
   }
   _sea(r, D) {
     if (this.free < 2.2) return null;                                  // let them look round first
+    if (!D.stand && this._meets(r)) return 'catch';
     if (this.cur === 'call') return 'call';
     const g = this.game, w = g.wave, across = Math.abs(Math.sin(r.th)) > 0.6, green = this.rode < 30 && !D.pump, seen = this.seen;   // green: turned off by accident in the first minute, so the way back comes first
     if (green && this.free > 3 && !this.calls && this._where(r)) return 'call';
@@ -82,16 +85,26 @@ export class Hints {
     if (!D.cross && !across && this.free > 4) return 'cross';
     if (g.world && this.free > 16 && !D.lee && g.world.swell(r.x, r.p.z) < 0.3) return 'lee';
     if (D.stand && !D.ways && this.free > 6 && this.rode > 60) return 'ways';
-    if ((D.stand ? this.free > ROAMING && !this.calls : this.free > LOST && this.calls < 2) && this._where(r)) return 'call';
+    if (this.free > (D.stand ? ROAMING : LOST) && this.calls < 2 && this._where(r)) return 'call';
     return null;
+  }
+  // Heading straight for a wave that is standing up, two or three seconds away? Whoever has not caught one out here would sail over the top of it.
+  _meets(r) {
+    const w = this.game.wave, k = r.k + (r.u > 14 ? 1 : 0), vz = r.vel.z, m = vz > 4 ? w.crestZ(r.x, k) - r.p.z : 0; if (m < 13 || m > 40) return false;
+    const x = r.x + (r.vel.x * m) / vz, d = w.dAt(x, k); if (w.height(x, k) < 2.8 || d < 0 || d > 90) return false;
+    this.along = wrapPi((w.sideAt(x, k) > 0 ? 0 : Math.PI) - Math.atan2(vz, r.vel.x)) > 0 ? 'right' : 'left'; return true;
   }
   // Which way to look for the nearest wave that has stood up, seen from the board.
   _where(r) {
     if (this.clock < this._look) return false; this._look = this.clock + 0.7;
     const g = this.game, w = g.wave; let best = 260, at = null;
-    for (const [k, L] of w.breaks) for (const b of L) if (b.amp > 0.8 && !b.dying) for (let s = -1; s < 2; s += 2) { const x = b.curl(s) + s * 14, z = w.crestZ(x, k), q = Math.hypot(x - r.p.x, z - r.p.z); if (q > 30 && q < best && w.height(x, k) > 2.6) { best = q; at = Math.atan2(z - r.p.z, x - r.p.x); } }
-    if (at === null) return false; const a = wrapPi(at - Math.atan2(r.vel.z, r.vel.x));   // + = to the rider's right
-    this.where = Math.abs(a) < 0.6 ? 'ahead' : Math.abs(a) > 2.4 ? 'behind you' : a > 0 ? 'on your right' : 'on your left'; return true;
+    for (const [k, L] of w.breaks) for (const b of L) if (b.amp > 0.8 && !b.dying) for (let s = -1; s < 2; s += 2) { const x = b.curl(s) + s * 14, z = w.crestZ(x, k), q = Math.hypot(x - r.p.x, z - r.p.z); if (q > 30 && q < best && w.height(x, k) > 2.6) { best = q; at = { b, s, k }; } }
+    if (!at) return false; this.mark = at; this.where = this._bearing(r); return true;
+  }
+  // The words follow the board while they are on screen: turn until it says ahead. Swinging past it changes nothing any more.
+  _bearing(r) {
+    const { b, s, k } = this.mark; if (b.dying || !(s > 0 ? b.hasB : b.hasA)) return this.where; const x = b.curl(s) + s * 14, a = wrapPi(Math.atan2(this.game.wave.crestZ(x, k) - r.p.z, x - r.p.x) - Math.atan2(r.vel.z, r.vel.x)), m = Math.abs(a);   // + = to the rider's right
+    return m < 0.6 ? 'ahead' : m > (this.cur === 'call' && this.where === 'behind you' ? 2.2 : 2.5) ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
   }
   // what the player has found out by doing it
   _watch(dt) {
@@ -116,13 +129,16 @@ export class Hints {
       const urgent = w && w !== this.cur && this.t > 0.35 && (NOW.has(w) || air);
       if (urgent) this.show(w); else if (STAY[this.cur] ? this.t > STAY[this.cur] || (w !== this.cur && this.t > 2.6) : w !== this.cur && this.t > (air ? 0.8 : 1.5)) this.hide();
     } else if (w && !(this.hush && !air && !NOW.has(w)) && (this.gap > 1.1 || air || NOW.has(w)) && this.gap > 0.25 && (this.seen[w] || 0) < (MOST[w] || 9) && this.clock - (this.last[w] ?? -99) > this._rest(w)) this.show(w);
+    if (this.cur === 'call' && this.t > 0.9 && this.where !== 'ahead') { const at = this._bearing(g.rider); if (at !== this.where) { this.where = at; this.show('call'); } }
+    // turned round and off the wave before the steering line was understood: nothing climbs out here, so it goes rather than swapping its arrows
+    if (this.cur === 'steer' && this.side !== g.rider.side && g.rider.pocket < 0.6) this.hide();
     // the other hand picked up, or the ride turned round: say it the new way. Not while turning off: the board faces about half way through and the same key is still right
-    if (this.cur && (this.kind !== g.input.kind || (this.side !== g.rider.side && !air && this.cur !== 'off'))) this.show(this.cur);
+    if (this.cur && (this.kind !== g.input.kind || (this.side !== g.rider.side && !air && this.cur !== 'off' && this.cur !== 'catch'))) this.show(this.cur);
   }
   show(k) {
     const g = this.game, kind = this.kind = g.input.kind, right = (this.side = g.rider.side) > 0; if (this.cur !== k) { if (this.cur) this.last[this.cur] = this.clock; this.seen[k] = (this.seen[k] || 0) + 1; this.t = 0; if (k === 'call') this.calls++; if (k === 'lee') this.learn(k); } this.cur = k;
     if (k === 'ways') this.other = this.way[0] > this.way[1] ? 'left' : 'right';
-    const up = right ? 'right' : 'left', down = right ? 'left' : 'right', H = HINTS[k], s = (H[kind] || H.any).replace('<UP>', up).replace('<DOWN>', down).replace('<OTHER>', this.other).replace('<WHERE>', this.where);
+    const up = right ? 'right' : 'left', down = right ? 'left' : 'right', H = HINTS[k], s = (H[kind] || H.any).replace('<UP>', up).replace('<DOWN>', down).replace('<OTHER>', this.other).replace('<WHERE>', this.where).replace('<ALONG>', this.along);
     if (s !== this.said || !this.lit) { this.said = s; this.el.innerHTML = `<span>${withCaps(s)}</span>`; } this.lit = true; this.el.classList.add('on');
   }
   hide() { if (!this.cur) return; this.last[this.cur] = this.clock; this.cur = null; this.gap = 0; this.lit = false; this.el.classList.remove('on'); }

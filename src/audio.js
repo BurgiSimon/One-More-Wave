@@ -65,7 +65,7 @@ export class Audio {
     on('cutback', (e, t, m, s) => { s.cutback({ power: num(e.power, 0.6) }); m.step(t, -2, 0.5); });
     on('floater', (e, t, m, s) => { s.floater(); m.step(t, 1, 0.5); });
     on('pump', (e, t, m, s) => { const q = num(e.q), c = num(e.charge); s.pump({ q, charge: c }); if (q * c > 0.6) m.step(t, -3, 0.42); });
-    on('launch', (e, t, m, s) => { s.launch({ speed: num(e.speed, 10), pop: num(e.pop), open: !!e.open }); m.launch(t); this._spin = 0; });
+    on('launch', (e, t, m, s) => { s.launch({ speed: num(e.speed, 10), pop: num(e.pop), open: !!e.open }); m.launch(t); this._spin = 0; this._over = !!e.open; });
     on('pop', (e, t, m, s) => s.pop({ pop: num(e.pop, 0.5) }));
     on('grab', (e, t, m, s) => { s.grab(); m.step(t, 2, 0.42); });
     on('land', (e, t, m, s) => { // weight: how hard, and from how high. Flat water stops you far more suddenly than a face does
@@ -78,7 +78,7 @@ export class Audio {
     on('moment', (e, t, m) => { const p = num(e.power, 0.5), [shape, gap] = figure(e.name || ''); m.flourish(t, shape, 0.42 + 0.4 * p, gap); });
     on('place', (e, t, m) => { const p = e.place || {}, now = this.ctx.currentTime, was = this._been.get(p.id); this._been.set(p.id, now); this._since = now; if (was === undefined || now - was > 90) m.arrive(t, p.kind); });
     on('life', (e, t, m) => m.sighting(t, e.kind, e.p ? this._where(e.p).pan : undefined)); on('lifeSplash', (e, t, m, s) => s.lifeSplash(e, this._where(e.p))); on('greenFlash', (e, t, m) => m.glow(t));
-    on('lifeGreet', (e, t, m, s) => { if (e.p) { if (e.kind === 'flock') s.cries(e.p); else m.sighting(t, 'hello ' + e.kind, this._where(e.p).pan); } });
+    on('lifeGreet', (e, t, m, s) => { if (e.p) { if (e.kind === 'flock') s.cries(e.p); else if (e.kind === 'fluke') { s.fluke(e.p); m.sighting(t, 'hello fluke', this._where(e.p).pan); } else m.sighting(t, 'hello ' + e.kind, this._where(e.p).pan); } });
     on('closeout', (e, t, m, s) => { const w = this.game.wave; if (Number.isFinite(e.x) && w) s.closeout(e.x, w.k * GAP - 2); });
     b.on('start', () => { this._hello = true; });
   }
@@ -98,13 +98,14 @@ export class Audio {
     this.band.update(now, st); this.band.pump(now, Math.min(1, 0.16 + 2.2 * this._gap));
     // the desk
     const under = r?.mode === 'under' && !this.paused; d.sea.to(under ? 360 : m.top, now, under ? 0.045 : 0.11); d.tube.to(Math.max(0.34 * st.tube, 0.16 * num(this.surf.cave)) * (this.paused ? 0 : 1), now); d.sfxLP.to(st.tube > 0.05 ? m.top + (3400 - 1500 * sat(-num(r?.d) / 11) - m.top) * Math.min(1, st.tube * 1.2) : m.top, now, st.tube > 0.5 ? 0.12 : 0.05);
-    d.music.to(TRIM.music * taper(this._m) * (under ? 0.6 : 1) * (1 - 0.22 * this.surf.duck) * (st.pulse || 1) * (1 - 0.2 * st.tube), now, this.surf.duck > 0.25 ? 0.03 : 0.1); d.sfx.to(TRIM.sfx * taper(this._s), now); d.tubeRet.to(0.5 + 0.5 * taper(this._s), now); d.out.to(this.hidden ? 0 : taper(this._v) * (this.paused ? 0.7 : 1), now, this.paused ? 0.35 : 0.14);
+    d.music.to(TRIM.music * taper(this._m) * (under ? 0.6 : 1) * (1 - 0.22 * this.surf.duck) * (st.pulse || 1) * (1 - 0.2 * st.tube) * (1 - 0.34 * st.sea), now, this.surf.duck > 0.25 ? 0.03 : 0.1); d.sfx.to(TRIM.sfx * taper(this._s), now); d.tubeRet.to(0.5 + 0.5 * taper(this._s), now); d.out.to(this.hidden ? 0 : taper(this._v) * (this.paused ? 0.7 : 1), now, this.paused ? 0.35 : 0.14);
   }
   // How much is going on. Riding, the band follows flow with a little extra in the pocket; in the open it
   // relaxes to a few players and stays there. Quick to arrive with a wave, slow to let one go.
   _energy(dt, now, g, r, title) {
-    const st = this.st, L = sat(num(g.flow?.level)), W = g.dir ? sat(num(g.dir.with)) : 1; this.riding += (W - this.riding) * (1 - Math.exp(-dt * (W > this.riding ? 1.3 : 0.14))); st.sea = title ? 0 : 1 - this.riding;
-    const want = title ? Math.min(L, 0.12) : lerp(0.05 + Math.min(0.5 * L, 0.155), sat(L + 0.03 * num(r?.pocket) + 0.05 * num(r?.tube)), this.riding); this.level += (want - this.level) * (1 - Math.exp(-dt * 1.5));
+    // (flying over a line that happens to break nearby is not riding it)
+    const st = this.st, L = sat(num(g.flow?.level)), W = r?.mode === 'air' && this._over ? 0 : g.dir ? sat(num(g.dir.with)) : 1; this.riding += (W - this.riding) * (1 - Math.exp(-dt * (W > this.riding ? 1.3 : 0.3))); st.sea = title ? 0 : 1 - this.riding;
+    const want = title ? Math.min(L, 0.12) : lerp(0.05 + Math.min(0.4 * L, 0.1), sat(L + 0.03 * num(r?.pocket) + 0.05 * num(r?.tube)), this.riding); this.level += (want - this.level) * (1 - Math.exp(-dt * 1.5));
     // where we are: close to land or over a bank the choir comes in and slowly steps back again; deep water has a floor of its own
     let haven = 0, deep = 0; if (g.world && !title) for (let i = 0; i < 4; i++) { const p = g.world.near[i]; if (!p) break; if (p.kind === 'deep') deep = Math.max(deep, smooth(p.r, 0.5 * p.r, p.dist)); else haven = Math.max(haven, smooth(p.reach, 0.6 * p.reach, p.dist)); }
     st.haven = haven * (0.35 + 0.65 * Math.exp(-Math.max(0, now - this._since - 25) / 30)); st.deep = deep;

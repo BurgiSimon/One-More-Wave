@@ -96,9 +96,10 @@ export class Input {
       if (e.pointerType === 'mouse') { this._real('mouse'); this.mouse.down = true; this.mouse.x = e.clientX; try { el.setPointerCapture(e.pointerId); } catch { /* already gone */ } return; }
       this._real('touch');
       const turned = this.touches.find((t) => t.turned); if (turned && e.clientX < turned.x) { turned.role = 'hold'; turned.turned = false; }   // the left thumb is back: the right one only holds again
+      const early = this.touches.find((t) => t.role === 'maybe'); if (early) early.role = e.clientX < early.x ? 'hold' : 'steer';   // both thumbs came down together: the left one steers, whichever was first
       const steering = this.touches.some((t) => t.role !== 'hold'), holding = this.touches.some((t) => t.role === 'hold');
       const role = steering ? 'hold' : holding || e.clientX < innerWidth * 0.46 ? 'steer' : 'maybe';
-      this.touches.push({ id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ya: e.clientY, age: 0, alone: 0, role, pull: false, turned: false });
+      this.touches.push({ id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ya: e.clientY, xr: e.clientX, rest: 0, age: 0, alone: 0, lone: !this.touches.length, role, pull: false, turned: false });
     });
     const up = (e) => { if (e.pointerType === 'mouse') { this.mouse.down = false; return; } const i = this.touches.findIndex((t) => t.id === e.pointerId); if (i >= 0) this.touches.splice(i, 1); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -196,16 +197,18 @@ export class Input {
     const span = clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 72); let s = 0, h = false, p = 0; const T = this.touches;
     let steerer = T[0]; for (let i = T.length - 1; i >= 0; i--) if (T[i].role === 'steer' || (T[i].role === 'maybe' && steerer.role === 'hold')) steerer = T[i];
     for (let i = 0; i < T.length; i++) {
-      const t = T[i]; this.idle = 0; t.age += dt; t.alone = T.length === 1 ? t.alone + dt : 0; if (t.role === 'hold' && t.age > 0.14 && t.alone < 0.2) t.x0 = t.x; const dx = t.x - t.x0;
-      // a lone thumb on the right: a still press is a hold, an instant swipe is steering
+      const t = T[i]; this.idle = 0; t.age += dt; t.alone = T.length === 1 ? t.alone + dt : 0; if (t.role === 'hold' && !t.lone && t.age > 0.14 && t.alone < 0.2) t.x0 = t.x; const dx = t.x - t.x0;
+      // a lone thumb on the right: a still press is a hold, setting off soon is steering
       if (t.role === 'maybe') { if (Math.abs(dx) > 9) t.role = 'steer'; else if (t.age > 0.06) t.role = 'hold'; }
-      else if (t.role === 'hold' && t.age < 0.14 && T.length === 1 && Math.abs(dx) > 12) t.role = 'steer';
+      else if (t.role === 'hold' && t.lone && t.age < 0.6 && T.length === 1 && Math.abs(dx) > 12) t.role = 'steer';   // a calm hand takes half a second over a drag, and must not end up holding all the way
       else if (t.role === 'hold' && t.alone > 0.2 && Math.abs(dx) > 26) { t.role = 'steer'; t.turned = t.pull = true; t.y0 = t.y - span * 0.9; } // one-handed: the holding thumb may steer as well, and still holds until it moves up
       if (t.role === 'hold') h = true;
       if (t !== steerer) continue;
       // a thumb that came down close to the edge of the glass gets its full turn in the room it has
       const room = Math.min(span, Math.max(24, (dx < 0 ? t.x0 : innerWidth - t.x0) - 10)); s = curve(dx / room, 0.07, 1, 1.15);
       const lim = room * 1.3; if (Math.abs(dx) > lim) t.x0 = t.x - Math.sign(dx) * lim;             // the anchor follows, so reversing is always short
+      // as with the mouse: a thumb left almost straight out at sea becomes straight, so nobody drifts in circles
+      if (Math.abs(t.x - t.xr) > 3) { t.xr = t.x; t.rest = 0; } else t.rest += dt; if (!air && t.rest > 0.35 && Math.abs(dx) < room * 0.24 && this.open) t.x0 = damp(t.x0, t.x, 1.8, dt);
       if (t.role !== 'steer') continue;
       t.y0 = Math.min(t.y0, t.y + span * 0.35); t.y0 = Math.max(t.y0, t.y - span * 1.2);
       const vy = (t.y - t.y0) / span; if (!t.pull && vy > 0.75 && vy > 0.45 * Math.abs(dx) / span) t.pull = true; else if (t.pull && vy < 0.45) t.pull = false;

@@ -63,7 +63,7 @@ export class Mixer {
   // whose damp(t, tc) lets go of the note.
   play(buf, bus, t, gain, rate = 1, o = NONE) {
     if (!buf) return null; const c = this.ctx, now = c.currentTime; if (t < now) t = now; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = rate; if (o.loop) s.loop = true;
-    if (o.attack) { g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(gain, t, o.attack / 3); } else g.gain.setValueAtTime(gain, t); // buffers begin and end at zero, so no click
+    if (o.attack) { g.gain.value = 0; /* a tape that begins in the middle must not slip a sample through before the first event */ g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(gain, t, o.attack / 3); } else g.gain.setValueAtTime(gain, t); // buffers begin and end at zero, so no click
     let q = null; if (o.lp && o.lp < 9000) { q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = o.lp; q.Q.value = 0.4; s.connect(q); q.connect(g); } else s.connect(g); let p = null; if (o.pan) { p = c.createStereoPanner ? c.createStereoPanner() : null; if (p) { p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); p.connect(bus); } } if (!p) g.connect(bus);
     if (o.bend) s.playbackRate.setValueCurveAtTime(o.bend, t, o.bendDur);
     s.start(t, o.offset || 0); this.voices++;

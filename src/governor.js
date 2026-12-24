@@ -6,7 +6,10 @@
 // (cost follows pixel count, so the linear scale follows its square root).
 //
 //   too slow          -> step down at once
-//   room to spare     -> step up, carefully, and remember a ceiling that failed
+//   room to spare     -> step up, carefully. If that was one too many, straight back to
+//                        the size that ran smoothly, and leave it at that: the next try
+//                        waits twice as long. A picture that keeps changing its mind
+//                        about how sharp it is looks worse than either
 //   no use stepping   -> if two steps down changed nothing, the limit is not the
 //                        GPU (a 30 fps battery cap, a slow main thread): give the
 //                        sharpness back and leave it alone for a while
@@ -24,7 +27,7 @@ export class Governor {
   constructor(game, coarse) {
     this.game = game; this.budget = coarse ? START_PIXELS.touch : START_PIXELS.desktop;
     this.scale = 1; this.lite = false; this.ceiling = 1; this.ceilingAge = 0; this.settle = 2.2; // let the shaders compile first
-    this.frames = new Float32Array(240); this.n = 0; this.t = 0; this.calm = 0; this.tries = []; this.hold = 0; this.held = 0; this.gpu = 0;
+    this.frames = new Float32Array(240); this.n = 0; this.t = 0; this.calm = 0; this.tries = []; this.good = 1; this.rest = 60; this.up = this.raised = false; this.hold = 0; this.held = 0; this.gpu = 0;
     this._timer(game.renderer.getContext());
   }
   // sharpest useful drawing buffer for this window, before scaling
@@ -46,24 +49,29 @@ export class Governor {
   _judge(ft) {
     if (this.hold > 0) return;
     if (ft > SLOW) {
+      if (this.raised) { this.raised = false; this.rest = Math.min(960, this.rest * 2); }   // going up did not last: wait longer before the next try
+      if (this.up) { this.up = false; this._cap(this.good); this.tries.length = 0; this._set(this.good); return; }   // the last step up was one too many
       this.calm = 0; const T = this.tries; T.push({ ft, scale: this.scale }); if (T.length > 4) T.shift();
       const a = T[0], down = a.scale / this.scale;
-      if (T.length >= 3 && down > 1.3 && ft > a.ft * 0.93) { this.hold = 45 * 2 ** Math.min(4, this.held++); T.length = 0; this._set(a.scale); return; } // resolution is not the problem
+      if (T.length >= 3 && down > 1.5 && ft > a.ft * 0.93) { this.hold = 45 * 2 ** Math.min(4, this.held++); T.length = 0; this._set(a.scale); return; } // resolution is not the problem
       if (this.scale <= this.floor() + 1e-3) { if (!this.lite) this._lite(); return; }
-      if (this.up) { this.ceiling = this.scale * 0.98; this.ceilingAge = 0; this.up = false; }                             // the last step up was one too many
-      this._set(this.scale * clamp(Math.sqrt(GOAL / ft), 0.62, 0.93)); return;
+      // Close to the refresh rate an interval says that we missed, not by how much: a card that needs 17 ms shows 33. So
+      // one missed refresh is worth a modest step, unless the card itself has told us what it needs. Further off, go boldly
+      const need = this.gpu > GOAL * 0.8 ? this.gpu * 1.2 : ft > 36 ? ft : Math.min(ft, 21); this._cap(this.scale * 0.95);
+      this._set(this.scale * clamp(Math.sqrt(GOAL / need), 0.62, 0.93)); return;
     }
     // smooth again, but only by going soft: fewer fine layers buy sharpness back
-    if (this.tries.length && this.scale < 0.6 && !this.lite) { this.tries.length = 0; this._lite(); return; }
-    this.tries.length = 0; if (this.up && this.calm > 2) this.up = false; this.calm += 1; if (this.ceilingAge > 90) this.ceiling = 1;
+    this.calm += 1; if (this.scale < 0.6 && !this.lite && this.ceiling < 0.6 && this.calm > 2) { this.tries.length = 0; this._lite(); return; }
+    this.tries.length = 0; if (this.up && this.calm > 3) this.up = false; if (this.ceilingAge > this.rest) this.ceiling = 1;
     if (this.scale >= Math.min(1, this.ceiling) - 0.01) return;
     if (this.gpu > 0) { if (this.gpu < GOAL * 0.62 && this.calm >= 3) this._raise(clamp(Math.sqrt(GOAL * 0.8 / this.gpu), 1.04, 1.22)); }
     else if (ft < 12) { if (this.calm >= 3) this._raise(1.12); }
     else if (this.calm >= 12) this._raise(1.10);                                                                          // blind: try it and see
   }
-  _raise(k) { this.up = true; this.calm = 0; this._set(Math.min(this.scale * k, this.ceiling)); }
+  _cap(s) { this.ceiling = s; this.ceilingAge = 0; }
+  _raise(k) { this.good = this.scale; this.up = this.raised = true; this.calm = 0; this._set(Math.min(this.scale * k, this.ceiling)); }
   // out of resolution to trade: ask the modules to drop their finest layers, once
-  _lite() { this.lite = true; this.game.setLite?.(true); this._clear(1.2); }
+  _lite() { this.lite = true; this.ceiling = 1; this.game.setLite?.(true); this._clear(1.2); }
 
   // --- GPU timer, one query at a time, a few times a second
   _timer(gl) { try { this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); } catch { this.ext = null; } this.gl = gl; this.query = null; this.live = false; this.wait = 0; }
