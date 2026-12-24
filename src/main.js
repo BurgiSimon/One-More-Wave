@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp, smooth } from './mathx.js';
 import { Bus } from './bus.js';
 import { Wave, U } from './wave.js';
+import { World } from './world.js';
 import { Rider } from './rider.js';
 import { Director } from './director.js';
 import { Autopilot } from './autopilot.js';
@@ -38,8 +39,9 @@ class Game {
     this.gov = new Governor(this, coarse);
 
     this.wave = new Wave(); this.wave.peelX = -12;
+    this.world = this.wave.world = new World(this.wave, this.bus, (Date.now() & 0xffff) || 5);
     this.dir = new Director(this.wave, this.bus, (Date.now() & 0xffff) || 7);
-    this.rider = new Rider(this.wave, this.bus); this.rider.reset(0, U.HIGH);
+    this.rider = new Rider(this.wave, this.bus); this.rider.reset(0, U.HIGH); this.world.update(0, this.rider);
     this.auto = new Autopilot((Date.now() >> 3) & 0xffff);
 
     // the order matters: later modules read uniforms and hooks of earlier ones
@@ -109,6 +111,7 @@ class Game {
     const wdt = this.wdt = dt * this.timeScale * (1 - this.slow) * this.held;
     const n = Math.max(1, Math.ceil(wdt / STEP)), h = wdt / n;
     for (let k = 0; k < n; k++) { this.dir.step(h, r); r.step(h, c); }
+    this.world.update(wdt, r);
 
     // the world runs on slowed time; lens, sound and interface on real time
     this.flow.update(wdt); ENV.u.uFlow.value = this.flow.level;

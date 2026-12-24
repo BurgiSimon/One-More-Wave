@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A chill browser surfing game about carving, tubes and airs on an endless wave.",
+  "description": "A chill browser surfing game about carving, tubes and airs on an open sea.",
   "scripts": {
     "build": "node tools/build.mjs",
     "shot": "node tools/shot.mjs",
-    "feel": "node tools/feel.mjs"
+    "feel": "node tools/feel.mjs",
+    "sea": "node tools/sea.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

@@ -6,6 +6,7 @@
 //  bass drums ──────────── rhythm ┴ hp ─ lp ─ dry ─ music ┤
 //                                                         ├ sea(lp) ─ glue ─ ceiling ─ out
 //  loops, one-shots ─────── sfx ─┬ shelf ─ lp ─ sfxOut ───┤
+//  (each already in its place, left to right)
 //                                └ tube room ─────────────┘
 export class Dial { // a parameter that glides; skips changes nobody could hear
   constructor(param, v, tc = 0.06) { this.p = param; this.v = v; this.tc = tc; this.at = -1; param.value = v; }
@@ -40,15 +41,16 @@ export class Mixer {
     this.ep = G(1, this.colour); this.lead = G(1, this.colour); this.leadSpring = G(0.35, this.springIn); this.lead.connect(this.leadSpring);
     this.rider = G(1, this.colour); this.riderHall = G(0.4, this.hallIn); this.rider.connect(this.riderHall);
     this.shim = G(1, this.hallIn); this.shimDry = G(0.3, this.colour); this.shim.connect(this.shimDry); // mostly room, hardly any source
+    this.haven = G(0, this.colour); this.deep = G(0, this.colour); // the two layers places bring with them
     this.bass = G(1, this.rhythm); this.drums = G(1, this.rhythm); this.drumHall = G(0.06, this.hallIn); this.rhythm.connect(this.drumHall); // after the gate, so an air is truly without drums
 
     // water
-    this.sfxOut = G(1); this.sfxOut.channelCount = 2; this.sfxOut.channelCountMode = 'explicit'; this.keepLR = G(1, this.master); this.swapLR = G(0, this.master); this.sfxOut.connect(this.keepLR); { const sp = ctx.createChannelSplitter(2), me = ctx.createChannelMerger(2); this.sfxOut.connect(sp); sp.connect(me, 0, 1); sp.connect(me, 1, 0); me.connect(this.swapLR); } this.sfxLP = B('lowpass', top, 0.4, this.sfxOut); this.shelf = B('highshelf', 2500, 0.7, this.sfxLP); this.shelf.gain.value = -7; this.sfx = G(1, this.shelf);
+    this.sfxOut = G(1, this.master); this.sfxLP = B('lowpass', top, 0.4, this.sfxOut); this.shelf = B('highshelf', 2500, 0.7, this.sfxLP); this.shelf.gain.value = -7; this.sfx = G(1, this.shelf);
     this.tubeSend = G(0); this.sfx.connect(this.tubeSend); this.tubeMus = G(0); this.colour.connect(this.tubeMus); this.tubeRet = G(1, this.master);
 
     // dials for everything that is played live
     const D = (p, tc) => new Dial(p, p.value, tc);
-    this.d = { keepLR: D(this.keepLR.gain, 0.05), swapLR: D(this.swapLR.gain, 0.05), out: D(this.out.gain, 0.12), sea: D(this.sea.frequency, 0.09), music: D(this.music.gain, 0.1), dry: D(this.dry.gain, 0.05), lp: D(this.lp.frequency, 0.12), hp: D(this.hp.frequency, 0.1), rhythm: D(this.rhythm.gain, 0.05), bass: D(this.bass.gain, 0.08), hall: D(this.hallSend.gain, 0.2), hallTone: D(this.hallIn.frequency, 0.2), pad: D(this.pad.gain, 0.4), padLP: D(this.padLP.frequency, 0.4), gtr: D(this.gtr.gain, 0.25), ep: D(this.ep.gain, 0.3), lead: D(this.lead.gain, 0.25), rider: D(this.rider.gain, 0.15), trem: D(this.tremDepth.gain, 0.6), gtrSpring: D(this.gtrSpring.gain, 0.5), sfx: D(this.sfxOut.gain, 0.1), sfxLP: D(this.sfxLP.frequency, 0.08), tube: D(this.tubeSend.gain, 0.18), tubeMus: D(this.tubeMus.gain, 0.25), tubeRet: D(this.tubeRet.gain, 0.1) };
+    this.d = { haven: D(this.haven.gain, 1.2), deep: D(this.deep.gain, 1.6), out: D(this.out.gain, 0.12), sea: D(this.sea.frequency, 0.09), music: D(this.music.gain, 0.1), dry: D(this.dry.gain, 0.05), lp: D(this.lp.frequency, 0.12), hp: D(this.hp.frequency, 0.1), rhythm: D(this.rhythm.gain, 0.05), bass: D(this.bass.gain, 0.08), hall: D(this.hallSend.gain, 0.2), hallTone: D(this.hallIn.frequency, 0.2), pad: D(this.pad.gain, 0.4), padLP: D(this.padLP.frequency, 0.4), gtr: D(this.gtr.gain, 0.25), ep: D(this.ep.gain, 0.3), lead: D(this.lead.gain, 0.25), rider: D(this.rider.gain, 0.15), trem: D(this.tremDepth.gain, 0.6), gtrSpring: D(this.gtrSpring.gain, 0.5), sfx: D(this.sfxOut.gain, 0.1), sfxLP: D(this.sfxLP.frequency, 0.08), tube: D(this.tubeSend.gain, 0.18), tubeMus: D(this.tubeMus.gain, 0.25), tubeRet: D(this.tubeRet.gain, 0.1) };
     this.top = top;
   }
   // rooms are plugged in when their impulses are cooked
@@ -57,16 +59,16 @@ export class Mixer {
     plug('hall', 'room/hall', [this.hallIn], this.hallRet); plug('spring', 'room/spring', [this.springIn], this.springRet); plug('tubeRoom', 'room/tube', [this.tubeSend, this.tubeMus], this.tubeRet);
   }
 
-  // One voice: buffer -> gain (-> pan) -> bus. Frees itself. Returns a handle
+  // One voice: buffer (-> low-pass) -> gain (-> pan) -> bus. Frees itself. Returns a handle
   // whose damp(t, tc) lets go of the note.
   play(buf, bus, t, gain, rate = 1, o = NONE) {
     if (!buf) return null; const c = this.ctx, now = c.currentTime; if (t < now) t = now; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = rate; if (o.loop) s.loop = true;
     if (o.attack) { g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(gain, t, o.attack / 3); } else g.gain.setValueAtTime(gain, t); // buffers begin and end at zero, so no click
-    s.connect(g); let p = null; if (o.pan) { p = c.createStereoPanner ? c.createStereoPanner() : null; if (p) { p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); p.connect(bus); } } if (!p) g.connect(bus);
+    let q = null; if (o.lp && o.lp < 9000) { q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = o.lp; q.Q.value = 0.4; s.connect(q); q.connect(g); } else s.connect(g); let p = null; if (o.pan) { p = c.createStereoPanner ? c.createStereoPanner() : null; if (p) { p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); p.connect(bus); } } if (!p) g.connect(bus);
     if (o.bend) s.playbackRate.setValueCurveAtTime(o.bend, t, o.bendDur);
     s.start(t, o.offset || 0); this.voices++;
     const v = { s, g, t, gain, end: false, damp(at, tc) { if (this.end) return; this.end = true; const T = Math.max(at, this.t + 0.003, c.currentTime); g.gain.setTargetAtTime(0, T, tc); try { s.stop(T + tc * 7); } catch { /* already over */ } }, kill() { this.end = true; try { s.stop(0); } catch { /* fine */ } } }; // kill: only for a note that has not sounded yet
-    s.onended = () => { this.voices--; s.disconnect(); g.disconnect(); p?.disconnect(); v.end = true; };
+    s.onended = () => { this.voices--; s.disconnect(); q?.disconnect(); g.disconnect(); p?.disconnect(); v.end = true; };
     return v;
   }
 }
