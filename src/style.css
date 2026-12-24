@@ -1,0 +1,172 @@
+@font-face{font-family:Kalnia;src:url(./fonts/kalnia-600.woff2) format('woff2');font-weight:600;font-display:block}
+/* Kalnia's own 4 and 7 are too ornate to read at speed: figures come from Chonburi, same weight and width */
+@font-face{font-family:Kalnia;src:url(./fonts/chonburi-figures.woff2) format('woff2');font-weight:600;font-display:block;unicode-range:U+30-39}
+@font-face{font-family:Jost;src:url(./fonts/jost-400-600.woff2) format('woff2');font-weight:400 600;font-display:block}
+
+:root{
+  --deep:#0b2a3a; --ink:#071f2a; --foam:#fff3e3; --sun:#d8432b;
+  --show:Kalnia,'Bodoni 72',Didot,Georgia,serif; --text:Jost,Futura,'Century Gothic','Avenir Next',sans-serif;
+  --swell:cubic-bezier(.22,.8,.22,1);
+  --t:env(safe-area-inset-top,0px); --r:env(safe-area-inset-right,0px); --b:env(safe-area-inset-bottom,0px); --l:env(safe-area-inset-left,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b2a3a;overflow:hidden;overscroll-behavior:none;color-scheme:dark}
+body{font:500 17px/1.4 var(--text);color:var(--foam);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#ui{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.no-cursor #c{cursor:none}
+
+.curtain{position:absolute;inset:0;background:#0b2a3a;transition:opacity 1.3s ease-out}
+.curtain.up{opacity:0}
+.curtain.off{display:none}
+
+/* ---------- the invitation: a longboard lying on the water ---------- */
+.title{position:absolute;inset:0;pointer-events:auto;cursor:pointer;visibility:hidden;transition:visibility 0s .5s;touch-action:manipulation}
+.at-title .title{visibility:visible;transition-delay:0s}
+.board{position:relative;display:inline-grid;place-items:center;height:60px;padding:0 60px 3px 46px;pointer-events:auto;color:var(--ink);font:600 25px/1 var(--show);letter-spacing:-.005em;white-space:nowrap;transition:transform .7s var(--swell)}
+.board i{position:absolute;inset:0}
+.board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.board .deck{fill:var(--foam)}
+.board .wake{fill:none;stroke:var(--foam);stroke-width:2;stroke-linecap:round;opacity:0;transform:translateX(16px);transition:opacity .35s,transform .8s var(--swell)}
+.board span{position:relative}
+.board:focus-visible{outline:none}
+.board .halo{fill:none;stroke:var(--foam);stroke-width:2;transform:scale(1.055,1.24);transform-origin:50% 50%;opacity:0}
+.board:focus-visible .halo{opacity:1}
+@media (hover:hover){.board:hover{transform:translateX(10px)}.board:hover .wake{opacity:.8;transform:none}}
+.board:active{transform:translateX(14px) scale(.985)}
+#go{position:absolute;left:max(calc(5.5vw - 4px),16px);bottom:calc(var(--b) + clamp(18px,9.5vh,96px));opacity:0;transform:translate(-46px,6px);transition:opacity .45s,transform .7s var(--swell)}
+.at-title #go{opacity:1;transform:none;transition:opacity 1s 1.7s,transform 1.6s 1.7s var(--swell)}
+.at-title #go>*{animation:bob 5.2s 3.4s ease-in-out infinite} /* the parts bob, the hit area stays put */
+.at-title.at-pause #go{opacity:0;transition:opacity .3s}
+.left #go{left:auto;right:max(calc(5.5vw - 4px),16px)}
+@keyframes bob{0%,100%{translate:0 0;rotate:0deg}40%{translate:0 -4px;rotate:-.7deg}75%{translate:0 2px;rotate:.5deg}}
+@media (max-aspect-ratio:4/5){#go,.left #go{left:0;right:0;margin:auto;width:max-content;bottom:calc(var(--b) + clamp(40px,11vh,120px))}}
+
+.menu-btn{position:absolute;top:calc(var(--t) + 10px);right:calc(var(--r) + 10px);width:48px;height:48px;display:grid;place-items:center;border-radius:50%;pointer-events:auto;opacity:.78;transition:opacity .4s}
+.menu-btn svg{width:28px;height:28px;fill:none;stroke:var(--foam);stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 3px rgb(0 20 30/.55))}
+.menu-btn:hover,.menu-btn:focus-visible{opacity:1}
+.menu-btn:focus-visible{outline:2px solid var(--foam);outline-offset:-4px}
+.at-pause .menu-btn,.watching .menu-btn{opacity:0;visibility:hidden}
+.quiet .menu-btn{opacity:.35}
+
+/* ---------- during a ride ---------- */
+.low{position:absolute;isolation:isolate;left:0;right:0;bottom:calc(var(--b) + clamp(14px,4.5vh,44px));display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px);padding:0 16px;text-align:center;transition:opacity .5s}
+.at-title .low,.watching .low,.at-pause .low{opacity:0}
+.moments{position:relative;isolation:isolate;opacity:0;transition:opacity .5s}
+.moments.on{opacity:1}
+.moments.gone{animation:drift 1.7s ease-in forwards}
+@keyframes drift{0%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translate(-26px,3px);filter:blur(5px)}}
+.phrase{display:inline-flex;font:600 clamp(25px,2.7vw,40px)/1.2 var(--show);letter-spacing:-.01em;white-space:nowrap}
+.word{overflow:hidden;padding:2px .03em 5px;margin-bottom:-5px}
+.word b{display:inline-block;font-weight:600;animation:surface calc(.75s + .25s*var(--p,0)) var(--swell) both}
+.word small{font:500 .56em var(--text);letter-spacing:0;margin-left:.45em;opacity:.85}
+@keyframes surface{from{transform:translateY(105%) rotate(2deg);opacity:0}to{transform:none;opacity:1}}
+.swell{display:block;height:20px;margin:0 -44px;overflow:visible;-webkit-mask:linear-gradient(90deg,transparent,#000 24% 76%,transparent);mask:linear-gradient(90deg,transparent,#000 24% 76%,transparent)}
+.swell path{fill:none;stroke:var(--foam);stroke-width:1.7;stroke-linejoin:round}
+/* a little shade on the water, so the words never fight the glitter */
+.moments::before,.hint::before{content:'';position:absolute;z-index:-1;inset:-26px -90px -18px;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 62%,transparent),color-mix(in srgb,var(--ink) 44%,transparent) 46%,color-mix(in srgb,var(--ink) 14%,transparent) 78%,transparent)}
+.hint::before{inset:-14px -50px}
+
+.hint{position:relative;isolation:isolate;height:34px;font:500 clamp(17px,1.35vw,20px)/34px var(--text);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .6s var(--swell);white-space:nowrap}
+.hint.on{opacity:1;transform:none}
+.hint span{display:inline-flex;align-items:center;gap:.28em}
+.cap{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border:1.5px solid currentColor;border-radius:6px;font:600 14px/1 var(--text);margin:0 1px;vertical-align:middle}
+.cap.wide{padding:0 9px}
+.cap svg{width:16px;height:16px;margin:0 -2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.thumb{position:absolute;left:0;top:0;opacity:0;transition:opacity .5s}
+.thumb::before{content:'';position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.thumb.on{opacity:1;transition-duration:.12s}
+.ring::before{width:124px;height:124px;border:1.5px solid var(--foam);opacity:.34}
+.nub::before{width:52px;height:52px;background:var(--foam);opacity:.26;transition:width .2s var(--swell),height .2s var(--swell),opacity .2s}
+.nub.held::before{width:70px;height:70px;opacity:.44}
+.press::before{width:92px;height:92px;border:2px solid var(--foam);background:color-mix(in srgb,var(--foam) 18%,transparent);opacity:.6;animation:press .28s var(--swell)}
+@keyframes press{from{width:150px;height:150px;opacity:0}}
+
+/* ---------- the menu: a printed sheet with a swell for an edge ---------- */
+.sheet{position:absolute;inset:0 auto 0 0;width:min(460px,56vw);color:var(--foam);transform:translateX(calc(-100% - 70px));visibility:hidden;overflow:visible;transition:transform .42s cubic-bezier(.5,0,.8,.4),visibility 0s .42s;pointer-events:auto}
+.sheet.on{transform:none;visibility:visible;transition:transform .75s var(--swell)}
+.edge svg{position:absolute;overflow:visible}
+/* one shape is both sheet and edge. A hair of transparency, because some compositors drop the canvas behind an opaque full-width layer */
+.edge .fill{fill:var(--deep);fill-opacity:.97}
+.edge .line{fill:none;stroke:var(--foam);stroke-width:1.6;opacity:.7}
+.edge .side{left:calc(100% - 1px);top:0;width:44px;height:100%}
+.edge .top{display:none}
+.scroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:calc(var(--t) + clamp(20px,5vh,52px)) 12px calc(var(--b) + 40px) calc(var(--l) + clamp(22px,3vw,44px));outline:none;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--foam) 35%,transparent) transparent;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.sheet h2{font:600 clamp(34px,5.6vh,46px)/1 var(--show);letter-spacing:-.02em;margin:0 0 14px}
+.sheet .log{margin:0 0 22px;max-width:23em;font-size:17px;line-height:1.45;opacity:.88;font-variant-numeric:tabular-nums;text-wrap:pretty}
+.sheet h3{font:600 21px/1.2 var(--show);letter-spacing:-.005em;margin:0 0 12px}
+.sheet section{margin-top:34px}
+.sheet .board{height:60px;margin-left:-4px}
+.row{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:10px}
+.plain{min-height:44px;font-size:17px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px;text-decoration-color:color-mix(in srgb,var(--foam) 45%,transparent);transition:text-decoration-color .2s}
+.plain:hover{text-decoration-color:var(--foam)}
+.plain:focus-visible,.check input:focus-visible{outline:2px solid var(--foam);outline-offset:4px;border-radius:4px}
+
+.sheet label{cursor:pointer}
+.sheet input[type=radio]{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;pointer-events:none}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px}
+.tile{position:relative;display:block;font-size:15px;line-height:1.2}
+.tile .art{display:block;height:74px;border-radius:5px;margin-bottom:7px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foam) 22%,transparent);transition:transform .5s var(--swell)}
+.tile span{opacity:.86}
+.tile:hover .art{transform:translateY(-2px)}
+.tile:has(:checked) .art{box-shadow:0 0 0 3px var(--deep),0 0 0 5px var(--foam)}
+.tile:has(:checked) span,.chip:has(:checked) span{opacity:1}
+.tile:has(:focus-visible) .art{outline:2px solid var(--foam);outline-offset:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 17px;border-radius:22px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--foam) 34%,transparent);font-size:16px;transition:background .25s,color .25s}
+.chip:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--foam) 70%,transparent)}
+.chip:has(:checked){background:var(--foam);color:var(--ink);box-shadow:none}
+.chip:has(:focus-visible){outline:2px solid var(--foam);outline-offset:3px}
+.tile.deck .art{height:auto;box-shadow:none!important;padding:7px 0 3px;margin-bottom:3px}
+.tile.deck svg{display:block;width:100%;overflow:visible}
+.tile.deck:hover .art{transform:translateX(4px)}
+.tile.deck:has(:checked) span,.tile.deck:has(:checked) .art{opacity:1}
+.tile.deck .art{opacity:.62;transition:transform .5s var(--swell),opacity .3s}
+.tile.deck:hover .art{opacity:.9}
+.tile.deck:has(:checked) span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px}
+.tile.deck:has(:focus-visible) .art{outline-offset:3px;border-radius:6px}
+
+.slider{display:grid;grid-template-columns:74px 1fr;align-items:center;min-height:46px;max-width:340px}
+.slider input{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(90deg,var(--foam) var(--v),color-mix(in srgb,var(--foam) 32%,transparent) 0) 50%/100% 2px no-repeat;cursor:pointer;outline:none;touch-action:pan-y}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--foam);border:0}
+.slider input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--foam);border:0}
+.slider input::-moz-range-track{background:none}
+.slider input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--deep),0 0 0 5px var(--foam)}
+.slider input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--deep),0 0 0 5px var(--foam)}
+.check{display:inline-flex;align-items:center;gap:12px;min-height:44px}
+.check input{width:22px;height:22px;margin:0;accent-color:var(--foam)}
+
+.sheet dl{margin:0;max-width:400px}
+.sheet dl div{display:grid;grid-template-columns:minmax(104px,2fr) 5fr;gap:14px;padding:8px 0;font-size:16px;line-height:1.35;align-items:baseline}
+.sheet dl .gap{margin-top:14px}
+.sheet dt{opacity:.8}
+.sheet dd{margin:0}
+.sheet dl div:has(.cap){align-items:center}
+
+@media (max-width:640px) and (min-aspect-ratio:4/5){.sheet{width:74vw}}
+@media (max-aspect-ratio:4/5){
+  .sheet{inset:auto 0 0 0;width:100%;height:min(79%,calc(100% - 100px));transform:translateY(calc(100% + 60px))}
+  .edge .side{display:none}
+  .edge .top{display:block;left:0;bottom:calc(100% - 1px);width:100%;height:34px}
+  .scroll{padding:22px calc(var(--r) + 22px) calc(var(--b) + 48px) calc(var(--l) + 22px)}
+  .low{bottom:calc(var(--b) + 12vh)}
+}
+@media (max-height:460px){
+  #go{height:54px;font-size:22px;bottom:calc(var(--b) + 16px)}
+  .low{bottom:calc(var(--b) + 8px);gap:2px}
+  .phrase{font-size:22px}
+  .sheet h2{margin-bottom:10px}.sheet .log{margin-bottom:14px}.sheet section{margin-top:26px}
+}
+@media (max-width:380px){.tiles{gap:12px 10px}.tile{font-size:14px}.tile .art{height:62px}.phrase{font-size:21px}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}
+  .sheet,.board,.board .wake,.hint,#go,.tile .art{transition-duration:.01s!important;transition-delay:0s!important}
+}
+#sorry{position:fixed;inset:0;display:grid;align-content:center;gap:14px;padding:32px max(32px,14vw);background:linear-gradient(#0b2a3a,#12506055),#0b2a3a;font-size:18px;line-height:1.5}
+#sorry p{margin:0;font:600 clamp(40px,8vw,72px)/1 var(--show);letter-spacing:-.02em}
+#sorry span{max-width:34em}

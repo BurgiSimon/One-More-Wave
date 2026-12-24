@@ -1,0 +1,8 @@
+// title -> play blend contact sheet: node tools/start.mjs OUT [w] [h]
+import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+const require = createRequire('/opt/pw-browsers/'); let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
+const out = path.resolve(process.argv[2]), W = +process.argv[3] || 640, H = +process.argv[4] || 360; fs.mkdirSync(out, { recursive: true }); const html = path.join(out, 'b.html'); execFileSync('node', ['tools/build.mjs', '--out', html], { stdio: ['ignore', 'ignore', 'inherit'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.log(e.message)); p.on('console', (m) => m.type() === 'error' && console.log(m.text()));
+await p.goto('file://' + html); await p.waitForFunction('window.__surf', null, { timeout: 60000 }); await p.evaluate('__surf.manual=true; __env.drift=false; __surf.advance(8,60)');
+for (let i = 0; i < 12; i++) { if (i === 4) await p.evaluate('__surf.start(); __surf.input.idle=1e9;'); await p.evaluate(`__surf.advance(${i < 4 ? 2 : 0.5}, 60)`); await p.evaluate('__surf.render()'); await p.screenshot({ path: path.join(out, `f${String(i).padStart(2, '0')}.png`) }); }
+await b.close(); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(out, 'f%02d.png'), '-vf', `scale=${Math.min(560, W)}:-1,tile=4x3`, '-frames:v', '1', path.join(out, 'sheet.png')]);

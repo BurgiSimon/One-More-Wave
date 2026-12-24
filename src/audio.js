@@ -1,0 +1,105 @@
+// SOUND. Everything you hear is synthesised: audio/kitchen.js cooks the raw
+// sounds, audio/bank.js serves them, audio/mixer.js is the desk, audio/surf.js
+// the water and audio/music.js the band. This file wires them to the game and
+// looks after the browser's audio context.
+import { Bank, SURF, band } from './audio/bank.js';
+import { Mixer } from './audio/mixer.js';
+import { Surf } from './audio/surf.js';
+import { Music } from './audio/music.js';
+import { SCORES } from './audio/scores.js';
+
+const sat = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), num = (v, d = 0) => (Number.isFinite(v) ? v : d), taper = (v) => v * v; // sliders feel even with a square law
+const TRIM = { music: 0.8, sfx: 1.15 }; // the balance between the band and the sea
+
+export class Audio {
+  constructor(game, { ctx = null } = {}) {
+    this.game = game; this.ready = false; this.paused = false; this.hidden = false; this.ctx = null; this.dead = false;
+    this._v = 1; this._m = 1; this._s = 1; this.st = { level: 0, tube: 0, airUp: 0, duck: 0, calm: false, title: true, sfx: 1, amb: 1, fx: 1 }; this.level = 0; this._last = -1; this._spin = 0;
+    this.bank = new Bank(); this._given = ctx; this._bus();
+    // wake on any gesture: browsers hand out sound only then, and phones take it
+    // back whenever they like (calls, lock screen), so keep listening
+    if (!ctx && typeof addEventListener === 'function') {
+      const wake = () => { if (!this.dead && (!this.ctx || this.ctx.state !== 'running') && !document.hidden) this.unlock(); }; for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, wake, { capture: true, passive: true });
+      document.addEventListener('visibilitychange', () => this._visible(!document.hidden)); addEventListener('pagehide', () => this._visible(false)); addEventListener('pageshow', () => this._visible(true));
+      setTimeout(() => this._order(), 120); // let the first frames of the game through, then start cooking
+    }
+  }
+  _order() { if (this._ordered) return; this._ordered = true; const s = SCORES[this.game.env?.name] || SCORES.golden; const b = band(s); this.bank.want(SURF.slice(0, 4)); this.bank.want(b.slice(0, 19)); this.bank.want(SURF); this.bank.want(b); }
+
+  // Call from a click or key press. Never throws; safe to call again and again.
+  async unlock() {
+    if (this.dead) return; this._order();
+    try {
+      if (!this.ctx) { // must happen synchronously inside the gesture for Safari
+        const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!this._given && !C) { this.dead = true; return; }
+        this.ctx = this._given || new C({ latencyHint: 'interactive' }); this._open();
+      }
+      const c = this.ctx; if (this._given || c.state === 'running' || c.state === 'closed') return; if (this.hidden) return;
+      const p = c.resume(); try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, c.sampleRate); s.connect(c.destination); s.start(0); } catch { /* old iOS nudge, optional */ }
+      await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 600))]);
+    } catch (e) { if (!this.mix) { this.dead = true; this.ready = false; } }
+  }
+  _open() {
+    this.mix = new Mixer(this.ctx, this.bank); this.surf = new Surf(this.mix, this.bank); this.band = new Music(this.mix, this.bank, this.log); this.ready = true;
+    // the clock that keeps the band going when frames stop (pause menu, a stall)
+    if (!this._given) this.timer = setInterval(() => { if (this.ctx.state === 'running' && this.ctx.currentTime - this._last > 0.09) this._tick(0.1); }, 60);
+  }
+  _visible(v) { // a background tab fades to silence and then sleeps
+    this.hidden = !v; clearTimeout(this._sleep); const c = this.ctx; if (!c) return;
+    if (!v) { this.mix.out.gain.setTargetAtTime(0, c.currentTime, 0.12); this.mix.d.out.v = 0; this._sleep = setTimeout(() => { if (this.hidden) c.suspend?.().catch(() => {}); }, 700); }
+    else { c.resume?.().catch(() => {}); this.mix.d.out.at = -1; }
+  }
+
+  get volume() { return this._v; } get music() { return this._m; } get sfx() { return this._s; }
+  setVolume(v) { this._v = sat(num(v, 1)); } setMusic(v) { this._m = sat(num(v, 1)); } setSfx(v) { this._s = sat(num(v, 1)); }
+  setPaused(p) { this.paused = !!p; }
+
+  // ------------------------------------------------------------------ events
+  _bus() {
+    const b = this.game.bus; if (!b?.on) return; const on = (n, f) => b.on(n, (e) => { if (!this.ready || this.paused || this.hidden) return; try { f(e || {}, this.ctx.currentTime, this.band, this.surf); } catch (x) { if (!this._warned) { this._warned = true; console.warn('audio:', n, x); } } });
+    on('carve', (e, t, m, s) => { s.carve(e); const p = sat((num(e.power, 0.4) - 0.3) / 0.6); m.turn(t, e.dir >= 0, 0.42 + 0.26 * p); });
+    on('snap', (e, t, m, s) => { const p = num(e.power, 0.5); s.snap({ ...e, power: p }); m.accent(t, p); });
+    on('cutback', (e, t, m, s) => { s.cutback({ power: num(e.power, 0.6) }); m.step(t, -2, 0.5); });
+    on('floater', (e, t, m, s) => { s.floater(); m.step(t, 1, 0.5); });
+    on('pump', (e, t, m, s) => { const q = num(e.q), c = num(e.charge); s.pump({ q, charge: c }); if (q * c > 0.6) m.step(t, -3, 0.42); });
+    on('launch', (e, t, m, s) => { s.launch({ speed: num(e.speed, 10), pop: num(e.pop) }); m.launch(t); this._spin = 0; });
+    on('pop', (e, t, m, s) => s.pop({ pop: num(e.pop, 0.5) }));
+    on('grab', (e, t, m, s) => { s.grab(); m.step(t, 2, 0.42); });
+    on('land', (e, t, m, s) => { const w = sat(0.2 + 0.45 * sat((num(e.impact, 2.4) - 1) / 3.2) + 0.4 * sat(num(e.peak, 3) / 6)); s.land(w); m.land(t, w); }); // weight: how hard, and from how high
+    on('tubeEnter', (e, t, m, s) => { s.tubeEnter(); m.inTube = true; });
+    on('tubeExit', (e, t, m, s) => { s.tubeExit({ time: num(e.time, 1) }); m.inTube = false; });
+    on('wipeout', (e, t, m, s) => { s.wipeout(); m.dunk(); });
+    on('resurface', (e, t, m, s) => { s.resurface(); m.surface(t); });
+    on('moment', (e, t, m) => { const p = num(e.power, 0.5), [shape, gap] = figure(e.name || ''); m.flourish(t, shape, 0.42 + 0.4 * p, gap); });
+    b.on('start', () => { this._hello = true; });
+  }
+
+  // --------------------------------------------------------------- per frame
+  update(dt) { if (this.ready && (this._given || this.ctx.state === 'running')) this._tick(dt); }
+  _tick(dt) {
+    try { this._work(Math.min(dt, 0.1)); } catch (x) { if (!this._warned) { this._warned = true; console.warn('audio:', x); } }
+  }
+  _work(dt) {
+    const g = this.game, now = this.ctx.currentTime, r = g.rider, m = this.mix, d = m.d, st = this.st, gap = this._last < 0 ? 0.016 : now - this._last; this._last = now; this._gap = Math.max(gap, (this._gap || 0) * 0.97); m.rooms();
+    // hop to the tune of the hour once its players are ready
+    this.band.setMood(g.env?.name || 'golden');
+    if (!this.band.on) this.band.start(now + 0.12); else if (this._hello) { this._hello = false; this.band.flourish(now, [0, 1, 2, 4], 0.6, 1); }
+    const title = g.mode === 'title', L = sat(num(g.flow?.level)), k = 1 - Math.exp(-dt * 1.5); this.level += ((title ? Math.min(L, 0.12) : L) - this.level) * k;
+    st.title = title; st.level = this.level; st.calm = this.paused; st.tube = sat(num(r?.tube)); st.airUp = r?.mode === 'air' ? sat(num(r.airPeak) / 5) : 0; st.sfx = this.paused ? 0 : title ? 0.45 : 1; st.fx = this.paused ? 0 : 1; st.amb = this.paused ? 0.55 : title ? 1.5 : 1;
+    if (r) { this.surf.update(now, dt, r, g, st); if (!this.paused) this._follow(now, r); }
+    this.band.update(now, st); this.band.pump(now, Math.min(1, 0.16 + 2.2 * this._gap));
+    // the desk
+    const under = r?.mode === 'under' && !this.paused; d.sea.to(under ? 360 : m.top, now, under ? 0.045 : 0.11); d.tube.to(0.34 * st.tube * (this.paused ? 0 : 1), now); d.sfxLP.to(st.tube > 0.05 ? m.top + (3400 - 1500 * sat(-num(r?.d) / 11) - m.top) * Math.min(1, st.tube * 1.2) : m.top, now, st.tube > 0.5 ? 0.12 : 0.05);
+    d.music.to(TRIM.music * taper(this._m) * (under ? 0.6 : 1) * (1 - 0.22 * this.surf.duck) * (st.pulse || 1) * (1 - 0.2 * st.tube), now, this.surf.duck > 0.25 ? 0.03 : 0.1); d.sfx.to(TRIM.sfx * taper(this._s), now); d.tubeRet.to(0.5 + 0.5 * taper(this._s), now); d.out.to(this.hidden ? 0 : taper(this._v) * (this.paused ? 0.7 : 1), now, this.paused ? 0.35 : 0.14);
+  }
+  // the parts of a trick that have no event of their own
+  _follow(now, r) {
+    if (r.mode === 'air') { const q = Math.floor(Math.abs(num(r.spin)) / Math.PI + 0.3); if (q > this._spin && this._spin < 7) { this._spin = q; this.band.step(now, 1, 0.42 + 0.04 * q); } } // one note per half turn: a spin is a rising run
+  }
+}
+
+// each kind of move has its own little figure (steps up the chord, note spacing)
+function figure(name) {
+  if (/covered/i.test(name)) return [[0, 2, 4], 1]; if (/room|tube/i.test(name)) return [[0, 1, 2, 3, 4, 6], 1]; if (/round|cutback/i.test(name)) return [[4, 3, 1, 0], 1]; if (/lip/i.test(name)) return [[1, 2, 4], 1]; if (/turn/i.test(name)) return [[2, 3], 1]; if (/float/i.test(name)) return [[2, 3, 2], 2];
+  if (/flip/i.test(name)) return [[0, 3, 2, 5], 1]; if (/540|720|900|1080|1260|rotation/.test(name)) return [[0, 1, 3, 2, 4], 1]; if (/360/.test(name)) return [[0, 2, 1, 3], 1]; if (/reverse/i.test(name)) return [[2, 1, 3], 1]; return [[0, 2, 4], 2];
+}

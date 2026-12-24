@@ -1,0 +1,353 @@
+// WATER IN THE AIR. Spray sheets, droplets, mist, spindrift, the curl, bubbles.
+// ---------------------------------------------------------------------------
+// Everything here is thrown once and then flies on the GPU: the CPU writes a
+// birth (place, velocity, time) into a ring buffer and never touches it again.
+// The vertex shaders solve the flight in closed form (gravity + drag toward the
+// wind), so a thousand drops cost the same as one.
+//
+//   sheets  ribbon meshes that peel off the rail and tear into fingers   1 draw
+//   drops   streaked droplets, twinkling                                 1 draw
+//   mist    soft puffs that slide along the wave and hang in the light   1 draw
+//   veil    offshore spindrift combed off the lip, fully procedural      1 draw
+//   comb    drops torn off the lip with the veil, fully procedural       1 draw
+//   bubbles only while under water                                       1 draw
+//
+// Wave frame reminder: the frame runs toward the beach with the wave, so still
+// air (and anything light enough to follow it) drifts toward +z, out the back.
+import * as THREE from 'three';
+import { ENV, SKY_GLSL } from './env.js';
+import { WAVE_GLSL } from './ocean.js';
+import { U, Wave } from './wave.js';
+import { noiseTexture } from './noise.js';
+import { TAU, clamp, sat, lerp, smooth, damp, v3 } from './mathx.js';
+
+const WIND = { x: 3.4, y: 0.5, z: 8.4 }; // wave speed + offshore breeze; a little carry in x keeps spray in shot
+const CHANNELS = 4, COLS = 224, ROWS = 14, TEX = 6; // sheet ring: channels x columns, 6 texels per column
+const REACH = [0.15, 0.6, 1], RAIL = 0, SKIRT = 1, BURST = 2, CURL = 3;
+
+// ------------------------------------------------------------------ shared GLSL
+const FLIGHT = /* glsl */`
+uniform float fxT; uniform vec3 fxWind; uniform vec2 fxRes; uniform vec3 fxCamV;
+#define CULL { gl_Position=vec4(0.0,0.0,-2.0,1.0); return; }
+// linear drag k toward the wind plus gravity g has an exact answer
+vec3 fx_fly(vec3 p, vec3 v, float k, float g, float t, out vec3 vel){
+  vec3 w=fxWind+vec3(0.0,-g/k,0.0); float e=exp(-k*t); vel=w+(v-w)*e; return p+w*t+(v-w)*(1.0-e)/k; }
+float fx_h11(float n){ return fract(sin(n*91.345)*47453.5453); }`;
+
+// Two light terms, evaluated per vertex: vAm is what foam scatters from the whole
+// sky, vSu what the sun pushes *through* it. Mixed by optical depth in fx_water().
+const LIGHT = /* glsl */`
+uniform float fxTube,fxPeel; uniform vec3 fxRider;
+// never bury the surfer: spray between the lens and the rider thins out around that line
+float fx_keyhole(vec3 p){ vec3 a=fxRider-uCam; float L=max(length(a),0.1); a/=L; vec3 q=p-uCam; float t=dot(q,a); return 1.0-0.86*smoothstep(1.35,0.30,length(q-a*t))*smoothstep(L+0.1,L-0.7,t); }
+void fx_sprayLight(vec3 p, out vec3 A, out vec3 S){
+  vec3 d=p-uCam; float l=length(d); d/=max(l,1e-3); float m=max(dot(d,uSunDir),0.0), m2=m*m, m8=m2*m2*m2*m2;
+  A=uFoam*(0.34+0.46*uAmb)+0.12*skyBase(vec3(d.x,0.35,d.z)); vec3 sun=mix(uSunCol,vec3(dot(uSunCol,vec3(0.4,0.45,0.15))),0.25);
+  S=sun*(0.16+0.80*m2+0.55*m8+0.9*m8*m8*m8);
+  A*=1.0-0.40*fxTube*smoothstep(3.0,-2.0,p.x-fxPeel);
+  vec3 z=applyFog(vec3(0.0),p); A=applyFog(A,p); S=max(applyFog(S,p)-z,0.0); S/=1.0+0.32*max(S.r,max(S.g,S.b)); }`;
+// premultiplied colour of a bit of airy water of optical depth tau: thin edges
+// let the sun through and burn, thick hearts shade themselves
+const WATER = /* glsl */`
+// occ < 1 hides less than it scatters: airy stuff adds light and never turns to grey smoke
+vec4 fx_water(vec3 A, vec3 S, float tau, float occ){ float a=1.0-exp(-tau); return vec4(A*mix(vec3(1.05,1.0,0.94),vec3(0.66,0.74,0.82),smoothstep(0.45,1.0,a))*a+S*tau*exp(-0.55*tau),a*occ); }`;
+
+const DROP_VS = /* glsl */`
+uniform float fxShut; out vec2 vC; out vec2 vL; out vec3 vAm,vSu;
+// a drop is a capsule from where it was when the shutter opened to where it is now
+void fx_streak(vec3 p, vec3 v, float size, float alpha, float seed){
+  mat4 VP=projectionMatrix*viewMatrix; vec4 a=VP*vec4(p,1.0), b=VP*vec4(p-(v-fxCamV)*fxShut*(0.35+0.9*seed),1.0); alpha*=mix(1.0,fx_keyhole(p),0.7); if(min(a.w,b.w)<0.5||alpha<0.004) CULL
+  vec2 h=fxRes*0.5, sa=a.xy/a.w*h, sb=b.xy/b.w*h, d=sa-sb; float L=length(d); vec2 t=L>1e-3?d/L:vec2(0.0,1.0);
+  float px=size*projectionMatrix[1][1]*h.y/a.w, w=clamp(px,0.8,fxRes.y*0.022), q=position.y;
+  vec2 s=mix(sb,sa,q*0.5+0.5)+t*q*w+vec2(-t.y,t.x)*position.x*w; float hl=0.5*L/w;
+  vC=vec2(position.x,q*(1.0+hl)); vL=vec2(hl,alpha*min(px/0.8,1.0)*smoothstep(0.8,3.2,a.w)/(1.0+0.35*hl)); gl_Position=vec4(s/h*a.w,a.z,a.w);
+  fx_sprayLight(p,vAm,vSu); float tw=pow(0.5+0.5*sin(fxT*(9.0+17.0*seed)+seed*61.0),18.0); vSu*=0.65+3.2*tw; vAm+=uBio*vec3(0.02,0.30,0.34)*alpha; }`;
+const DROP_FS = SKY_GLSL + WATER + /* glsl */`
+in vec2 vC; in vec2 vL; in vec3 vAm,vSu; out vec4 o;
+void main(){ float y=vC.y/(1.0+vL.x)*0.5+0.5, r=length(vec2(vC.x/mix(0.30,1.0,sqrt(y)),max(abs(vC.y)-vL.x,0.0))); float m=1.0-smoothstep(0.30,1.0,r); if(m<=0.0) discard; m*=mix(0.35,1.0,y); o=fx_water(vAm,vSu,m*vL.y*2.4,0.75); }`;
+
+// ------------------------------------------------------------------- ring pools
+// Two rings share one instanced draw: the rider's own spray can never be evicted
+// by the curl's constant churn.
+class Ring {
+  constructor(start, count) { this.start = start; this.count = count; this.i = 0; this.lo = 1e9; this.hi = -1; this.range = { start: 0, count: 0 }; }
+}
+class Particles { // 12 floats each: p t0 | v life | size drag gravity seed+density
+  constructor(n, split, material, order, scene) {
+    this.data = new Float32Array(n * 12); for (let i = 0; i < n; i++) this.data[i * 12 + 3] = -1e4;
+    const g = new THREE.InstancedBufferGeometry(); quad(g); g.instanceCount = n;
+    const b = this.buf = new THREE.InstancedInterleavedBuffer(this.data, 12); b.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aP', new THREE.InterleavedBufferAttribute(b, 4, 0)); g.setAttribute('aV', new THREE.InterleavedBufferAttribute(b, 4, 4)); g.setAttribute('aK', new THREE.InterleavedBufferAttribute(b, 4, 8));
+    const s = Math.floor(n * split); this.own = new Ring(0, s); this.wave = new Ring(s, n - s); this.rings = [this.own, this.wave]; this.mesh = add(scene, g, material, order);
+  }
+  put(ring, x, y, z, vx, vy, vz, t0, life, size, k, g, w) {
+    const i = ring.start + ring.i, d = this.data, j = i * 12; if (++ring.i >= ring.count) ring.i = 0;
+    d[j] = x; d[j + 1] = y; d[j + 2] = z; d[j + 3] = t0; d[j + 4] = vx; d[j + 5] = vy; d[j + 6] = vz; d[j + 7] = life; d[j + 8] = size; d[j + 9] = k; d[j + 10] = g; d[j + 11] = w;
+    if (i < ring.lo) ring.lo = i; if (i > ring.hi) ring.hi = i;
+  }
+  flush() { // upload only what was born since the last upload
+    const u = this.buf.updateRanges; let any = false; if (!u.length) { this.own.up = this.wave.up = false; }
+    for (const r of this.rings) { if (r.hi < 0) continue; any = true; const R = r.range, a = r.lo * 12, b = (r.hi + 1) * 12; if (r.up) { const e = Math.max(b, R.start + R.count); R.start = Math.min(R.start, a); R.count = e - R.start; } else { R.start = a; R.count = b - a; u.push(R); r.up = true; } r.lo = 1e9; r.hi = -1; }
+    if (any) this.buf.needsUpdate = true;
+  }
+}
+function quad(g) { g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; }
+function add(scene, g, m, order) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; }
+
+export class FX {
+  constructor(game) {
+    this.game = game; const hi = game.quality.high; this.Q = hi ? 1 : 0.5; this.t = 0;
+    this.u = { fxT: { value: 0 }, fxWind: { value: new THREE.Vector3(WIND.x, WIND.y, WIND.z) }, fxRes: { value: new THREE.Vector2(960, 540) }, fxCamV: { value: new THREE.Vector3() }, fxShut: { value: 0.011 }, fxNoise: { value: noiseTexture() }, fxPeel: { value: 0 }, fxTube: { value: 0 }, fxSheet: { value: null }, fxUnder: { value: 0 }, fxHome: { value: new THREE.Vector3() }, fxRider: { value: new THREE.Vector3() } };
+    const mat = (vertexShader, fragmentShader, extra) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...ENV.u, ...game.ocean.u, ...this.u }, vertexShader, fragmentShader, ...extra });
+    const HEAD = SKY_GLSL + WAVE_GLSL + FLIGHT + LIGHT;
+    this.veil = this._veil(mat, HEAD); this.mist = this._mist(mat, HEAD, hi ? 420 : 210); this._sheets(mat, HEAD); this.drops = this._drops(mat, HEAD, hi ? 5600 : 2800); this.comb = this._comb(mat, HEAD, hi ? 700 : 350); this.bubbles = this._bubbles(mat, HEAD, hi ? 260 : 140);
+
+    // rider state now and one frame ago, so emission can run finer than the frame rate
+    this.now = new Float64Array(20); this.old = new Float64Array(20); this.st = new Float64Array(20); this.fresh = true; this.acc = 0; this.side = 1; this.cut = true; this.skirt = false; this.ramp = 0; this.path = 0;
+    this.boost = 0; this.boostP = 0; this.bst = 0; this.spit = 0; this.spitP = 0; this.torn = 0; this.pt = v3(); this.smp = Wave.newSample(); this.cs = 0;
+    const b = game.bus; b.on('snap', (e) => this._snap(e)); b.on('cutback', (e) => { this.boost = Math.max(this.boost, 0.75); this.boostP = 0.55 + 0.3 * e.power; }); b.on('launch', (e) => this._launch(e)); b.on('land', (e) => this._land(e)); b.on('pump', (e) => this._pump(e)); b.on('wipeout', (e) => this._splash(e.p, 1.1)); b.on('resurface', (e) => this._splash(e.p, 0.8)); b.on('tubeExit', (e) => { if (e.time > 0.9) { this.spit = 0.75; this.spitP = sat(0.45 + e.time * 0.14); } });
+  }
+
+  // ------------------------------------------------------------------- sheets
+  _sheets(mat, HEAD) {
+    const W = COLS, H = CHANNELS * TEX; this.sd = new Float32Array(W * H * 4); this.tex = new THREE.DataTexture(this.sd, W, H, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.u.fxSheet.value = this.tex;
+    this.head = new Int32Array(CHANNELS); this.serial = new Int32Array(CHANNELS).fill(1); this.V = new Float64Array(12); this.F = new Float64Array(12); this.tex.needsUpdate = true;
+    const g = new THREE.InstancedBufferGeometry(), p = new Float32Array(ROWS * 2 * 3), idx = []; for (let r = 0; r < ROWS; r++) for (let s = 0; s < 2; s++) { p[(r * 2 + s) * 3] = s; p[(r * 2 + s) * 3 + 1] = r / (ROWS - 1); if (r && s) { const a = r * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); const id = new Float32Array(CHANNELS * W); for (let i = 0; i < id.length; i++) id[i] = i; g.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 1)); g.instanceCount = id.length;
+    const m = mat(HEAD + /* glsl */`
+      in float aId; uniform sampler2D fxSheet,fxNoise; out vec3 vP,vAm,vSu; out vec4 vS,vQ; out float vK;
+      vec4 T(int ch,int c,int r){ return texelFetch(fxSheet,ivec2(c,ch*${TEX}+r),0); }
+      void main(){
+        int id=int(aId+0.5), ch=id/${W}, c=id-ch*${W}, e=c+1==${W}?0:c+1; vec4 a5=T(ch,c,5), b5=T(ch,e,5); if(b5.x<0.5||abs(b5.y-a5.y-1.0)>0.1) CULL
+        if(fxT-T(ch,c,0).w>=T(ch,c,1).w||fxT-T(ch,e,0).w>=T(ch,e,1).w) CULL // both ends or neither: a half-culled quad would streak across the screen
+        int k=position.x<0.5?c:e; vec4 t0=T(ch,k,0),t1=T(ch,k,1),t2=T(ch,k,2),t3=T(ch,k,3),t4=T(ch,k,4),t5=T(ch,k,5);
+        float age=max(fxT-t0.w,0.0), a01=age/t1.w, r=position.y, g=1.0-r;
+        // three launch velocities make a curved fan; noise breaks its symmetry so the lip of the sheet is never a ruler line
+        vec3 v=t2.xyz*g*g+t3.xyz*2.0*g*r+t4.xyz*r*r; vec2 nz=textureLod(fxNoise,vec2(t3.w*0.21+t5.z,r*0.10+t5.z*1.7),0.0).rb-0.5; v*=1.0+(0.55*nz.x+0.25*nz.y)*r;
+        vec3 vel; vec3 p=fx_fly(t0.xyz+t1.xyz*r,v,t4.w,9.8,age,vel); vP=p; vS=vec4(t3.w,r,length(v)*min(age,0.6),t5.z); vQ=vec4(a01,t2.w,age,t5.w); vK=fx_keyhole(p);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); fx_sprayLight(p,vAm,vSu); vAm+=uBio*vec3(0.03,0.42,0.46)*exp(-age*3.5); }`,
+    SKY_GLSL + WATER + /* glsl */`
+      in vec3 vP,vAm,vSu; in vec4 vS,vQ; in float vK; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
+      void main(){
+        float a=vQ.x, r=vS.y, s=vS.x, z=vS.w, age=vQ.z; vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=vP-uCam; float l=length(V); V/=l;
+        // material coordinates: s along the rail's path, r outward. Low frequency in r = streaks that point the way the water flies.
+        float big=texture(fxNoise,vec2(s*0.17+z,r*0.14+z*3.1)).r; vec4 q=texture(fxNoise,vec2(s*0.50+z*2.0,r*0.11+z)); vec4 w=texture(fxNoise,vec2(s*0.55+z,r*0.62+z*1.3));
+        float ray=smoothstep(0.33,0.66,0.35*q.b+0.65*q.r), weak=1.0-clamp(vQ.y,0.0,1.0), cell=0.55*w.b+0.45*w.r;
+        // each ray of water has its own reach; then holes open and run together
+        float reach=0.20+0.62*big+0.30*ray, edge=smoothstep(reach+0.02,reach-0.10,r*(0.80+0.25*a))*smoothstep(1.0,0.90,r);
+        float eat=mix(-0.05+0.42*weak,0.86,smoothstep(0.0,0.85,a))+0.16*r*r-0.16*(1.0-r)*(1.0-a), hold=mix(0.42*(1.0-weak),0.10,a)*ray+mix(0.60+0.36*weak,0.94,a)*cell+0.10*big, soft=0.040+0.24*clamp(fwidth(s)*14.0,0.0,1.0), hole=smoothstep(eat-soft,eat+soft*1.4,hold);
+        float cover=hole*edge, ridge=cover*(1.0-smoothstep(eat+0.02,eat+0.15+soft,hold)); // surface tension rolls the torn edges into bright cords
+        float tip=edge*smoothstep(reach-0.24,reach-0.04,r)*exp(-age*1.6);
+        float nv=abs(dot(n,V)), graze=min(1.0/max(nv,0.38),2.2)*smoothstep(0.02,0.16,nv), root=smoothstep(0.0,0.06+0.12*a+0.45*vQ.w*min(age*3.0,1.0),r+0.02*ray);
+        float thick=(0.25+0.75*vQ.y)*((0.10+0.85*ray*ray*ray*(1.2-0.6*r))*(1.0-0.85*a)+0.75*ridge+0.6*tip)/(1.0+1.3*age), tau=thick*graze*cover*root*(1.0-smoothstep(0.66,1.0,a))*smoothstep(1.6,4.6,l)*min(vQ.y*5.0,1.0)*vK*vK; if(tau<0.004) discard;
+        float spark=smoothstep(0.70,0.80,w.b+0.10*sin(fxT*21.0+s*37.0+r*23.0));
+        // comb marks: light and shade along the rays, so a sheet never reads as paper
+        float comb=smoothstep(0.25,0.75,0.45*w.b+0.30*q.b+0.25*q.r+0.10*(big-0.5)); vec3 A=vAm*mix(vec3(0.44,0.52,0.60),vec3(1.12,1.10,1.06),clamp(comb+0.55*ridge+0.4*tip,0.0,1.0));
+        o=fx_water(A,vSu*(0.55+0.75*comb+0.9*ridge+0.9*tip+3.0*spark),tau,0.92); }`);
+    this.sheets = add(this.game.scene, g, m, 7);
+  }
+  // Write one column of a sheet. V[0..8] holds the three launch velocities (root, middle, tip), V[9..11] the span of the root;
+  // link joins it to the column before.
+  _col(ch, link, px, py, pz, t0, life, dens, s, seed, drag, kind) {
+    const c = this.head[ch] = (this.head[ch] + 1) % COLS, d = this.sd, V = this.V, w = COLS * 4; let j = (ch * TEX * COLS + c) * 4; if (!link) this.serial[ch]++;
+    d[j] = px; d[j + 1] = py; d[j + 2] = pz; d[j + 3] = t0; j += w; d[j] = V[9]; d[j + 1] = V[10]; d[j + 2] = V[11]; d[j + 3] = life; j += w; d[j] = V[0]; d[j + 1] = V[1]; d[j + 2] = V[2]; d[j + 3] = dens; j += w;
+    d[j] = V[3]; d[j + 1] = V[4]; d[j + 2] = V[5]; d[j + 3] = s; j += w; d[j] = V[6]; d[j + 1] = V[7]; d[j + 2] = V[8]; d[j + 3] = drag; j += w; d[j] = link ? 1 : 0; d[j + 1] = ++this.serial[ch]; d[j + 2] = seed; d[j + 3] = kind; this.dirty = true;
+  }
+
+  // -------------------------------------------------------------------- drops
+  _drops(mat, HEAD, n) {
+    return new Particles(n, 0.72, mat(HEAD + DROP_VS + /* glsl */`
+      in vec4 aP,aV,aK;
+      void main(){ float t=fxT-aP.w; if(t<0.0||t>aV.w) CULL vec3 v; vec3 p=fx_fly(aP.xyz,aV.xyz,aK.y,aK.z,t,v); float a=t/aV.w, sd=fract(aK.w); fx_streak(p,v,aK.x*(1.0-0.35*a),smoothstep(0.0,0.06,t)*(1.0-smoothstep(0.65,1.0,a)),sd); }`, DROP_FS), 8, this.game.scene);
+  }
+  // --------------------------------------------------------------------- mist
+  _mist(mat, HEAD, n) {
+    return new Particles(n, 0.55, mat(HEAD + /* glsl */`
+      in vec4 aP,aV,aK; out vec2 vC; out vec4 vT; out vec3 vAm,vSu,vW; out vec4 vPl; out vec3 vD; out vec3 vRel;
+      // nearest bit of wave in this cross-section, so puffs slide along the face instead of sinking into it
+      void nearest(vec3 p,out vec3 q,out vec3 n){ int c=int(waveCol(p.x)+0.5); float b=1e9,bu=8.0; vec3 a,t; for(int i=0;i<9;i++){ float u=4.0+float(i)*1.8; waveColEval(c,u,a,t); vec2 e=a.yz-p.yz; float d=dot(e,e); if(d<b){ b=d; bu=u; } }
+        waveColEval(c,bu,a,t); bu+=clamp(dot(p.yz-a.yz,t.yz)/max(dot(t.yz,t.yz),1e-4),-0.9,0.9); waveColEval(c,bu,a,t); q=a; vec3 e,te; waveColEval(c+1,bu,e,te); n=-normalize(cross(e-a,t)); }
+      void main(){ float t=fxT-aP.w; if(t<0.0||t>aV.w) CULL vec3 v; vec3 p=fx_fly(aP.xyz,aV.xyz,aK.y,aK.z,t,v); float a=t/aV.w, sd=fract(aK.w), den=floor(aK.w)/64.0; float R=aK.x*(0.30+0.95*(1.0-exp(-2.6*t))+0.22*t);
+        vec3 q,n; nearest(p,q,n); float h=dot(p-q,n); p+=n*max(0.0,R*0.42-h)*step(-1.2,h); vec4 m=viewMatrix*vec4(p,1.0); float near=smoothstep(R*0.5+0.4,R+2.6,-m.z); float body=smoothstep(0.18,0.42,den), fs=smoothstep(0.35,0.98,dot(normalize(p-uCam),uSunDir)); float ke=fx_keyhole(p), al=den*mix(0.26+0.74*fs,1.0,body)*near*ke*ke*smoothstep(0.0,0.22,t)*pow(1.0-a,1.4); if(al<0.004||m.z>-0.4) CULL
+        R=min(R,-m.z*0.42); vec2 dv=(viewMatrix*vec4(v-fxCamV,0.0)).xy; float sp=length(dv); vec2 ax=sp>0.05?dv/sp:vec2(0.0,1.0); float st=1.0+min(sp*0.13,1.0); vec2 k=position.xy; vC=k;
+        vT=vec4(k.y*0.12+sd*7.3,k.x*0.14+sd*3.7,sd,a); k=ax*k.y*st+vec2(-ax.y,ax.x)*k.x; m.xy+=k*R; gl_Position=projectionMatrix*m; // combed along its own flight
+        vW=p+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*R; vPl=vec4(n,-dot(n,q-p)); vRel=vW-p; vD=vec3(al,R,body); fx_sprayLight(p,vAm,vSu); vAm=mix(vAm,vec3(dot(vAm,vec3(0.3,0.5,0.2))),0.30-0.30*uNight)*1.12; vSu*=0.6; vAm+=uBio*vec3(0.02,0.20,0.24)*exp(-t*2.5); }`,
+    SKY_GLSL + WATER + /* glsl */`
+      in vec2 vC; in vec4 vT; in vec3 vAm,vSu,vW; in vec4 vPl; in vec3 vD; in vec3 vRel; out vec4 o; uniform sampler2D fxNoise;
+      void main(){ float r2=dot(vC,vC); if(r2>1.0) discard; float b=1.0-r2; vec4 n=texture(fxNoise,vT.xy), f=texture(fxNoise,vT.xy*vec2(1.6,1.5)+0.3), g=texture(fxNoise,vT.xy*vec2(19.0,31.0)*mix(1.0,0.35,vD.z)+vT.z); float d=b*b*smoothstep(0.24+0.18*vT.w,mix(0.70,0.82,vD.z),0.55*n.r+0.45*f.r+0.16*(b-0.5))*mix(mix(1.0,0.62+0.80*smoothstep(0.35,0.85,0.5*g.b+0.5*g.r),smoothstep(0.006,0.030,fwidth(vT.x)*19.0+fwidth(vT.y)*31.0)),0.80+0.40*g.b,vD.z)*1.4;
+        d*=smoothstep(0.10*vD.y,0.62*vD.y+0.05,dot(vRel,vPl.xyz)+vPl.w)*smoothstep(-0.10,0.30*vD.y+0.05,vW.y); float tau=d*vD.x*3.0; if(tau<0.003) discard; o=fx_water(vAm,vSu,tau,mix(0.30,0.62,vD.z)); }`), 6, this.game.scene);
+  }
+  // --------------------------------------------------------------- spindrift
+  _veil(mat, HEAD) {
+    const nx = this.game.quality.high ? 110 : 64, nr = 9, L = 3, pos = new Float32Array(nx * nr * L * 3), idx = []; let k = 0;
+    for (let l = 0; l < L; l++) for (let i = 0; i < nx; i++) for (let r = 0; r < nr; r++) { pos[k++] = (i / (nx - 1)) ** 1.35; pos[k++] = r / (nr - 1); pos[k++] = l; if (i && r) { const e = (l * nx + i) * nr + r; idx.push(e, e - 1, e - nr, e - nr, e - 1, e - nr - 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+    const m = mat(HEAD + /* glsl */`
+      uniform sampler2D fxNoise; out vec4 vS; out vec3 vAm,vSu,vP; out float vDen;
+      void main(){ float d=mix(-9.0,58.0,position.x), x=fxPeel+d, r=position.y, l=position.z; vec3 q,n; vec4 m=waveMeta(int(waveCol(x)+0.5)); float over=smoothstep(0.25,0.65,m.y)*smoothstep(9.0,1.5,d); waveAt(x,14.6+0.6*l+2.0*over,q,n); // from the back of a throwing lip, never into the tube
+        // gusts travel down the line and lean on the lip; between them it barely smokes
+        float gust=smoothstep(0.38,0.68,textureLod(fxNoise,vec2(x*0.013-fxT*0.035,fxT*0.021),0.0).r), puff=smoothstep(0.34,0.68,textureLod(fxNoise,vec2(x*0.047-fxT*0.05,fxT*0.05+l*0.37),0.0).r);
+        float t=r*(0.24+0.85*gust+0.35*puff+0.10*l); vec3 v; vec3 p=fx_fly(q+vec3(0.0,0.01,0.0),vec3(1.2,0.9+2.0*gust+1.5*puff+0.5*l,0.5-0.6*l),2.0,1.3,t,v);
+        float steep=mix(0.45,1.0,smoothstep(0.1,0.7,m.y)); vDen=(0.10+1.1*gust)*(0.30+0.90*puff)*steep*smoothstep(-8.0,1.0,d)*(1.0-smoothstep(18.0,52.0,d))*smoothstep(1.2,3.5,m.x);
+        vP=p; vS=vec4(x,r,l,t); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); fx_sprayLight(p,vAm,vSu); vSu*=1.5; vAm+=uBio*vec3(0.0,0.10,0.12)*(1.0-r); }`,
+    SKY_GLSL + WATER + /* glsl */`
+      in vec4 vS; in vec3 vAm,vSu,vP; in float vDen; out vec4 o; uniform sampler2D fxNoise; uniform float fxT;
+      // the pattern is stamped at the lip and carried off: noise is read at the moment each bit of mist was born
+      void main(){ float x=vS.x+vS.z*7.7, r=vS.y, tb=fxT-vS.w; float a=texture(fxNoise,vec2(x*0.115,tb*0.16+vS.z*0.31)).r, b=texture(fxNoise,vec2(x*0.33,tb*0.34)).b, c=texture(fxNoise,vec2(x*0.65,tb*0.9)).r;
+        float s=smoothstep(0.34+0.30*r,0.86,0.55*a+0.27*b+0.18*c); float e=1.0-r; float tau=vDen*s*e*e*smoothstep(0.0,0.06,r+0.02)*2.2*smoothstep(1.0,4.0,length(vP-uCam)); if(tau<0.003) discard; o=fx_water(vAm,vSu,tau,0.45); }`);
+    return add(this.game.scene, g, m, 5);
+  }
+  _comb(mat, HEAD, n) {
+    const g = new THREE.InstancedBufferGeometry(); quad(g); g.instanceCount = n; const s = new Float32Array(n); for (let i = 0; i < n; i++) s[i] = i + 0.5; g.setAttribute('aI', new THREE.InstancedBufferAttribute(s, 1));
+    return add(this.game.scene, g, mat(HEAD + DROP_VS + /* glsl */`
+      in float aI; uniform sampler2D fxNoise;
+      void main(){ float s=fx_h11(aI), life=0.7+0.7*fx_h11(aI+0.3), T=fxT/life+s*17.0, cyc=floor(T), t=(T-cyc)*life, h=fx_h11(aI*1.7+cyc*0.377); 
+        // home is a spot on the ground; the window of lit wave slides over it
+        float x=fxPeel-2.0+mod(h*50.0+aI*3.3-fxPeel,50.0), d=x-fxPeel; vec3 q,n; waveAt(x,14.2+1.2*fx_h11(aI+cyc)+2.4*smoothstep(0.25,0.65,waveMeta(int(waveCol(x)+0.5)).y)*smoothstep(9.0,1.5,d),q,n);
+        float gust=smoothstep(0.30,0.78,textureLod(fxNoise,vec2(x*0.013-fxT*0.035,fxT*0.021),0.0).r); vec3 v; vec3 p=fx_fly(q,vec3(1.5*(h-0.3),1.4+3.2*s*(0.4+gust),1.0*(h-0.6)),0.9+0.9*h,6.5,t,v); float a=t/life;
+        fx_streak(p,v,0.006+0.010*s*s,smoothstep(0.0,0.08,a)*(1.0-smoothstep(0.55,1.0,a))*(0.15+0.85*gust)*(1.0-smoothstep(18.0,46.0,d)),s); }`, DROP_FS), 8);
+  }
+  // -------------------------------------------------------------- under water
+  _bubbles(mat, HEAD, n) {
+    const g = new THREE.InstancedBufferGeometry(); quad(g); g.instanceCount = n; const s = new Float32Array(n); for (let i = 0; i < n; i++) s[i] = i + 0.5; g.setAttribute('aI', new THREE.InstancedBufferAttribute(s, 1));
+    const o = add(this.game.scene, g, mat(HEAD + /* glsl */`
+      in float aI; uniform vec3 fxHome; uniform float fxUnder; out vec2 vC; out float vA;
+      void main(){ float s=fx_h11(aI), h=fx_h11(aI+0.7), life=0.9+1.1*h, T=fxT/life+s*9.0, t=fract(T), c=floor(T); float an=6.283*fx_h11(aI+c*0.31)+fxT*(1.6-1.2*t)*(s-0.3), R=(0.25+2.6*fx_h11(aI*0.7+c))*(0.35+0.75*t);
+        vec3 p=fxHome+vec3(cos(an)*R,-1.3+3.4*t*(0.5+s)+0.10*sin(fxT*7.0+aI),sin(an)*R*0.8); vec4 m=viewMatrix*vec4(p,1.0); if(m.z>-0.6) CULL m.xy+=position.xy*(0.018+0.085*s*s*s)*(0.7+0.5*t); vC=position.xy; vA=fxUnder*sin(3.14159*t); gl_Position=projectionMatrix*m; }`,
+    SKY_GLSL + /* glsl */`
+      in vec2 vC; in float vA; out vec4 o;
+      void main(){ float r=length(vC); if(r>1.0) discard; float ring=smoothstep(0.55,0.92,r)*(1.0-smoothstep(0.92,1.0,r)), hi=smoothstep(0.38,0.0,length(vC-vec2(-0.30,0.42))); vec3 c=(uLit*1.6+uFoam*1.2)*(0.5+0.5*uAmb)+uSunCol*0.5; float a=(0.10+0.65*ring+0.9*hi)*vA; o=vec4(c*3.0*a,a*0.5); }`, { depthTest: false }), 9); o.visible = false; return o;
+  }
+
+  // ================================================================== emission
+  _read(a) { // snapshot of the rider: p0-2 fwd3-5 right6-8 up9-11 vel12-14 carve15 spray16 water17-19
+    const r = this.game.rider, e = r.s?.eU, f = this.game.wave.flow; a[0] = r.p.x; a[1] = r.p.y; a[2] = r.p.z; a[3] = r.fwd.x; a[4] = r.fwd.y; a[5] = r.fwd.z; a[6] = r.right.x; a[7] = r.right.y; a[8] = r.right.z; a[9] = r.up.x; a[10] = r.up.y; a[11] = r.up.z; a[12] = r.vel.x; a[13] = r.vel.y; a[14] = r.vel.z; a[15] = r.carve; a[16] = r.spray;
+    a[17] = 0; a[18] = e ? e.y * f : 0; a[19] = e ? e.z * f : 0;
+  }
+  drop(x, y, z, vx, vy, vz, t0, life, size, k = 0.7, g = 9.8, ring = this.drops.own) { this.drops.put(ring, x, y, z, vx, vy, vz, t0, life, size, k, g, Math.random()); }
+  puff(x, y, z, vx, vy, vz, t0, life, size, dens, k = 2.6, g = 0.6, ring = this.mist.own) { this.mist.put(ring, x, y, z, vx, vy, vz, t0, life, size, k, g, Math.floor(clamp(dens, 0, 1.9) * 64) + Math.random() * 0.98); }
+
+  // one launch velocity, in the frame _rail() stands in: outward, up, back along the board
+  _throw(i, out, up, bk) { const V = this.V, F = this.F; V[i] = F[0] + F[3] * out + F[6] * up - F[9] * bk; V[i + 1] = F[1] + F[4] * out + F[7] * up - F[10] * bk; V[i + 2] = F[2] + F[5] * out + F[8] * up - F[11] * bk; }
+
+  // one slice of rail: a column of each sheet plus the drops and mist that shake loose from it
+  _rail(s, t, h) {
+    const R = Math.random, V = this.V, carve = s[15], v = Math.hypot(s[12], s[13], s[14]), run = smooth(6, 13, v), B = this.bst;
+    const sg = -Math.sign(carve); if (sg && sg !== this.side && Math.abs(carve) > 0.3) { this.side = sg; this.cut = true; }
+    this.ramp = this.cut ? 0 : Math.min(1, this.ramp + h * 14); const flat = smooth(0.55, 0.95, s[10]), up1 = lerp(1, 0.46, flat), S = Math.max(s[16], B * 0.9) * this.ramp, trim = 0.10 * run, A = Math.max(S, trim), o = this.side, push = o * (0.25 + 0.75 * smooth(0.2, 1.2, Math.abs(carve)));
+    // water leaves from under the tail, past the outside rail
+    const bx = s[0] - s[3] * 0.62 + s[6] * o * 0.10 + s[9] * 0.02, by = s[1] - s[4] * 0.62 + s[7] * o * 0.10 + s[10] * 0.02, bz = s[2] - s[5] * 0.62 + s[8] * o * 0.10 + s[11] * 0.02;
+    // "up" for spray leans from the board's normal toward the real sky
+    let nx = s[9] * 0.55, ny = s[10] * 0.55 + 0.75, nz = s[11] * 0.55; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+    const wx = s[12] * 0.52, wy = s[13] * 0.22 + s[18] * 0.22, wz = s[14] * 0.22 + s[19] * 0.22, e = (1 + 0.75 * B); let ox = s[6] * push, oy = s[7] * push, oz = s[8] * push; if (ox < 0) ox *= 0.55; // backwards throw is softened so the fan stays in shot
+    const F = this.F; F[0] = wx; F[1] = wy; F[2] = wz; F[3] = ox * e; F[4] = oy * e; F[5] = oz * e; F[6] = nx * e; F[7] = ny * e; F[8] = nz * e; F[9] = s[3]; F[10] = s[4]; F[11] = s[5];
+    this.path += v * h; const link = !this.cut; this.cut = false;
+    this._throw(0, 0.3 + 1.4 * S, 0.5 + 0.4 * S, 0); this._throw(3, 0.5 + 4.6 * S, 0.9 + 3.0 * S * up1, 0.3); this._throw(6, 0.6 + 4.8 * S, 1.7 + 6.6 * S * up1, 0.6); V[9] = s[3] * -0.22; V[10] = s[4] * -0.22; V[11] = s[5] * -0.22;
+    this._col(RAIL, link, bx, by, bz, t, 0.42 + 1.05 * A, (0.30 + 1.9 * S) * run, this.path, 0.13, 0.85, 0);
+    // a second, lower and wider skirt gives the fan thickness and parallax
+    if (S > 0.1) { this._throw(0, 0.8 + 2.4 * S, 0.3, 0); this._throw(3, 1.0 + 6.6 * S, 0.6 + 1.6 * S * up1, 0.8); this._throw(6, 1.0 + 7.4 * S, 1.2 + 4.0 * S * up1, 1.6); V[9] = s[3] * 0.5; V[10] = s[4] * 0.5; V[11] = s[5] * 0.5; this._col(SKIRT, this.skirt, bx, by, bz, t, 0.35 + 0.8 * S, 1.5 * smooth(0.1, 0.55, S) * run, this.path + 40, 0.61, 1.0, 0); this.skirt = true; } else this.skirt = false;
+    // loose drops: launched with the sheet, so they ride its fingers and outlive it
+    let n = (40 * run + 2700 * S * S) * h * this.Q + R(); for (; n >= 1; n--) { const r = Math.sqrt(R()), g = 1 - r, j = 0.8 + 2.6 * S; this._throw(0, 0.3 + 1.4 * S, 0.4, 0); this._throw(3, 0.5 + 5.2 * S, 0.9 + 3.0 * S * up1, 0.3); this._throw(6, 0.6 + 5.6 * S, 1.9 + 7.2 * S * up1, 0.6);
+      const k = 0.82 + 0.4 * R(), f = R() * 0.7 - 0.1; const vx = (V[0] * g * g + V[3] * 2 * g * r + V[6] * r * r) * k + (R() - 0.5) * j, vy = (V[1] * g * g + V[4] * 2 * g * r + V[7] * r * r) * k + (R() - 0.5) * j, vz = (V[2] * g * g + V[5] * 2 * g * r + V[8] * r * r) * k + (R() - 0.5) * j;
+      this.drop(bx + s[3] * f, by + s[4] * f, bz + s[5] * f, vx, vy, vz, t - R() * h, 0.45 + 0.9 * R() * (0.4 + A), 0.004 + 0.016 * R() ** 3 * (0.5 + S), 0.5 + 0.8 * R()); }
+    n = 60 * S * h * this.Q + R(); for (; n >= 1 && S > 0.12; n--) { const r = 0.35 + 0.65 * R(), k = 0.75 + 0.4 * R(); const j = 1.2 + 3.0 * S; this.puff(bx, by + 0.1, bz, lerp(V[3], V[6], r) * k + (R() - 0.5) * 2 * j, lerp(V[4], V[7], r) * k + (R() - 0.4) * j, lerp(V[5], V[8], r) * k + (R() - 0.5) * 2 * j, t, 0.5 + 0.7 * R(), 0.40 + 0.7 * S * R(), 0.025 + 0.06 * S, 1.8 + 1.4 * R(), 1.6); }
+  }
+
+  _trail(s, i, k, sd, up) { const V = this.V; V[i] = s[12] * lerp(0.7, k, 0.5) + s[6] * sd; V[i + 1] = s[13] * k + s[7] * sd + up; V[i + 2] = s[14] * k + s[8] * sd; }
+  // off the board in the air: the lip's water strung out behind the tail, then drips
+  _wet(s, t, h, airT) {
+    const R = Math.random, V = this.V, S = this.torn * smooth(0.55, 0, airT), bx = s[0] - s[3] * 0.8, by = s[1] - s[4] * 0.8, bz = s[2] - s[5] * 0.8, o = Math.sin(this.path * 1.1) > 0 ? 1 : -1;
+    if (S > 0.03) {
+      this.path += Math.hypot(s[12], s[13], s[14]) * h; 
+      this._trail(s, 0, 0.45, -1.5, 0); this._trail(s, 3, 0.72, 0.2, 0.7); this._trail(s, 6, 0.50, 1.9, 0.1); V[9] = s[6] * 0.42; V[10] = s[7] * 0.42; V[11] = s[8] * 0.42;
+      this._col(RAIL, !this.cut, bx - s[6] * 0.21, by - s[7] * 0.21, bz - s[8] * 0.21, t, 0.55 + 0.5 * S, 1.6 * S, this.path, 0.13, 0.9, 0); this.cut = false;
+    } else this.cut = true;
+    let n = (110 * Math.exp(-airT * 1.7) + 700 * S) * h * this.Q + R(); for (; n >= 1; n--) { const f = R() * 1.7 - 0.9, q = (R() - 0.5) * 0.4, k = lerp(0.97, 0.6, S * R()); this.drop(s[0] + s[3] * f + s[6] * q, s[1] + s[4] * f + s[7] * q - 0.04, s[2] + s[5] * f + s[8] * q, s[12] * k + (R() - 0.5) * 0.9, s[13] * k - 0.3 * R(), s[14] * k + (R() - 0.5) * 0.9, t, 0.7 + 0.7 * R(), 0.007 + 0.009 * R(), 0.35); }
+  }
+
+  // --------------------------------------------------------- one-shot moments
+  // A crown: sheet thrown from all round the board in one instant, thinning at nose and tail so it opens as two wings.
+  _crown(p, P, n0, vx, f, rt, seed) {
+    const V = this.V, R = Math.random, t = this.t, n = 44; let nx = n0.x * 0.5, ny = n0.y * 0.5 + 0.8, nz = n0.z * 0.5; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const dir = (i, a, out, up) => { const c = Math.cos(a) * 0.8, q = Math.sin(a); V[i] = vx + (f.x * c + rt.x * q) * out + nx * up; V[i + 1] = (f.y * c + rt.y * q) * out + ny * up; V[i + 2] = (f.z * c + rt.z * q) * out + nz * up + 1.2; };
+    for (let i = 0; i < n; i++) { const a = i / (n - 1) * TAU, lump = 0.75 + 0.25 * Math.sin(a * 3 + seed * 9) + 0.2 * Math.sin(a * 7 + seed * 23), side = 0.55 + 0.45 * Math.abs(Math.sin(a)), c = Math.cos(a) * 0.75, q = Math.sin(a) * 0.24;
+      dir(0, a, 0.8 + 1.0 * P, 0.4); dir(3, a, 1.4 + 3.4 * P * side, (1.0 + 3.2 * P) * side); dir(6, a, 1.6 + 3.4 * P * side, (1.8 + 7.4 * P * lump) * side); V[9] = V[10] = V[11] = 0;
+      this._col(BURST, i > 0, p.x + f.x * c + rt.x * q, p.y + f.y * c + rt.y * q + 0.02, p.z + f.z * c + rt.z * q, t, 0.55 + 0.75 * P, (1.0 + 1.3 * P) * smooth(0.12, 0.65, Math.abs(Math.sin(a))), a * 1.5, seed, 0.75, 1); }
+    for (let i = 0; i < 340 * P * this.Q; i++) { const a = R() * TAU, k = 0.35 + 0.9 * Math.sqrt(R()), side = 0.55 + 0.45 * Math.abs(Math.sin(a)); dir(3, a, (1.4 + 3.8 * P) * k * side, (1.2 + 7.6 * P) * k * side); const c = Math.cos(a) * 0.75, q = Math.sin(a) * 0.24; this.drop(p.x + f.x * c + rt.x * q, p.y + f.y * c + rt.y * q + 0.05, p.z + f.z * c + rt.z * q, V[3], V[4], V[5], t + R() * 0.05, 0.5 + 0.9 * R(), 0.006 + 0.016 * R() * R(), 0.6); }
+    for (let i = 0; i < 17 * P * this.Q; i++) { const a = R() * TAU, k = 0.6 + 0.6 * R(); dir(3, a, (1.2 + 3.0 * P) * k, (0.8 + 4.2 * P) * k); this.puff(p.x + f.x * Math.cos(a) * 0.6 + V[3] * 0.04, p.y + 0.15 + V[4] * 0.04, p.z + rt.z * Math.sin(a) * 0.2 + V[5] * 0.04, V[3], V[4], V[5], t + 0.1 * R(), 0.9 + 1.1 * R(), 0.5 + 0.8 * P * R(), 0.08 + 0.10 * P, 2.1 + R(), 1.2); }
+  }
+  // A fan thrown off the top in one crisp stroke: rays spread across the view, from over the rider's head to out the back
+  _fan(p, P, a0, a1, vx, n, life, dens, seed, under = 0) { // under: 1 beneath a throwing lip, where up is water and the way out is the beach
+    const V = this.V, t = this.t, R = Math.random; for (let i = 0; i < n; i++) { const q = i / (n - 1), a = lerp(a0, a1, q), tp = smooth(0, 0.22, q) * smooth(1, 0.80, q), lump = 0.86 + 0.16 * Math.sin(q * 17 + seed * 31) + 0.10 * Math.sin(q * 41 + seed * 7), arch = (0.62 + 0.38 * Math.sin(Math.PI * clamp(q * 0.9 + 0.12, 0, 1))) * (0.6 + 0.4 * tp), sp = P * lump * arch, c = Math.cos(a), sn = Math.sin(a), lean = -0.22;
+      const d = (j, k, up) => { V[j] = vx + sn * lean * sp * k; V[j + 1] = c * sp * k + up * (1 - 0.75 * under); V[j + 2] = sn * sp * k + lerp(1.9, -2.6, under); }; d(0, 0.10, 3.6); d(3, 0.55, 3.2); d(6, 1.0, 2.4); V[9] = V[10] = V[11] = 0; // the face itself carries the root up and over the lip
+      this._col(BURST, i > 0, p.x - 0.35 * (q - 0.3), p.y + 0.06 + 0.25 * q, p.z + 0.35 * q - 0.1, t, life * (0.85 + 0.15 * lump), dens * tp, q * (a1 - a0) * 2.2, seed, 0.62, 1);
+      if (i % 2 === 0) for (let j = 0; j < 5 * this.Q; j++) { const k = 0.7 + 0.42 * R(); d(3, k, 0.5); this.drop(p.x, p.y + 0.1, p.z, V[3] + (R() - 0.5), V[4] + (R() - 0.5), V[5] + (R() - 0.5), t, 0.8 + 0.7 * R(), 0.006 + 0.014 * R() * R(), 0.55); } }
+  }
+  _snap(e) {
+    const r = this.game.rider, P = e.power; this.boost = 0.40; this.boostP = 0.50 + 0.50 * P;
+    this._o = this._o || v3(); const o = this._o; o.x = r.p.x - r.fwd.x * 0.7; o.y = r.p.y - r.fwd.y * 0.7; o.z = r.p.z - r.fwd.z * 0.7;
+    const un = smooth(0.3, 0.6, this.game.wave.hollow(r.p.x)) * smooth(14.5, 9.5, r.d), a0 = lerp(-0.55, -2.05, un), a1 = lerp(0.95, -0.55, un);
+    this._fan(o, (5.0 + 5.4 * P) * (1 - 0.25 * un), a0, a1, r.vel.x * 0.60, 40, 0.95 + 0.55 * P, 1.1 + 0.9 * P, Math.random(), un);
+    for (let i = 0; i < (8 + 16 * P) * this.Q; i++) { const R = Math.random, a = lerp(a0, a1, R()), sp = (4 + 5.5 * P) * (0.5 + 0.7 * R()); const j = 0.09 * R(); this.puff(o.x + (R() - 0.5) * 0.7, o.y + 0.2 + Math.cos(a) * sp * j, o.z + Math.sin(a) * sp * j, r.vel.x * 0.5 + (R() - 0.5) * 2, Math.cos(a) * sp + 1.5, Math.sin(a) * sp + 1.5, this.t + 0.16 * R(), 1.2 + 1.2 * R(), 0.6 + 0.8 * P * R(), 0.05 + 0.08 * P, 1.7 + R(), 0.9); }
+  }
+  _launch(e) {
+    const r = this.game.rider, P = sat((e.up - 1.5) / 7), R = Math.random; this.torn = 0.45 + 0.55 * P; this.boost = 0;
+    this._fan(e.p, 2.6 + 4.2 * P, -1.1, 1.2, r.vel.x * 0.62, 26, 0.6 + 0.4 * P, 0.7 + 0.7 * P, R());
+    for (let i = 0; i < (5 + 9 * P) * this.Q; i++) this.puff(e.p.x - R() * 0.8, e.p.y + 0.1, e.p.z + (R() - 0.5) * 0.5, r.vel.x * 0.6 + (R() - 0.5) * 2, (1 + 4 * P) * R(), (R() - 0.2) * 3, this.t + 0.14 * R(), 1 + R(), 0.5 + 0.5 * R(), 0.07 + 0.07 * P, 2.2, 0.8);
+  }
+  _land(e) {
+    const r = this.game.rider, P = sat(0.22 + (e.impact || 0) * 0.055 + (e.peak || 0) * 0.085) * lerp(1.12, 0.92, e.q); this._crown(e.p, P, r.up, r.vel.x * 0.55, r.fwd, r.right, Math.random());
+    this.boost = 0.34; this.boostP = 0.35 + 0.45 * P; this.game.ocean.stamp?.(e.p.x, r.u, 0.9 + 1.3 * P, 0.5 + 0.5 * P);
+  }
+  _pump(e) {
+    if (e.q < 0.2) return; const r = this.game.rider, q = e.q * (0.5 + 0.5 * e.charge), R = Math.random, f = r.fwd, n = r.up; this.boost = Math.max(this.boost, 0.16 + 0.1 * q); this.boostP = Math.max(this.bst, 0.42 * q);
+    for (let i = 0; i < 70 * q * this.Q; i++) { const k = 0.4 + R(); this.drop(e.p.x - f.x * 0.9, e.p.y - f.y * 0.9, e.p.z - f.z * 0.9, r.vel.x * 0.45 - f.x * 2.5 * k + (R() - 0.5), n.y * (1.5 + 4.2 * q) * k + (R() - 0.5), r.vel.z * 0.3 + n.z * 2 * k + (R() - 0.5) * 1.6, this.t + R() * 0.07, 0.45 + 0.6 * R(), 0.006 + 0.010 * R(), 0.7); }
+    for (let i = 0; i < 3 * q * this.Q; i++) this.puff(e.p.x - f.x * (0.6 + R()), e.p.y + 0.1, e.p.z - f.z * (0.6 + R()), r.vel.x * (0.3 + 0.3 * R()), 1.5 + 2.5 * q * R(), (R() - 0.3) * 3, this.t + 0.08 * R(), 0.6 + 0.5 * R(), 0.35 + 0.3 * R(), 0.09, 2.4);
+  }
+  _splash(p, P) { const r = this.game.rider, w = this.game.wave, s = w.sample(p.x, clamp(r.u, U.TROUGH, U.HIGH), this.smp); this._crown(s.p, P, s.n, 8, s.eX, s.eU, Math.random()); this._crown(s.p, P * 0.6, s.n, 8.5, s.eX, s.eU, Math.random()); this.game.ocean.stamp?.(p.x, clamp(r.u, U.TROUGH, U.HIGH), 2.2, 1); }
+
+  // --------------------------------------------------------- where the lip lands
+  _curl(dt, t) {
+    const g = this.game, w = g.wave, r = g.rider, c = g.camera, R = Math.random, X = w.peelX, pt = this.pt, dl = this.drops.wave, ml = this.mist.wave, Q = this.Q;
+    // the curl is often behind the lens; do not feed what nobody can see
+    const e = c.matrixWorld.elements, ahead = -((X + 2 - e[12]) * e[8] + (0.5 - e[13]) * e[9] + (-6 - e[14]) * e[10]); if (ahead < -5) return;
+    const H = w.height(X), ho = smooth(0.35, 0.7, w.hollow(X)), so = 1 - ho, px = w.peelSpeed, size = clamp(H / 5, 0.5, 1.2);
+    // the falling lip digs a trench: jets rebound toward the beach, billows roll off them
+    let n = 1000 * ho * size * Q * dt + R(); for (; n >= 1; n--) { const d = 1.6 - 11 * R() ** 1.6, x = X + d, k = R(), z = w.crestZ(x) - (1.30 + 0.12 * R()) * H; this.drop(x, 0.1, z, px * 0.55 + (R() - 0.35) * 4, (1.5 + 6.5 * k * k) * size, -2.4 - 2.6 * R() + 2.5 * k, t - R() * dt, 0.6 + 0.8 * R(), 0.007 + 0.018 * R() * R(), 0.6, 9.8, dl); }
+    n = 34 * ho * size * Q * dt + R(); for (; n >= 1; n--) { const d = 1.2 - 11 * R() ** 1.3, x = X + d, z = w.crestZ(x) - (1.32 + 0.16 * R()) * H; this.puff(x, 0.15, z, px * 0.6 + (R() - 0.5) * 2, (1.2 + 3.4 * R()) * size, -3.5 - 2.5 * R(), t, 0.9 + 0.9 * R(), 0.7 + 0.7 * R(), 0.50 + 0.4 * R(), 1.9 + R(), 0.9, ml); }
+    this.cs += dt * ho; if (this.cs > 0.10) { // splash-up sheets, one overlapping the next
+      this.cs = 0; const V = this.V, sd = R(), m = 9, d0 = 1.4 - 6 * R() * R(), up = (3.2 + 3.6 * R()) * size; for (let i = 0; i < m; i++) { const q = i / (m - 1), a = (q - 0.5) * 2.2, x = X + d0 + (q - 0.5) * 1.6, z = w.crestZ(x) - 1.38 * H, l = 0.7 + 0.3 * Math.cos(a) + 0.2 * Math.sin(q * 19 + sd * 9); for (let j = 0; j < 3; j++) { const k = REACH[j] * up * l; V[j * 3] = px * 0.55 + Math.sin(a) * k * 0.8; V[j * 3 + 1] = Math.cos(a) * k; V[j * 3 + 2] = -1.2 - 0.45 * k; } V[9] = V[10] = V[11] = 0; this._col(CURL, i > 0, x, 0.05, z, t, 0.8 + 0.3 * R(), 1.1, q * 2.4, sd, 0.8, 1); }
+    }
+    // and some of it kicks back inside, softening the line where curtain meets water
+    n = 26 * ho * size * Q * dt + R(); for (; n >= 1; n--) { const x = X + 1 - 9 * R(), z = w.crestZ(x) - (1.14 + 0.10 * R()) * H; this.puff(x, 0.12, z, px * 0.7 + (R() - 0.5) * 2, 0.8 + 1.2 * R(), 0.8 * R(), t, 0.7 + 0.6 * R(), 0.45 + 0.35 * R(), 0.45 + 0.3 * R(), 2.2, 0.9, ml); }
+    n = 420 * ho * size * Q * dt + R(); for (; n >= 1; n--) { const x = X + 1 - 9 * R(), k = R(); this.drop(x, 0.06, w.crestZ(x) - (1.16 + 0.08 * R()) * H, px * 0.6 + (R() - 0.4) * 3, (0.8 + 3.2 * k * k) * size, 0.3 + 1.6 * R(), t - R() * dt, 0.35 + 0.4 * R(), 0.005 + 0.010 * R() * R(), 0.6, 9.8, dl); }
+    n = 5 * ho * Q * dt + R(); for (; n >= 1; n--) { const x = X + 1 + 5 * R(), z = w.crestZ(x) - (1.3 + 0.5 * R()) * H; this.puff(x, 0.15, z, px * 0.7 + 2 * R(), 0.3, -2.5, t, 1.6 + R(), 0.9 + 0.5 * R(), 0.13, 1.4, 0.15, ml); }
+    // soft sections crumble instead: foam tumbles down the face from the lip
+    n = 520 * so * size * Q * dt + R(); for (; n >= 1; n--) { const x = X + 4 - 12 * R(), uu = lerp(U.TIP, U.MID, R() ** 1.7); w.point(x, uu, pt); this.drop(x, pt.y + 0.05, pt.z - 0.1, px * 0.5 + (R() - 0.3) * 2, 0.8 + 2.6 * R(), -0.8 - 2.4 * R(), t - R() * dt, 0.4 + 0.5 * R(), 0.007 + 0.012 * R() * R(), 0.6, 9.8, dl); }
+    n = 30 * so * size * Q * dt + R(); for (; n >= 1; n--) { const x = X + 3 - 11 * R(), uu = lerp(U.TIP, U.MID, R() ** 1.5); w.point(x, uu, pt); this.puff(x, pt.y + 0.1, pt.z - 0.15, px * 0.6, 0.5 + 0.8 * R(), -3 - 2 * R(), t, 0.8 + 0.7 * R(), 0.5 + 0.5 * R(), 0.4 + 0.3 * R(), 1.8, 1.6, ml); }
+    // inside: a drip from the ceiling now and then, breath hanging low along the curtain
+    const T = r.tube; if (T > 0.25) {
+      n = 34 * T * Q * dt + R(); for (; n >= 1; n--) { const x = Math.min(r.x - 2 + 7 * R(), X + 1.5); w.point(x, 11.4 + 1.9 * R(), pt); this.drop(x, pt.y - 0.03, pt.z, r.vel.x * 0.75, -0.2, (R() - 0.5) * 0.5, t, 1.1, 0.008 + 0.010 * R(), 0.3, 8, dl); }
+      n = 4 * T * Q * dt + R(); for (; n >= 1; n--) { const x = Math.min(r.x - 1 + 7 * R(), X + 1); const H1 = w.height(x); this.puff(x, 0.2 + 0.25 * H1 * R(), w.crestZ(x) - (1.05 - 0.2 * R()) * H1, r.vel.x * 0.8, 0.4, 0.3, t, 1.8, 0.7 + 0.5 * R(), 0.12, 0.8, 0, ml); }
+    }
+  }
+  // the tube breathes out: compressed air blasts its mist past you into the light
+  _ring(q) { const w = this.game.wave, a = Math.random() * TAU, H = w.height(this._sx); this._sc = Math.cos(a); this._ss = Math.sin(a); this._sy = (0.45 + this._ss * q) * H; this._sz = w.crestZ(this._sx) + (-0.62 + this._sc * q) * H; }
+  _spit(dt, t) {
+    const w = this.game.wave, r = this.game.rider, R = Math.random, k = this.spitP * smooth(0, 0.35, this.spit), X = w.peelX, px = r.vel.x;
+    let n = 90 * k * this.Q * dt + R(); for (; n >= 1; n--) { this._sx = X + 1.6 - 3 * R(); this._ring(0.10 + 0.26 * Math.sqrt(R())); this.puff(this._sx, this._sy, this._sz, px + 5 + 10 * R(), this._ss * 1.6 + 0.6, this._sc * 1.6 - 3.0, t - R() * dt, 0.8 + 0.9 * R(), 0.5 + 0.7 * R(), 0.16 + 0.24 * k * R(), 1.1 + 0.8 * R(), 0.2); }
+    n = 2600 * k * this.Q * dt + R(); for (; n >= 1; n--) { this._sx = X + 1.5 - 4 * R(); this._ring(0.08 + 0.32 * Math.sqrt(R())); this.drop(this._sx, this._sy, this._sz, px + 6 + 13 * R(), this._ss * 2.4 + 0.8, this._sc * 2.4 - 2.6, t - R() * dt, 0.5 + 0.8 * R(), 0.004 + 0.010 * R() * R(), 0.9 + R(), 5); }
+  }
+
+  update(dt) {
+    const g = this.game, r = g.rider, w = g.wave, u = this.u; this.t += dt; const t = this.t; u.fxT.value = t; u.fxPeel.value = w.peelX; u.fxRes.value.set(g.px * (g.camera?.aspect || 1.78), g.px); u.fxTube.value = r.tube; u.fxRider.value.set(r.p.x + r.up.x * 0.65, r.p.y + r.up.y * 0.65 + 0.1, r.p.z + r.up.z * 0.65);
+    const k = Math.min(1, dt * 8), cv = u.fxCamV.value; cv.x += (r.vel.x - cv.x) * k; cv.y += (r.vel.y * 0.4 - cv.y) * k; cv.z += (r.vel.z * 0.4 - cv.z) * k;
+    this.boost = Math.max(0, this.boost - dt); this.bst = damp(this.bst, this.boost > 0 ? this.boostP : 0, this.boost > 0 ? 26 : 11, dt); this._read(this.now); const a = this.now, b = this.old, s = this.st;
+    if (this.fresh || Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 3) { b.set(a); this.cut = true; this.skirt = false; this.fresh = false; }
+    const slice = r.mode !== 'under' && dt > 0; if (slice) { const STEP = 0.013; this.acc += dt; let n = Math.min(8, Math.floor(this.acc / STEP)); this.acc = Math.min(this.acc - n * STEP, STEP); for (let i = n - 1; i >= 0; i--) { const back = Math.min(this.acc + i * STEP, dt), f = 1 - back / dt; for (let j = 0; j < 20; j++) s[j] = b[j] + (a[j] - b[j]) * f; if (r.mode === 'ride') this._rail(s, t - back, STEP); else this._wet(s, t - back, STEP, r.airT); } }
+    else { this.cut = true; this.skirt = false; }
+    if (dt > 0) { this._curl(dt, t); if (this.spit > 0) { this.spit -= dt; this._spit(dt, t); } }
+    const un = u.fxUnder; un.value = damp(un.value, r.mode === 'under' ? 1 : 0, r.mode === 'under' ? 6 : 16, dt); this.bubbles.visible = un.value > 0.02; if (r.mode === 'under') u.fxHome.value.set(r.p.x, r.p.y, r.p.z);
+    b.set(a); this.drops.flush(); this.mist.flush(); if (this.dirty) { this.tex.needsUpdate = true; this.dirty = false; }
+  }
+}

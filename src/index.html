@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evening Glass</title>
+<meta name="claude:search" content="A chill browser surfing game. You ride one endless peeling wave at sunset: carve, pump for speed, launch airs, spin, flip, grab and sit in the tube. No race, no score to lose. Painterly 3D water, changing light from first light to moonlit night, and adaptive ambient music. Keyboard, mouse, touch or gamepad; ride right or left. Also known as a surf toy or zen surfing game.">
+<meta name="description" content="A chill surfing game about how a wave feels. Carve, pump, fly and sit in the tube. No race, nothing to lose.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a3a">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="c" aria-label="Surfing game view" tabindex="-1"></canvas>
+<div id="ui"></div>
+<div id="sorry" role="alert" hidden><p>Flat spell</p><span>This wave needs WebGL 2, and this browser cannot draw it. An up-to-date Chrome, Edge, Firefox or Safari can, with graphics acceleration switched on.</span></div>
+<script>
+// Friendly words instead of a blank page: when WebGL2 is missing, or the game cannot boot.
+(function () {
+  var sorry = function () { if (!window.__surf) { document.getElementById('sorry').hidden = false; document.getElementById('ui').hidden = true; } }, ok = false;
+  try { var t = document.createElement('canvas').getContext('webgl2'); ok = !!t; if (t) { var x = t.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) { /* treated as missing */ }
+  window.__noGL = !ok; if (!ok) sorry(); else window.addEventListener('error', sorry);
+})();
+</script>
+<script>if (!window.__noGL) (function () { /*JS*/ })();</script>
+</body>
+</html>

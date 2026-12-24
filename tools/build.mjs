@@ -1,0 +1,6 @@
+// node tools/build.mjs [--out file] : bundles src/ into one self-contained html
+import { build } from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const i = process.argv.indexOf('--out'); const out = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(root, 'dist/index.html');
+const r = await build({ entryPoints: [path.join(root, 'src/main.js')], bundle: true, write: false, format: 'iife', target: 'es2021', legalComments: 'inline', loader: { '.woff2': 'dataurl' }, logLevel: 'warning', minifySyntax: false, minifyWhitespace: true, minifyIdentifiers: false });
+const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'); let css = fs.readFileSync(path.join(root, 'src/style.css'), 'utf8'); css = css.replace(/url\((?:'|")?\.\/(fonts\/[^'")]+)(?:'|")?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'src', f)).toString('base64')})`);
+const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); console.log(out, (html.length / 1024).toFixed(0) + ' KB');
