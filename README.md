@@ -1,4 +1,4 @@
-# Evening Glass
+# One More Wave
 
 A chill surfing game for the browser. One endless peeling wave, and nothing to win or lose: drop in, pump, carve, fly off the lip, sit in the tube, do one more turn.
 

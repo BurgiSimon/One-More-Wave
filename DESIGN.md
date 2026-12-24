@@ -1,4 +1,4 @@
-# Evening Glass — design & contracts
+# One More Wave — design & contracts
 
 A browser surfing game that is purely about the *feel* of surfing. No race, no score to lose, no fail screen. You ride one endless peeling wave: drop, pump, carve, hit the lip, launch, spin, grab, land, sit in the tube. The user asked for: "satisfying surf mechanics, control, just fun, chill. Hit cool waves and jumps in a very satisfying style. Sound and look. Go all in."
 

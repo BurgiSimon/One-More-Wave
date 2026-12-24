@@ -1,4 +1,4 @@
-// EVENING GLASS - boot and main loop.
+// ONE MORE WAVE - boot and main loop.
 import * as THREE from 'three';
 import { clamp, damp, smooth } from './mathx.js';
 import { Bus } from './bus.js';

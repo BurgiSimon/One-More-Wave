@@ -7,7 +7,7 @@ import { ENV, MOODS, MOOD_ORDER } from './env.js';
 import { MARK } from './fonts/wordmark.js';
 
 // ------------------------------------------------------------------ helpers
-const KEY = 'evening-glass';
+const KEY = 'one-more-wave';
 const h = (tag, attrs, ...kids) => {
   const el = document.createElement(tag);
   for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'html') el.innerHTML = v; else el.setAttribute(k, v === true ? '' : v); }
@@ -70,7 +70,7 @@ class Poster {
     this.u.uMark.value = t; this.u.uPad.value = 0.006; this.u.uAspect.value = 1 / this.ratio;
   }
   // Size and place, in CSS pixels. Shared with the DOM so the invitation lines up.
-  layout(w, hgt) { const asp = w / hgt, W = Math.min(w * lerp(0.86, 0.56, sat((asp - 0.8) / 0.8)), hgt * 1.04, 1240), left = Math.max(20, w * lerp(0.07, 0.055, sat(asp - 0.8))); return { W, left, H: W * this.ratio }; }
+  layout(w, hgt) { const asp = w / hgt, W = Math.min(w * lerp(0.88, 0.62, sat((asp - 0.8) / 0.8)), hgt * 1.16, 1400), left = Math.max(20, w * lerp(0.07, 0.055, sat(asp - 0.8))); return { W, left, H: W * this.ratio }; }
   update(dt, ui) {
     const g = this.game, u = this.u, cam = g.camera, w = innerWidth, hgt = innerHeight, title = g.mode === 'title';
     this.want = title ? 1 : 0; if (!title && this.rise <= 0 && this.shift <= 0.001) { if (this.shift) { this.shift = 0; cam.clearViewOffset(); } this.letters.visible = this.mirror.visible = false; return; }
@@ -87,7 +87,7 @@ class Poster {
     const r = g.rider, X = this.cx, Y = this.cy; let n = 0; for (let i = 0; i < 18; i++) {
       g.wave.point(r.p.x - 3 + i * i * 0.16 + i, U.LIP, a); if ((a.x - cam.position.x) * f.x + (a.z - cam.position.z) * f.z < 0.5) continue; a.project(cam); const px = (a.x * 0.5 + 0.5) * w; if (px < L.left - 40 || px > L.left + L.W * 1.02) continue; X[n] = px; Y[n++] = (a.y * 0.5 + 0.5) * hgt; }
     let along = slope; if (n > 1) along = clamp((Y[0] - Y[n - 1]) / Math.max(30, X[0] - X[n - 1]), -0.2, 0.42) * 0.62; const tilt = Math.atan(lerp(slope, along, tall));
-    let need = tall * L.H * 0.12; for (let i = 0; i < n; i++) { const k = (X[i] - L.left) / L.W, crest = Y[i] - (this.horizon + Math.tan(this.tilt ?? tilt) * (X[i] - midX)); need = Math.max(need, crest - L.H * lerp(lerp(lerp(0.0, 0.10, wide), -0.12, tall), lerp(lerp(0.36, 0.46, wide), 0.27, tall), smooth(0.62, 0.72, g.input.mirror ? 1 - k : k))); }
+    let need = tall * L.H * 0.12; for (let i = 0; i < n; i++) { const k = (X[i] - L.left) / L.W, crest = Y[i] - (this.horizon + Math.tan(this.tilt ?? tilt) * (X[i] - midX)); need = Math.max(need, crest - L.H * lerp(lerp(lerp(0.0, 0.10, wide), -0.12, tall), lerp(lerp(0.42, 0.50, wide), 0.32, tall), smooth(0.66, 0.75, g.input.mirror ? 1 - k : k))); }
     need = Math.min(need, Math.max(0, top - this.horizon)); if (this.first !== false) { this.lift = need; this.tilt = tilt; this.first = false; }
     this.tilt = tall ? damp(this.tilt, tilt, 2, dt) : tilt; this.lift = damp(this.lift, need * (1 - this.over), need > this.lift ? 4 : 0.5, dt);
     // inside the tube the letters come forward and turn to foam so they stay readable
@@ -98,7 +98,7 @@ class Poster {
     this.letters.visible = this.mirror.visible = this.rise > 0.001;
   }
 }
-// Per mood: is the lettering printed light (1) or dark (0), and what colour is the sun on the i?
+// Per mood: is the lettering printed light (1) or dark (0), and what colour is the sun that ends the line?
 const INK = { golden: [0, '#d8432b'], dusk: [0, '#ffc94f'], night: [1, '#ffe9b0'], dawn: [0, '#e8583c'], noon: [0, '#ffd43a'] };
 const INK_LIN = MOOD_ORDER.map((m) => new THREE.Color((INK[m] || INK.golden)[1]));
 const moodPos = () => { const n = MOOD_ORDER.length, p = ((ENV.phase % n) + n) % n, i = Math.floor(p); return [i, (i + 1) % n, smooth(0.35, 1, p - i)]; };
@@ -230,7 +230,7 @@ export class UI {
     this.cam3 = game.camera; this.poster = new Poster(game); this.calm = new CalmSea(game);
     // title
     this.go = boardButton('Paddle out', (e) => { e.stopPropagation(); this.begin(e); }, { id: 'go' });
-    this.title = h('div', { class: 'title', onclick: (e) => this.begin(e) }, h('h1', { class: 'sr' }, 'Evening Glass'), this.go);
+    this.title = h('div', { class: 'title', onclick: (e) => this.begin(e) }, h('h1', { class: 'sr' }, 'One More Wave'), this.go);
     // ride
     this.low = h('div', { class: 'low' }); this.menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': 'Menu', title: 'Menu', onclick: (e) => { e.stopPropagation(); game.setPaused(true); }, html: svg('0 0 28 28', '<path d="M4 10.5C7.5 10.5 7.5 7.5 10.7 7.5S14 10.5 17.3 10.5S20.500 7.500 24 7.500M4 19.500C7.500 19.500 7.500 16.500 10.700 16.500S14 19.500 17.300 19.500S20.500 16.500 24 16.500"/>') });
     this.curtain = h('div', { class: 'curtain' }); this.live = h('p', { class: 'sr', 'aria-live': 'polite' });
