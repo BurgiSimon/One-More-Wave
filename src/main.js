@@ -67,7 +67,7 @@ class Game {
     // edge smoothing follows the pixel density: 4 samples on a sharp screen, 2 in the middle, a cheap filter when every pixel counts
     if (this.quality.high) { const was = this.quality.aa ?? 4; this.quality.aa = k > (was === 4 ? 1.55 : 1.75) ? 4 : k > (was === 0 ? 1.1 : 0.95) ? 2 : 0; this.post.setQuality(this.quality); }
     this.renderer.setSize(W, H, false); this.px = H; this.post.resize(W, H);
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.dir.frame(w / h);
   }
   // the governor asks for this once, when resolution alone is not enough
   setLite(on) { this.quality.lite = on; for (const m of [this.ocean, this.fx, this.post, this.life, this.env]) m.setLite?.(on); }

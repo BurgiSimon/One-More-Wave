@@ -61,7 +61,7 @@ function makeGame(seed, aspect, reduced, title) { // the same slice of time as G
   const bus = new Bus(), wave = new Wave(), world = wave.world = new World(wave, bus, seed), dir = new Director(wave, bus, seed), rider = new Rider(wave, bus), g = { bus, wave, world, dir, rider, reduced, mode: title ? 'title' : 'play', slow: 0, held: 1, stop: 0, controls: { steer: 0, hold: false, pitch: 0 }, auto: new Autopilot(seed), quality: { high: true }, camera: new THREE.PerspectiveCamera(60, aspect, 0.08, 2000) };
   g.start = () => { g.mode = 'play'; bus.emit('start', {}); };
   bus.on('land', (e) => { if (!reduced && e.q > 0.85 && e.peak > 2) g.stop = 0.04 + 0.007 * Math.min(6, e.peak); });
-  rider.reset(0, U.HIGH); world.update(0, rider); g.cam = new Cam(g); if (!title) { g.cam._tt = 0; dir.begin(); }
+  dir.frame(aspect); rider.reset(0, U.HIGH); world.update(0, rider); g.cam = new Cam(g); if (!title) { g.cam._tt = 0; dir.begin(); }
   g.tick = (dt, c) => { const r = rider; Object.assign(g.controls, c);
     const apex = r.mode === 'air' && r.airEta > 0.35 && r.airT > 0.2 && r.airPeak > 2.2 ? smooth(3.2, 0.4, Math.abs(r.vel.y)) : 0; g.slow = damp(g.slow, reduced ? 0 : apex * 0.42, 6, dt); g.held = g.stop > 0 ? 0.15 : damp(g.held, 1, 16, dt); g.stop -= dt;
     const wdt = g.wdt = dt * (1 - g.slow) * g.held, n = Math.max(1, Math.ceil(wdt * 110)), h = wdt / n; for (let k = 0; k < n; k++) { dir.step(h, r); r.step(h, g.controls); } world.update(wdt, r); g.cam.update(dt); };

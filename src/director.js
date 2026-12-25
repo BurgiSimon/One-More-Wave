@@ -6,7 +6,7 @@
 //              (open face, ramp, tube), laid out ahead in metres along the ride
 //   Director   one break per swell line near the rider. The one you are riding is
 //              tended; the others peel along by themselves until you arrive.
-import { clamp, lerp, smooth, damp, noise1, rng } from './mathx.js';
+import { clamp, lerp, smooth, damp, noise1, rng, wrapPi } from './mathx.js';
 import { Break, GAP } from './wave.js';
 
 const GONE = 1e8;   // further than this is nowhere
@@ -43,8 +43,12 @@ const PLACES = {
 const HOLD = 30;    // metres of open barrel kept ahead of anyone still inside
 const PACE = 12;    // m/s a section is measured with
 const ROAM = 8.4;   // m/s a curl peels at when nobody is riding it
+const EASY = 6;     // m/s the same, for one that is meant to be met
 const LINES = 3;    // lines tended on either side of the rider
 const AHEAD = 260;  // metres of programme laid out in front of a curl
+const WAKE = 125;   // metres behind a curl after which the water lies clean again, and the next wave may stand up
+const LEE = 0.6;    // where less than this much of the swell gets past the land, no wave is worth its name
+const SIGHT = 230;  // metres to which somebody out there takes a wave for one to ride to
 const WIDE = 230;   // metres between two curls after which they no longer know each other
 
 // s = metres along the ride: dir * x, so it always grows the way the curl runs
@@ -74,7 +78,7 @@ class Programme {
 export class Director {
   constructor(wave, bus, seed = 7) {
     this.wave = wave; this.bus = bus; this.rand = rng(seed); this.cur = null; this.calm = false; this.size = 1; this._t = 0; this._x = 0; this._vx = 0; this._vz = 0; this._z = 0;
-    this.v = 11; this.star = 13; this.barrelIn = 30; this._stall = 0; this._out = false; this._cov = 0; this.with = 0; this._gone = 0; this._ft = 0; this.own = null; this.closing = 0; this._close = null; this._shutK = NaN; this._lastClose = 0; this._since = 0; this._tt = 0;
+    this.v = 11; this.star = 13; this.barrelIn = 30; this._stall = 0; this._out = false; this._cov = 0; this.with = 0; this._gone = 0; this._ft = 0; this.own = null; this.closing = 0; this._close = null; this._shutK = NaN; this._lastClose = 0; this._since = 0; this._tt = 0; this._hz = 0; this.eye = rng(seed + 77); this._bare = 0; this._wait = 4; this.cone = 0.72;
     this._dull = 0; for (const e of ['launch', 'snap', 'cutback', 'tubeEnter', 'tubeExit', 'closeout']) bus.on(e, () => { this._dull = 0; });
     this.own = this.stand(0, 1, 12, 1); this._field(0, true); bus.on('start', () => this.begin());
   }
@@ -128,14 +132,36 @@ export class Director {
       if (Math.abs(off) === 1 && eta > 0 && eta < 24) {
         // the one you are heading for: its curl hurries or waits a little, so that it is still ahead of you
         if (best) { const need = best.roam + (bd - 38) / Math.max(eta, 2); if (best.rise >= 1) best[bs > 0 ? 'rb' : 'ra'] = clamp(need, 5.5, 13); }
-        else if (eta > 4.6) { const s = R() < 0.75 ? way : -way; this._seed(k, X - s * (36 + ROAM * eta), s, false, 8 + 20 * R()); }
+        // or a new one, that comes in from the side no faster than it can stay in the picture
+        else if (eta > 4.6) { const s = R() < 0.75 ? way : -way, c = X - s * (26 + EASY * eta), b = Math.hypot(c - x, dz) > 115 && this._seed(k, c, s, false, 8 + 20 * R()); if (b) b.roam = b.va = b.vb = EASY; }
         continue;
       }
       if (!near) this._seed(k, x + Math.sign(vx || 1) * (R() < (brisk ? 0.9 : 0.65) ? 1 : -1) * (Math.abs(off) >= 2 ? 230 * R() : 120 + 130 * R()), R() < 0.5 ? -1 : 1, first || Math.abs(off) >= LINES, 6 + 50 * R());
     }
   }
-  // a wave to come upon: its curl on side s starts at X, unless that would be on top of another
-  _seed(k, X, s, up, half = 6 + 40 * this.rand()) { if (this.wave.world?.shore(X, k * GAP).d < 12) return null; const L = this.wave.breaks.get(k); if (L) for (const b of L) if (!b.dying && b.d(X) < 170 && b.d(X) > -190) return null; return this.stand(X, s, 0, up ? 1 : 0, k, half); }
+  // how wide the picture is, held upright or lying down: what counts as in view follows from that
+  frame(aspect) { this.cone = Math.min(0.72, 0.16 + 0.42 * aspect); }
+  // People look where they are going. When nothing has been breaking in that part of the sea for a few seconds,
+  // the next wave stands up there, a good way off. Anything shorter is the sea drawing breath, and wanted.
+  _look(dt, x) {
+    const w = this.wave, T = w.world, z = this._z, vz = this._vz, h = Math.atan2(this._hz, this._vx), aside = (dx, dz) => Math.abs(wrapPi(Math.atan2(dz, dx) - h)); let seen = this.calm || this.with > 0.3;
+    for (let k = w.k - 2; k <= w.k + 2 && !seen; k++) for (const b of w.breaks.get(k) || []) for (const s of [-1, 1]) {
+      if (b.dying || !(s > 0 ? b.hasB : b.hasA)) continue; const X = b.curl(s) + s * 10, dx = X - x, dz = k * GAP - z; if (Math.hypot(dx, dz) < SIGHT && aside(dx, dz) < this.cone && !(T?.swell(X, k * GAP) < LEE)) seen = true;
+    }
+    if (seen) { this._bare = 0; return; } if ((this._bare += dt) < this._wait) return;
+    // the line ahead first, then the one beyond it. Its curl runs toward whoever crosses the lines, and along with whoever follows them
+    const R = this.eye, cross = Math.abs(vz) > 2.5, to = this._hz < 0 ? -1 : 1; for (const off of [to, 2 * to, -to, 0]) for (let i = 0; i < 6; i++) {
+      const k = w.k + off, dz = k * GAP - z, l = 125 + 110 * R(), far = R() < 0.5 ? -1 : 1, half = 6 + 20 * R(); if (l < Math.abs(dz)) continue; const dx = far * Math.sqrt(l * l - dz * dz); if (aside(dx, dz) > this.cone * 0.83) continue;
+      const s = cross ? -far : Math.sign(this._vx || 1), X = x + dx + (s === far ? 2 * s * half : 0), eta = cross ? dz / vz : 0, d = (x + this._vx * eta - X) * s - 7 * eta;
+      if (eta > 0 && d > -75 && d < 30) continue;   // it would be all white water by the time they are there
+      if (this._seed(k, X, s, false, half)) { this._bare = 0; this._wait = 2.5 + 4 * R(); return; }
+    }
+  }
+  // a wave to come upon: its curl on side s starts at X, unless that is land or its shelter, or either end of it would be on top of another
+  _seed(k, X, s, up, half = 6 + 40 * this.rand()) {
+    const T = this.wave.world; if (T && (T.shore(X, k * GAP).d < 12 || T.swell(X, k * GAP) < LEE)) return null;
+    for (const b of this.wave.breaks.get(k) || []) if (!b.dying) for (const p of [X, X - 2 * s * half]) { const d = b.settled(p); if (d < 170 && d > -WAKE) return null; } return this.stand(X, s, 0, up ? 1 : 0, k, half);
+  }
 
   // which programmes and curls each break has left. Curls that meet close the wave out; ones that have run far apart part company.
   _weather(dt, Q, own) {
@@ -147,6 +173,9 @@ export class Director {
     }
     for (let i = 0; i < Q.length; i++) for (let j = 0; j < Q.length; j++) {
       const p = Q[i], q = Q[j]; if (p === q || !p || !q || p.dying || q.dying) continue; const meet = p.hasB && q.hasA && p.b >= q.a && p.b - q.a < 40 && p.b < (q.hasB ? q.b : GONE) && q.a > (p.hasA ? p.a : -GONE);
+      // one that comes up behind another curl, in its white water, stays behind it: once past, the two waves would have to meet all at once
+      if (p.hasB && q.hasB && p.b < q.b && p.b > q.b - 5 && (p !== own || this.wave.dir < 0)) p.vb = Math.min(p.vb, q.vb);
+      if (p.hasA && q.hasA && q.a > p.a && q.a < p.a + 5 && (q !== own || this.wave.dir > 0)) q.va = Math.min(q.va, p.va);
       if (p.rise < 1 || q.rise < 1) { // one is still standing up: they wait for each other nose to nose
         if (meet) { // a new one that appears across an old one gives way: only what nobody can see yet may move at once
           const g = p.b - q.a, stay = g > 1 ? p.rise / (p.rise + q.rise + 1e-6) : p === own && this.wave.dir > 0 ? 1 : q === own && this.wave.dir < 0 ? 0 : 0.5; p.b = q.a = q.a + g * stay;
@@ -172,21 +201,22 @@ export class Director {
   }
 
   step(dt, r) {
-    const w = this.wave; w.t += dt; w.drift += w.flow * dt; this._t += dt; this._since += dt; const x = this._x = r.x; this._vx = r.vel.x; this._z = r.p.z; this._vz = r.vel.z + r.carry.z; if (Math.abs(r.vel.x) > 3) this._way = Math.sign(r.vel.x);
+    const w = this.wave; w.t += dt; w.drift += w.flow * dt; this._t += dt; this._since += dt; const x = this._x = r.x; this._vx = r.vel.x; this._z = r.p.z; this._hz = r.vel.z; this._vz = r.vel.z + r.carry.z; if (Math.abs(r.vel.x) > 3) this._way = Math.sign(r.vel.x);
     // which line is the rider with, which break on it, and which shoulder of that?
     if (r.k !== w.k) { w.k = r.k; this._leave(); }
     const L = w.breaks.get(w.k), on = r.mode === 'ride' && r.u > 4.4 && r.u < 13 && Math.abs(Math.sin(r.th)) < 0.92, way = r.side; let b = this.own;
     if (b && (b.k !== w.k || b.dying || !L || !L.includes(b))) { this._leave(); b = null; }
     const at = w.breakAt(x); const rising = b && b.rise < 1 && way === w.dir && b.settled(x) > -5 && b.settled(x) < 95;   // a wave that is standing up for the rider stays theirs
-    if (at && at !== b && !rising && !at.dying && (at.hasA || at.hasB) && (!b || at.d(x) < b.d(x) - 12)) { this._leave(); b = this.own = at; w.dir = at.side(x); }
+    const free = b && b.d(x) < -95 && at && at.d(x) > 0 && at.d(x) < 95;   // ours has run off, and the open face of the next one is right here: no need for yet another to stand up
+    if (at && at !== b && !rising && !at.dying && (at.hasA || at.hasB) && (!b || free || at.d(x) < b.d(x) - 12)) { this._leave(); b = this.own = at; w.dir = at.side(x); }
     if (b && !b.hasA && !b.hasB) { this._leave(); b = null; }
     if (b) { const s = b.side(x); if (s !== w.dir && (this.with < 0.25 || !(w.dir < 0 ? b.hasA : b.hasB) || Math.abs(x - (b.a + b.b) / 2) > 10)) { w.dir = s; this.with = 0; this.cur = null; } }
     const going = b && way === w.dir, dNow = b ? (b.rise < 1 ? b.settled(x) : b.d(x)) : 999;
     // riding along a line with nothing breaking near, or away from what does: let it stand up behind you
-    if (on && !(this.closing > 0.3) && !(w.world && w.world.swell(x + way * 30, w.k * GAP) < 0.6) && (!b || dNow > 95 || dNow < (going ? -80 : -46) || (!going && dNow > 60))) { this._gone += dt; if (this._gone > 0.45) { this._gone = 0; if (b && dNow > 60) b.dying = true; this._leave(); b = this.own = this.stand(x, way, 30, 0, w.k, 10); w.dir = way; } } else this._gone = 0;
+    if (on && !(this.closing > 0.3) && !(w.world && w.world.swell(x + way * 30, w.k * GAP) < 0.6) && (!b || dNow > 95 || dNow < (going ? -80 : -46) || (!going && dNow > 60))) { this._gone += dt; if (this._gone > 0.45) { this._gone = 0; if (b && dNow > 60) b.dying = true; this._leave(); b = this.own = this.stand(x, way, 30, 0, w.k, dNow < -46 ? clamp(-dNow / 2 - 16, 5, 10) : 10); w.dir = way; } } else this._gone = 0;
     const tend = this.own && way === w.dir && this.own.d(x) < 95 && r.u > 2.5 && (r.u < 14 || r.mode !== 'ride') ? 1 : 0; this.with = damp(this.with, tend, tend ? 3 : 0.7, dt); this._dull += this.with > 0.6 ? dt : 0.5 * dt;
 
-    this._ft -= dt; if (this._ft <= 0) { this._ft = 0.5; this._field(x); this._ahead(x); this._stir(x); b = this.own; }
+    this._ft -= dt; if (this._ft <= 0) { this._ft = 0.5; this._field(x); this._look(0.5, x); this._ahead(x); this._stir(x); b = this.own; }
     for (const [k, Q] of w.breaks) {
       for (let i = 0; i < Q.length; i++) {
         const q = Q[i], own = q === b; for (const p of [q.left, q.right]) if (p.fade < 1) { p.fade += dt / 3; if (p.fade >= 1) p.old = null; }
