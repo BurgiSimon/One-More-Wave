@@ -166,6 +166,8 @@ export class FX {
         float base=exp(-r*(5.0+5.0*a))*(1.0-smoothstep(0.10,0.55,a)); // white water only where it leaves the board
         float thin=1.0/(1.0+2.6*age*(0.35+r)); // the same water over more and more air
         float nv=abs(dot(n,V)), graze=mix(min(1.0/max(nv,0.45),1.8)*smoothstep(0.02,0.22,nv),smoothstep(0.05,0.45,nv),lace), foot=smoothstep(0.0,0.05+0.55*smoothstep(0.02,0.40,a),r+0.10*(ray-0.4)*step(0.02,a));
+        // out in the open the foot of a sheet is seen from below, lifting off the water in one long clean line: each thread lets go of it somewhere else
+        if(vQ.w<0.95) foot=mix(foot,smoothstep(0.02,0.34,r-0.42*(0.55*h.b+0.45*q.g-0.22)-0.22*(0.62-ray)),vQ.w/0.9*smoothstep(0.0,0.05,age));
         float body=1.15*cord*bead*thin+0.34*film*thin*(1.0-0.8*lace)+1.5*base*(0.35+0.9*grit)+0.10*(1.0-r)*thin*h.r;
         float tau=(0.20+0.80*dn)*body*graze*foot*smoothstep(1.0,0.72,r)*(1.0-smoothstep(0.55,1.0,a))*smoothstep(1.8,6.5,l)*min(dn*5.0,1.0)*vK*vK*vS.z; if(tau<0.004) discard;
         float spark=smoothstep(0.70,0.80,w.b+0.10*sin(fxT*21.0+s*37.0+r*23.0));
@@ -332,9 +334,9 @@ export class FX {
     const F = this.F; F[0] = wx; F[1] = wy; F[2] = wz; F[3] = ox * e; F[4] = oy * e; F[5] = oz * e; F[6] = nx * e; F[7] = ny * e; F[8] = nz * e; F[9] = s[3]; F[10] = s[4]; F[11] = s[5];
     this.path += v * h; const link = !this.cut; this.cut = false;
     this._throw(0, 0.3 + 1.4 * S, 0.5 + 0.4 * S, 0); this._throw(3, 0.5 + 4.6 * S, 0.9 + 3.0 * S * up1, 0.3); this._throw(6, 0.6 + 4.8 * S, 1.7 + 6.6 * S * up1, 0.6); V[9] = s[3] * -0.22; V[10] = s[4] * -0.22; V[11] = s[5] * -0.22;
-    this._col(RAIL, link, bx, by, bz, t, 0.42 + 1.05 * A, (0.30 + 1.9 * S) * run, this.path, 0.13, 0.85, 0);
+    this._col(RAIL, link, bx, by, bz, t, 0.42 + 1.05 * A, (0.30 + 1.9 * S) * run, this.path, 0.13, 0.85, 0.9 * O);
     // a second, lower and wider skirt gives the fan thickness and parallax
-    if (S > 0.1) { this._throw(0, 0.8 + 2.4 * S, 0.3, 0); this._throw(3, 1.0 + 6.6 * S, 0.6 + 1.6 * S * up1, 0.8); this._throw(6, 1.0 + 7.4 * S, 1.2 + 4.0 * S * up1, 1.6); V[9] = s[3] * 0.5; V[10] = s[4] * 0.5; V[11] = s[5] * 0.5; this._col(SKIRT, this.skirt, bx, by, bz, t, 0.35 + 0.8 * S, 1.5 * smooth(0.1, 0.55, S) * run, this.path + 40, 0.61, 1.0, 0); this.skirt = true; } else this.skirt = false;
+    if (S > 0.1) { this._throw(0, 0.8 + 2.4 * S, 0.3, 0); this._throw(3, 1.0 + 6.6 * S, 0.6 + 1.6 * S * up1, 0.8); this._throw(6, 1.0 + 7.4 * S, 1.2 + 4.0 * S * up1, 1.6); V[9] = s[3] * 0.5; V[10] = s[4] * 0.5; V[11] = s[5] * 0.5; this._col(SKIRT, this.skirt, bx, by, bz, t, 0.35 + 0.8 * S, 1.5 * smooth(0.1, 0.55, S) * run, this.path + 40, 0.61, 1.0, 0.9 * O); this.skirt = true; } else this.skirt = false;
     // loose drops: launched with the sheet, so they ride its fingers and outlive it
     let n = (40 * run + 2700 * S * S) * h * this.Q + R(); for (; n >= 1; n--) { const r = Math.sqrt(R()), g = 1 - r, j = 0.8 + 2.6 * S; this._throw(0, 0.3 + 1.4 * S, 0.4, 0); this._throw(3, 0.5 + 5.2 * S, 0.9 + 3.0 * S * up1, 0.3); this._throw(6, 0.6 + 5.6 * S, 1.9 + 7.2 * S * up1, 0.6);
       const k = 0.82 + 0.4 * R(), f = R() * 0.7 - 0.1; const vx = (V[0] * g * g + V[3] * 2 * g * r + V[6] * r * r) * k + (R() - 0.5) * j, vy = (V[1] * g * g + V[4] * 2 * g * r + V[7] * r * r) * k + (R() - 0.5) * j, vz = (V[2] * g * g + V[5] * 2 * g * r + V[8] * r * r) * k + (R() - 0.5) * j;

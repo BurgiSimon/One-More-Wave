@@ -94,6 +94,7 @@ function detailTexture() {
 const MAP = { LX: 42, LS: 34 };    // metres covered: along the lines, and across them
 const OLD = { LX: 132, LS: 108 };  // the same for the wide map, which only knows foam and lace, and is brought up to date every few frames
 const MAX_STAMPS = 160, LATER = 4;
+const TRACK = 96;                  // points of the board's track that are kept for a second or so, at least a hand apart
 const CHART = 1536, BED = 6, ROCKS = 8;   // metres of sea bed on the chart, metres to a pixel of it, and how many rocks the water shader knows exactly
 
 class WaterMemory {
@@ -180,7 +181,14 @@ class WaterMemory {
         float carve=smoothstep(-1.0,-0.82,side)*ends*max(apron*0.98,smoothstep(-0.45,-0.75,side));
         float splash=smoothstep(0.95,0.10,r+rag*1.9+tear*0.3)*(0.6+0.8*t2.r); float f=vF.w<1.0?mix(trim,carve,vF.w):mix(carve,splash,vF.w-1.0);
         float p=max(1.0-r*r,0.0); float press=-p*p+0.55*smoothstep(0.35,0.75,r)*p*(1.0+0.8*side*step(0.5,vF.w)*step(vF.w,1.5));
-        float lace=vF.w<1.0?mix(f,max(f,0.95*ends*smoothstep(1.05,0.1,side+tear*0.6)*smoothstep(-1.0,-0.8,side)),vF.w):f; o=vec4(f*vI.x,lace*vI.y,-100.0,press*vI.z); }`,
+        float lace=vF.w<1.0?mix(f,max(f,0.95*ends*smoothstep(1.05,0.1,side+tear*0.6)*smoothstep(-1.0,-0.8,side)),vF.w):f;
+        // In the open the water boils up along the rail: a dense seam with holes in it, frayed on both sides, and a thin web round that.
+        // The front end comes to a point, so a wide stamp laid behind a narrow one opens like a wake
+        if(vI.w>0.0){
+          float w=vI.w*min(vF.w,1.0),m=texture(uNoise,vW*vec2(0.83,0.71)+0.37).r-0.5,fray=0.30*(t.r-0.5)+0.75*m+0.65*(t2.b-0.5),front=smoothstep(1.05,0.35,length(vec2(along,vL.y*0.5)));
+          float seam=smoothstep(-0.82,-0.12,side+fray)*smoothstep(0.98,-0.12,side-fray)*mix(0.62,1.0,smoothstep(0.36,0.60,0.60*t2.r+0.40*(m+0.5)))*front;
+          float web=smoothstep(-1.10,-0.55,side+0.8*fray)*smoothstep(1.10,0.45,side-0.8*fray)*front; f=mix(f,seam,w); lace=mix(lace,max(seam*0.72,0.46*web),w); }
+        o=vec4(f*vI.x,lace*vI.y,-100.0,press*vI.z); }`,
     });
     const mesh = new THREE.Mesh(g, ink); mesh.frustumCulled = false; return { a, g, mesh, n: 0, LX: size.LX, LS: size.LS };
   }
@@ -191,13 +199,14 @@ class WaterMemory {
   //   half   half width in metres · k real metres per map metre along the section
   //   side   which side is the outside of the turn · style see the shader
   //   press  how hard the water is pushed (negative = down)
-  push(ax, as, bx, bs, half, k, side, style, foam, lace, press) {
+  //   open   0 a clean line, for a wall .. 1 torn on both sides, for flat water. Only for the board's own mark (style 0 to 1)
+  push(ax, as, bx, bs, half, k, side, style, foam, lace, press, open = 0) {
     // one bad number would spread through the wave equation to the whole map
-    if (!Number.isFinite(ax + as + bx + bs + half + k + side + style + foam + lace + press)) return;
-    this._put(this.ink, ax, as, bx, bs, half, k, side, style, foam, lace, press);
-    if (half > 0.07 && foam + lace > 0.5) this._put(this.oldInk, ax, as, bx, bs, half, k, side, style, foam, lace, 0);   // drips are not worth remembering
+    if (!Number.isFinite(ax + as + bx + bs + half + k + side + style + foam + lace + press + open)) return;
+    this._put(this.ink, ax, as, bx, bs, half, k, side, style, foam, lace, press, open);
+    if (half > 0.07 && foam + lace > 0.5) this._put(this.oldInk, ax, as, bx, bs, half, k, side, style, foam, lace, 0, open);   // drips are not worth remembering
   }
-  _put(T, ax, as, bx, bs, half, k, side, style, foam, lace, press) {
+  _put(T, ax, as, bx, bs, half, k, side, style, foam, lace, press, open) {
     const { LX, LS } = T, ox = Math.floor(Math.min(ax, bx) / LX) * LX, os = Math.floor(Math.min(as, bs) / LS) * LS; ax -= ox; bx -= ox; as -= os; bs -= os;
     // a stamp across the texture's seam is drawn on both sides of it
     const R = half * 1.15, Rs = R / k;
@@ -205,7 +214,7 @@ class WaterMemory {
     const [S, F, I] = T.a;
     for (let i = -x1; i <= x0; i++) for (let j = -s1; j <= s0; j++) {
       if (T.n >= MAX_STAMPS) return; const o = T.n++;
-      S.setXYZW(o, ax + i * LX, as + j * LS, bx + i * LX, bs + j * LS); F.setXYZW(o, half, k, side, style); I.setXYZW(o, foam, lace, press, 0);
+      S.setXYZW(o, ax + i * LX, as + j * LS, bx + i * LX, bs + j * LS); F.setXYZW(o, half, k, side, style); I.setXYZW(o, foam, lace, press, open);
     }
   }
 
@@ -302,7 +311,8 @@ export class Ocean {
     };
     this.mat = this._material(false); this.matFar = this._material(true);
     for (const L of this.lines) { L.mesh = new THREE.Mesh(L.geo, Math.abs(L.o) < 2 ? this.mat : this.matFar); L.mesh.frustumCulled = false; L.mesh.onBeforeRender = () => this._dress(L); game.scene.add(L.mesh); }
-    this.trail = { on: false, x: 0, s: 0, half: 0.2 }; this.vis = 1; this._listen(game.bus);
+    // log: x, s, stretch, side, how torn, half width and when, for each point · n: how many so far · i, j: how far each later stamping has got
+    this.trail = { on: false, x: 0, s: 0, half: 0.2, open: 0, time: 0, log: new Float64Array(TRACK * 7), n: 0, i: 0, j: 0 }; this.vis = 1; this._listen(game.bus);
   }
 
   _line(o) {
@@ -398,21 +408,38 @@ export class Ocean {
   // The line the board leaves: one capsule per tick from the last point to this
   // one, in water coordinates, so it is continuous at any speed.
   _wake(dt) {
-    const r = this.game.rider, t = this.trail, R = this.rand; if (r.mode !== 'ride') { t.on = false; return; }
-    const k = this._stretch(r.x, r.u), hard = smooth(0.12, 0.75, r.spray), dir = Math.sign(r.carve) || 1, sp = smooth(7, 14, r.speed), n = Math.sin(r.th), c = Math.cos(r.th) * r.side;
-    // the tail leaves the mark; a buried rail drags it toward the inside of the turn
-    const back = lerp(0.72, 0.35, hard), inside = 0.10 * hard * dir; const x = r.x - c * back - n * inside, s = this._s(r.u, r.k) - (n * back - c * inside) / k;
-    if (!Number.isFinite(t.half)) t.half = 0.2;
-    if (t.on && Math.hypot(x - t.x, (s - t.s) * k) < 2.5) {
+    const r = this.game.rider, t = this.trail, R = this.rand, ride = r.mode === 'ride', N = r.s.n;
+    // On a wall the rail draws a clean line, and a hard turn there is all about that line. On flat water, seen from behind, the same
+    // line is the edge of a sheet of paper: out there, away from the wave and with no slope under the board, the mark is torn instead
+    const wave = Math.max(r.pocket, smooth(0.35, 0.8, this.game.dir.with)) * (1 - this.game.cam.sea), wall = Math.max(wave, ride ? smooth(0.2, 0.5, Math.hypot(N.x, N.z) / Math.max(0.1, N.y)) : 0);
+    t.open += (1 - wall - t.open) * Math.min(1, dt * 5); if (!(t.open > 0.004)) t.open = 0; t.time += dt; this._spread(t);
+    if (!ride) { t.on = false; return; }
+    const k = this._stretch(r.x, r.u), hard = smooth(0.12, 0.75, r.spray), torn = t.open * hard, dir = Math.sign(r.carve) || 1, sp = smooth(7, 14, r.speed), n = Math.sin(r.th), c = Math.cos(r.th) * r.side;
+    // the tail leaves the mark; a buried rail drags it toward the inside of the turn, but what it throws in the open lands on the outside
+    const back = lerp(0.72, 0.35, hard), inside = lerp(0.10, -0.15, t.open) * hard * dir; const x = r.x - c * back - n * inside, s = this._s(r.u, r.k) - (n * back - c * inside) / k;
+    if (!Number.isFinite(t.half)) t.half = 0.2; const joined = t.on && Math.hypot(x - t.x, (s - t.s) * k) < 2.5;
+    if (joined) {
       t.half += (lerp(0.21 + 0.05 * sp, 0.62 + 0.42 * r.spray, hard) - t.half) * Math.min(1, dt * 7); const foam = lerp(0.62 + 0.25 * sp, 1.2, hard);
       // capsules overlap: pressure is per second of contact, foam is not
-      this.memory.push(t.x, t.s, x, s, t.half, k, -dir, hard, foam, foam * 0.8, lerp(34, 56, hard) * dt * sp * (0.75 + 0.25 * r.load));
+      this.memory.push(t.x, t.s, x, s, t.half * (1 - 0.35 * torn), k, -dir, hard, foam, foam * 0.8, lerp(34, 56, hard) * dt * sp * (0.75 + 0.25 * r.load), t.open);
       if (hard > 0.3) for (let i = 0; i < 2; i++) { // gobs flung clear of the track
         if (R() > hard * 60 * dt) continue; const d = t.half * (0.8 + 1.6 * R() * R()), j = R(), gx = lerp(t.x, x, j), gs = lerp(t.s, s, j), ox = n * dir, os = -c * dir / k;
         this.memory.push(gx + ox * d, gs + os * d, gx + ox * (d + 0.12), gs + os * (d + 0.12), 0.04 + 0.08 * R(), k, 1, 2, 0.55, 0.62, -0.25);
       }
     }
     t.on = true; t.x = x; t.s = s;
+    const L = t.log, o = (t.n + TRACK - 1) % TRACK * 7; if (joined && Math.hypot(x - L[o], (s - L[o + 1]) * k) < 0.14) return;
+    const q = t.n++ % TRACK * 7; L[q] = x; L[q + 1] = s; L[q + 2] = k; L[q + 3] = -dir; L[q + 4] = joined ? torn : 0; L[q + 5] = t.half; L[q + 6] = t.time;
+  }
+  // A torn mark goes on opening after the board has left: a moment later the same track is stamped again, wider and thinner, and then once more
+  _spread(t) { t.i = this._again(t, t.i, 0.12, 1.0, 1.15, 0.92); t.j = this._again(t, t.j, 0.42, 1.65, 0.65, 0.80); }
+  _again(t, i, lag, wide, foam, lace) {
+    const L = t.log; i = Math.max(i, t.n - TRACK, 0);
+    for (; i + 1 < t.n; i++) {
+      const a = i % TRACK * 7, b = (i + 1) % TRACK * 7, w = L[b + 4]; if (t.time - L[b + 6] < lag) break;
+      if (w > 0.1) this.memory.push(L[a], L[a + 1], L[b], L[b + 1], L[b + 5] * wide, L[b + 2], L[b + 3], 1, foam * w, lace * w, 0, 1);
+    }
+    return i;
   }
 
   // foam a wave sheds by itself: drips off the lip, and the churn where it lands

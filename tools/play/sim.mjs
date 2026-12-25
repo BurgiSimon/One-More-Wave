@@ -7,7 +7,7 @@ import { Director } from '../../src/director.js'; import { Autopilot } from '../
 export function makeGame(seed = 7, { aspect = 16 / 9, mode = 'play', titleFor = 0, reduced = false } = {}) {
   const g = { bus: new Bus(), mode: 'title', reduced, slow: 0, time: 0, raw: { s: 0, hold: false, pitch: 0 }, controls: { steer: 0, hold: false, pitch: 0 }, input: { steer: 0 }, quality: { high: true } };
   g.camera = new THREE.PerspectiveCamera(60, aspect, 0.08, 2000);
-  g.wave = new Wave(); g.world = g.wave.world = new World(g.wave, g.bus, seed); g.dir = new Director(g.wave, g.bus, seed); g.rider = new Rider(g.wave, g.bus); g.auto = new Autopilot(seed * 13 + 1); g.rider.reset(0, U.HIGH); g.world.update(0, g.rider);
+  g.wave = new Wave(); g.world = g.wave.world = new World(g.wave, g.bus, seed); g.dir = new Director(g.wave, g.bus, seed); g.dir.frame(aspect); g.rider = new Rider(g.wave, g.bus); g.auto = new Autopilot(seed * 13 + 1); g.rider.reset(0, U.HIGH); g.world.update(0, g.rider);
   g.cam = new Cam(g); g.flow = new Flow(g); g.useAuto = false;
   g.start = () => { g.mode = 'play'; g.bus.emit('start', {}); };
   g.tick = (dt, raw = g.raw) => {
