@@ -1,0 +1,80 @@
+# Interaction patterns
+
+> Everything on screen is one of these. HTML over the canvas, one stylesheet; no words are drawn in WebGL but the name on the horizon.
+
+## Base
+| token | value |
+|---|---|
+| ink, paper | `#0B2430`, `#FFF6E6` (14.9:1). Vermilion is never used for controls: it belongs to the surfer and the sun |
+| size `u` | `clamp(16px, 13px + 1.02vmin, 28px)`; "Large" words: 1.3 `u` |
+| type | text 1 `u`, hand line and captions 0.85 `u` (14 px at least), place names 2 `u`, line height 1.35, 34 characters a line at most |
+| space | 0.5 `u` steps; edges: safe area + 16 px |
+| touch target | 44 x 44 px at least, 8 px between two |
+| motion | in 240 ms, out 160 ms, `cubic-bezier(.2,.7,.2,1)`, 12 px of travel. Lens "Calm": opacity only |
+| sound | one soft wooden tap on press, none on focus |
+| focus ring | 2 px paper, 3 px away, with a 2 px ink edge outside it; only after a key or pad (`:focus-visible`) |
+
+## Input map
+| | lean | low | menu |
+|---|---|---|---|
+| keys | Left Right, A D | Space, S, Down | Escape, P |
+| mouse | sideways from where the hand rests | either button | mark |
+| touch | drag a thumb from where it came down | second thumb, or pull down 36 px | mark |
+| pad | either stick, d-pad (dead zone 0.12) | A B X Y, any shoulder or trigger past 0.3 | Start, Select |
+
+M: sound off and on. F: full screen. Words follow the device used last, also mid-sentence; a mouse counts after a click or 40 px in 0.5 s. When the window loses focus every key is let go. A press that closed a screen steers, but **low** counts only from its next press.
+
+## The mark
+Two small lines of swell, paper with a 1 px ink edge, top right, 44 px drawn, 72 x 72 px live. Seen on the title, for the first 6 s of play, and for 4 s after 3 s without input. The corner works while it is hidden. Name for readers: "Menu".
+
+## Button
+At most one filled button per screen.
+
+| state | filled | quiet (text) |
+|---|---|---|
+| rest | paper fill, ink words, board shape (radius 50%/50%), 2 px ink edge at 25% | words on the panel or shade, no edge |
+| hover | grows to 1.03 | 2 px underline |
+| focus | ring | ring |
+| pressed | 0.97, 80 ms | 80% opacity |
+| busy | words change ("Saving"), presses ignored | same |
+
+Height 3 `u` (48 px at least), side padding 1.5 `u`. Acts on release over it, once. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
+
+## Slider
+Row 48 px: name left, track 4 px, thumb 28 px, value right in words ("Off", "10" to "100"). Steps of 10. Drag anywhere in the row; Left and Right one step, held 400 ms then 8 a second; Home, End. Works while dragging: a sample of the sound plays at the new level, 300 ms apart at most. `role="slider"` with `aria-valuetext`.
+
+## Choice row
+Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name). Chosen: full opacity and a 3 px underline; others 72% (5.2:1 on the panel). Left and Right move and choose at once, no wrap. `radiogroup` of `radio`. Nothing to confirm.
+
+## Panel
+Ink at 82%, square corners, `min(560px, 100vw)` at the right edge, full height; upright phone: whole screen. Rows scroll, focused row 1 row from the edge. `role="dialog"`, focus stays inside and returns to where it was. Back goes one page up, then closes. The mark becomes a cross.
+
+## Shade: words over the picture
+Paper words on a soft oval of ink that is only as strong as it must be.
+- `G` = 95th percentile grey (0 to 255) of the finished picture behind the words, from a 32 x 18 copy read without waiting, 4 times a second. No reading: `G = 255`.
+- `alpha = clamp((G - 112) / (G - 33), 0.12, 0.65)`, eased over 0.3 s. White water: 0.64, gold sky `#F7B267`: 0.50, night: 0.12. Always 4.5:1.
+- Oval: words + 2 `u` on each side, full strength behind the words, fades to 0 at the edge.
+
+## Hint
+Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 8 s of quiet between hints, 45 s before the same one. `role="status"`. It never takes a press.
+
+## Place name
+2 `u`, in the sky over the place, 6% of the height above its top; follows it with a 0.25 s lag, stays inside the margins. 0.8 s in, 4 s, 1.2 s out. Ink or paper is chosen once, as it appears: paper if the brightest luminance behind it is 0.27 or less; else ink if the darkest is 0.15 or more; else paper with a shade. Always 3:1. `role="status"`.
+
+## Caption
+Like a hint, 0.85 `u`, bottom left (touch: under the hint). 3 s, one at a time, 6 s before the same one. Form: what, then where: "Bell to the left". Where: within 35 degrees "ahead", past 145 "behind you", else "to the left", "to the right".
+
+## Saving without notices
+No notice, spinner or "saved" sign appears by itself.
+- Settings: on change. Ride: at its end. Hour and place: every 10 s while the light moves, and when the tab is hidden. Print: as it appears.
+- A picture the player asked for answers in its own button: "Save this print", "Saving", "Saved" (3 s, or until focus leaves). If the browser refuses: "Press and hold the print".
+- Storage full or missing: play goes on from memory. The shelf then says: "This browser does not keep days. Save a print to keep it."
+
+| key | holds |
+|---|---|
+| `omw.settings` | menu choices, changed keys |
+| `omw.hints` | retired hints, times shown |
+| `omw.day` | hour, position, the day's rides |
+| `omw.shelf` | prints, newest first |
+
+Each has a version number; an unknown or broken entry is put aside as `<key>.old`, never a crash.

@@ -1,0 +1,66 @@
+// The finished page, built into one file and opened from disk, played through the hook of src/hook.ts.
+// npm run smoke runs only the @boot test. Pictures are drawn in software here: most steps run without one.
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const page0 = process.env.GAME_URL ?? pathToFileURL(resolve('dist-single/index.html')).href;
+interface State { t: number; hour: number; carried: boolean; mode: string; x: number; z: number; speed: number; lean: number; ghostly: boolean; rides: number }
+const errors: string[] = [];
+test.use({ viewport: { width: 640, height: 360 } }); test.setTimeout(90_000);
+test.beforeEach(({ page }) => { errors.length = 0; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); });
+test.afterEach(() => { expect(errors).toEqual([]); });
+
+/** Opens the game with its loop standing still; only `run` moves it. */
+async function open(page: Page, query = 'fresh=1&seed=7'): Promise<void> { await page.goto(`${page0}?manual=1&${query}`); await page.waitForFunction(() => typeof window.game?.step === 'function', null, { timeout: 45_000 }); }
+const run = (page: Page, seconds: number, draw = false): Promise<void> => page.evaluate(([n, d]) => { window.game!.step(n as number, d as boolean); }, [Math.round(seconds * 60), draw]);
+const state = (page: Page): Promise<State> => page.evaluate(() => window.game!.state as State);
+const scene = (page: Page): Promise<string> => page.evaluate(() => window.game!.scene);
+
+test('opens on the title: the ghost rides, the light stands still, no errors @boot', async ({ page }) => {
+  await open(page); await run(page, 0.05, true); expect(await scene(page)).toBe('title'); const size = await page.locator('#game').boundingBox(); expect(size).toMatchObject({ x: 0, y: 0, width: 640, height: 360 }); await expect(page.getByText('Press any key to ride')).toBeVisible();
+  const a = await state(page); await run(page, 3); const b = await state(page); expect(b.ghostly).toBe(true); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(15); expect(b.hour).toBe(17.5);
+});
+
+test('a key takes the board, she can be steered, and the sun moves while the wave carries her', async ({ page }) => {
+  await open(page); await run(page, 0.5); await page.keyboard.press('ArrowRight'); expect(await scene(page)).toBe('play'); await run(page, 4); const s = await state(page); expect(s.ghostly).toBe(false); expect(s.carried).toBe(true); expect(s.hour).toBeGreaterThan(17.5);
+  await page.keyboard.down('ArrowLeft'); await run(page, 0.4); expect((await state(page)).lean).toBeLessThan(-0.5); await page.keyboard.up('ArrowLeft'); await run(page, 0.8); expect(Math.abs((await state(page)).lean)).toBeLessThan(0.1);
+});
+
+test('the same seed and the same hands give the same ride', async ({ page }) => {
+  const ride = async (): Promise<State> => { await open(page); await page.evaluate(() => { const g = window.game!; g.step(30, false); g.press('Space'); g.step(60, false); g.hold('ArrowRight', true); g.step(20, false); g.hold('ArrowRight', false); g.step(120, false); }); const { t, hour, mode, x, z, speed } = await state(page); return { t, hour, mode, x, z, speed } as State; };
+  expect(await ride()).toEqual(await ride());
+});
+
+test('the menu stops the sea and gives it back', async ({ page }) => {
+  await open(page); await page.keyboard.press('Space'); await run(page, 1); await page.keyboard.press('Escape'); expect(await scene(page)).toBe('menu'); const a = await state(page); await run(page, 1); expect((await state(page)).t).toBe(a.t); await expect(page.getByRole('button', { name: 'Back to the sea' })).toBeFocused();
+  await page.keyboard.press('Escape'); expect(await scene(page)).toBe('play'); await run(page, 1); expect((await state(page)).t).toBeGreaterThan(a.t + 0.5);
+});
+
+test('a hidden tab stops everything until the next press', async ({ page }) => {
+  await open(page); await page.keyboard.press('Space'); await run(page, 1); const hide = (on: boolean): Promise<void> => page.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+  await hide(true); expect(await scene(page)).toBe('hidden'); await hide(false); await run(page, 0.1); await expect(page.getByText('Take a breath.')).toBeVisible(); const a = await state(page); await run(page, 1); expect((await state(page)).t).toBe(a.t); await page.keyboard.press('Space'); expect(await scene(page)).toBe('play');
+});
+
+test('the next visit goes on with the same evening', async ({ page }) => {
+  await open(page); await page.keyboard.press('Space'); await run(page, 14); const a = await state(page); expect(a.hour).toBeGreaterThan(17.55); await page.keyboard.press('Escape'); await open(page, 'seed=9'); const b = await state(page); expect(b.hour).toBeCloseTo(a.hour, 6); expect(await scene(page)).toBe('title');
+});
+
+test('riding onto the sand ends the day with a print, and one press leads back to sea', async ({ page }) => {
+  await open(page, 'fresh=1&seed=7&at=Gull%20Sand'); expect(await scene(page)).toBe('play'); for (let i = 0; i < 30 && (await scene(page)) === 'play'; i++) await run(page, 1); expect(await scene(page)).toBe('beach');
+  for (let i = 0; i < 20 && (await scene(page)) !== 'print'; i++) await run(page, 1); expect(await scene(page)).toBe('print'); await run(page, 1.5, true); const more = page.getByRole('button', { name: 'One more wave' }); await expect(more).toBeVisible();
+  await more.press('Enter'); expect(await scene(page)).toBe('play'); await run(page, 3); const s = await state(page); expect(s.mode).toBe('ride'); expect(s.speed).toBeGreaterThan(4); await page.keyboard.down('ArrowLeft'); await run(page, 0.4); expect((await state(page)).lean).toBeLessThan(-0.5);
+});
+
+test('without WebGL 2 the page says so instead of staying empty', async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])); } as typeof get; });
+  await page.goto(page0); await expect(page.getByRole('alert')).toContainText('This sea needs WebGL 2'); await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  test('upright: nothing hangs over the edge, and a thumb starts and steers', async ({ page }) => {
+    await open(page); await run(page, 0.05, true); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); await expect(page.getByText('Touch to ride')).toBeVisible();
+    await page.touchscreen.tap(200, 500); expect(await scene(page)).toBe('play'); const box = await page.locator('.mark').boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
+});

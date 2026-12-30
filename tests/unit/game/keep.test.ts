@@ -1,0 +1,13 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { keepIn, type Box } from '../../../src/core/store.ts';
+import { evening, Keeper, recall, type Evening } from '../../../src/game/keep.ts';
+
+const box = (): Box & { writes: number } => { const m = new Map<string, string>(); return { writes: 0, getItem: (k) => m.get(k) ?? null, setItem(k, v) { this.writes++; m.set(k, v); }, removeItem: (k) => { m.delete(k); } }; };
+const E: Evening = { hour: 18.25, bearing: -1.2, x: 400, z: -90, rides: [{ way: 1, n: 3, data: 'AAAA' }], from: 17.5 };
+
+describe('the evening between visits', () => {
+  let b = box(); beforeEach(() => { b = box(); keepIn(b); });
+  test('comes back as it was', () => { expect(recall()).toBeNull(); new Keeper(() => E).now(); expect(recall()).toEqual(E); });
+  test('is written every ten seconds of moving light, and once when it comes to rest', () => { const k = new Keeper(() => E); for (let i = 0; i < 25 * 60; i++) k.step(1 / 60, 1); expect(b.writes).toBe(2); k.step(1 / 60, 0); expect(b.writes).toBe(3); for (let i = 0; i < 6000; i++) k.step(1 / 60, 0); expect(b.writes).toBe(3); });
+  test('nonsense is refused, broken rides are dropped but the hour is kept', () => { expect(evening({ hour: 'late' })).toBeNull(); expect(evening({ ...E, hour: NaN })).toBeNull(); expect(evening({ ...E, rides: [{ way: 1 }] })).toEqual({ ...E, rides: [], from: null }); });
+});

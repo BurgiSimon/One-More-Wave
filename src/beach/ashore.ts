@@ -1,0 +1,87 @@
+// The end of a day and the way back to sea, second by second: sand under the
+// board, a look into the sky, the fire, the print, the rip. No pictures here.
+// Rules 1, 2 and 8 of design/gdd/beach-and-print.md; numbers in data/beach.json.
+
+import data from '../../data/beach.json' with { type: 'json' };
+import { clamp01, lerp, smooth, wrapAngle } from '../core/math.ts';
+import type { Game } from '../game/game.ts';
+import type { Moment } from '../game/moment.ts';
+import { Lens } from '../lens/lens.ts';
+import { Recorder } from '../print/recorder.ts';
+import { Board, hands } from '../ride/board.ts';
+import { lensFor, ripStart, spotFor, type Pose, type Spot } from './spot.ts';
+
+const { contact: C, arrive: A, leave: L, calm: Q } = data, RAD = Math.PI / 180;
+const ease = (span: readonly number[], t: number): number => smooth(span[0]!, span[1]!, t), pose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 40 });
+
+export class Ashore {
+  /** At sea; sand under her and the picture not changed yet; sitting; on the way back. */
+  state: 'sea' | 'slide' | 'sit' | 'back' = 'sea';
+  /** Seconds since the sand took her, or since the way back began. */ t = 0;
+  /** The stage of this evening, known from the first moment on the sand until she is back at sea. */ spot: Spot | null = null;
+  /** The stage is what the lens sees: true from the change behind the first look into the sky to the change behind the second. */ set = false;
+  /** How far the picture is darkened, 0..1: only the calm lens does that. */ fade = 0;
+  /** Where the board comes to rest on the sand. */ readonly groove = { x: 0, z: 0 };
+  readonly recorder = new Recorder();
+  private readonly game: Game; private readonly now: () => Date; private touch = 0; private asked = false; private v0 = 0; private wayX = 0; private wayZ = 0; private x0 = 0; private z0 = 0; private peak = 0;
+  private readonly from = pose(); private readonly held = pose(); private readonly rest = pose(); private next: Lens | null = null; private goal = { x: 0, z: 0, yaw: 0 }; private readonly nobody = hands();
+  /** `now` tells the date that stands on the print. */
+  constructor(game: Game, now: () => Date = () => new Date()) { this.game = game; this.now = now; }
+
+  /** A press on the beach: the print now, or as soon as she sits. */
+  hurry(): void { if (this.t > A.ignore) this.asked = true; }
+  /** Steering belongs to the player (again 0.9 s after "One more wave"). */
+  get steering(): boolean { return this.state === 'sea' || (this.state === 'back' && this.t >= L.steer); }
+
+  update(m: Moment): void {
+    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); return; } this.t += m.dt;
+    if (this.state === 'slide') this.slide(m); else if (this.state === 'sit' && m.flow.stage === 'play') { this.state = 'back'; this.t = 0; Object.assign(this.from, this.held); this.peak = steep(this.from.fov); this.goal = ripStart(m.world, this.spot!.beach, m.board.p.x, m.board.p.z); }
+    if (this.state === 'sit') this.sit(m); else if (this.state === 'back') this.back(m);
+  }
+
+  /** The last metres to the sand, and the moment it has her. */
+  private feel(m: Moment): void {
+    const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.washReach) : null; if (!near) { this.touch = 0; return; }
+    b.x -= Math.cos(near.yaw) * C.washPush * m.dt; b.s -= Math.sin(near.yaw) * C.washPush * m.dt; // the wash carries her in
+    this.touch = b.p.y - w.land(b.p.x, b.p.z) < C.sandDepth ? this.touch + m.dt : 0; if (this.touch < C.hold) return;
+    const v = Math.hypot(b.v.x, b.v.z), d = m.light.keyDir; this.touch = 0; this.state = 'slide'; this.t = 0; this.asked = this.set = false; this.v0 = Math.min(C.slideMost, v); this.wayX = v > 0.1 ? b.v.x / v : -Math.cos(near.yaw); this.wayZ = v > 0.1 ? b.v.z / v : -Math.sin(near.yaw); this.x0 = b.p.x; this.z0 = b.p.z; const run = this.v0 * C.slideFade; this.groove.x = this.x0 + this.wayX * run; this.groove.z = this.z0 + this.wayZ * run;
+    this.spot = spotFor(w, near, b.p.x, b.p.z, Math.atan2(d.z, d.x), Math.max(m.light.sunUp, m.light.moonUp), l.aspect); Object.assign(this.from, { ...l.eye, yaw: l.yaw, pitch: l.pitch, fov: l.fov }); this.peak = steep(l.fov);
+    this.game.asleep = true; m.day = this.recorder.end(near.island, this.now()); m.flow.go('beach'); b.rail = b.turn = b.charge = b.surge = b.cover = b.foam = b.lean = 0; this.hold(m, this.from);
+  }
+  private hold(m: Moment, p: Pose): void { Object.assign(this.held, p); m.lens.held = this.held; m.lens.update(0, m.board, m.sea); }
+
+  /** The board runs up the sand; the lens leaves her for the sky. */
+  private slide(m: Moment): void {
+    const { board: b, world: w } = m, t = this.t, calm = m.settings.now.lens === 'calm', f = this.from, rest = Math.exp(-t / C.slideFade), far = this.v0 * C.slideFade * (1 - rest), x = this.x0 + this.wayX * far, z = this.z0 + this.wayZ * far, lie = 1 - Math.exp(-m.dt * 9);
+    const y = (px: number, pz: number): number => Math.max(m.sea.heightAt(px, pz), w.land(px, pz) + 0.06), dx = (y(x + 0.4, z) - y(x - 0.4, z)) / 0.8, dz = (y(x, z + 0.4) - y(x, z - 0.4)) / 0.8, l = Math.hypot(dx, 1, dz);
+    b.p.x = x; b.p.z = z; b.p.y = lerp(b.p.y, y(x, z), lie); b.up.x = lerp(b.up.x, -dx / l, lie); b.up.y = lerp(b.up.y, 1 / l, lie); b.up.z = lerp(b.up.z, -dz / l, lie); const lift = b.nose.x * b.up.x + b.nose.y * b.up.y + b.nose.z * b.up.z; b.nose.x -= b.up.x * lift; b.nose.y -= b.up.y * lift; b.nose.z -= b.up.z * lift;
+    b.v.x = this.wayX * this.v0 * rest; b.v.y = 0; b.v.z = this.wayZ * this.v0 * rest; b.speed = this.v0 * rest; this.fade = calm ? clamp01((t - A.tilt[0]!) / Q.out) : 0;
+    if (t < (calm ? A.tilt[0]! + Q.out : A.change)) { this.hold(m, { x: f.x + this.wayX * far, y: f.y, z: f.z + this.wayZ * far, yaw: calm ? f.yaw : f.yaw + wrapAngle(this.spot!.view - f.yaw) * ease(A.turn, t), pitch: calm ? f.pitch : lerp(f.pitch, this.peak, ease(A.tilt, t)), fov: f.fov }); return; }
+    const { seat, board } = this.spot!; m.seat = { x: seat.x, y: seat.y, z: seat.z, yaw: seat.yaw, board }; b.p.x = seat.x; b.p.y = seat.y; b.p.z = seat.z; b.v.x = b.v.z = b.speed = 0; this.state = 'sit'; this.set = true; if (calm) this.t = A.seated - Q.in;
+  }
+
+  private sit(m: Moment): void {
+    const t = this.t, calm = m.settings.now.lens === 'calm', l = lensFor(m.world, this.spot!, m.lens.aspect, this.rest), most = data.lens.driftMost, slide = calm ? 0 : most * (1 - Math.exp((-data.lens.drift / most) * Math.max(0, t - A.down[0]!)));
+    this.fade = calm ? clamp01((A.seated - t) / Q.in) : 0; const x = l.x - Math.sin(l.yaw) * slide, z = l.z + Math.cos(l.yaw) * slide;
+    this.hold(m, calm ? l : { x, y: l.y, z, yaw: this.from.yaw + wrapAngle(l.yaw - this.from.yaw) * ease(A.turn, t), pitch: lerp(this.peak, l.pitch, ease(A.down, t)), fov: lerp(this.from.fov, l.fov, ease(A.turn, t)) });
+    if (m.flow.stage === 'beach' && (t >= A.seated + A.quiet || (this.asked && t >= A.seated))) m.flow.go('print');
+  }
+
+  /** One more wave: from the fire to the rip. */
+  private back(m: Moment): void {
+    const { board: b, lens, sea } = m, t = this.t, calm = m.settings.now.lens === 'calm', f = this.from, change = calm ? Q.out : L.change; this.fade = calm ? (t < change ? t / Q.out : 1 - clamp01((t - change) / Q.in)) : 0;
+    if (!this.next && t < change) { this.hold(m, { ...f, pitch: calm ? f.pitch : lerp(f.pitch, this.peak, ease(L.tilt, t)), yaw: calm ? f.yaw : f.yaw + wrapAngle(this.goal.yaw - f.yaw) * ease(L.turn, t) }); return; }
+    const n = (this.next ??= this.launch(m)), down = calm ? 1 : ease(L.down, t), turned = calm ? 1 : ease(L.turn, t); n.aspect = lens.aspect; n.calm = lens.calm; n.update(m.dt, b, sea); if (t >= L.steer) wake(b);
+    this.hold(m, { ...n.eye, yaw: f.yaw + wrapAngle(n.yaw - f.yaw) * turned, pitch: lerp(this.peak, n.pitch, down), fov: lerp(f.fov, n.fov, turned) }); if (down < 1 || t < L.steer || this.fade > 0) return;
+    const { eye } = lens; Object.assign(eye, n.eye); Object.assign(lens, n, { eye, held: null }); this.next = null; this.spot = null; this.state = 'sea'; wake(b); // the lens of the game goes on exactly where this one is
+  }
+  /** Puts her into the rip, heading out; nobody steers yet. Returns the lens that follows her there. */
+  private launch(m: Moment): Lens {
+    const { board: b, world: w, sea } = m, p = this.goal, k = sea.lineOf(p.x, p.z); w.settle(p.x, p.z); b.place(p.x, k, sea.behind(p.z, sea.shape(p.x, k, b.o.sh)), L.speed, 0, 1); b.nose.x = Math.cos(p.yaw); b.nose.y = 0; b.nose.z = Math.sin(p.yaw); b.u = { x: b.nose.x * L.speed, y: 0, z: b.nose.z * L.speed };
+    b.step = (h, _want, advance) => { Board.prototype.step.call(b, h, this.nobody, advance); }; this.game.asleep = this.set = false; m.seat = m.day = null; const n = new Lens(); n.calm = m.lens.calm; n.mode = m.lens.mode; n.aspect = m.lens.aspect; n.jump(); return n;
+  }
+}
+/** So high into the sky that neither she nor the island is left in the picture. */
+const steep = (fov: number): number => Math.min(A.steepest, A.above + fov / 2) * RAD;
+/** The player's hands reach the board again. */
+const wake = (b: Board): void => { delete (b as { step?: Board['step'] }).step; };

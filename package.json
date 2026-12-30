@@ -1,19 +1,35 @@
 {
   "name": "one-more-wave",
-  "version": "1.0.0",
   "private": true,
+  "version": "2.0.0",
+  "description": "A calm surfing game for the browser: the sun only moves while a wave carries you.",
   "type": "module",
-  "description": "A chill browser surfing game about carving, tubes and airs on an open sea.",
+  "engines": {
+    "node": "^22.12 || ^24 || >=26"
+  },
   "scripts": {
-    "build": "node tools/build.mjs",
-    "shot": "node tools/shot.mjs",
-    "feel": "node tools/feel.mjs",
-    "sea": "node tools/sea.mjs"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && vite build --mode single",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "vitest run",
+    "test:e2e": "npm run build:single && playwright test",
+    "smoke": "npm run build:single && playwright test --grep @boot",
+    "ride": "node tools/probe/reefs.mjs",
+    "light": "node tools/light-table.mjs"
   },
   "dependencies": {
-    "three": "^0.188.0"
+    "@fontsource/figtree": "5.3.1",
+    "@fontsource/young-serif": "5.3.1",
+    "three": "0.186.1"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@playwright/test": "1.64.1",
+    "@types/node": "22.20.8",
+    "@types/three": "0.186.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vite-plugin-singlefile": "2.3.3",
+    "vitest": "5.0.5"
   }
 }

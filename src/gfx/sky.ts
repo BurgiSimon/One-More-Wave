@@ -1,0 +1,30 @@
+// The sky: drawn behind everything, and once more very small and soft, so water
+// and air can ask what is in any direction.
+
+import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, SphereGeometry, BackSide, WebGLRenderTarget, type ShaderMaterial, type WebGLRenderer } from 'three';
+import { SKY } from './chunks.ts';
+import { pass, passMaterial, type Shared } from './shared.ts';
+
+export class Sky {
+  readonly mesh: Mesh; readonly map: WebGLRenderTarget; private readonly small: ShaderMaterial; private age = 99; private key = -1;
+  constructor(s: Shared) {
+    this.map = new WebGLRenderTarget(256, 256, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false });
+    s.u.uSky.value = this.map.texture;
+    this.small = passMaterial(s, SKY + /* glsl */ `void main() { vec2 p = (vUv - .5) / .496; float r2 = min(dot(p, p), 1.); vec3 d = normalize(vec3(2. * p, 1. - r2)).xzy; vec4 c = clouds(d); outColor = vec4(mix(skyBase(d), c.rgb, c.a), 1.); }`);
+    const big = s.material(/* glsl */ `out vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`, SKY + /* glsl */ `in vec3 vD;
+      float star(vec3 d) { vec3 a = abs(d); vec2 q = a.y > max(a.x, a.z) ? d.xz / a.y : a.x > a.z ? d.zy / a.x + 7. : d.xy / a.z + 13.; q *= 74.; vec2 i = floor(q), f = fract(q) - .5; float h = hash(i); vec2 o = (vec2(hash(i + 3.), hash(i + 9.)) - .5) * .7;
+        float s = smoothstep(.985 - .02 * smoothstep(.3, .7, noise(q * .045)), 1., h), tw = .72 + .28 * sin(uT * (1.1 + 2. * hash(i + 5.)) + h * 90.); return s * tw * smoothstep(.12 + .1 * hash(i + 1.), 0., length(f - o)); }
+      void main() {
+        vec3 d = normalize(vD); vec3 c = skyBase(d); vec4 cl = clouds(d);
+        float a = acos(clamp(dot(d, uSunDir), -1., 1.)), m = acos(clamp(dot(d, uMoonDir), -1., 1.)), px = fwidth(a) + 1e-4, pm = fwidth(m) + 1e-4;
+        c += vec3(.8, .88, 1.) * star(d) * uStars * smoothstep(.04, .22, d.y) * 1.3;
+        c = mix(c, cl.rgb, cl.a);
+        float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; c = mix(c, uDisc * 1.5, disc * veil * day * uShown);
+        float moon = smoothstep(.0218 + pm, .0218 - pm, m), spots = fbm(vec2(dot(d, normalize(cross(uMoonDir, vec3(0, 1, 0)))), d.y - uMoonDir.y) * 62. + 4.); c = mix(c, uDisc * (1.12 - .30 * smoothstep(.45, .75, spots)), moon * uNight * uShown * veil * smoothstep(-.03, .0, uMoonDir.y));
+        outColor = vec4(c, 1.);
+      }`, {}, { side: BackSide, depthWrite: false, depthTest: true });
+    this.mesh = new Mesh(new SphereGeometry(1, 24, 12), big); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50;
+  }
+  /** Keeps the small copy up to date; it only changes when the light does. */
+  update(r: WebGLRenderer, hour: number): void { if (++this.age < 6 || Math.abs(hour - this.key) < 1e-4) { if (this.key >= 0) return; } this.age = 0; this.key = hour; pass(r, this.small, this.map); }
+}

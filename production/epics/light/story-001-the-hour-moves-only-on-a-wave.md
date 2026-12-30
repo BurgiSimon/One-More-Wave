@@ -1,0 +1,26 @@
+# Story 001: The hour moves only on a wave
+
+> **Epic**: Clock and light
+> **Status**: In Progress
+> **Layer**: Core
+> **Type**: Logic
+> **Estimate**: M
+> **Manifest Version**: 2026-12-30
+> **Owner**: lead
+
+## Context
+**Design**: Clock, rules 1 to 12
+**ADR**: ADR-0004 · **Rules**: `docs/architecture/control-manifest.md`
+
+## Acceptance Criteria
+- [ ] Clock criteria 1, 2, 4, 5, 7, 10 as tests in `tests/unit/light/`
+
+## Files
+- `src/light/`
+- `data/light.json`
+
+## Test Evidence
+Tests: `production/qa/evidence/light-*.png`, unit tests under the paths above.
+
+## Completion Notes
+_Filled in by the owner._

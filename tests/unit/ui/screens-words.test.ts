@@ -1,0 +1,22 @@
+import { describe, expect, test } from 'vitest';
+import { usual } from '../../../src/game/settings.ts';
+import { dateLine, goOnLine, HOURS, hoursLine, levelWord, markSeen, rideLine, shelfLine, smallLine, stopOf } from '../../../src/ui/phrases.ts';
+import { silent } from '../../../src/ui/menu.ts';
+import { hoursLine as printed } from '../../../src/print/hours.ts';
+
+describe('the word of the hour', () => {
+  test('every stop of the Light row says its own word', () => { HOURS.forEach(({ hour }, i) => expect(stopOf(hour)).toBe(i)); });
+  test('it goes round midnight', () => { for (const h of [20.5, 23.9, 0, 4.9, 24, 26]) expect(HOURS[stopOf(h)]!.word).toBe('Night'); expect(HOURS[stopOf(5)]!.word).toBe('Dawn'); expect(HOURS[stopOf(18.2)]!.word).toBe('Sunset'); });
+  test('the shelf says what stands on the print', () => { for (let a = 0; a < 24; a += 0.5) for (let b = 0; b < 24; b += 0.7) expect(hoursLine(a, b)).toBe(printed(a, b)); });
+});
+test('dates are written out; a broken one is shown as it is', () => { expect(dateLine('2026-12-30')).toBe('30 December 2026'); expect(dateLine('2027-01-01')).toBe('1 January 2027'); expect(dateLine('?')).toBe('?'); });
+test('levels', () => { expect([0, 10, 100].map(levelWord)).toEqual(['Off', '10', '100']); });
+test('words follow the device', () => { expect([rideLine('keys'), rideLine('mouse'), rideLine('touch'), rideLine('pad')]).toEqual(['Press any key to ride', 'Press any key to ride', 'Touch to ride', 'Press any button to ride']); expect([goOnLine('keys'), goOnLine('touch'), goOnLine('pad')]).toEqual(['Any key to go on', 'Touch to go on', 'Any button to go on']); });
+describe('the small line of the title: the first that applies', () => {
+  const at = { silent: false, device: 'keys', upright: false, visit: 5 } as const;
+  test('sound off comes first, touching it helps only where there is touch', () => { expect(smallLine({ ...at, silent: true, visit: 1 }).words).toBe('Sound is off. Press M for sound.'); expect(smallLine({ ...at, silent: true, device: 'touch', upright: true, visit: 1 })).toEqual({ words: 'Sound is off. Touch here for sound.', acts: true }); expect(smallLine({ ...at, silent: true, device: 'pad' }).words).toBe('Sound is off. The menu turns it on.'); });
+  test('an upright phone on its first two visits, then the first visit, then nothing', () => { expect([1, 2, 3].map((visit) => smallLine({ ...at, device: 'touch', upright: true, visit }).words)).toEqual(['Sideways shows more of the wave.', 'Sideways shows more of the wave.', '']); expect(smallLine({ ...at, visit: 1 }).words).toBe('Best with sound.'); expect(smallLine(at).words).toBe(''); });
+});
+test('the shelf: empty, filling, nearly full, without storage', () => { expect(shelfLine(0, true)).toBe('Ride onto the sand and the day will stand here.'); expect(shelfLine(19, true)).toBe(''); expect(shelfLine(20, true)).toBe('The shelf holds 24 days. Save a print to keep it for good.'); expect(shelfLine(3, false)).toBe('This browser does not keep days. Save a print to keep it.'); });
+test('the mark: on the title, 6 s into play, and 4 s after 3 s of quiet', () => { expect(markSeen('title', 99, 99)).toBe(true); expect(markSeen('play', 5.9, 0)).toBe(true); expect([2.9, 3, 6.9, 7].map((idle) => markSeen('play', 60, idle))).toEqual([false, true, true, false]); expect(markSeen('watch', 1, 4)).toBe(false); });
+test('sound counts as off when it is muted or turned down', () => { expect([usual(), { ...usual(), muted: true }, { ...usual(), all: 0 }].map(silent)).toEqual([false, true, true]); });

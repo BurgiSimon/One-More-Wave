@@ -24,8 +24,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Ride for two minutes without a screen (physics check)
-        run: npm run feel -- 120 7
+      - name: Rules of the game, and a ride on every reef without a screen
+        run: npm run test:unit && npm run ride
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

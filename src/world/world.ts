@@ -1,0 +1,62 @@
+// The whole place: the sea, the ground that shapes it, and what stands in it.
+// The sea is endless because it repeats; everything here answers for any (x, z).
+
+import { clamp, smooth } from '../core/math.ts';
+import { Breaks } from '../sea/breaks.ts';
+import { shortest, SIZE } from '../sea/field.ts';
+import { Ground } from '../sea/ground.ts';
+import type { Reef } from '../sea/reef.ts';
+import { CELERITY, GAP, Sea } from '../sea/sea.ts';
+import type { Around, Board } from '../ride/board.ts';
+import type { Beach, Layout } from './layout.ts';
+import { away, heightOf, rockOf } from './terrain.ts';
+
+/** How far from her waves are kept alive, metres. */
+const ALIVE = 1150;
+
+export class World implements Around {
+  readonly sea: Sea; readonly breaks: Breaks; readonly ground: Ground; readonly layout: Layout;
+  /** Copies of the reefs around her: the sea repeats, a wave does not know that. */
+  reefs: Reef[] = []; private readonly copies = new Map<string, Reef>(); private cx = NaN; private cz = NaN;
+  constructor(layout: Layout, seed = 7) {
+    this.layout = layout; this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.breaks = new Breaks(this.sea); this.sea.delay = (x, z) => this.ground.held.read(x, z); this.sea.swellAt = (x, z) => this.ground.tall.read(x, z);
+  }
+  /** Chooses the copies near (x, z). */
+  settle(x: number, z: number): void {
+    if (Math.hypot(x - this.cx, z - this.cz) < 90) return; this.cx = x; this.cz = z; const out: Reef[] = [];
+    for (const r of this.layout.reefs) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const rx = x + shortest(r.x - x) + i * SIZE, rz = z + shortest(r.z - z) + j * SIZE; if (Math.abs(rx - x) > ALIVE || rz - z > ALIVE || rz - z < -ALIVE) continue;
+      const key = `${r.id}:${Math.round((rx - r.x) / SIZE)}:${Math.round((rz - r.z) / SIZE)}`; let c = this.copies.get(key); if (!c) { c = { ...r, x: r.x + Math.round((rx - r.x) / SIZE) * SIZE, z: r.z + Math.round((rz - r.z) / SIZE) * SIZE }; this.copies.set(key, c); } out.push(c);
+    }
+    this.reefs = out;
+  }
+  /** Moves the water by `h` seconds; her wave listens to her. */
+  step(h: number, b: Board | null): void {
+    if (b) { const w = b.wants; this.breaks.ridden = w.riding ? b.o.st.brk : null; this.breaks.riddenSide = b.side; this.breaks.riderX = b.x; this.breaks.comfort = w.comfort; } this.sea.t += h; this.breaks.step(h, this.reefs);
+  }
+  /** Height of the ground above the water at rest, metres; negative under water, -20 away from every island. */
+  land(x: number, z: number): number { let h = -20; for (const i of this.layout.islands) h = Math.max(h, heightOf(i, x, z)); return h; }
+  /** The beach she is on or in front of, within `reach` metres of its edge. */
+  beach(x: number, z: number, reach = 12): Beach | null { for (const b of this.layout.beaches) { const dx = shortest(x - b.x), dz = shortest(z - b.z), out = dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw), along = -dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (Math.abs(along) < b.wide / 2 && out < reach && out > -30) return b; } return null; }
+  /** The soonest place somebody at (x, z) can meet a breaking wave: where, in how many seconds, and which way it runs. */
+  meet(x: number, z: number, speed = 8.5, most = 45): { x: number; z: number; t: number; side: number; reef: Reef } | null {
+    let best: { x: number; z: number; t: number; side: number; reef: Reef } | null = null; const { sea } = this;
+    for (const r of this.reefs) {
+      const held = sea.delay(r.x, r.z), crest = r.z - held + CELERITY * sea.t, k1 = Math.ceil(crest / GAP) + 3, k0 = Math.floor((crest - Math.max(r.right?.run ?? 0, r.left?.run ?? 0)) / GAP);
+      for (let k = k0; k <= k1; k++) for (const side of [1, -1]) {
+        const e = side > 0 ? r.right : r.left; if (!e) continue; const zeta = crest - k * GAP; // metres past the tip now; negative: still coming
+        for (let t = Math.max(0, -zeta / CELERITY); t < Math.min(most, best?.t ?? most); t += 0.5) { const q = zeta + t * CELERITY; if (q > e.run - 56) break; const px = r.x + side * (e.offset(q) + 14), flat = r.z - q - held, pz = flat + sea.delay(px, flat + held) - 5; if (Math.hypot(px - x, pz - z) <= speed * t + 6) { best = { x: px, z: pz, t, side, reef: r }; break; } }
+      }
+    }
+    return best;
+  }
+  rock(x: number, z: number, out: { d: number; x: number; z: number }): void {
+    out.d = 99; for (const i of this.layout.islands) rockOf(i, x, z, out); for (const r of this.layout.rocks) { let dx = shortest(x - r.x), dz = shortest(z - r.z); if (Math.abs(dx) > 260 || Math.abs(dz) > 260) continue; if (r.ax || r.az) { const l = r.ax * r.ax + r.az * r.az, t = Math.max(-1, Math.min(1, (dx * r.ax + dz * r.az) / l)); dx -= t * r.ax; dz -= t * r.az; } const l = Math.hypot(dx, dz) || 1, d = l - r.r; if (d < out.d) { out.d = d; out.x = dx / l; out.z = dz / l; } }
+  }
+/** Adds the pull of every rip here. It comes up softly at both ends and at the sides. */
+  rip(x: number, z: number, out: { x: number; z: number }): void {
+    for (const r of this.layout.rips) { const n = r.path.length, px = shortest(x - r.path[0]![0]) + r.path[0]![0], pz = shortest(z - r.path[0]![1]) + r.path[0]![1]; let near = r.wide / 2, dx = 0, dz = 0, ends = 0;
+      for (let i = 0; i < n - 1; i++) { const [ax, az] = r.path[i]!, [bx, bz] = r.path[i + 1]!, l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, along = (px - ax) * ux + (pz - az) * uz, t = clamp(along, 0, l), d = Math.hypot(px - ax - t * ux, pz - az - t * uz); if (d >= near) continue; near = d; dx = ux; dz = uz; ends = (i === 0 ? smooth(-20, 20, along) : 1) * (i === n - 2 ? smooth(l + 20, l - 20, along) : 1); }
+      const v = r.speed * ends * smooth(r.wide / 2, r.wide / 2 - 6, near); out.x += dx * v; out.z += dz * v; }
+  }
+}

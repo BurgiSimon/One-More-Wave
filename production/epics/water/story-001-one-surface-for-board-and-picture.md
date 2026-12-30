@@ -1,0 +1,26 @@
+# Story 001: One surface for board and picture
+
+> **Epic**: Water and lens
+> **Status**: In Progress
+> **Layer**: Core
+> **Type**: Logic
+> **Estimate**: L
+> **Manifest Version**: 2026-12-30
+> **Owner**: lead
+
+## Context
+**Design**: Wave surface
+**ADR**: ADR-0002, ADR-0005 · **Rules**: `docs/architecture/control-manifest.md`
+
+## Acceptance Criteria
+- [ ] No NaN, no fold outside the throw; `heightAt` within 1 cm; the torus joins without a step
+
+## Files
+- `src/sea/`
+- `tests/unit/sea/`
+
+## Test Evidence
+Tests: `production/qa/evidence/water-*.png`, unit tests under the paths above.
+
+## Completion Notes
+_Filled in by the owner._
