@@ -1,5 +1,5 @@
 // What the breaking wave throws. Seen along it, `d` metres ahead of the curl:
-//   14 .. 0     the crest feathers, first in a few places, and the wind takes it back over the wave
+//   14 .. 0     the crest feathers, first in a few places: drops in the veil the wind takes (veil.ts)
 //    0 .. -4    the lip falls and drops tear off its edge
 //   -4 .. -13   it lands: the curtain
 //  -10 .. -45   the white water tumbles; now and then a crown jumps out of it
@@ -16,7 +16,7 @@ import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './th
 const S = SPRAY;
 /** What one curl remembers between two pictures. */
 class Curl {
-  readonly feather = new Tap(); readonly veil = new Tap(); readonly plume = new Tap(); readonly smoke = new Tap(); readonly fringe = new Tap(); readonly curtain = new Tap(); readonly wall = new Tap(); readonly crown = new Tap(); readonly tumble = new Tap(); readonly dust = new Tap(); readonly spitDrops = new Tap(); readonly spitMist = new Tap();
+  readonly feather = new Tap(); readonly plume = new Tap(); readonly smoke = new Tap(); readonly fringe = new Tap(); readonly curtain = new Tap(); readonly wall = new Tap(); readonly crown = new Tap(); readonly tumble = new Tap(); readonly dust = new Tap(); readonly spitDrops = new Tap(); readonly spitMist = new Tap();
   /** Seconds until it breathes out, and how long it still does. */ wait: number; breath = 0; hollow = 0;
   constructor(wait: number) { this.wait = wait; }
 }
@@ -49,14 +49,10 @@ export class WaveSpray {
   private near(sea: Sea, c: Curl, b: Break, side: number, cx: number, run: number, hollow: number, k: number, dt: number): void {
     const { t, o } = this, r = t.rnd; let n = c.feather.pour(S.feather.rate * k, dt);
     for (let i = 0; i < n; i++) { const ago = c.feather.ago(i), x = this.ready(b, side, cx, hollow); if (Number.isNaN(x) || !this.crest(sea, b, x, r() * 1.4 - 0.4)) continue; const ripe = clamp01(o.st.phase - 0.5);
-      const high = t.in(S.feather.up) * lerp(0.55, 1, ripe), lean = side * (0.4 + r()) + t.around(); for (let j = 0; j < 5; j++) { const e = (j + r()) / 5; t.drop(o.p.x + t.around() * 0.3, o.p.y + 0.02, o.p.z + CELERITY * ago + t.around() * 0.12, lean + t.around() * 0.5, high * (0.25 + 0.8 * e), -CELERITY * (1 - 0.3 * e), lerp(S.feather.size[1]!, S.feather.size[0]!, e) * (0.7 + 0.6 * r()), e < 0.6 ? CLUSTER : SPRINKLE, 0.55 + 0.35 * r(), 0.45, 0, ago); } }
-    n = c.veil.pour(S.feather.mist * k * t.spare, dt);
-    for (let i = 0; i < n; i++) { const ago = c.veil.ago(i), x = this.ready(b, side, cx, hollow); if (Number.isNaN(x) || !this.crest(sea, b, x, r() * 1.4)) continue; const ripe = clamp01(o.st.phase - 0.5); const size = t.in(S.feather.puff) * lerp(0.7, 1.1, ripe); t.puff(o.p.x, o.p.y + size * 0.35, o.p.z + CELERITY * ago, side * r(), 3 + 3 * r(), -CELERITY, size, 0.55 + 0.45 * ripe, 0.85, 0.8 + 0.6 * r(), 0.25, o.p.y - 0.6, ago, 1.1); }
-    // behind the lip the top keeps smoking
+      const high = t.in(S.feather.up) * lerp(0.55, 1, ripe), lean = side * (0.4 + r()) + t.around(); for (let j = 0; j < 5; j++) { const e = (j + r()) / 5; t.drop(o.p.x + t.around() * 0.3, o.p.y + 0.02, o.p.z + CELERITY * ago + t.around() * 0.12, lean + t.around() * 0.5, high * (0.25 + 0.8 * e), -CELERITY * (1 - 0.3 * e), lerp(S.feather.size[1]!, S.feather.size[0]!, e) * (0.7 + 0.6 * r()), e < 0.4 ? CLUSTER : SPRINKLE, 0.6 + 0.4 * r(), 0.45, 0, ago); } }
+    // behind the lip the top keeps shedding water
     n = c.plume.pour(S.plume.rate * k * lerp(0.5, 1, hollow), dt);
     for (let i = 0; i < n; i++) { const ago = c.plume.ago(i), d = -r() * 24, x = cx + side * (d - run * ago); if (!this.look(sea, b, x, 8.5 + r() * 3.5)) continue; const up = t.in(S.plume.up); for (let j = 0; j < 4; j++) t.drop(o.p.x + t.around() * 0.6, o.p.y + 0.05, o.p.z + CELERITY * ago, side * r() + t.around(), up * (0.6 + 0.8 * r()), -CELERITY * (1 - 0.4 * r()), t.in(S.plume.size, 1.5), r() < 0.6 ? SPRINKLE : CLUSTER, 0.6 + 0.35 * r(), 0.4, 0, ago); }
-    n = c.smoke.pour(S.plume.mist * k * lerp(0.6, 1, hollow) * t.spare, dt);
-    for (let i = 0; i < n; i++) { const ago = c.smoke.ago(i), d = -r() * 26, x = cx + side * (d - run * ago); if (!this.look(sea, b, x, 8.5 + r() * 4)) continue; const size = t.in(S.plume.puff); t.puff(o.p.x, o.p.y + size * 0.3, o.p.z + CELERITY * ago, side * r(), 3 + 3.4 * r(), -CELERITY, size, 1, 0.8, 1 + 0.7 * r(), 0.2, o.p.y - 0.7, ago, 1.1); }
     if (hollow > 0.35) this.falling(sea, c, b, side, cx, run, hollow, k * smooth(0.35, 0.8, hollow), dt);
     this.tumble(sea, c, b, side, cx, run, hollow, k, dt);
   }
@@ -70,7 +66,7 @@ export class WaveSpray {
     for (let i = 0; i < n; i++) { const ago = c.curtain.ago(i), deep = r(), x = cx + side * (-4.3 - 9.5 * deep - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7 || o.st.phase > 4.8) continue;
       const hard = Math.sqrt(o.st.amp) * lerp(1, 0.62, deep) * (0.75 + 0.45 * noise1(x * 0.55 + b.line * 3.3, 21)), floor = -0.45, y = Math.max(o.p.y, floor) + 0.1, z = o.p.z + CELERITY * ago, lean = t.around();
       for (let j = 0; j < 7; j++) { const e = (j + r()) / 7, up = lerp(S.curtain.up[0]!, S.curtain.up[1]!, e ** 1.3) * hard, foot = e < 0.5; // low and thick at the foot, high and fine at the top
-        t.drop(o.p.x + t.around() * 0.7, y, z - 0.3 * r(), side * run * 0.3 + (lean + t.around()) * 1.5, up * (0.8 + 0.3 * r()), -CELERITY - lerp(5.5, 2, e) * (0.4 + 0.8 * r()), lerp(S.curtain.size[1]!, S.curtain.size[0]!, e) * (0.7 + 0.6 * r()), foot ? SHEET : r() < 0.5 ? CLUSTER : SPRINKLE, lerp(0.2, 0.62, e) + 0.12 * r(), 0.8, floor, ago, 0.55); } }
+        t.drop(o.p.x + t.around() * 0.7, y, z - 0.3 * r(), side * run * 0.3 + (lean + t.around()) * 1.5, up * (0.8 + 0.3 * r()), -CELERITY - lerp(5.5, 2, e) * (0.4 + 0.8 * r()), lerp(S.curtain.size[1]!, S.curtain.size[0]!, e) * (0.7 + 0.6 * r()), foot && r() < 0.6 ? SHEET : r() < 0.4 ? CLUSTER : SPRINKLE, lerp(0.3, 0.8, e) + 0.15 * r(), 0.8, floor, ago, 0.55); } }
     n = c.wall.pour(S.curtain.mist * k * t.spare, dt);
     for (let i = 0; i < n; i++) { const ago = c.wall.ago(i), deep = r(), x = cx + side * (-4 - 11 * deep - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7) continue; const size = t.in(S.curtain.puff) * Math.sqrt(o.st.amp); t.puff(o.p.x, size * 0.5, o.p.z + CELERITY * ago - 0.4, side * run * 0.35, (3.4 + 4.2 * r()) * lerp(1, 0.7, deep), -CELERITY - 1.5 - 2.5 * r(), size, 1, 0.45 + 0.3 * r(), 1.1 + 0.7 * r(), 0.45, -0.4, ago, 0.7); }
   }
@@ -88,12 +84,12 @@ export class WaveSpray {
     for (let i = 0; i < n; i++) { const ago = c.dust.ago(i), d = from - 40 * r(), x = cx + side * (d - run * ago); if (!this.front(sea, b, x, 0.8)) continue; const size = t.in(S.tumble.puff) * Math.sqrt(o.st.amp); t.puff(o.p.x, o.p.y + 0.2, o.p.z + CELERITY * ago, t.around(), 1.2 + 1.4 * r(), -CELERITY, size, 0.8, 0.6, 1.1 + 0.8 * r(), 0.35, Math.max(-0.2, o.p.y - 1.4), ago); }
   }
 
-  /** Waves further away: a white plume along the top and one wall of white, a few big pieces instead of many small ones. */
+  /** Waves further away: the veil does the rest, here is the white that jumps at the foot. */
   private far(sea: Sea, c: Curl, b: Break, side: number, cx: number, hollow: number, k: number, dt: number): void {
     const { t, o } = this, r = t.rnd; let n = c.smoke.pour(S.far.mist * k * t.misty, dt);
-    for (let i = 0; i < n; i++) { const x = cx + side * lerp(4, -34, r()), low = r() < 0.4; if (!this.look(sea, b, x, low ? -6 : 9)) continue; const size = 1.6 + 2 * r(); t.puff(o.p.x, o.p.y + size * 0.4, o.p.z, side, 1.4 + 2 * r(), -CELERITY * (low ? 1 : 0.7), size, 1, 0.8, 1.6 + 0.9 * r(), 0.3, o.p.y - 0.8, c.smoke.ago(i)); }
+    for (let i = 0; i < n; i++) { const x = cx + side * lerp(-4, -34, r()); if (!this.look(sea, b, x, -6)) continue; const size = 1 + 1.3 * r(); t.puff(o.p.x, o.p.y + size * 0.3, o.p.z, side, 1.4 + 2 * r(), -CELERITY, size, 1, 0.8, 1.4 + 0.8 * r(), 0.3, o.p.y - 0.8, c.smoke.ago(i)); }
     n = c.crown.pour(S.far.rate * k * t.room, dt);
-    for (let i = 0; i < n; i++) { const x = cx + side * lerp(-3, -30, r()); if (!this.look(sea, b, x, hollow > 0.45 && r() < 0.5 ? 7.1 : -7)) continue; t.drop(o.p.x, o.p.y + 0.2, o.p.z, t.around() * 2, 2 + 4 * r(), -CELERITY - r(), 0.5 + 0.8 * r(), r() < 0.5 ? SHEET : CLUSTER, 0.35 + 0.5 * r(), 0.6, -0.3, c.crown.ago(i)); }
+    for (let i = 0; i < n; i++) { const x = cx + side * lerp(-3, -30, r()); if (!this.look(sea, b, x, hollow > 0.45 && r() < 0.5 ? 7.1 : -7)) continue; t.drop(o.p.x, o.p.y + 0.2, o.p.z, t.around() * 2, 2 + 4 * r(), -CELERITY - r(), 0.4 + 0.5 * r(), r() < 0.4 ? SHEET : CLUSTER, 0.35 + 0.5 * r(), 0.6, -0.3, c.crown.ago(i)); }
   }
 
   /** Air caught in the tube comes out with a sigh: at times, and always when the tube closes. */

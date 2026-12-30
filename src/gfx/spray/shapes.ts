@@ -1,45 +1,52 @@
-// Two small pictures, worked out once at the start: sixteen shapes of torn water,
-// and soft noise that eats the edges of mist. Bright in the shapes means thick:
-// the shader cuts lower or higher, so one shape goes from a sheet to a few dots.
+// Two small pictures, worked out once at the start: clusters of soft drops, and
+// the combed threads that veils, fans and mist are torn from. Nothing in them has
+// a hard edge: water in the air is many small things out of focus.
 
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, RGFormat } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, RGFormat } from 'three';
 import { TAU } from '../../core/math.ts';
-import { between, hash2, makeRng } from '../../core/rng.ts';
+import { between, makeRng, type Rng } from '../../core/rng.ts';
 
 /** Shapes per side, and pixels per side of one shape. */
-export const ACROSS = 4, CELL = 96;
-const SIDE = ACROSS * CELL, NOISE = 128;
+export const ACROSS = 4, CELL = 64;
+const SIDE = ACROSS * CELL;
+/** Pixels per side of the picture of threads; it repeats. */
+export const WEAVE = 256;
 
-/** Four rows: torn sheets, loose clusters, fine sprinkles, single drops. They fly toward +x. */
+/** Four rows: torn water, haze and drops together, loose clusters, fine sprinkles, single drops. They fly toward +x. Two bytes a pixel: how thick, and how bright that drop is. */
 export function shapes(seed = 5): Uint8Array {
-  const out = new Float32Array(SIDE * SIDE), r = makeRng(seed);
-  const blob = (cx: number, cy: number, x: number, y: number, long: number, wide: number, turn: number, thick: number): void => { // x, y, long, wide in halves of a cell
-    const c = Math.cos(turn), s = Math.sin(turn), reach = long * 2.2, lo = (v: number): number => Math.max(0, Math.floor(((v - reach + 1) / 2) * CELL)), hi = (v: number): number => Math.min(CELL - 1, Math.ceil(((v + reach + 1) / 2) * CELL));
+  const thick = new Float32Array(SIDE * SIDE), tone = new Float32Array(SIDE * SIDE), r = makeRng(seed);
+  const drop = (cx: number, cy: number, x: number, y: number, long: number, wide: number, turn: number, much: number, light: number): void => { // x, y, long, wide in halves of a cell
+    const c = Math.cos(turn), s = Math.sin(turn), reach = long * 2.1, lo = (v: number): number => Math.max(0, Math.floor(((v - reach + 1) / 2) * CELL)), hi = (v: number): number => Math.min(CELL - 1, Math.ceil(((v + reach + 1) / 2) * CELL));
     for (let j = lo(y); j <= hi(y); j++) for (let i = lo(x); i <= hi(x); i++) {
-      const px = ((i + 0.5) / CELL) * 2 - 1, py = ((j + 0.5) / CELL) * 2 - 1, dx = px - x, dy = py - y, a = dx * c + dy * s, b = dy * c - dx * s, tail = a < 0 ? 1 : 0.6, w = wide * (a < 0 ? Math.max(0.3, 1 + (0.6 * a) / long) : 1), q = (a / (long * tail)) ** 2 + (b / w) ** 2;
-      const rim = Math.max(0, 1 - Math.max(Math.abs(px), Math.abs(py)) ** 6), g = thick * Math.exp(-q * 1.4) * rim, o = (cy * CELL + j) * SIDE + cx * CELL + i; out[o] = 1 - (1 - out[o]!) * (1 - g);
+      const px = ((i + 0.5) / CELL) * 2 - 1, py = ((j + 0.5) / CELL) * 2 - 1, dx = px - x, dy = py - y, a = dx * c + dy * s, b = dy * c - dx * s, w = a < 0 ? wide * Math.max(0.35, 1 + (0.5 * a) / long) : wide, rim = 1 - Math.max(px * px, py * py) ** 4;
+      const g = much * Math.max(0, rim) * Math.exp(-1.5 * ((a / long) ** 2 + (b / w) ** 2)), o = (cy * CELL + j) * SIDE + cx * CELL + i, was = thick[o]!, now = 1 - (1 - was) * (1 - g); if (g < 0.004) continue; tone[o] = (tone[o]! * was + light * g) / (was + g); thick[o] = now;
     }
   };
-  // `thread`: a string of beads, the way a thin arm of water breaks
-  const thread = (cx: number, cy: number, x: number, y: number, long: number, turn: number, n: number): void => { for (let i = 0; i < n; i++) { const f = i / (n - 1) - 0.5, bend = 0.5 * f * f; blob(cx, cy, x + Math.cos(turn) * f * long - Math.sin(turn) * bend * long, y + Math.sin(turn) * f * long + Math.cos(turn) * bend * long, between(r, 0.05, 0.12), between(r, 0.022, 0.05), turn + f, between(r, 0.4, 0.95)); } };
   for (let cx = 0; cx < ACROSS; cx++) {
-    for (let i = 0; i < 6; i++) blob(cx, 0, between(r, -0.35, 0.35), between(r, -0.4, 0.4), between(r, 0.22, 0.46), between(r, 0.09, 0.2), between(r, -0.5, 0.5), between(r, 0.3, 0.62)); // the sheet
-    for (let i = 0; i < 3; i++) thread(cx, 0, between(r, -0.3, 0.3), between(r, -0.45, 0.45), between(r, 0.6, 1.1), between(r, -0.5, 0.5), 7);
-    for (let i = 0; i < 13; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.8, big = r() ** 2; blob(cx, 0, Math.cos(a) * d, Math.sin(a) * d * 0.9, 0.05 + 0.14 * big, 0.035 + 0.08 * big, between(r, -0.6, 0.6), between(r, 0.5, 1)); }
-    for (let i = 0; i < 2; i++) thread(cx, 1, between(r, -0.35, 0.35), between(r, -0.4, 0.4), between(r, 0.5, 0.9), between(r, -0.5, 0.5), 5);
-    for (let i = 0; i < 14; i++) { const a = r() * TAU, d = r() ** 0.7 * 0.82, big = r() ** 3; blob(cx, 1, Math.cos(a) * d, Math.sin(a) * d, 0.055 + 0.16 * big, 0.04 + 0.1 * big, between(r, -0.4, 0.4), between(r, 0.5, 1)); }
-    for (let i = 0; i < 19; i++) { const a = r() * TAU, d = r() ** 0.6 * 0.88, big = r() ** 3; blob(cx, 2, Math.cos(a) * d, Math.sin(a) * d, 0.045 + 0.07 * big, 0.034 + 0.045 * big, between(r, -0.3, 0.3), between(r, 0.5, 1)); }
-    blob(cx, 3, 0.1, 0, 0.5, 0.2 + 0.05 * cx, 0, 1); for (let i = 0; i < cx + 1; i++) blob(cx, 3, between(r, -0.75, -0.2), between(r, -0.3, 0.3), between(r, 0.1, 0.24), between(r, 0.06, 0.1), 0, between(r, 0.6, 0.95));
+    for (let i = 0; i < 6; i++) drop(cx, 0, between(r, -0.35, 0.3), between(r, -0.35, 0.35), between(r, 0.16, 0.34), between(r, 0.09, 0.17), between(r, -0.4, 0.4), between(r, 0.07, 0.20), r()); // a haze too fine to see its drops, and the drops in it
+    for (let i = 0; i < 46; i++) { const a = r() * TAU, d = r() ** 0.8 * 0.86, big = r() ** 5; drop(cx, 0, Math.cos(a) * d, Math.sin(a) * d * 0.85, 0.034 + 0.035 * big, 0.026 + 0.024 * big, between(r, -0.3, 0.3), between(r, 0.25, 1), r()); }
+    for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r() ** 0.7 * 0.84, big = r() ** 4; drop(cx, 1, Math.cos(a) * d, Math.sin(a) * d * 0.9, 0.038 + 0.045 * big, 0.028 + 0.028 * big, between(r, -0.3, 0.3), between(r, 0.3, 1), r()); }
+    for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r() ** 0.6 * 0.86, big = r() ** 4; drop(cx, 2, Math.cos(a) * d, Math.sin(a) * d, 0.033 + 0.036 * big, 0.025 + 0.022 * big, between(r, -0.25, 0.25), between(r, 0.3, 1), r()); }
+    drop(cx, 3, 0.1, 0, 0.30, 0.22, 0, 1, 1); for (let i = 0; i < cx; i++) drop(cx, 3, between(r, -0.8, -0.35), between(r, -0.2, 0.2), 0.1, 0.07, 0, between(r, 0.5, 0.9), r());
   }
-  return Uint8Array.from(out, (v) => Math.min(255, v * 255));
+  const out = new Uint8Array(SIDE * SIDE * 2); for (let i = 0; i < thick.length; i++) { out[i * 2] = thick[i]! * 255; out[i * 2 + 1] = tone[i]! * 255; } return out;
 }
 
-/** Soft clouds that repeat, and the same clouds finer. Two bytes a pixel. */
-export function clouds(seed = 9): Uint8Array {
-  const out = new Uint8Array(NOISE * NOISE * 2), layer = (x: number, y: number, n: number, k: number): number => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), h = (p: number, q: number): number => hash2(p % n, q % n, seed + k); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
-  for (let j = 0; j < NOISE; j++) for (let i = 0; i < NOISE; i++) { const x = i / NOISE, y = j / NOISE; let a = 0, b = 0; for (let k = 0; k < 4; k++) { const n = 4 << k; a += layer(x * n, y * n, n, k) * 0.5 ** (k + 1); b += layer(x * n * 2, y * n * 2, n * 2, k + 7) * 0.5 ** (k + 1); } out[(j * NOISE + i) * 2] = Math.min(255, (a / 0.9375) * 255); out[(j * NOISE + i) * 2 + 1] = Math.min(255, (b / 0.9375) * 255); }
+/** Soft noise that repeats, `nx` by `ny` bumps, added to `out` times `k`. Its columns bend a little, so no thread is ruled. */
+function layer(out: Float32Array, r: Rng, nx: number, ny: number, k: number, sway: readonly number[]): void {
+  const g = Float32Array.from({ length: nx * ny }, r), ease = (f: number): number => f * f * (3 - 2 * f);
+  for (let j = 0, o = 0; j < WEAVE; j++) { const y = (j / WEAVE) * ny, j0 = Math.floor(y), v = ease(y - j0), a = j0 * nx, b = ((j0 + 1) % ny) * nx, bend = sway[j]! * nx + nx;
+    for (let i = 0; i < WEAVE; i++, o++) { const x = (i / WEAVE) * nx + bend, i0 = Math.floor(x), u = ease(x - i0), p = i0 % nx, q = (p + 1) % nx, top = g[a + p]! + (g[a + q]! - g[a + p]!) * u, low = g[b + p]! + (g[b + q]! - g[b + p]!) * u; out[o]! += k * (top + (low - top) * v); } }
+}
+/** Threads along y that repeat both ways. Four bytes a pixel: fine threads, broad wisps, soft cloud, loose drops. */
+export function weave(seed = 9): Uint8Array {
+  const n = WEAVE * WEAVE, r = makeRng(seed), out = new Uint8Array(n * 4), still = new Array<number>(WEAVE).fill(0), sway = still.map((_, j) => 0.014 * Math.sin((TAU * j) / WEAVE) + 0.006 * Math.sin((TAU * 3 * j) / WEAVE + 1.7));
+  const put = (c: number, layers: readonly (readonly [number, number, number])[], bent: boolean, gain: number): void => { const a = new Float32Array(n); for (const [x, y, k] of layers) layer(a, r, x, y, k, bent ? sway : still); for (let i = 0; i < n; i++) out[i * 4 + c] = Math.max(0, Math.min(255, ((a[i]! - 0.5) * gain + 0.5) * 255)); };
+  put(0, [[22, 3, 0.32], [46, 6, 0.38], [92, 11, 0.3]], true, 1.75); put(1, [[5, 2, 0.42], [11, 4, 0.33], [24, 7, 0.25]], true, 1.6); put(2, [[4, 4, 0.5], [8, 8, 0.27], [17, 17, 0.15], [36, 36, 0.08]], false, 1.5);
+  for (let i = 0; i < 420; i++) { const x = r() * WEAVE, y = r() * WEAVE, big = r() ** 4, w = 0.9 + 0.9 * big, l = w * (2 + 2.5 * r()), much = 0.4 + 0.6 * r(); for (let dy = -Math.ceil(l * 2); dy <= l * 2; dy++) for (let dx = -4; dx <= 4; dx++) { const p = Math.floor(x + dx), q = Math.floor(y + dy), g = much * Math.exp(-1.4 * (((p + 0.5 - x) / w) ** 2 + ((q + 0.5 - y) / l) ** 2)) * 255, o = (((q + WEAVE) % WEAVE) * WEAVE + ((p + WEAVE) % WEAVE)) * 4 + 3; if (g > out[o]!) out[o] = g; } }
   return out;
 }
 
-export function shapePicture(): DataTexture { const t = new DataTexture(shapes(), SIDE, SIDE, RedFormat); t.unpackAlignment = 1; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
-export function cloudPicture(): DataTexture { const t = new DataTexture(clouds(), NOISE, NOISE, RGFormat); t.unpackAlignment = 1; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
+const smooth = (t: DataTexture): DataTexture => { t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+/** The clusters of drops. */ export const shapePicture = (): DataTexture => smooth(new DataTexture(shapes(), SIDE, SIDE, RGFormat));
+/** The threads. */ export function weavePicture(): DataTexture { const t = new DataTexture(weave(), WEAVE, WEAVE, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; return smooth(t); }

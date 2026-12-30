@@ -1,11 +1,13 @@
-// What the board and the body throw. The size of a fan is what a turn was worth,
-// so the player reads the load rule from the water. Rules: design/gdd/riding.md, 3 to 10.
+// What the board and the body throw: the sheet off the rail is in fan.ts, here are
+// the drops that fly round it and everything else. The size of a fan is what a turn
+// was worth, so the player reads the load rule from the water. Rules: design/gdd/riding.md, 3 to 10.
 
 import type { Moment } from '../../game/moment.ts';
 import type { RideEvent } from '../../ride/board.ts';
 import { clamp01, lerp, smooth, type Vec3 } from '../../core/math.ts';
 import { noise1 } from '../../core/rng.ts';
 import { CELERITY, spot, type Spot } from '../../sea/sea.ts';
+import { Fan } from './fan.ts';
 import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './thrower.ts';
 
 const S = SPRAY, GOLDEN = 0.618034;
@@ -13,32 +15,36 @@ const S = SPRAY, GOLDEN = 0.618034;
 const onFace = (s: number, st: Spot['st']): number => smooth(0.25, 0.7, st.amp) * smooth(-17, -13, s) * smooth(10, 6, s);
 
 export class RiderSpray {
-  private readonly t: Thrower; private readonly fan = new Tap(); private readonly veil = new Tap(); private readonly wake = new Tap(); private readonly burst = new Tap(); private readonly foam = new Tap(); private readonly trail = new Tap();
+  /** The sheet off her rail. */ readonly fan = new Fan();
+  private readonly t: Thrower; private readonly rim = new Tap(); private readonly haze = new Tap(); private readonly wake = new Tap(); private readonly burst = new Tap(); private readonly foam = new Tap(); private readonly trail = new Tap();
   /** Seconds a burst off the lip still lasts, and how hard it is. */ private left = 0; private hard = 0; /** Seconds water still runs off the board after a launch. */ private wet = 0; private step = 0; private bubbles = 0; private readonly right: Vec3 = { x: 0, y: 0, z: 1 }; private readonly here = spot();
   constructor(t: Thrower) { this.t = t; }
 
   update(m: Moment, dt: number, much: number): void {
-    if (m.seat) { this.left = this.wet = this.bubbles = 0; return; } // she sits on the sand, her board stands beside her
+    if (m.seat) { this.left = this.wet = this.bubbles = 0; this.fan.rest(); this.fan.update(dt, m.board, 0, m.ox, m.oz, 0); return; } // she sits on the sand, her board stands beside her
     const b = m.board, n = b.nose, u = b.up, right = this.right; right.x = n.y * u.z - n.z * u.y; right.y = n.z * u.x - n.x * u.z; right.z = n.x * u.y - n.y * u.x;
     for (const { e, v } of m.events) this.event(m, e, v, much);
-    if (b.mode === 'ride') { this.rail(m, dt, much); this.white(m, dt, much); } else if (b.mode === 'air' && this.wet > 0) { this.wet -= dt; this.drip(m, dt, much); }
+    const press = b.mode === 'ride' ? this.press(m) : 0; this.fan.update(dt, b, press, m.ox, m.oz, Math.min(1, much * 1.2));
+    if (b.mode === 'ride') { this.rail(m, dt, much, press); this.white(m, dt, much); } else if (b.mode === 'air' && this.wet > 0) { this.wet -= dt; this.drip(m, dt, much); }
     if (this.left > 0 && b.mode !== 'under') { this.left -= dt; this.offLip(m, dt, much); }
     if (b.mode === 'under') this.sunk(m, dt, much);
   }
 
-  /** The fan off the rail: a torn sheet at the root, fingers at the top. */
-  private rail(m: Moment, dt: number, much: number): void {
-    const b = m.board, t = this.t, r = t.rnd, { nose: q, up: u, v, u: over } = b, right = this.right, press = clamp01((b.rail - S.rail.from) / (0.85 - S.rail.from)) * smooth(3, 7, b.speed), worth = b.surge * clamp01(b.won / 5), k = Math.min(1.25, press * (1 + 0.5 * worth) + 0.45 * worth) * (1 - S.rail.inTube * b.cover), side = b.railSide;
-    // in the tube the lens is close behind her: a smaller fan leaves her to be seen
+  /** How big the fan is, 0 .. 1.25: how hard the rail bites, and what the last surge was worth. */
+  private press(m: Moment): number { const b = m.board, bite = clamp01((b.rail - S.rail.from) / (0.85 - S.rail.from)) * smooth(3, 7, b.speed), worth = b.surge * clamp01(b.won / 5); return Math.min(1.25, bite * (1 + 0.5 * worth) + 0.45 * worth) * (1 - S.rail.inTube * b.cover); } // in the tube the lens is close behind her: a smaller fan leaves her to be seen
+
+  /** The drops of the fan: threads that tear off its foot, and fine ones that fly ahead of its edge. */
+  private rail(m: Moment, dt: number, much: number, k: number): void {
+    const b = m.board, t = this.t, r = t.rnd, { nose: q, up: u, v, u: over } = b, right = this.right, side = b.railSide;
     // the water itself moves with the wave; what is thrown keeps some of the board's way
-    const wx = v.x - over.x, wy = v.y - over.y, wz = v.z - over.z; let n = this.fan.pour(S.rail.rate * k ** 1.25 * much, dt);
+    const wx = v.x - over.x, wy = v.y - over.y, wz = v.z - over.z; let n = this.rim.pour(S.rail.rate * k ** 1.25 * much, dt);
     for (let i = 0; i < n; i++) {
-      const ago = this.fan.ago(i), e = (this.step = (this.step + GOLDEN) % 1), finger = 0.72 + 0.42 * noise1((m.t - ago) * 13, 31) + 0.16 * noise1((m.t - ago) * 37, 32), at = lerp(-0.85, 0.25, r() ** 0.8), out = lerp(S.rail.out[0]!, S.rail.out[1]!, k) * (0.55 + 0.5 * r()) * finger, high = lerp(S.rail.up[0]!, S.rail.up[1]!, k) * (0.08 + 0.92 * e) * finger, keep = lerp(0.62, 0.3, e) * (0.85 + 0.25 * r());
-      const px = b.p.x - v.x * ago + q.x * at + right.x * side * 0.24, py = b.p.y - v.y * ago + q.y * at + right.y * side * 0.24 + 0.04, pz = b.p.z - v.z * ago + q.z * at + right.z * side * 0.24, low = e < 0.62;
-      t.drop(px, py, pz, wx + over.x * keep + right.x * side * out + u.x * high, wy * 0.6 + over.y * keep * 0.5 + right.y * side * out * 0.6 + u.y * high, wz + over.z * keep + right.z * side * out + u.z * high * 0.7, lerp(S.rail.size[1]!, S.rail.size[0]!, e) * lerp(0.6, 1.25, k) * (0.7 + 0.6 * r()), low && k > 0.3 ? SHEET : e < 0.75 ? CLUSTER : r() < 0.88 ? SPRINKLE : SINGLE, lerp(0.18, 0.7, e), 1, Math.min(b.p.y - 0.15, -0.35), ago);
+      const ago = this.rim.ago(i), e = (this.step = (this.step + GOLDEN) % 1), finger = 0.72 + 0.42 * noise1((m.t - ago) * 13, 31) + 0.16 * noise1((m.t - ago) * 37, 32), at = lerp(-0.85, 0.1, r() ** 0.8), out = lerp(S.rail.out[0]!, S.rail.out[1]!, k) * (0.55 + 0.5 * r()) * finger, high = lerp(S.rail.up[0]!, S.rail.up[1]!, k) * (0.08 + 0.92 * e) * finger, keep = lerp(0.62, 0.3, e) * (0.85 + 0.25 * r());
+      const px = b.p.x - v.x * ago + q.x * at + right.x * side * 0.24, py = b.p.y - v.y * ago + q.y * at + right.y * side * 0.24 + 0.04, pz = b.p.z - v.z * ago + q.z * at + right.z * side * 0.24;
+      t.drop(px, py, pz, wx + over.x * keep + right.x * side * out + u.x * high * 0.6, wy * 0.6 + over.y * keep * 0.5 + right.y * side * out * 0.6 + (u.y * 0.6 + 0.4) * high, wz + over.z * keep + right.z * side * out + u.z * high * 0.5, lerp(S.rail.size[1]!, S.rail.size[0]!, e) * lerp(0.7, 1.2, k) * (0.7 + 0.6 * r()), e < 0.3 ? CLUSTER : r() < 0.93 ? SPRINKLE : SINGLE, lerp(0.35, 0.9, e), 1, Math.min(b.p.y - 0.15, -0.35), ago);
     }
-    n = this.veil.pour(S.rail.mist * k * k * much, dt);
-    for (let i = 0; i < n; i++) { const ago = this.veil.ago(i), up = lerp(1, 3.6, k); t.puff(b.p.x - v.x * ago - q.x * 1.3 + right.x * side * 0.8, b.p.y - v.y * ago + 0.4, b.p.z - v.z * ago - q.z * 1.3 + right.z * side * 0.8, wx + over.x * 0.35 + right.x * side * 2.5 * k, up, wz + over.z * 0.35 + right.z * side * 2.5 * k, 0.25 + 0.4 * k + 0.2 * r(), 0.6, 0.75, 0.6 + 0.4 * r(), 0.7, b.p.y - 0.3, ago); }
+    n = this.haze.pour(S.rail.mist * k * k * much, dt);
+    for (let i = 0; i < n; i++) { const ago = this.haze.ago(i), up = lerp(1, 3.6, k); t.puff(b.p.x - v.x * ago - q.x * 1.3 + right.x * side * 0.8, b.p.y - v.y * ago + 0.4, b.p.z - v.z * ago - q.z * 1.3 + right.z * side * 0.8, wx + over.x * 0.35 + right.x * side * 2.5 * k, up, wz + over.z * 0.35 + right.z * side * 2.5 * k, 0.25 + 0.4 * k + 0.2 * r(), 0.6, 0.75, 0.6 + 0.4 * r(), 0.7, b.p.y - 0.3, ago); }
     // a fast board always lifts a little water at its nose and leaves some behind
     n = this.wake.pour(S.wake.rate * smooth(S.wake.from, 13, b.speed) * much, dt);
     for (let i = 0; i < n; i++) { const ago = this.wake.ago(i), s = r() < 0.5 ? 1 : -1, tail = r() < 0.6 ? -0.8 : 0.45; t.drop(b.p.x - v.x * ago + q.x * tail + right.x * s * 0.22, b.p.y - v.y * ago + q.y * tail + 0.03, b.p.z - v.z * ago + q.z * tail + right.z * s * 0.22, wx + over.x * 0.45 + right.x * s * (0.8 + r()), wy * 0.6 + 0.7 + 1.1 * r(), wz + over.z * 0.45 + right.z * s * (0.8 + r()), 0.04 + 0.06 * r(), SPRINKLE, 0.65, 0.9, b.p.y - 0.4, ago); }
@@ -55,11 +61,11 @@ export class RiderSpray {
     const b = m.board, t = this.t, r = t.rnd, v = b.v, n = this.trail.pour(150 * clamp01(this.wet / 0.4) * much, dt); for (let i = 0; i < n; i++) { const ago = this.trail.ago(i); t.drop(b.p.x - v.x * ago - b.nose.x * 0.8, b.p.y - v.y * ago, b.p.z - v.z * ago - b.nose.z * 0.8, v.x * 0.7 + t.around(), v.y * 0.75 - r(), v.z * 0.7 + t.around(), 0.05 + 0.1 * r(), r() < 0.6 ? SPRINKLE : CLUSTER, 0.7, 0.8, -0.4, ago); }
   }
 
-  /** The fan off the top: up, over the crest, and back with the wind. */
+  /** The drops of the burst off the top: up, over the crest, and back with the wind. */
   private offLip(m: Moment, dt: number, much: number): void {
     const b = m.board, t = this.t, r = t.rnd, { nose: q, v } = b, k = this.hard, side = b.railSide, right = this.right, n = this.burst.pour((S.lip.drops / S.lip.seconds) * k * much, dt), push = b.side; // the wave runs to `side`; the fan opens the other way too
     for (let i = 0; i < n; i++) { const ago = this.burst.ago(i), e = (this.step = (this.step + GOLDEN) % 1), a = lerp(-1, 1, r()), finger = 0.75 + 0.4 * noise1(a * 5 + this.left * 9, 33), high = lerp(S.lip.up[0]!, S.lip.up[1]!, k) * (0.08 + 0.92 * e) * finger;
-      t.drop(b.p.x - v.x * ago - q.x * 0.6 + a * 0.35, b.p.y - v.y * ago + 0.05, b.p.z - v.z * ago - q.z * 0.6 + right.z * side * 0.2, v.x * 0.35 + push * a * 2.2 * finger, high, -4.5 + 3.6 * e * k + right.z * side * 1.5, lerp(0.42, 0.13, e) * (0.7 + 0.6 * r()), e < 0.55 ? SHEET : r() < 0.6 ? CLUSTER : SPRINKLE, lerp(0.25, 0.85, e), 1, Math.max(0, b.p.y - 3), ago); }
+      t.drop(b.p.x - v.x * ago - q.x * 0.6 + a * 0.35, b.p.y - v.y * ago + 0.05, b.p.z - v.z * ago - q.z * 0.6 + right.z * side * 0.2, v.x * 0.35 + push * a * 2.2 * finger, high, -4.5 + 3.6 * e * k + right.z * side * 1.5, lerp(0.3, 0.2, e) * (0.7 + 0.6 * r()), r() < 0.3 ? CLUSTER : r() < 0.93 ? SPRINKLE : SINGLE, lerp(0.4, 0.95, e), 1, Math.max(0, b.p.y - 3), ago); }
   }
 
   /** Under water she is wrapped in bubbles; they rise until she does. */
@@ -69,7 +75,7 @@ export class RiderSpray {
   }
 
   private event(m: Moment, e: RideEvent, v: number, much: number): void {
-    if (e === 'offLip') { this.left = S.lip.seconds; this.hard = clamp01((v - 4) / 9); this.mist(m, S.lip.mist * this.hard * much, 1.5, 3.6 * this.hard); }
+    if (e === 'offLip') { this.left = S.lip.seconds; this.hard = clamp01((v - 4) / 9); this.fan.lip(this.hard); this.mist(m, S.lip.mist * this.hard * much, 1.5, 3.6 * this.hard); }
     else if (e === 'launch' || e === 'pop') this.wet = 0.45;
     else if (e === 'land') { const k = clamp01(v / 9); this.crown(m, Math.min(S.land.most, S.land.drops * v) * much, lerp(1.2, 6.4, k), lerp(1.4, 4.4, k)); this.mist(m, S.land.mist * k * much, 1.4, 1.2 + 1.6 * k); }
     else if (e === 'fall') { this.bubbles = 160; this.crown(m, S.fall.drops * much, S.fall.up[1]!, 3.6); this.mist(m, S.fall.mist * much, 1.8, 2.6); }

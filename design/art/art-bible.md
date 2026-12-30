@@ -105,7 +105,7 @@ c = mix(c, lip*(.62 + .62p), S(.42,1.02,t)*(.38 + .55p)) + L*lip*.20*p*S(.74,1.0
 
 A strand stretched past 3:1 breaks into beads. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
 
-**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: drops 2 to 5 px stretched along flight; mist at most 25% opaque, 1.6 times brighter before the light, blown 2 to 4 m back off the lip.
+**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: five layers: two veils, mist, her fan, drops. **Veil**: torn fine streaks off 40 to 70 m of standing crest, highest near the curl (1.6 to 3.8 m, gusts a fifth more), leaning back out to sea; the sky shows through, top and ends fade, no straight edge; thinner in the calm lens. **Her fan**: soft tufts off the rail that hang, catch the light and fall in 1.3 s; thicker, higher and wider the harder the turn, highest off the lip; thin where it passes before her. **Drops**: 2 to 5 px, stretched along flight; near the eye they hardly grow, then fade. **Mist**: torn, at most 25% opaque, never a round puff. All of it is brighter before the light. Nothing flat, nothing big near the eye.
 
 **Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.6 s; white foam dims 60%. Curl line at half.
 

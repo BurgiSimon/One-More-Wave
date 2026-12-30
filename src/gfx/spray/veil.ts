@@ -1,0 +1,136 @@
+// The wind blows from the land and takes the top off every wave that stands up:
+// a long torn veil, highest near the curl, which leans back out to sea.
+//
+// It is a strip that follows the crest. Its columns stand at fixed places along
+// the sea, so nothing swims when the curl runs on; its rows are how long ago the
+// water left the crest. The pattern belongs to the water: a thread is born at one
+// place of the crest at one moment and travels up and back with the wind, so the
+// picture moves by reading older water further out. Rows of near waves lie on
+// three sheets, one behind the other; of far ones on one.
+
+import { BufferAttribute, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute } from 'three';
+import type { Moment } from '../../game/moment.ts';
+import { clamp01, lerp, mod, smooth, vec } from '../../core/math.ts';
+import { grown, readProfile, restS } from '../../sea/profile.ts';
+import { lineShape, lineState, phaseAt, type Break, type Sea } from '../../sea/sea.ts';
+import { SPRAY_LIGHT } from './look.ts';
+import { SPRAY } from './thrower.ts';
+
+const S = SPRAY.veil;
+/** Numbers for each piece of the strip: both its ends (place, strength), then the place along the sea, the width, both heights; the way back over the wave, the side and the seed; and which way the crest runs at both ends. */
+const STRIDE = 20;
+/** Numbers for each column while a strip is laid: place, strength, height; and over how many metres to each side the line it stands on is smoothed. */
+const HELD = 5, ROUNDED = 2.8, MOST = Math.ceil((S.ahead[1]! - S.behind[1]!) / Math.min(...S.step)) + 3;
+/** Every thread, wisp and cloud repeats after this many metres and seconds, so the numbers stay small and nothing jumps. */
+export const ROUND = 96, LAP = 240;
+
+// Where the highest water of a wave rests, for every moment of breaking and every kind of wave; smoothed, because the top of a throwing wave is long and flat.
+const PHASE_STEPS = 71, KINDS = 5;
+const TOPS = ((): Float32Array => {
+  const o = new Float64Array(3), raw = new Float32Array(PHASE_STEPS * KINDS), out = new Float32Array(PHASE_STEPS * KINDS);
+  for (let k = 0; k < KINDS; k++) {
+    for (let p = 0; p < PHASE_STEPS; p++) { let top = -9, at = 0; for (let i = 60; i < 180; i++) { const u = i / 200; readProfile(u, p / 10, k / (KINDS - 1), o); if (o[1]! > top) { top = o[1]!; at = restS(u); } } raw[k * PHASE_STEPS + p] = at; }
+    for (let p = 0; p < PHASE_STEPS; p++) { let sum = 0, n = 0; for (let d = -4; d <= 4; d++) { const q = p + d; if (q >= 0 && q < PHASE_STEPS) { sum += raw[k * PHASE_STEPS + q]!; n++; } } out[k * PHASE_STEPS + p] = sum / n; }
+  }
+  return out;
+})();
+/** Metres behind the crest line where the top of a wave of size 1 rests. */
+export function topOf(phase: number, hollow: number): number {
+  const x = Math.min(PHASE_STEPS - 1.001, Math.max(0, phase * 10)), k = clamp01(hollow) * (KINDS - 1.001), i = x | 0, j = k | 0, at = (a: number, b: number): number => TOPS[b * PHASE_STEPS + a]!;
+  return lerp(lerp(at(i, j), at(i + 1, j), x - i), lerp(at(i, j + 1), at(i + 1, j + 1), x - i), k - j);
+}
+/** How much water the wind takes `d` metres ahead of a curl (negative: behind it): 0 .. 1. */
+export const taken = (d: number): number => smooth(S.ahead[1]!, S.ahead[0]!, d) ** 1.4 * smooth(S.behind[1]!, S.behind[0]!, d);
+
+/** Metres behind the eye from which on a crest is left out: nothing of its veil can blow into the picture. */
+const AROUND = 12;
+/** Metres over which the veils of two curls on one crest go over into each other. */
+const SHARED = 16;
+
+/** One kind of strip: so many sheets of so many rows. */
+class Strip {
+  readonly geometry = new InstancedBufferGeometry(); readonly most: number; n = 0; readonly data: Float32Array; private readonly buffer: InstancedInterleavedBuffer;
+  constructor(most: number, sheets: number, rows: number) {
+    this.most = most; this.data = new Float32Array(most * STRIDE); this.buffer = new InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buffer.setUsage(DynamicDrawUsage);
+    const at: number[] = [], index: number[] = []; for (let s = 0; s < sheets; s++) for (let r = 0; r <= rows; r++) { const v = (r / rows) ** 1.25, o = at.length / 3; at.push(0, v, s, 1, v, s); if (r < rows) index.push(o, o + 1, o + 3, o, o + 3, o + 2); }
+    const g = this.geometry; g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(index); ['aA', 'aB', 'aC', 'aD', 'aE'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.buffer, 4, i * 4))); g.instanceCount = 0;
+  }
+  send(): void { this.geometry.instanceCount = this.n; if (!this.n) return; const b = this.buffer; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * STRIDE); b.needsUpdate = true; }
+}
+
+export class Veil {
+  readonly near = new Strip(SPRAY.veil.places[0]!, 3, 9); readonly far = new Strip(SPRAY.veil.places[1]!, 1, 4);
+  private readonly st = lineState(); private readonly sh = lineShape(); private readonly p = vec(); private readonly end = new Float32Array(HELD); private readonly row = new Float64Array(HELD * MOST); private readonly flat = new Float64Array(MOST);
+
+  /** Lays the strips along every crest that breaks within reach. */
+  update(m: Moment, much: number): void {
+    this.near.n = this.far.n = 0; const { sea } = m, { eye, yaw } = m.lens, ax = Math.cos(yaw), az = Math.sin(yaw), ahead = (x: number, line: number): number => (x - eye.x) * ax + (sea.crestZ(line, x) - eye.z) * az;
+    for (const b of sea.breaks) for (let side = 1; side >= -1; side -= 2) {
+      const right = side > 0, power = right ? b.powerR : b.powerL; if (power < 0.2 || (!b.born && power < 0.3)) continue;
+      const cx = right ? b.xr : b.xl, hollow = right ? b.hollowR : b.hollowL, away = Math.hypot(cx - eye.x, sea.crestZ(b.line, cx) - eye.z), seen = 1 - smooth(S.reach[1]! * 0.7, S.reach[1]!, away); if (seen <= 0 || (ahead(cx + side * S.behind[1]!, b.line) < -AROUND && ahead(cx + side * S.ahead[1]!, b.line) < -AROUND)) continue;
+      const k = smooth(0.25, 0.85, power) * seen * much * lerp(S.soft, 1, hollow) * (right ? (b.reef.right ? 1 : 0.4) : b.reef.left ? 1 : 0.4), close = 1 - smooth(S.reach[0]! * 0.75, S.reach[0]!, away);
+      if (close > 0) this.lay(this.near, m, b, side, cx, hollow, k * close, S.step[0]!); if (close < 1) this.lay(this.far, m, b, side, cx, hollow, k * (1 - close), S.step[1]!);
+    }
+    this.near.send(); this.far.send();
+  }
+  /** One strip along one crest; its columns stand on a grid that never moves. */
+  private lay(to: Strip, m: Moment, b: Break, side: number, cx: number, hollow: number, k: number, step: number): void {
+    const { sea } = m, { end: e, row: h } = this, d0 = S.behind[1]!, d1 = S.ahead[1]!, i0 = Math.floor((side > 0 ? cx + d0 : cx - d1) / step), n = Math.min(MOST - 1, Math.ceil((d1 - d0) / step) + 1);
+    const find = (i: number): void => { const x = (i0 + i) * step, d = side * (x - cx), s = k * taken(d); if (s > 0.004 && this.place(sea, b, x, d, hollow, s)) h.set(e, i * HELD); else h[i * HELD + 3] = 0; };
+    // where the columns stand close, every other one is the mean of its neighbours: the line is smoothed anyway, and finding the top of the wave is what costs time. Which ones is counted along the sea, so that it is always the same
+    const each = step < 1.5 ? 2 : 1, first = mod(i0, each); for (let i = first; i <= n; i += each) find(i);
+    if (each > 1) for (let i = 1 - first; i <= n; i += 2) { const o = i * HELD, p = o - HELD, q = o + HELD; if (i > 0 && i < n && h[p + 3] && h[q + 3]) for (let j = 0; j < HELD; j++) h[o + j] = (h[p + j]! + h[q + j]!) / 2; else find(i); }
+    for (let from = 0; from <= n; from++) { // a piece needs both its ends; at the ends of a strip there is nothing left to see
+      if (!h[from * HELD + 3]) continue; let last = from; while (last < n && h[(last + 1) * HELD + 3]) last++; const wide = Math.max(1, Math.round(ROUNDED / step)); this.iron(from, last, wide); this.iron(from, last, wide);
+      for (let i = from + 1; i <= last && to.n < to.most; i++) {
+        const a = to.n++ * STRIDE, p = (i - 1) * HELD, o = i * HELD, q = to.data; q[a] = h[p]! - m.ox; q[a + 1] = h[p + 1]!; q[a + 2] = h[p + 2]! - m.oz; q[a + 3] = h[p + 3]!; q[a + 4] = h[o]! - m.ox; q[a + 5] = h[o + 1]!; q[a + 6] = h[o + 2]! - m.oz; q[a + 7] = h[o + 3]!;
+        q[a + 8] = mod((i0 + i - 1) * step, ROUND); q[a + 9] = step; q[a + 10] = h[p + 4]!; q[a + 11] = h[o + 4]!; q[a + 12] = this.sh.sx; q[a + 13] = this.sh.sz; q[a + 14] = side; q[a + 15] = mod(b.line * 0.37 + (side > 0 ? 0 : 0.5), 1);
+        this.run(q, a + 16, i - 1, from, last, wide); this.run(q, a + 18, i, from, last, wide);
+      }
+      from = last;
+    }
+  }
+  /** Where the tube falls in, the highest water jumps to and fro behind the crest. The wind does not: the line the veil stands on is the mean of what is around, and at its ends stays where it is. */
+  private iron(from: number, last: number, wide: number): void {
+    const h = this.row, t = this.flat; for (const k of [0, 2]) { for (let i = from; i <= last; i++) { const w = Math.min(wide, i - from, last - i); let sum = 0; for (let j = i - w; j <= i + w; j++) sum += h[j * HELD + k]!; t[i] = sum / (2 * w + 1); } for (let i = from; i <= last; i++) h[i * HELD + k] = t[i]!; }
+  }
+  /** Which way the crest runs at a column, so that round the curl a sheet turns away from the eye bit by bit and not from one piece to the next. */
+  private run(q: Float32Array, at: number, i: number, from: number, last: number, wide: number): void {
+    const h = this.row, a = Math.max(from, i - wide) * HELD, b = Math.min(last, i + wide) * HELD, x = h[b]! - h[a]!, z = h[b + 2]! - h[a + 2]!, l = Math.hypot(x, z); q[at] = l ? x / l : 1; q[at + 1] = l ? z / l : 0;
+  }
+  /** Finds the top of the wave at x and how high the wind takes it there; false when this wave does not stand there. */
+  private place(sea: Sea, b: Break, x: number, d: number, hollow: number, s: number): boolean {
+    const { st, sh, p, end: e } = this; sea.shape(x, b.line, sh); sea.state(x, b.line, sh.c, st); const lost = st.brk && st.brk !== b ? Math.abs(d) - Math.abs(st.d) : 0; if (st.amp < 0.12 || lost >= SHARED) return false; // where another curl is nearer the veil is that one's: this one fades into it
+    const rest = topOf(st.phase, st.hollow) * grown(st.amp, st.phase); sea.point(x, sh.c + rest * (sh.b + sh.a * rest), p); e[0] = p.x; e[1] = p.y - S.sunk; e[2] = p.z;
+    const stands = smooth(0.12, 0.5, st.amp), ripe = lerp(S.early, 1, smooth(0.35, 1.7, phaseAt(d, hollow))); e[3] = s * stands * ripe * smooth(SHARED, 0, lost); e[4] = lerp(S.high[0]!, S.high[1]!, ripe * taken(d)) * Math.sqrt(Math.min(1.3, st.amp)); return true;
+  }
+}
+
+export const VEIL_VERTEX = SPRAY_LIGHT + /* glsl */ `
+in vec4 aA, aB, aC, aD, aE; uniform sampler2D uWeave; uniform float uBlow; uniform vec4 uVeil; uniform vec2 uNearFade; // uVeil: seconds from the crest to the end, metres back, drift along the wave, how solid
+out vec4 vAt, vHow; out vec3 vLight, vShade; out vec4 vFace; out float vFront;
+vec3 blown(vec3 base, vec2 back, float x, float v, float high, float sheet, out float gust) {
+  float t = uBlow - v * uVeil.x; vec2 q = vec2(x / 24., t / 5.) + sheet * vec2(.37, .61); gust = smoothstep(.22, .78, textureLod(uWeave, q, 2.).b); float wide = textureLod(uWeave, vec2(x / 48., t / 12.) + .31 + sheet * .23, 3.).b - .5;
+  high *= mix(.80, 1.20, textureLod(uWeave, vec2(x / 16., t / 3.2) + sheet * .29, 2.).g); float h = high * (sheet < .5 ? 1. : sheet < 1.5 ? .66 : 1.32) * mix(.50, 1.22, gust), l = uVeil.y * (sheet < .5 ? 1. : sheet < 1.5 ? 1.22 : .80) * mix(.75, 1.15, gust) * (.45 + .25 * high);
+  return base + vec3(back.x, 0., back.y) * l * v * (.52 + .48 * v) + vec3(back.y, 0., -back.x) * v * (uVeil.z * aD.z + 2.4 * wide * v) + vec3(0., h * v * (1.95 - .95 * v), 0.);
+}
+void main() {
+  float f = position.x, v = position.y, sheet = position.z, x = aC.x + aC.y * f, high = mix(aC.z, aC.w, f), much = mix(aA.w, aB.w, f), gust, g2; vec3 base = mix(aA.xyz, aB.xyz, f);
+  vec3 along = vec3(mix(aE.x, aE.z, f), 0., mix(aE.y, aE.w, f)), p = blown(base, aD.xy, x, v, high, sheet, gust), q = blown(base, aD.xy, x, v + .05, high, sheet, g2) - blown(base, aD.xy, x, v - .05, high, sheet, g2), r = blown(base + along, aD.xy, x + 1., v, high, sheet, g2) - blown(base - along, aD.xy, x - 1., v, high, sheet, g2), N = normalize(cross(r, q)), toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist;
+  float back = before(-V); vFace = vec4(toEye, dot(N, V)); vFront = dot(normalize(cross(along, vec3(aD.x, 1.4 * high / (.45 + .25 * high) * .4, aD.y))), V); // seen along its own plane a sheet would close up to a line: the fragment fades it there
+  float alpha = much * uVeil.w * (sheet < .5 ? 1. : sheet < 1.5 ? .85 : .55) * smoothstep(uNearFade.x + .6, uNearFade.y * 2.4, dist) * mix(1., .62, uNight) * mix(.86, 1., back);
+  vAt = vec4(x, uBlow - v * uVeil.x, v, sheet); vHow = vec4(alpha, gust, smoothstep(26., 110., dist), aD.w);
+  vec3 bright = brightSpray(back), dark = darkSpray(back); vLight = airy(bright, toEye, 900.); vShade = airy(mix(dark, bright, .35 + .3 * back), toEye, 900.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+}`;
+export const VEIL_FRAGMENT = /* glsl */ `
+uniform sampler2D uWeave; in vec4 vAt, vHow; in vec3 vLight, vShade; in vec4 vFace; in float vFront;
+void main() {
+  float x = vAt.x, t = vAt.y, v = vAt.z; vec2 off = vAt.w * vec2(.29, .43) + vHow.w; if (vHow.x < .003) discard;
+  float bend = texture(uWeave, vec2(x / 12., t / 2.5) + off).b - .5; x += bend * 3. * v; // the further it flies, the more the threads wander
+  float fine = texture(uWeave, vec2(x / 6., t / 2.5) + off).r, wisp = texture(uWeave, vec2(x / 16., t / 1.6) + off * 1.7).g; vec4 puff = texture(uWeave, vec2(x / 8., t / 2.) + off * 2.3), small = texture(uWeave, vec2(x / 3., t / 1.5) + off * 3.1);
+  float body = wisp * .40 + puff.b * .34 + mix(fine * .7 + small.r * .3, fine, vHow.z) * .26, cut = mix(.10, .60, pow(v, .8)) - .26 * (vHow.y - .5);
+  float a = smoothstep(cut, cut + mix(.55, .40, v), body) * smoothstep(0., .04, v) * pow(1. - v, 1.1) * smoothstep(1., .50, v + .22 * (.5 - wisp)) * (.84 + .40 * fine) + small.a * .5 * smoothstep(.1, .4, v) * smoothstep(1., .5, v) * smoothstep(cut - .12, cut + .1, body) * (1. - vHow.z); 
+  // where the sheet folds over it is seen from its edge: by its smooth slope it thins out toward the fold, what lies past the fold is not drawn, and by the slope of the triangle itself nothing is left on it
+  float edge = abs(dot(normalize(cross(dFdx(vFace.xyz), dFdy(vFace.xyz)) + 1e-9), normalize(vFace.xyz))); a = min(a * vHow.x * smoothstep(.03, .60, vFace.w * clamp(vFront * 7., -1., 1.)) * smoothstep(.02, .20, edge), .85); if (a < .003) discard;
+  outColor = vec4(mix(vShade, vLight, smoothstep(.22, .72, puff.b * .45 + fine * .30 + wisp * .25 + .10 * (1. - v)) + small.a * .3), a);
+}`;
