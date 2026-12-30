@@ -74,13 +74,15 @@ Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 h = height on the face, 0 to 1; the thrown sheet is 1. n = noise, 0 to 1, in resting places. phase: `src/sea/profile.ts`.
 
 - **Body** `c = mix(deep, face, S(.08,.62, h+.12*(n-.5)))`, then `mix(c, lip, .85*thin)`; `thin = S(.66,1, h+.1*(n-.5)) * S(.5,2, phase) * mix(.55, 1, S(-.2,.7, dot(viewDir, toLight)))`. Open swell: thin 0, tops 25% toward face.
-- **Bands** 6 to 10 m, ±9% brightness. **Flow lines**: noise .9 m along, 14 m up the face, warped .6 m, sheared .25 m toward the curl per metre up. ±12% brightness, 3° of normal. Never white; gone above h .85 and past 45 m.
+- **Glow**: the wall is lit from inside, `mix(c, (face*1.55 + lip*.1) * drawn, .8*glow)`; `glow` rises over `S(.16,.60, h)`, full within 5 m of the curl, a third of it 46 m down the line, 62% to 100% by how much the eye looks into the light, gone when the light is under .15. The foot stays `deep`.
+- **Long lines**: ripples 16 m across and 85 m along the swell, normal .62, only on a standing wave, h 0 to .9, gone past 200 m. The wave bends them up its wall: they show its shape. The small ripples rest there (x .42, .22).
+- **Bands** 6 to 10 m, ±12% brightness. **Flow lines**: noise .9 m along, 14 m up the face, warped .6 m, sheared .25 m toward the curl per metre up. ±21% brightness, 3° of normal. Never white; gone above h .85 and past 45 m.
 - **Ripples**: two moving normal layers, 3.1 m at slope .05, .8 m at .08, stretched 3:1 up the face.
 - **Lip line** varies ±.25 m over 9 m, ±.08 over 2.3; feathers in 2 to 4 places first.
 - **Falling lip**: .35 m thick at the root, .04 at the edge, colour lip * 1.4 when backlit; its last .2 m splits into fingers .6 to 1.4 m apart.
 - **Tube**: ceiling glows lip colour; the mouth mirrors as 3 to 5 warm crescents along the wall; behind her deep * .8.
 - **Reflection**: `.02 + .98*(1-N·V)^5`, at most .85; times .75 below h .5, .25 above h .8. Sky formula at max(2°, e) + 6°.
-- **Glints**: lozenges 4:1 along the swell, .35 m, doubling per doubling of distance past 20 m, within 5° of the mirrored light, value L*4. Path half-width 1.2° at the horizon, 5° near, 35% covered. On the face only below h .5.
+- **Glints**: lozenges 4:1 along the swell, .35 m, doubling per doubling of distance past 20 m, within 5° of the mirrored light, value L*4. Path half-width 1.2° at the horizon, 5° near, 35% covered. On the face they fade from h .36 to .70 and are half as big; at night 30% as bright.
 - **Shallow**: `mix(c, shallow*ground, exp(-depth/2.2))`; coral patches 3 to 8 m at .55, sand 1, edges soft over 8 to 20 m. Light nets above sun 20°: .9 m cells, +35%, times exp(-depth/3). On a face it shows up to h .3. Reads as pale from 250 m.
 - **Rip**: deep * .85, ripples * .3, strings of foam.
 
@@ -92,7 +94,7 @@ h = height on the face, 0 to 1; the thrown sheet is 1. n = noise, 0 to 1, in res
 
 A strand stretched past 3:1 breaks into beads. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
 
-**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: drops 2 to 5 px stretched along flight; mist at most 12% opaque, 1.6 times brighter before the light, blown 2 to 4 m back off the lip.
+**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: drops 2 to 5 px stretched along flight; mist at most 25% opaque, 1.6 times brighter before the light, blown 2 to 4 m back off the lip.
 
 **Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.6 s; white foam dims 60%. Curl line at half.
 
