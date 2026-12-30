@@ -37,3 +37,6 @@ test('no colour jumps', () => {
   const l = new Light(); const seen = (h: number): number[] => { l.at(h); return Object.values(l.c).flatMap((c) => [c.r, c.g, c.b]); }; let was = seen(0), most = 0;
   for (let i = 1; i <= 24 * 60 * 4; i++) { const h = (i / 240) % 24, now = seen(h); now.forEach((v, k) => { most = Math.max(most, Math.abs(v - was[k]!)); }); was = now; } expect(most).toBeLessThan(0.03); expect(paceAt(17.5)).toBeGreaterThan(0.6); expect(paceAt(17.5)).toBeLessThan(0.85);
 });
+test('the sky before gold goes by way of lilac, never through grey', () => {
+  const l = new Light(), hsl = { h: 0, s: 0, l: 0 }; for (let h = 15; h <= 17; h += 0.1) { l.at(h).c.mid.getHSL(hsl); expect(hsl.s, `at ${h.toFixed(1)}`).toBeGreaterThan(0.12); }
+});
