@@ -18,6 +18,17 @@ export const ripples = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512,
     }
     outColor = vec4(g * .11 + .5, h * .32 + .5, fine * .2 + .5);
   }`);
+/** Flutes of climbing water: lines that run along v. Slope across them, and their height; finer in b. */
+export const flutes = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512, /* glsl */ `
+  void main() {
+    float g = 0., h = 0., fine = 0.;
+    for (int i = 0; i < 46; i++) {
+      float fi = float(i), a = hash(vec2(fi, 5.3)), b = hash(vec2(fi, 14.9)), ph = hash(vec2(fi, 33.1)) * 6.2832;
+      vec2 k = vec2(round(mix(5., 74., pow(b, 1.7))), round((a - .5) * 4.4)); float am = pow(k.x, -.12), w = dot(k, vUv) * 6.2832 + ph + .7 * sin(6.2832 * (vUv.y + a)); // each line sways a little on its own
+      g += am * cos(w); h += am * sin(w) * 9. / k.x; if (k.x > 24.) fine += am * sin(w);
+    }
+    outColor = vec4(g * .075 + .5, h * .11 + .5, fine * .1 + .5, 1.);
+  }`);
 /** Foam: a net of bubbles in two sizes, soft clouds, and long streaks. */
 export const lace = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512, /* glsl */ `
   vec2 cell(vec2 i, float n) { i = mod(i, n); return vec2(hash(i + 1.7), hash(i + 41.3)); }

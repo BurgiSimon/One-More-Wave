@@ -117,16 +117,16 @@ in vec3 vP, vN; in vec2 vAt; uniform vec3 uAt, uDeckAt, uNose, uUp, uRight, uShi
 float outline(vec2 q, float soft) { q = abs(q) / uHalf; float f = pow(pow(q.x, 2.4) + pow(q.y, 2.4), .4167); return smoothstep(1. + soft, 1. - soft, f); }
 void main() {
   vec3 p = vP + vN * .01, d = uKeyDir, v = normalize(uEye - uAt - vP); vec2 e = abs(vAt - .5) * 2.; float fade = smoothstep(1., .72, max(e.x, e.y)), s = 0.;
-  for (int i = 0; i < ${LUMPS}; i++) s = max(s, stopped(p, d, uLumpA[i].xyz, uLumpB[i].xyz, uLumpA[i].w, 1.6)); s = max(s, underHat(p, d, .05));
+  for (int i = 0; i < ${LUMPS}; i++) s = max(s, stopped(p, d, uLumpA[i].xyz, uLumpB[i].xyz, uLumpA[i].w, 3.2) * exp(-.35 * length(p - uLumpA[i].xyz))); s = max(s, underHat(p, d, .09) * .6);
   vec3 o = p - uDeckAt, l = vec3(dot(o, uNose), dot(o, uUp) + .03, dot(o, uRight)), k = vec3(dot(d, uNose), dot(d, uUp), dot(d, uRight)); float t = -l.y / (abs(k.y) < .02 ? .02 : k.y); if (t > 0.) s = max(s, outline(l.xz + k.xz * t, .05 + .12 * t));
-  float seen = s * mix(.34, .66, sat(uKey.a / 1.3)) * smoothstep(-.02, .12, dot(vN, d));
-  float line = uTouch * outline(l.xz, .16) * exp(-abs(l.y) * 9.); // the dark line where board and water meet
+  float seen = s * mix(.26, .46, sat(uKey.a / 1.3)) * smoothstep(-.02, .12, dot(vN, d));
+  float line = uTouch * max(outline(l.xz, .16) * exp(-abs(l.y) * 9.), .55 * outline(l.xz * .86, .45) * exp(-abs(l.y) * 3.5)); // the dark line where board and water meet
   vec3 c = uDeep * .35; float a = max(seen * .9, line * .72);
   if (uSand < .5) { // she stands in the water once more, upside down
     float wob = (noise(vP.xz * 3.1 + vec2(uT * .7, uOrigin.x * .1)) - .5) * .3; vec3 n = normalize(vN + vec3(wob, 0., wob * .6)), h = reflect(-v, n); vec4 b = vec4(0.);
     for (int i = 0; i < ${LUMPS}; i++) { float q = stopped(p, h, uLumpA[i].xyz, uLumpB[i].xyz, uLumpA[i].w, 2.); vec3 w = i == 4 ? uShirt : i == 0 || i == 2 ? uShorts : uSkin; if (q > b.a) b = vec4(w, q); }
     vec3 m = vec3(dot(h, uNose), dot(h, uUp), dot(h, uRight)); float g = -l.y / (abs(m.y) < .02 ? .02 : m.y); if (g > 0.) { float q = outline(l.xz + m.xz * g, .1); if (q > b.a) b = vec4(uDeck * .8, q); }
-    float f = .06 + .5 * pow(1. - sat(dot(n, v)), 3.); vec3 m2 = b.rgb * (.7 * uAmbient + .12); float r = b.a * f * uTouch; c = (c * a * (1. - r) + m2 * r) / max(1. - (1. - a) * (1. - r), 1e-4); a = 1. - (1. - a) * (1. - r);
+    float f = (.04 + .5 * pow(1. - sat(dot(n, v)), 3.5)) * exp(-1.1 * length(o)); vec3 m2 = b.rgb * (.7 * uAmbient + .12); float r = b.a * f * uTouch; c = (c * a * (1. - r) + m2 * r) / max(1. - (1. - a) * (1. - r), 1e-4); a = 1. - (1. - a) * (1. - r);
   }
   outColor = vec4(c * a, a) * fade; if (outColor.a < .004) discard;
 }`;

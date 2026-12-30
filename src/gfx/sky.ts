@@ -17,6 +17,10 @@ export class Sky {
       void main() {
         vec3 d = normalize(vD); vec3 c = skyBase(d); vec4 cl = clouds(d);
         float a = acos(clamp(dot(d, uSunDir), -1., 1.)), m = acos(clamp(dot(d, uMoonDir), -1., 1.)), px = fwidth(a) + 1e-4, pm = fwidth(m) + 1e-4;
+        if (uStars > .01) { // the Milky Way: a torn band across the sky, dust in its middle
+          vec3 pole = normalize(vec3(.42, .46, -.78)); float off = dot(d, pole), along = atan(dot(d, vec3(.88, 0., .47)), dot(d, cross(pole, vec3(.88, 0., .47)))); vec2 p = vec2(along * 3.2, off * 7.); float cloud = fbm(p * 1.6 + 5.), dust = fbm(p * 2.9 + 19.);
+          float band = exp(-off * off / (.022 + .03 * cloud)); c += mix(vec3(.17, .22, .42), vec3(.42, .38, .46), band * cloud) * band * smoothstep(.22, .78, cloud) * (1. - .72 * smoothstep(.44, .66, dust) * smoothstep(.16, .0, abs(off + .02))) * uStars * smoothstep(.02, .30, d.y) * .62;
+        }
         c += vec3(.8, .88, 1.) * star(d) * uStars * smoothstep(.04, .22, d.y) * 1.3;
         c = mix(c, cl.rgb, cl.a);
         float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; c = mix(c, uDisc * 1.5, disc * veil * day * uShown);

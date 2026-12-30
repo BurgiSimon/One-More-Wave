@@ -35,8 +35,8 @@ if (!still) this.trail(m); this.owed += still ? 0 : m.dt; if (!this.draws && ++t
   /** What the board leaves on the water: a torn strip, wider and whiter the harder the rail bites. */
   private trail(m: Moment): void {
     const b = m.board, o = b.o; if (b.mode !== 'ride') { this.was.x = NaN; return; } const x = o.x, z = o.z; if (Number.isNaN(this.was.x) || Math.hypot(x - this.was.x, z - this.was.z) > 6) { this.was.x = x; this.was.z = z; return; }
-    this.wake += Math.hypot(x - this.was.x, z - this.was.z); if (this.wake < 0.35) return; const dx = x - this.was.x, dz = z - this.was.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx), press = clamp01(b.rail * 1.2 + b.surge * 0.5), wide = 0.2 + 0.55 * press, nx = -dz / l, nz = dx / l;
-    const cx = (x + this.was.x) / 2, cz = (z + this.was.z) / 2, side = b.railSide * 0.18 * press; this.foam.mark(cx + nx * side, cz + nz * side, l * 0.75 + 0.1, wide, a, clamp(0.34 + press * 0.7, 0, 1), 0.22 + 0.4 * press, 0.5 + 0.4 * press, true);
+    this.wake += Math.hypot(x - this.was.x, z - this.was.z); if (this.wake < 0.35) return; const dx = x - this.was.x, dz = z - this.was.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx), press = clamp01(b.rail * 1.2 + b.surge * 0.5), wide = 0.17 + 0.58 * press, nx = -dz / l, nz = dx / l;
+    const cx = (x + this.was.x) / 2, cz = (z + this.was.z) / 2, side = b.railSide * 0.18 * press; this.foam.mark(cx + nx * side, cz + nz * side, l * 0.75 + 0.1, wide, a, clamp(0.62 + press * 0.5, 0, 1), 0.22 + 0.4 * press, 0.5 + 0.4 * press, true);
     if (press > 0.35) this.foam.mark(cx + nx * b.railSide * (wide + 0.5), cz + nz * b.railSide * (wide + 0.5), 0.7, 0.6, a, 0.3 * press, 0.2, 0.35); this.was.x = x; this.was.z = z; this.wake = 0;
   }
   /** Lets the parts leave foam on the water. */

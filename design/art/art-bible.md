@@ -36,18 +36,18 @@ sRGB as on screen, `#` left out. Sun, moon: degrees.
 
 | H | name | zenith | mid | near sun | opposite | disc | light | strength | ambient | deep | face | lip | shallow | foam lit | foam shade | haze | sun | moon | stars | bio |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | deep night | 060D24 | 14305F | 465F9C | 231F4E | FFF4DC | BFD3FF | .42 | 1C2F63 | 04142C | 0C3D5C | 2E9DA6 | 1B6072 | C6D8F2 | 4C6596 | 2C4677 | -50 | 13 | 1 | 1 |
+| 0 | deep night | 060D24 | 14305F | 465F9C | 231F4E | FFF4DC | BFD3FF | .42 | 1C2F63 | 04142C | 0C3D5C | 2CA4AC | 1B6072 | C6D8F2 | 4C6596 | 2C4677 | -50 | 13 | 1 | 1 |
 | 4.5 | first light | 101B45 | 34427F | DC8792 | 3B4478 | FBE9CF | AFC0F5 | .38 | 3A4580 | 0A1D3B | 1F5570 | 6FB7B0 | 3C7C88 | C9CDEB | 6670A3 | 7E76A0 | -9 | 5 | .35 | .6 |
-| 5.8 | sunrise | 4C74B0 | C9A5B8 | FFB07A | B9A4C4 | FF7A45 | FFB48C | .75 | 8C86B8 | 17405C | 2A7A8C | B4E6CF | 7FC4BC | FFE3D3 | A99CC4 | E9B8AC | 1 | -6 | 0 | .05 |
-| 7.5 | early | 2F7BC8 | 93C3E3 | FFE3B4 | BFD9EA | FFF6DA | FFE2B0 | 1.05 | 7FA3CF | 0B4668 | 1B93A6 | 9FEBD2 | 6FD0C4 | FFF6E6 | 9DB7D8 | D6E0E2 | 14 | -20 | 0 | 0 |
-| 9.5 | morning | 1768C2 | 6FB4E6 | DCEFF2 | B4DBF0 | FFFBEA | FFF1D2 | 1.3 | 7FB0DE | 07426F | 0E90B0 | 8CF0DA | 62D8CC | FFFBF2 | A2C4E4 | CBE4EE | 38 | -35 | 0 | 0 |
-| 12 | noon | 0F55B5 | 4F9FE0 | E6F1E4 | A6D8F0 | FFFDF2 | FFF8E4 | 1.5 | 6FA4DE | 083E7C | 0A8DB8 | 7DF2DE | 55DCCB | FFFEF8 | 9CBDE8 | C4E4EE | 64 | -45 | 0 | 0 |
-| 15 | late afternoon | 1F63B4 | 7FB4DA | FFE9BE | C2D6E2 | FFF6D8 | FFE6B0 | 1.3 | 7E9CCB | 0A4268 | 128C9E | A4EFC8 | 72D2BC | FFF8E6 | A4B6D8 | DDE2D4 | 36 | -30 | 0 | 0 |
-| 17 | gold | 4668AE | DE9F98 | FFB254 | A795C2 | FFF2CC | FFC274 | 1.15 | 7C78B4 | 12304F | 12808A | BDE6A0 | 7CC3A4 | FFE9C4 | A38FB8 | F2B27C | 10 | -18 | 0 | 0 |
-| 18.4 | sunset | 3A4A94 | C4708A | FF7F45 | 8468A6 | FF4B2B | FF8A4C | .8 | 6C5C9C | 1E2344 | 2B5E7C | FFB56B | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
-| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 141E42 | 29527E | E79A94 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
-| 20.2 | dusk | 131C4C | 3F4685 | B9708A | 34407A | FFD9A8 | C7B8F0 | .38 | 3C4484 | 0B1836 | 1B4770 | 7FA6C6 | 3F6C8C | CBC5E6 | 5D649C | 6C5F90 | -10 | 5 | .5 | .6 |
-| 22 | moonrise | 080F2C | 1B3468 | 6A78A8 | 1D2450 | FFEFC9 | C4D2FF | .42 | 22336B | 05152F | 0F4264 | 3CA0AE | 22657C | C8D6F2 | 506799 | 3A5080 | -28 | 11 | .9 | .9 |
+| 5.8 | sunrise | 4C74B0 | C9A5B8 | FFB07A | B9A4C4 | FF7A45 | FFB48C | .75 | 8C86B8 | 153A56 | 247A8A | 86DCC2 | 7FC4BC | FFE3D3 | A99CC4 | E9B8AC | 1 | -6 | 0 | .05 |
+| 7.5 | early | 2F7BC8 | 93C3E3 | FFE3B4 | BFD9EA | FFF6DA | FFE2B0 | 1.05 | 7FA3CF | 093F60 | 138E9E | 74E6C8 | 6FD0C4 | FFF6E6 | 9DB7D8 | D6E0E2 | 14 | -20 | 0 | 0 |
+| 9.5 | morning | 1768C2 | 6FB4E6 | DCEFF2 | B4DBF0 | FFFBEA | FFF1D2 | 1.3 | 7FB0DE | 05365E | 0898B2 | 58EDD0 | 62D8CC | FFFBF2 | A2C4E4 | CBE4EE | 38 | -35 | 0 | 0 |
+| 12 | noon | 1059BC | 5CAEEA | DCF0F2 | A6D8F0 | FFFDF2 | FFF8E4 | 1.5 | 6FA4DE | 043468 | 0798BE | 4CEFD4 | 55DCCB | FFFEF8 | 9CBDE8 | C4E4EE | 64 | -45 | 0 | 0 |
+| 15 | late afternoon | 1F63B4 | 8FBDDC | FFE9BE | C2D6E2 | FFF6D8 | FFE6B0 | 1.3 | 7E9CCB | 073A5E | 0C94A2 | 5CE6C0 | 72D2BC | FFF8E6 | A4B6D8 | DDE2D4 | 36 | -30 | 0 | 0 |
+| 17 | gold | 3E6CB4 | E9B793 | FFB040 | AFA2C6 | FFF2CC | FFC274 | 1.15 | 7C78B4 | 0B2C46 | 0B8088 | 48DCB0 | 5FB8A4 | FFE9C4 | A38FB8 | F6BC7E | 10 | -18 | 0 | 0 |
+| 18.4 | sunset | 3A4A94 | D07C82 | FF8242 | 8468A6 | FF4B2B | FF8A4C | .8 | 6C5C9C | 17213F | 1B6278 | 56C8AE | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
+| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 111C3C | 21567A | 6CB2C0 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
+| 20.2 | dusk | 131C4C | 3F4685 | B9708A | 34407A | FFD9A8 | C7B8F0 | .38 | 3C4484 | 0B1836 | 1B4770 | 62A8C4 | 3F6C8C | CBC5E6 | 5D649C | 6C5F90 | -10 | 5 | .5 | .6 |
+| 22 | moonrise | 080F2C | 1B3468 | 6A78A8 | 1D2450 | FFEFC9 | C4D2FF | .42 | 22336B | 05152F | 0F4264 | 38A8B4 | 22657C | C8D6F2 | 506799 | 3A5080 | -28 | 11 | .9 | .9 |
 
 **Blend** in OKLab, linear in hours. The disc from 17 to 18.4 holds for 60% of the way, then passes through `#FFC83D`; from 5.8 to 7.5 the reverse.
 
