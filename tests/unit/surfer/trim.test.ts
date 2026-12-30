@@ -5,7 +5,7 @@ import type { Vec3 } from '../../../src/core/math.ts';
 import { BOARDS } from '../../../src/surfer/boards.ts';
 import { B } from '../../../src/surfer/bones.ts';
 import { Rider } from '../../../src/surfer/rider.ts';
-import { onWave, trial, type Trial } from '../../helpers/ride.ts';
+import { onWave, trial, turner, type Trial } from '../../helpers/ride.ts';
 import { limbs, now } from './helper.ts';
 
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z, from = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -27,8 +27,17 @@ describe.each([1, -1])('trim, way %i', (way) => {
   it('has the rail on the wave side in the water, the tail lower in it than the nose', () => {
     trimmed(way, 3, (r, t) => {
       const s = BOARDS[t.board.kind], half = s.wide * 0.4, spot = (along: number, across: number): { sea: number; over: number } => { const at = (k: 'x' | 'y' | 'z'): number => r.place[k] + r.deck[k] + r.nose[k] * along + r.right[k] * across, sea = water(t, at('x'), at('z')); return { sea, over: at('y') - sea }; };
-      const back = -s.long * 0.25, a = spot(back, half), b = spot(back, -half), [wave, beach] = a.sea > b.sea ? [a, b] : [b, a]; expect(wave.over).toBeLessThan(-0.01); expect(wave.over).toBeGreaterThan(-0.12); expect(beach.over).toBeGreaterThan(0); expect(spot(-s.long * 0.4, 0).over).toBeLessThan(0); expect(spot(s.long * 0.4, 0).over).toBeGreaterThan(0);
+      const back = -s.long * 0.25, a = spot(back, half), b = spot(back, -half), [wave, beach] = a.sea > b.sea ? [a, b] : [b, a]; expect(wave.over).toBeLessThan(-0.01); expect(wave.over).toBeGreaterThan(-0.12); expect(beach.over).toBeGreaterThan(0); const tail = spot(-s.long * 0.4, 0).over; expect(tail).toBeLessThan(0.02); expect(tail).toBeGreaterThan(-0.04); // the kick of the tail stands 4 cm over this plane
+      expect(spot(s.long * 0.4, 0).over).toBeGreaterThan(tail);
     });
+  });
+  it('cuts the inside rail into the wall in a hard turn, and keeps the deck under her feet dry', () => {
+    const t = trial(undefined, way), r = new Rider(); onWave(t, 12); const turns = turner(way); let most = 0, deep = 0, feet = 9;
+    for (let i = 0; i < 300; i++) {
+      t.run(1 / 60, turns); r.update(now(t.board, t.sea, { t: t.t })); const { roll } = r as unknown as { roll: number }; if (i < 60 || t.board.mode !== 'ride' || Math.abs(roll) < 0.5) continue;
+      const s = BOARDS[t.board.kind], over = (along: number, across: number): number => { const at = (k: 'x' | 'y' | 'z'): number => r.place[k] + r.deck[k] + r.nose[k] * along + r.right[k] * across; return at('y') - water(t, at('x'), at('z')); };
+      most = Math.max(most, Math.abs(roll)); deep = Math.min(deep, over(0, Math.sign(roll) * s.wide * 0.45)); feet = Math.min(feet, over(0, 0));
+    } expect(most * 57.3).toBeGreaterThan(30); expect(most * 57.3).toBeLessThan(50); expect(deep).toBeLessThan(-0.04); expect(deep).toBeGreaterThan(-0.2); expect(feet).toBeGreaterThan(-0.02);
   });
   it('lets the braid lie on her back and swing without a jerk', () => {
     let was: Vec3 | null = null, far = 0, high = -9; trimmed(way, 4, (r) => { const b = r.bones.p[B.braid + 3]!, d = from(b, r.bones.p[B.chest]!); if (was) far = Math.max(far, Math.hypot(d.x - was.x, d.y - was.y, d.z - was.z)); was = d; high = Math.max(high, b.y - r.bones.p[B.head]!.y); }); expect(far).toBeLessThan(0.06); expect(high).toBeLessThan(0);
