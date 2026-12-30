@@ -28,7 +28,7 @@ export interface ScreensNeeds {
 export class Screens implements Part {
   /** Words follow the hands also while the sea stands still. */ readonly always = true;
   readonly el = make('div', 'ui'); private readonly o: ScreensNeeds; private readonly title: Title; private readonly mark: HTMLButtonElement; private readonly panel: Panel; private readonly menu: Page; private readonly print: PrintView; private readonly breath = new Breath();
-  private hour = 17.5; private pictures = 0; private readonly visit = visits(); private printed = false;
+  private hour = 17.15; private pictures = 0; private readonly visit = visits(); private printed = false;
 
   constructor(root: HTMLElement, o: ScreensNeeds) {
     this.o = o; const { flow, settings, input } = o, page = document.documentElement; answer.tap = () => o.sound.tap();

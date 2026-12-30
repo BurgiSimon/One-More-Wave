@@ -19,7 +19,7 @@ const scene = (page: Page): Promise<string> => page.evaluate(() => window.game!.
 
 test('opens on the title: the ghost rides, the light stands still, no errors @boot', async ({ page }) => {
   await open(page); await run(page, 0.05, true); expect(await scene(page)).toBe('title'); const size = await page.locator('#game').boundingBox(); expect(size).toMatchObject({ x: 0, y: 0, width: 640, height: 360 }); await expect(page.getByText('Press any key to ride')).toBeVisible();
-  const a = await state(page); await run(page, 3); const b = await state(page); expect(b.ghostly).toBe(true); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(15); expect(b.hour).toBe(17.5);
+  const a = await state(page); await run(page, 3); const b = await state(page); expect(b.ghostly).toBe(true); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(15); expect(b.hour).toBe(17.15);
 });
 
 test('the page runs by itself: the sea moves and the picture is not empty @boot', async ({ page }) => {
@@ -30,7 +30,7 @@ test('the page runs by itself: the sea moves and the picture is not empty @boot'
 });
 
 test('a key takes the board, she can be steered, and the sun moves while the wave carries her', async ({ page }) => {
-  await open(page); await run(page, 0.5); await page.keyboard.press('ArrowRight'); expect(await scene(page)).toBe('play'); await run(page, 4); const s = await state(page); expect(s.ghostly).toBe(false); expect(s.carried).toBe(true); expect(s.hour).toBeGreaterThan(17.5);
+  await open(page); await run(page, 0.5); await page.keyboard.press('ArrowRight'); expect(await scene(page)).toBe('play'); await run(page, 4); const s = await state(page); expect(s.ghostly).toBe(false); expect(s.carried).toBe(true); expect(s.hour).toBeGreaterThan(17.15);
   await page.keyboard.down('ArrowLeft'); await run(page, 0.4); expect((await state(page)).lean).toBeLessThan(-0.5); await page.keyboard.up('ArrowLeft'); await run(page, 0.8); expect(Math.abs((await state(page)).lean)).toBeLessThan(0.1);
 });
 
@@ -50,7 +50,7 @@ test('a hidden tab stops everything until the next press', async ({ page }) => {
 });
 
 test('the next visit goes on with the same evening', async ({ page }) => {
-  await open(page); await page.keyboard.press('Space'); await run(page, 14); const a = await state(page); expect(a.hour).toBeGreaterThan(17.55); await page.keyboard.press('Escape'); await open(page, 'seed=9'); const b = await state(page); expect(b.hour).toBeCloseTo(a.hour, 6); expect(await scene(page)).toBe('title');
+  await open(page); await page.keyboard.press('Space'); await run(page, 14); const a = await state(page); expect(a.hour).toBeGreaterThan(17.2); await page.keyboard.press('Escape'); await open(page, 'seed=9'); const b = await state(page); expect(b.hour).toBeCloseTo(a.hour, 6); expect(await scene(page)).toBe('title');
 });
 
 test('riding onto the sand ends the day with a print, and one press leads back to sea', async ({ page }) => {

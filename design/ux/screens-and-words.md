@@ -67,7 +67,9 @@ Both play. Rotation: new layout in one frame, touches let go, no pause. Upright,
 
 Changed keys show their new names. When two hints want to speak, the upper row does. None starts in a tube, in the air or (but for **fall**) under water. After three showings a hint retires unlearned. "Hear the hints again" brings all back.
 
+Nothing speaks in the first 1.5 s of play, so "lean" always comes first; no place says its name in the first 2 s.
+
 ## Place names
-- Shows when the place is within 220 m, in the middle 70% of the picture, no wave carries the rider and no hint speaks.
+- Shows when the place is within 220 m of its shore, or 9 times its height if that is more, while there is sky over it, in the middle 70% of the picture, no wave carries the rider and no hint speaks.
 - The same place again after 10 minutes; 20 s between two names.
 - One to three words, sentence case; no "welcome", distance or arrow. Reefs have names too, for the print.

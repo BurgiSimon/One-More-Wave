@@ -33,7 +33,7 @@ Tube, floater and cutback count. Open swell, deep foam, rips, sand and falls do 
 | sun | -50 | -9 | 1 | 14 | 38 | 64 | 36 | 10 | 1 | -4 | -10 | -28 |
 | moon | 13 | 5 | -6 | -20 | -35 | -45 | -30 | -18 | -10 | -3 | 5 | 11 |
 
-Rides of 35 s from 17:30 end at 17:55, 18:20, 18:48, 19:22, 20:11, 21:58: three with the sun, two of afterglow, dark in the sixth. Noon is two rides. A whole day is 18.
+The first evening begins at 17:09. Rides of 35 s end at 17:35, 18:01, 18:26, 18:54, 19:30, 20:24, 22:33: four with the sun, two of afterglow, dark in the seventh. Noon is two rides. A whole day is 18.
 
 **5. One bearing.** Sun and moon stand at the same bearing `b`, degrees from straight toward the beach, + toward +x. Its rest is `b = 76 m`: `m` = +1 on a curl that runs to +x, -1 to -x. So the disc is 14° off the line she rides, on the beach side: in the open mouth of the tube both ways, at heights up to 8° from the lens 4.2 m behind her, higher when she sits near the mouth. Above that the light comes through the ceiling.
 
@@ -41,7 +41,7 @@ Rides of 35 s from 17:30 end at 17:55, 18:20, 18:48, 19:22, 20:11, 21:58: three 
 
 **7. Hold this light** (menu, Off or On). On: `E` sinks to 0 and stays. Hour and bearing both stand. Carried still works. Off: the next pull goes on from there.
 
-**8. Choosing an hour.** Menu row "Light", under "Hold this light", a slider of eight words: Dawn 6, Morning 8.5, Noon 12, Afternoon 15, Gold 17.5, Sunset 18.3, Dusk 19.4, Night 22.5. It shows the word of the hour now. Choosing blends old light into new in 1.2 s, behind the open panel; discs fade out and in, they do not travel. Bearing and hold stay.
+**8. Choosing an hour.** Menu row "Light", under "Hold this light", a slider of eight words: Dawn 6, Morning 8.5, Noon 12, Afternoon 15, Gold 17.15, Sunset 18.3, Dusk 19.4, Night 22.5. It shows the word of the hour now. Choosing blends old light into new in 1.2 s, behind the open panel; discs fade out and in, they do not travel. Bearing and hold stay.
 
 **9. What answers the hour**
 
@@ -62,7 +62,7 @@ Animals that leave finish their flight; none appears or goes in the picture. The
 
 **10. Whose light.** Title: ghost rides, `E` is 0, light of the saved hour. "Just watch": the ghost moves the light by the same rules. Sand and print: nothing changes, "One more wave" goes on from the same hour.
 
-**11. Keeping.** Hour and `b` in `omw.day`: every 10 s while `E` > 0, when `E` reaches 0, when the tab hides. Hold in `omw.settings`. First visit: 17.5, `b` = 76.
+**11. Keeping.** Hour and `b` in `omw.day`: every 10 s while `E` > 0, when `E` reaches 0, when the tab hides. Hold in `omw.settings`. First visit: 17.15 (17:09; the sun then stands inside the O of the title), `b` = 76.
 
 **12. Calm** (Comfort "Lens", preset by `prefers-reduced-motion`): `E` 3 s in, 4 s out; swing 8 and 2°/s, a full change 26 s; clouds 2° an hour; stars do not twinkle; rule 8 takes 0.5 s.
 
@@ -77,7 +77,7 @@ Animals that leave finish their flight; none appears or goes in the picture. The
 - `E` still sinking when the next wave takes her: `e` climbs from where it is.
 - Sun and moon both under 4°: the key light stays at 4°, only colours change.
 - Hidden tab, open menu: no time passes.
-- Broken saved hour: 17.5.
+- Broken saved hour: 17.15.
 - Someone rides foam or circles to push the clock: rule 1 fails; no gain to be had.
 
 ## Dependencies
@@ -94,9 +94,9 @@ Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), l
 | `aheadMax` | 34 m | 25 to 45 | when the shoulder still counts |
 
 ## Acceptance Criteria
-1. Rides of 35 s from 17:30: 18:48 after three, 20:11 after five, each ± 5 min; stars 0.5 or more after five. Back at 17:30 after 17 to 19.
+1. Rides of 35 s from 17:09: 18:26 after three, 19:30 after five, 20:24 after six, each ± 5 min; stars 0.5 or more after six. Back at 17:09 after 17 to 19.
 2. Ten minutes of sitting, gliding, pumping open swell, foam, rip and beach: hour, bearing and clouds are bit for bit the same.
-3. Each of the first two rides from 17:30 lowers the disc by 2.2° or more.
+3. Each of the first two rides lowers the disc by 2.2° or more.
 4. No sky colour steps by more than 1/255 a frame at 60 fps; the light turns 14°/s at most.
 5. After a change of side the disc enters the picture 10 to 13 s after pulled begins and rests within 17 s.
 6. Gold, reef size 0.9 or more, covered at `d` -4.5: disc visible in the mouth on a right and on a left.

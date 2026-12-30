@@ -12,10 +12,10 @@ const ride = (c: DayClock, b: Board, sec: number, out = 0): void => { for (let i
 const rest = (c: DayClock, b: Board, sec: number): void => { const s = b.s; b.s = -40; for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, 0); b.s = s; };
 
 describe('the hour', () => {
-  test('six rides go from gold to dark, about eighteen make a day', () => {
-    const c = new DayClock(), b = carriedBoard(), at: number[] = []; c.hour = 17.5; let n = 0, last = c.hour, gone = 0;
+  test('seven rides go from gold to dark, about eighteen make a day', () => {
+    const c = new DayClock(), b = carriedBoard(), at: number[] = []; c.hour = 17.15; let n = 0, last = c.hour, gone = 0;
     while (gone < 24 && n < 40) { ride(c, b, 35); rest(c, b, 5); n++; gone += (c.hour - last + 24) % 24; last = c.hour; at.push(c.hour); }
-    expect(at[2]).toBeGreaterThan(18.7); expect(at[2]).toBeLessThan(18.9); expect(at[4]).toBeGreaterThan(20); expect(at[4]).toBeLessThan(20.4); expect(n).toBeGreaterThanOrEqual(17); expect(n).toBeLessThanOrEqual(19);
+    expect(at[2]).toBeGreaterThan(18.35); expect(at[2]).toBeLessThan(18.52); expect(at[4]).toBeGreaterThan(19.42); expect(at[4]).toBeLessThan(19.58); expect(at[5]).toBeGreaterThan(20.32); expect(at[5]).toBeLessThan(20.5); expect(n).toBeGreaterThanOrEqual(17); expect(n).toBeLessThanOrEqual(19);
   });
   test('gliding, foam and falls leave it alone', () => {
     const t = trial([]), c = new DayClock(), rnd = makeRng(2); t.board.place(0, 0, -10, 9); const h0 = c.hour, b0 = c.bearing; let next = 0;

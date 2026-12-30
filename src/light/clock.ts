@@ -9,7 +9,7 @@ import { paceAt } from './light.ts';
 const RAD = Math.PI / 180, REST = 76 * RAD;
 
 export class DayClock {
-  hour = 17.5; /** Bearing of sun and moon, radians from the beach, + toward +x. */ bearing = REST;
+  hour = 17.15; /** Bearing of sun and moon, radians from the beach, + toward +x. */ bearing = REST;
   /** "Hold this light". */ hold = false; calm = false;
   /** How fast the light moves now, 0..1. */ pull = 0;
   /** A breaking wave has her this very moment. */ pulled = false;

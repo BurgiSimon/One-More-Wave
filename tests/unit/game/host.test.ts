@@ -16,7 +16,7 @@ describe('the host', () => {
   beforeEach(() => { const m = new Map<string, string>(); keepIn({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: (k) => { m.delete(k); } }); }); afterEach(() => keepIn(null));
   test('the first visit begins on a wave that runs toward the light, the ghost riding, the light still', () => {
     const { game } = make(); expect(game.ghostly).toBe(true); expect(game.lens.mode).toBe('title'); expect(game.board.o.st.amp).toBeGreaterThan(0.35); expect(game.board.side).toBe(1);
-    for (let i = 0; i < 240; i++) game.step(1 / 60); expect(game.clock.hour).toBe(17.5); expect(game.board.mode).not.toBe('under');
+    for (let i = 0; i < 240; i++) game.step(1 / 60); expect(game.clock.hour).toBe(17.15); expect(game.board.mode).not.toBe('under');
   });
   test('the next visit goes on with the evening of the last one', () => { const { game, book, host } = make(LAST); expect(game.clock.hour).toBe(19.3); expect(game.clock.bearing).toBe(-1.2); expect(book.list).toHaveLength(1); expect(game.board.side).toBe(-1); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); expect(host.now().from).toBe(18); });
   test('a press takes the board without a jump', () => {
@@ -25,7 +25,7 @@ describe('the host', () => {
   });
   test('nobody steers on the sand, and the way back steers itself', () => { const { game, host, book } = make(); game.flow.go('play'); for (let i = 0; i < 60; i++) host.drive(1 / 60, right); game.flow.go('beach'); game.flow.go('print'); host.drive(1 / 60, right); expect(game.hands.lean).toBe(0); game.flow.go('play'); book.steering = false; host.drive(1 / 60, right); expect(game.hands.lean).toBe(0); book.steering = true; host.drive(1 / 60, right); expect(game.hands.lean).toBe(1); });
   test('"Just watch" gives the board back to the ghost', () => { const { game } = make(); game.flow.go('play'); game.flow.go('watch'); expect(game.ghostly).toBe(true); });
-  test('the menu, a hidden tab and a new stage write the evening down', () => { const { game } = make(); expect(recall()).toBeNull(); game.flow.go('play'); expect(recall()?.hour).toBe(17.5); game.clock.hour = 18; game.flow.cover('hidden'); expect(recall()?.hour).toBe(18); });
+  test('the menu, a hidden tab and a new stage write the evening down', () => { const { game } = make(); expect(recall()).toBeNull(); game.flow.go('play'); expect(recall()?.hour).toBe(17.15); game.clock.hour = 18; game.flow.cover('hidden'); expect(recall()?.hour).toBe(18); });
   test('board and lean strength reach the board at once', () => { const { game } = make(); game.settings.set('board', 'fish'); game.settings.set('lean', 'soft'); expect([game.board.kind, game.board.quick]).toEqual(['fish', 0.75]); });
   test('a picture that lasts no time, or runs backwards, harms nothing', () => {
     const { game, host } = make(); for (const dt of [0, 0, -0.01, 1 / 60, 0, NaN, 5, 1 / 60]) { host.drive(dt, right); game.step(dt); host.after(dt); } const { board: b, lens: l, clock: c } = game;

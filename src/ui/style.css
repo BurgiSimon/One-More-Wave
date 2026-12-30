@@ -48,8 +48,9 @@
 .ui .title[data-open] { opacity: 1; transition-duration: .8s; }
 :root[data-over='menu'] .title, :root[data-over='menu'] .print { opacity: 0; transition: opacity var(--out); }
 /* over moving glitter: always as strong as white water asks for, all the way behind the words */
-.ui .title::before, .ui .deeds .save::before { content: ''; position: absolute; inset: calc(-1.2 * var(--u)) calc(-1.6 * var(--u)); border-radius: calc(2 * var(--u)); background: var(--ink); filter: blur(calc(.62 * var(--u))); opacity: .65; }
-.ui .title > * { position: relative; }
+.ui .title::before, .ui .deeds .save::before { content: ''; position: absolute; inset: calc(-1.7 * var(--u)) calc(-2.6 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ink); filter: blur(calc(1.15 * var(--u))); opacity: .23; }
+.ui .title, .ui .deeds .save { text-shadow: 0 0 .12em var(--ink), 0 0 .12em var(--ink), 0 0 .3em var(--ink), 0 0 .3em var(--ink), 0 0 .7em var(--ink), 0 0 .7em var(--ink); } /* the halo of words.css, always full: these lines lie over glitter */
+.ui .title > * { position: relative; text-shadow: inherit; }
 .ui .title .ride { padding: 0 .2em; margin: 0 -.2em; border-radius: .7em; font-weight: 600; pointer-events: none; }
 .ui .title .small { font-size: max(.85em, 14px); }
 .ui .title .small:empty { display: none; }

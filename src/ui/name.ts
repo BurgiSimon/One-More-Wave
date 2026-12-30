@@ -14,7 +14,7 @@ const RAD = Math.PI / 180;
 /** Art bible 8, and what the eye asked for on top of it. Lengths in em, unless they say otherwise. */
 const LOOK = {
   /** Em, as a share of the picture's height. */ size: 0.218, tracking: -0.015, line: 0.83,
-  /** How far the size may give way for the light, smallest and largest. */ give: [0.84, 1.22], /** Between these heights the disc fits into the O; under the next one it fits below it, where "Wave" then makes room. */ inside: [1.1, 1.31], below: 0.6, room: 0.79, /** From here on it stands free over the O. */ over: 1.92, /** Half the disc. */ disc: 0.17,
+  /** How far the size may give way for the light, smallest and largest. */ give: [0.76, 1.22], /** Between these heights the disc fits into the O; under the next one it fits below it, where "Wave" then makes room. */ inside: [1.1, 1.31], below: 0.6, room: 0.79, /** From here on it stands free over the O. */ over: 1.92, /** Half the disc. */ disc: 0.17,
   /** Free picture beside the name, share of the width, and the least there may be when it follows the light. */ margin: 0.045, near: 0.024, /** Upright: the longest word, share of the width. */ upright: 0.84, /** Free sky over the name, share of the height. */ sky: 0.07,
   /** Metres from the eye to the letters, and how deep their feet stand in the water at rest. */ away: 330, sunk: 0.7,
   /** Seconds. */ come: 0.8, go: 1.6, turn: 0.6, ink: '#0b2430', paper: '#fff6e6', /** More stars than this: paper. */ stars: 0.3, /** The mirror in the water, for ink and for paper: both look like a third. */ mirror: [0.56, 0.13], /** How much the sky helps at dawn and dusk, when it is neither dark nor light. */ help: [0.5, 0.4],
@@ -38,13 +38,13 @@ export function placeName(look: NameLook, disc: { x: number; y: number } | null,
   if (inO() > last() + (was ? 0.4 : 0) * em) { const before = disc.x - (LOOK.disc + 0.15 + wide) * em; return place(h > 0.6 && h < 2 && before > left ? Math.min(before, last()) : last()); } // too far to the right: it closes the line like a full stop
   // the light belongs into the O; when it is too low for that it stands before "Wave", and high in the sky it is on its own
   const [lo, hi] = LOOK.give, [a, b] = LOOK.inside, wanted = h < a ? h / a : h > b ? h / b : 1;
-  if (wanted > lo - 0.04 && wanted < hi + 0.04) em *= clamp(wanted, lo, hi); else if (h > -0.3 && h < a) { words[2]![0] += LOOK.room; em *= clamp(h / LOOK.below, 1, hi); } else if (h > b && h < LOOK.over) em *= Math.max(h / LOOK.over, lo);
+  if (wanted > lo - 0.05 && wanted < hi + 0.04) em *= clamp(wanted, lo, hi); else if (h > -0.3 && h < a) { words[2]![0] += LOOK.room; em *= clamp(h / LOOK.below, 1, hi); } else if (h > b && h < LOOK.over) em *= Math.max(h / LOOK.over, 0.84);
   em = Math.min(em, ((1 - free - LOOK.near) * full) / wide);
   return place(clamp(inO(), (LOOK.near - 0.5) * full, last()), true);
 }
 
 /** Where the name will stand when the title begins, for the picture shown before the sea is ready: shares of the width and height from top left, em as a share of the height. */
-export function nameAtStart(aspect: number, bearing = 76 * RAD, up = 9.3 * RAD): { em: number; words: { text: string; x: number; baseline: number }[] } {
+export function nameAtStart(aspect: number, bearing = 76 * RAD, up = 8.8 * RAD): { em: number; words: { text: string; x: number; baseline: number }[] } {
   const [, , upFrom, yaw, pitch, fov] = lens.title as [number, number, number, number, number, number], look = { aspect, fov: (fov + 14 * smooth(1.05, 0.72, aspect)) * RAD, pitch: pitch * RAD, down: upFrom + LOOK.sunk }, view = seen(bearing - Math.PI / 2, up, yaw * RAD, look.pitch), p = placeName(look, view), high = 2 * Math.tan(look.fov / 2);
   return { em: p.em / high, words: WORDS.map((w, i) => ({ text: w.text, x: 0.5 + (p.x + p.words[i]![0] * p.em) / (high * aspect), baseline: 0.5 - (p.y + p.words[i]![1] * p.em) / high })) };
 }

@@ -5,7 +5,7 @@ import type { Device } from '../input/input.ts';
 
 /** The stops of the "Light" row: clock-and-light.md, rule 8. */
 export const HOURS: readonly { readonly word: string; readonly hour: number }[] = [
-  { word: 'Dawn', hour: 6 }, { word: 'Morning', hour: 8.5 }, { word: 'Noon', hour: 12 }, { word: 'Afternoon', hour: 15 }, { word: 'Gold', hour: 17.5 }, { word: 'Sunset', hour: 18.3 }, { word: 'Dusk', hour: 19.4 }, { word: 'Night', hour: 22.5 },
+  { word: 'Dawn', hour: 6 }, { word: 'Morning', hour: 8.5 }, { word: 'Noon', hour: 12 }, { word: 'Afternoon', hour: 15 }, { word: 'Gold', hour: 17.15 }, { word: 'Sunset', hour: 18.3 }, { word: 'Dusk', hour: 19.4 }, { word: 'Night', hour: 22.5 },
 ];
 /** Until when each word holds: beach-and-print.md, rule 6. */
 const UNTIL = [7.5, 11, 14, 16.5, 18.2, 19, 20.5];

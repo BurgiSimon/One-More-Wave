@@ -26,7 +26,7 @@
     "sandRides": 3, "sandFar": 250, "sandDay": 6, "menuAfter": 3,
     "nearAfter": 40, "nearFar": 400, "nearIn": 20, "nearAgain": 90, "rideCounts": 3
   },
-  "place": { "after": 2, "near": 220, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25 },
+  "place": { "after": 2, "near": 220, "tall": 9, "sky": 0.07, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25 },
   "caption": {
     "stay": 3, "again": 6, "patience": 2, "ahead": 35, "behind": 145,
     "where": { "ahead": "ahead", "behind": "behind you", "left": "to the left", "right": "to the right" },
@@ -34,5 +34,5 @@
     "far": { "wave": 150, "bell": 220, "whale": 500, "dolphin": 150, "gull": 160, "fire": 120 },
     "lipIn": 1.2
   },
-  "shade": { "times": 4, "grey": 112, "ink": 33, "least": 0.12, "most": 0.65, "ease": 0.3, "paperUnder": 0.27, "inkOver": 0.15 }
+  "shade": { "times": 4, "grey": 112, "ink": 33, "least": 0.12, "most": 0.65, "wide": 0.35, "ease": 0.3, "paperUnder": 0.27, "inkOver": 0.15 }
 }

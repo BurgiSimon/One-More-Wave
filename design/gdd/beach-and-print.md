@@ -15,12 +15,12 @@ This picture is the evening I just had; only I could have drawn it.
 | s after contact | what happens |
 |---|---|
 | 0 | steering ends, board slides out (Formula 1), sand hiss, music comes home |
-| 0.3 to 1.3 | lens tilts up 32 degrees into the sky, holds until 1.7; there the scene is set up |
+| 0.3 to 1.3 | lens tilts up into the sky until neither she nor the island is in the picture (54 to 74 degrees), holds until 1.7; there the scene is set up |
 | 1.7 to 3.1 | lens comes down on her, seated |
 | to 7.6 | quiet; any press brings the print at once |
 
 **3. The scene.** She faces the sea, knees up, hat on; breathes every 4 s, turns her head now and then (8 to 14 s). Fire 1.4 m ahead to the right, 0.5 m tall, `#FF9A4A`, wandering 12% at 3 to 7 Hz; by day smoke. Board upright in the sand 2.2 m to her right, leaning 8 degrees; its groove runs to the water.
-Lens: 6.5 m behind, 0.9 m up, 28 degrees vertical, she on the left third, horizon at 58% of the height, sliding right 0.05 m/s. Upright phone: 9 m, she in the lower middle.
+Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horizon at 58% of the height, sliding right 0.05 m/s and 0.8 m at most. It turns along the shore until the sun or the moon stands in the picture (64 degrees at most). Upright phone: 9 m, she in the lower middle, the board 1.45 m from her.
 
 **4. The print arrives.** Rises in 0.7 s, 84% of the height or the width less 32 px, tilted 1.5 degrees, right half (upright: centre). Rides draw themselves in order, 0.35 s each, 4 s at most; a press finishes them. The button is there at once; input counts 0.5 s after all keys are up.
 
@@ -36,11 +36,11 @@ Lens: 6.5 m behind, 0.9 m up, 28 degrees vertical, she on the left third, horizo
 
 Thinned at the end (Formula 2). A day keeps 24 rides; for a 25th the shortest goes, never the first or last.
 
-**6. The picture.** 1800 x 2400 px, paper `#F4E9D6`, 2D canvas, first ride on top. Rides to her right run left to right, others right to left. Per ride, in this order:
-- **Wave:** trough to `lip`, hour colour at 16%, only where `a` grows.
+**6. The picture.** A silkscreen poster (art bible, section 8), 1800 x 2400 px, paper `#F4E9D6`, 2D canvas. On top the sky of the last hour in three flat bands with the disc on the first swell; below it the rides, first ride on top. Rides to her right run left to right, others right to left. Per ride, in this order:
+- **Wave:** a paper-cut swell in the water colour of its hour, its top edge the `lip`, only where `a` grows.
 - **Tube:** almond over its length, 2.8 m tall (34 px at least), `#0D5F63`.
 - **Air:** flight path `0.09 sy` wide, filled to its chord at 28%; each full turn a ring on it, radius `0.5 sy` (8 px at least), evenly spaced.
-- **Line:** board's path in hour colour, width by Formula 4, round joins; in a tube paper colour, 4 px at least. Tapers over 3 m at both ends; a fall ends full, then three dots (6, 5, 4 px radius, 20 px apart).
+- **Line:** board's path in hour colour, width by Formula 4, round joins; on an edge of bare paper a little out of register; in a tube paper colour, 4 px at least. Tapers over 3 m at both ends; a fall ends full, then three dots (6, 5, 4 px radius, 20 px apart).
 
 Margin, ink `#0B2430`: bottom left place name, 100 px, baseline 2200; hours, 64 px, baseline 2300: "From gold into night", or one word. Bottom right "One More Wave", 48 px, full stop a disc `#E8452A`. No numbers.
 
@@ -52,13 +52,13 @@ Straight blend between. Words: dawn 5 to 7.5, morning to 11, noon to 14, afterno
 
 **7. Keeping.** The print joins the shelf as it appears, as samples, place, hours, date; 24 days in `omw.shelf`, the oldest falls off. "Save this print": PNG `one-more-wave-2026-12-30-gull-island.png`, a download, on touch the share sheet. On screen it is an `<img>`.
 
-**8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is in the island's rip, 60 to 120 m off, heading out at 7 m/s. The next ride starts a new day.
+**8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is in the island's rip, 60 to 120 m off, where the next wave is soonest, heading out along it at 7 m/s. The next ride starts a new day.
 
 ## Formulas
 1. Slide: `v = v0 exp(-t / 0.5)`, `v0` at most 10 m/s: 5 m.
-2. Thinning: Ramer-Douglas-Peucker on `(a, h)`, 0.12 m; keep samples whose rail is 0.1 off the straight line, and flag changes. Over 320 left: tolerance x 1.5, again. Buffer 2400 samples; when full halve the rate.
-3. Layout, N rides, `len` the longest `max(a) - min(a)`: `sx = min(12, 1500 / len)`, row `P = min(620, 1900 / N)`, `sy = min(0.95 P / 7, 6 sx)` px per metre. Trough of ride i (from 0): `y = 170 + (1900 - N P) / 2 + P (i + 0.8)`. `x = 150 + sx (a - min a)`, or `1650 -` that. Six rides, 282 m: sx 5.3, P 317, sy 31.9; a 5 m face is 160 px.
-4. Width: `clamp(sy (0.09 + 0.5 rail^1.5), 3, 22)` px. At sy 31.9: rail 0.1 gives 3.4, rail 1 gives 18.8.
+2. Thinning: Ramer-Douglas-Peucker on `(a, h)`, 0.105 m (with the 0.05 m steps of rule 5 that stays within 0.15 m); keep samples whose rail is 0.1 off the straight line, and flag changes. Over 320 left: tolerance x 1.5, again. Buffer 2400 samples; when full halve the rate.
+3. Layout, N rides, `len` the longest `max(a) - min(a)`: `sx = min(12, 1500 / len)`, row `P = min(620, 1600 / N)`, `sy = min(0.95 P / 7, 6 sx)` px per metre. Trough of ride i (from 0): `y = 470 + (1600 - N P) / 2 + P (i + 0.8)`: 300 px stay free for the sky. `x = 150 + sx (a - min a)`, or `1650 -` that. Six rides, 282 m: sx 5.3, P 267, sy 31.9; a 5 m face is 160 px.
+4. Width: `clamp(sy (0.09 + 0.5 rail^1.5), 4, 22)` px. At sy 31.9: rail 0.1 gives 4, rail 1 gives 18.8.
 
 ## Edge Cases
 - No ride today: no print; the button comes at 7.6 s.
@@ -75,7 +75,7 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 |---|---|---|---|
 | `sandDepth` | 0.35 m | 0.2 to 0.6 | how early sand takes the board |
 | `quiet` | 4.5 s | 3 to 8 | time before the print |
-| `tolerance` | 0.12 m | 0.05 to 0.25 | smoothness, size |
+| `tolerance` | 0.105 m | 0.05 to 0.11 | smoothness, size |
 | `stretch` | 6 | 3 to 8 | height against length |
 | `railWidth` | 0.5 | 0.3 to 0.7 | thick against thin |
 | `ridesKept`, `daysKept` | 24, 24 | 12 to 30 | storage, under 2 million characters |

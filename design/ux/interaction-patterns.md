@@ -50,10 +50,11 @@ Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name).
 Ink at 82%, square corners, `min(560px, 100vw)` at the right edge, full height; upright phone: whole screen. Rows scroll, focused row 1 row from the edge. `role="dialog"`, focus stays inside and returns to where it was. Back goes one page up, then closes. The mark becomes a cross.
 
 ## Shade: words over the picture
-Paper words on a soft oval of ink that is only as strong as it must be.
+Paper words with ink around them that is only as strong as it must be. Nobody should see a box on the water.
 - `G` = 95th percentile grey (0 to 255) of the finished picture behind the words, from a 32 x 18 copy read without waiting, 4 times a second. No reading: `G = 255`.
 - `alpha = clamp((G - 112) / (G - 33), 0.12, 0.65)`, eased over 0.3 s. White water: 0.64, gold sky `#F7B267`: 0.50, night: 0.12. Always 4.5:1.
-- Oval: words + 2 `u` on each side, full strength behind the words, fades to 0 at the edge.
+- Most of it is a halo that hugs the letters (six text shadows, 0.12 to 0.7 em, strength `alpha / 0.65`). The rest is a wide soft oval, words + 4 `u`, at 0.35 `alpha`.
+- Measured right next to the letters with `node tools/probe/words.mjs`: 7:1 or more in the worst 1% at gold and at noon.
 
 ## Hint
 Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 8 s of quiet between hints, 45 s before the same one. `role="status"`. It never takes a press.

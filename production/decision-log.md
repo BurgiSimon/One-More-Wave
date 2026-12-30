@@ -18,3 +18,12 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 12 | Drops in the air | moved by the CPU, or a closed formula on the graphics card | formula | 0.2 ms, and the same number at every frame rate |
 | 13 | Animals far away | true size, or as a long lens remembers them | terns up to 3.6 times, the whale 2.1 times | at true size they were specks and could not show where a reef is |
 | 14 | The calm lens | fewer movements, or also one field of view | one field of view, 40 degrees a second at most | what the accessibility document asks, now measured by a test |
+| 15 | The print | rides on bare paper, or a poster | the last hour's sky on top, each ride a paper-cut swell in the water colour of its hour | the game document and the art bible each had half of it |
+| 16 | The look into the sky at the beach | 32 degrees, or until she is out of the picture | 54 to 74 degrees | at 32 she and the island were still there while the scene changed |
+| 17 | Which foot is forward | either, or always the left | always the left | the same poses then look different along the wave each way, as they do for a real surfer |
+| 18 | How she casts a shadow | a shadow map, or one small sheet on the real water | a sheet of 25 points | the shadow, the reflection and the contact line lie on the moving water, for one draw call |
+| 19 | Keys people change | added to the usual ones, or in their place | in their place; Enter, Tab, Escape, M, F and P cannot be taken | nobody can lock themselves out of the menu |
+| 20 | Slow devices | fewer pixels only, or also a coarser sea | from the fourth step on, every second column of the water as well | phones are often held back by the shape of the water, not by its pixels |
+| 21 | The first picture | as soon as anything can be drawn, or when everything can | the page's own evening stays until every shader is ready, 4 s at most | the first landing on a beach must not stop the picture |
+| 22 | When the first evening starts | 17:30, or 17:09 | 17:09 | the sun stands inside the O of the title, the name is a third larger, and there is one more ride in daylight |
+| 23 | Ink behind words over the sea | a dark oval, or a halo around the letters | a halo, with a third of it as a wide faint shade | the oval was seen as a box on bright water; contrast next to the letters rose from 4.5 to 7 and more |

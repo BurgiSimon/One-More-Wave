@@ -32,15 +32,15 @@ export function farFrom(w: World, n: Named, x: number, z: number): number {
 }
 /** A name on its way: which place, how long it has been there, and where its middle stands in the picture, shares from top left. */
 export interface Shown { readonly place: Named; age: number; x: number; y: number }
-/** Decides which place says its name, and carries the name along over it. Reefs keep theirs for the print. */
+/** Decides which place says its name, and carries the name along over it. A high place speaks from further away, while there is still sky over it. Reefs keep theirs for the print. */
 export class PlaceNames {
   now: Shown | null = null; private t = 0; private rest = 0; private readonly last = new Map<string, number>(); private readonly at = { x: 0, y: 0 };
   /** `free`: nothing else speaks and no wave carries her. `size` is the size of the words, shares of the picture. */
   step(m: Moment, free: boolean, size: { w: number; h: number }): Shown | null {
     const dt = m.dt, { p } = m.board, { at, now } = this; this.t += dt; this.rest -= dt;
     if (now) { now.age += dt; if (!free && now.age < P.in + P.stay) now.age = P.in + P.stay; if (now.age >= P.in + P.stay + P.out) { this.now = null; this.rest = P.between; this.last.set(now.place.name, this.t); return null; } if (this.over(m, now.place, size)) { now.x = damp(now.x, at.x, 1 / P.lag, dt); now.y = damp(now.y, at.y, 1 / P.lag, dt); } return now; }
-    if (!free || this.rest > 0) return null; let best: Named | null = null, near: number = P.near;
-    for (const n of m.world.layout.names) { if (n.kind === 'reef' || this.t - (this.last.get(n.name) ?? -1e9) < P.again) continue; const d = farFrom(m.world, n, p.x, p.z), side = (1 - P.middle) / 2; if (d < near && inPicture(m.lens, n.x, n.top, n.z, at) && at.x > side && at.x < 1 - side && at.y > -0.4 && at.y < 1 - side) { best = n; near = d; } }
+    if (!free || this.rest > 0) return null; let best: Named | null = null, near = Infinity;
+    for (const n of m.world.layout.names) { if (n.kind === 'reef' || this.t - (this.last.get(n.name) ?? -1e9) < P.again) continue; const d = farFrom(m.world, n, p.x, p.z), side = (1 - P.middle) / 2; if (d < near && d < Math.max(P.near, n.top * P.tall) && inPicture(m.lens, n.x, n.top, n.z, at) && at.x > side && at.x < 1 - side && at.y > P.sky + size.h && at.y < 1 - side) { best = n; near = d; } }
     if (best) { this.over(m, best, size); this.now = { place: best, age: 0, x: at.x, y: at.y }; } return this.now;
   }
   /** Where the middle of the words belongs: in the sky over the place, inside the margins. */
@@ -90,8 +90,8 @@ class Voice {
     const b = this.box; if ((this.stale -= dt) > 0) return b; this.stale = 0.5; const r = this.el.getBoundingClientRect(); let wide = 0; for (const p of [this.words, this.hand]) { this.range.selectNodeContents(p); wide = Math.max(wide, this.range.getBoundingClientRect().width); }
     const spare = Math.max(0, (r.width - wide) / 2); this.el.style.setProperty('--spare', `${spare.toFixed(0)}px`); b.x = (r.left + spare) / innerWidth; b.y = r.top / innerHeight; b.w = wide / innerWidth; b.h = r.height / innerHeight; return b;
   }
-  /** Makes the shade as strong as the picture behind asks for; its soft edge takes a little away. It comes three times as fast as it goes: light water must not catch the words. */
-  under(alpha: number, dt: number, fresh = false): void { this.alpha = fresh ? alpha : damp(this.alpha, alpha, (alpha > this.alpha ? 9 : 3) / data.shade.ease, dt); const s = (this.alpha * 1.04).toFixed(2); if (this.shade.style.opacity !== s) this.shade.style.opacity = s; }
+  /** Makes the ink as strong as the picture behind asks for: a third of it as a wide shade, the rest as a halo around the letters. It comes three times as fast as it goes: light water must not catch the words. */
+  under(alpha: number, dt: number, fresh = false): void { this.alpha = fresh ? alpha : damp(this.alpha, alpha, (alpha > this.alpha ? 9 : 3) / data.shade.ease, dt); const s = (this.alpha * data.shade.wide).toFixed(2); if (this.shade.style.opacity === s) return; this.shade.style.opacity = s; this.el.style.setProperty('--halo', Math.min(1, this.alpha / data.shade.most).toFixed(2)); }
 }
 
 export class Words implements Part {

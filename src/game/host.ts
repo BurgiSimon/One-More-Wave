@@ -13,7 +13,7 @@ import { Keeper, type Evening } from './keep.ts';
 /** The day's rides, as far as the host cares: the beach keeps them. */
 export interface Diary { /** False while the way back to sea steers itself. */ readonly steering: boolean; keep(): { rides: readonly RideLine[]; from: number | null }; restore(rides: readonly RideLine[], from: number | null): void }
 /** The first evening: gold, the sun on the way she rides. */
-export const GOLD = 17.5;
+export const GOLD = 17.15;
 /** Seconds in which the player's hands take over from the ghost's. */ const TAKE = 0.6;
 
 export class Host {
