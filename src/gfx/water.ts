@@ -113,14 +113,14 @@ void main() {
 
   // --- the mirror
   float rough = .02 + .13 * far * mix(.5, 1.2, gust); vec3 R = reflect(-V, nn); float under = smoothstep(.06, -.45, R.y); R = normalize(vec3(R.x, sqrt(R.y * R.y + .004) + rough, R.z)); float F = (.02 + .98 * pow(1. - NV, 4.6)) * mix(1., .80, far);
-  vec3 mirror = skyAt(R, 1. + 2.5 * far); mirror /= 1. + .35 * max(max(mirror.r, max(mirror.g, mirror.b)) - .8, 0.); mirror = mix(mirror, uDeep, .5 * under); // it rolls off instead of clipping
+  vec3 mirror = skyAt(R, mix(4.3, 3.4, far)); mirror /= 1. + .35 * max(max(mirror.r, max(mirror.g, mirror.b)) - .8, 0.); mirror = mix(mirror, uDeep, .5 * under); // it rolls off instead of clipping
   float seen = mix(1., open(o, reflect(-V, nn), back, amp, mouth, mix(1.5, .5, smoothstep(.1, .5, steep))), smoothstep(.2, .6, W.z) * wave); mirror = mix(through(mix(.35, .85, lit), phaseLight) * .85, mirror, seen);
   c = mix(c, mirror, F * (1. - .55 * glass));
 
   // --- the sun on it: every facet that tips the right way flashes; far off they run together into one path
   vec3 H = normalize(V + uKeyDir); float sun = 0.;
   if (dot(nn, H) > .82) {
-    vec4 fine = texture(uRipple, rest / 2.2857143 + uT * vec2(-.06, .05)); vec2 more = (fine.xy - .5) * vec2(.34, .26) * mix(1., .55, rising); vec3 ns = normalize(nn - T * more.x - S * more.y);
+    vec4 fine = texture(uRipple, rest / 2.2857143 + uT * vec2(-.06, .05)); vec4 dust = texture(uRipple, rest.yx / .6956522 + uT * vec2(.09, .07)); float tiny = 1. - smoothstep(6., 34., dist); vec2 more = ((fine.xy - .5) * vec2(.34, .26) + (dust.xy - .5) * .62 * tiny) * mix(1., .55, rising); vec3 ns = normalize(nn - T * more.x - S * more.y);
     float nh = max(dot(ns, H), 1e-3), m2 = mix(.0018, .026, smoothstep(3., 110., dist)), D = exp(-(1. / (nh * nh) - 1.) / m2) / (m2 * nh * nh * nh * nh);
     sun = D * (.02 + .98 * pow(1. - max(dot(V, H), 0.), 5.)) * .10; sun = max(sun - .20 - .9 * sat(uKeyDir.y * 1.3 - .2), 0.); sun *= mix(1., .12 + 1.1 * smoothstep(-.12, .22, r2.b - .5 + .5 * (fine.b - .5) + .4 * (r0.b - .5)), smoothstep(5., 22., dist) * (1. - .7 * far));
     float cap = mix(3.4, 1.4, far) * mix(1., .5, uNight); sun = cap * (1. - exp(-sun / cap)) * shade * (1. - self) * smoothstep(.6, 3.2, dist) * (1. - .8 * rip);
