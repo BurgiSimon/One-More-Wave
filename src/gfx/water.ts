@@ -99,7 +99,9 @@ void main() {
   if (show > .01) { vec2 p = rest - V.xz / max(abs(V.y), .25) * min(depth, 4.) * .5; float coral = smoothstep(.47, .60, fbm(p * .19 + 3.)); vec3 ground = uShallowTint * mix(1.06, .60, coral * .85) * (.94 + .16 * noise(p * 1.7)); float net = texture(uLace, p / 12.8 + uT * .008).r * texture(uLace, p / 10.6666667 - uT * .007).r; ground *= 1. + 1.6 * net * smoothstep(.2, .5, uSunDir.y) * exp(-depth / 3.) * nearer; c = mix(c, ground, sat(show)); }
   // light that comes through: the top of the wave, and the thin sheet it throws
   float to = smoothstep(-.2, .7, dot(-V, uKeyDir)), thin = smoothstep(.66, 1., h + .1 * (n - .5)) * smoothstep(.5, 2., phase) * mix(.55, 1., to) * wave * (1. - .35 * smoothstep(4.6, 5.4, phase));
-  float glass = sheet * exp(-o.z * .9); c = mix(c, uLip, sat(.85 * thin)); c = mix(c, uLip * mix(.92, 1.4, to), glass * .8);
+  float glass = sheet * exp(-o.z * .9); c = mix(c, uLip, sat(.85 * thin));
+  // the sheet overhead: drawn out into threads by the throw, cooler where it is thick
+  if (glass > .01) { vec2 th = vec2(rest.x / 9. + (noise(rest * vec2(.8, .3)) - .5) * .12, rest.y / 46.); float thread = texture(uLace, th).a * .6 + texture(uLace, th * vec2(2.7, 1.3) + .31).a * .4; vec3 roof = mix(mix(uFace, uLip, .45), uLip, smoothstep(.15, .75, exp(-o.z * 1.5) + .7 * (thread - .5))); c = mix(c, roof * mix(.88, 1.35, to) * (.80 + .42 * thread), glass * .85); }
   // the milk of tiny bubbles behind a broken wave
   vec2 fuv = (vRest - uFoamAt.xy) / uFoamAt.z + .5; float inside = smoothstep(.5, .46, max(abs(fuv.x - .5), abs(fuv.y - .5))); vec4 fm = texture(uFoam, fuv) * inside; c = mix(c, mix(uFace, uFoamTint, .5) * mix(.8, 1., lit), sat(fm.g) * .35);
   // --- the mirror

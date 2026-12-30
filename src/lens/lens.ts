@@ -10,6 +10,8 @@ import { CELERITY, spot, type Sea } from '../sea/sea.ts';
 type Shot = readonly [back: number, out: number, up: number, yaw: number, pitch: number, fov: number];
 /** Where on the face of the wave the eye looks for the wall, metres behind the crest. */
 const WALL = -3.6;
+/** Metres between the eye and her, at least. */
+const CLOSEST = 2;
 const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180;
 export type LensMode = 'play' | 'title' | 'beach';
 
@@ -56,10 +58,12 @@ export class Lens {
     e.x = this.at.x - cx * back + cz * out * sway; e.z = this.at.z - cz * back - cx * out * sway;
     // in the tube: off its wall, where the eye is
     let close = 0; if (this.tube > 0.2 && b.mode === 'ride' && b.s < 9) { sea.at(e.x, b.line, WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; } this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
+    // never in her face: whoever turns wildly right at the eye goes round it
+    { const dx = e.x - b.p.x, dz = e.z - b.p.z, l = Math.hypot(dx, dz), more = CLOSEST - l; if (more > 0) { e.x += (l > 0.05 ? dx / l : -cx) * more; e.z += (l > 0.05 ? dz / l : -cz) * more; } }
     const rise = lerp(0.8, 0.34, this.wave) * (this.at.y - lerp(0, 1.4, this.wave)); this.dipV += (-this.dip * 90 - this.dipV * 14) * dt; this.dip += this.dipV * dt; let y = up + rise * (1 - 0.4 * this.tube) + this.dip;
     // over the water, not in it: also over what will be here in a moment
-    const sunk = b.mode === 'under' && b.under < 1.5 ? 1 : 0, need = Math.max(this.water(sea, e.x, e.z), this.water(sea, e.x + b.v.x * 0.3, e.z + b.v.z * 0.3 + CELERITY * 0.3) - 0.2) + 0.75 - y;
-    this.lift = go(this.lift, Math.max(0, need) * (1 - this.under), need > this.lift ? 11 : 1.6); y += this.lift; this.under = go(this.under, sunk, sunk ? 7 : 4); y = lerp(y, Math.min(y, b.p.y - 0.4), this.under); e.y = snap ? y : damp(e.y, y, 10, dt); if (this.under < 0.1) e.y = Math.max(e.y, this.water(sea, e.x, e.z) + 0.3);
+    const sunk = b.mode === 'under' && b.under < 1.5 ? 1 : 0, need = Math.max(this.water(sea, e.x, e.z), this.water(sea, e.x + b.v.x * 0.3, e.z + b.v.z * 0.3 + CELERITY * 0.3) - 0.2, this.water(sea, e.x + b.v.x * 0.6, e.z + b.v.z * 0.6 + CELERITY * 0.6) - 0.6) + 0.75 - y;
+    this.lift = go(this.lift, Math.max(0, need) * (1 - this.under), need > this.lift ? 11 : 1.6); y += this.lift; this.under = go(this.under, sunk, sunk ? 7 : 4); y = lerp(y, Math.min(y, b.p.y - 0.4), this.under); e.y = snap ? y : damp(e.y, y, 10, dt); if (this.under < 0.1) e.y = Math.max(e.y, Math.min(this.water(sea, e.x, e.z) + 0.3, e.y + (snap ? 99 : 14 * dt))); // rather a wet picture for a moment than a leap
     this.yaw = this.way + yaw * RAD * sway; this.pitch = pitch * RAD; this.fov = clamp(fov + (this.calm ? 0 : 2.5 * smooth(10, 16, b.speed) * (1 - this.tube)), 24, 82);
     // whatever happens, she stays in the picture
     const dx = b.p.x - e.x, dy = b.p.y + 0.8 - e.y, dz = b.p.z - e.z, dist = Math.hypot(dx, dz), half = Math.tan((this.fov * RAD) / 2), ax = wrapAngle(Math.atan2(dz, dx) - this.yaw), ay = Math.atan2(dy, dist) - this.pitch, maxX = Math.atan(half * this.aspect * 0.6), maxY = Math.atan(half * 0.62), minY = Math.atan(half * 0.56);
