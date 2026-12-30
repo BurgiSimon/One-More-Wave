@@ -26,6 +26,7 @@ export interface Break {
   zetaL: number; zetaR: number;
   /** 0 swell .. 1 breaking, for either curl; falls again in the deep water after the reef. */
   powerL: number; powerR: number;
+  /** 0..1: the hill of a giant, which stands long before anything breaks; 0 for all others. */ hill: number;
   /** It has thrown at least once: there is white water. */
   born: boolean;
   /** 1, and down to 0 while the last of its foam goes: nothing is taken away while it still lifts the water. */ last: number;
@@ -88,7 +89,7 @@ export const spot = (): Spot => ({ x: 0, z: 0, line: 0, s: 0, u: 0, m: 0, big: 1
 export function amount(b: Break, x: number): number {
   const ahead = x - b.xr, before = b.xl - x, d = Math.max(ahead, before), wide = 34 * Math.max(1, b.size), half = smooth(-wide, wide, ahead - before), whole = lerp(b.sizeL, b.sizeR, half), g = Math.max(1, whole), l = d / g ** LONGER;
   const reach = d > 0 ? (1 / (1 + (l / 62) ** 2)) * (1 - smooth(110, 185, l)) : 1 - 0.3 * smooth(-20, -110, l), spent = smooth(-16, -34, d / g);
-  return whole * reach * smooth(0, 1, lerp(b.powerL, b.powerR, half) + 0.5 * spent * (b.born ? 1 : 0)) * (1 - 0.9 * smooth(-70, -170, l)) * b.last;
+  return whole * reach * smooth(0, 1, Math.max(b.hill, lerp(b.powerL, b.powerR, half)) + 0.5 * spent * (b.born ? 1 : 0)) * (1 - 0.9 * smooth(-70, -170, l)) * b.last;
 }
 /** `s` counts the drawn sheet, 104 of it between two crests; a giant is measured in true metres, or it would be as steep as its strip is wide. */
 const metresOf = (s: number, st: LineState, sh: LineShape): number => { const w = smooth(1, 1.6, st.amp); return w === 0 ? s : s + w * (s * (sh.b + sh.a * s) - s); };
@@ -138,9 +139,13 @@ export class Sea {
   behind(z: number, sh: LineShape): number { const d = z - sh.c; if (Math.abs(sh.a) < 1e-7) return d / sh.b; return (-sh.b + Math.sqrt(Math.max(1e-6, sh.b * sh.b + 4 * sh.a * d))) / (2 * sh.a); }
 
   /** To be called when the list of breaking waves has changed. */
-  recount(): void { this.fewOf = -1; this.giants.length = 0; for (const b of this.breaks) if (b.size > 1.15) this.giants.push(b); }
+  recount(): void {
+    this.fewOf = -1; this.giants.length = 0; this.tops.clear();
+    for (const b of this.breaks) if (b.size > 1.15) { this.giants.push(b); const wide = 62 * Math.sqrt(b.size - 1) * b.size ** LONGER, t = { b, from: b.xl - wide, to: b.xr + wide }, all = this.tops.get(b.line); if (all) all.push(t); else this.tops.set(b.line, [t]); }
+  }
+  /** The tall waves of every line, and between which x each stands over size 1: beyond that `amount` is below 1 for certain, and nobody has to ask. */ private readonly tops = new Map<number, { b: Break; from: number; to: number }[]>();
   /** How much bigger than size 1 line k stands at x, 0 for all but giants. */
-  over(x: number, k: number): number { let most = 0; for (const b of this.giants) if (b.line === k) most = Math.max(most, amount(b, x) - 1); return Math.min(most, MOST - 1); }
+  over(x: number, k: number): number { const all = this.tops.get(k); if (!all) return 0; let most = 0; for (const t of all) if (x > t.from && x < t.to) most = Math.max(most, amount(t.b, x) - 1); return Math.min(most, MOST - 1); }
   /** The places a rule names (metres of a wave of size 1) as `s` of this wave. */
   sOf(r: number, st: LineState, sh: LineShape): number { const g = Math.max(1, grown(st.amp, st.phase)), w = smooth(1, 1.6, st.amp), b = 1 + w * (sh.b - 1), a = w * sh.a, m = r * g; return Math.abs(a) < 1e-7 ? m / b : (-b + Math.sqrt(Math.max(1e-6, b * b + 4 * a * m))) / (2 * a); }
   /** What line k is doing at x, for a crest at z. */
@@ -148,7 +153,7 @@ export class Sea {
     // Swell comes in groups: some lines stand taller, and along a line it is never even.
     const group = 0.72 + 0.28 * noise1(k * 0.37 + 5.1, this.seed) + 0.2 * noise1(x / 130 + k * 7.7, this.seed + 1) + 0.1 * noise1(x / 47 + k * 3.1, this.seed + 2);
     const open = this.swellAt(x, z), lee = smooth(0.12, 0.5, open); // an island in the way takes a breaking wave out as well
-    o.base = 0.34 * group * open * this.tallness(k); o.amp = 0; o.phase = 0; o.hollow = 0; o.d = o.near = 999; o.side = 1; o.brk = null; o.white = 0; if (this.giants.length) o.base *= 1 - smooth(1.15, 2.1, Math.max(this.over(x, k - 1), this.over(x, k + 1))); if (lee < 0.01) return o;
+    o.base = 0.34 * group * open * this.tallness(k); o.amp = 0; o.phase = 0; o.hollow = 0; o.d = o.near = 999; o.side = 1; o.brk = null; o.white = 0; const quiet = this.giants.length ? 1 - smooth(1.15, 2.1, Math.max(this.over(x, k - 1), this.over(x, k + 1))) : 1; o.base *= quiet; if (lee < 0.01) return o;
     if (k !== this.fewK || this.fewOf !== this.breaks.length) { this.fewK = k; this.fewOf = this.breaks.length; this.few.length = 0; for (const b of this.breaks) if (b.line === k) this.few.push(b); }
     let sum = 0, phases = 0, hollows = 0, many = 0; const more = this.giants.length ? this.over(x, k) : 0, least = more > 0.3 ? 0.6 * (1 + more) : 0; // on a giant the curl of a small wave running into it is only foam: it must not count as the curl she rides
     for (const b of this.few) {
@@ -163,7 +168,7 @@ export class Sea {
       if (power > 0.35 && d < o.d && amp > least) { o.d = d; o.near = near; } o.side = side; o.brk = b;
     }
     if (many > 1 && sum > 1e-12) { o.phase = phases / sum; o.hollow = hollows / sum; } // where an old wave's foam meets a new wave the one turns into the other, without a step
-    if (this.giants.length) { const quiet = 1 - smooth(1.15, 2.1, Math.max(this.over(x, k - 1), this.over(x, k + 1))); o.amp *= quiet; } // the lines beside a giant lie down
+    o.amp *= quiet; // the lines beside a giant lie down
     o.base *= 1 - 0.75 * clamp01(o.amp);
     return o;
   }
@@ -181,6 +186,12 @@ export class Sea {
 
   /** The edge of the falling lip of line k at x. */
   atLip(x: number, k: number, o: Spot): Spot { this.shape(x, k, o.sh); this.state(x, k, o.sh.c, o.st); return this.at(x, k, o.st.amp > 1 ? this.sOf(LIP, o.st, o.sh) : LIP * grown(o.st.amp, o.st.phase), o); }
+  /** Where the face of line k at x first reaches height y, coming from the beach: its z. Infinity where it stays lower. */
+  faceAt(x: number, k: number, y: number): number {
+    const sh = this.shape(x, k, this.shA), st = this.state(x, k, sh.c, this.tmpA), p = this.q; let pz = 0, py = 0;
+    for (let i = 0; i <= 18; i++) { this.lift(x, this.sOf(-15 + i * 0.9, st, sh), st, sh, p); if (p.y >= y) return i ? lerp(pz, p.z, (y - py) / (p.y - py || 1)) : p.z; pz = p.z; py = p.y; }
+    return Infinity;
+  }
   /** Everything about the spot of water resting `s` metres behind the crest of line k at x. */
   at(x: number, k: number, s: number, o: Spot): Spot {
     while (s > HALF) { s -= GAP; k++; } while (s < -HALF) { s += GAP; k--; }

@@ -30,5 +30,6 @@ describe('speed without a wave', () => {
   const push = (beat: number, sec = 14): number => { const t = trial([]); t.sea.swellAt = () => 0; t.sea.chop = () => 0; t.board.place(0, 0, -45, 6); let sum = 0, n = 0; t.run(sec, (b, h, at) => { h.low = at % beat < beat / 2; if (at > 6) { sum += b.speed; n++; } }); return sum / n; };
   test('low and up, again and again, makes 12 m/s on flat water', () => { expect(push(1.6)).toBeGreaterThan(12); expect(push(1.6)).toBeLessThan(13.5); });
   test('hammering the button is worth less than a rhythm', () => { expect(push(0.3)).toBeLessThan(push(1.6) - 2); });
+  test('no haste beats the calm rhythm', () => { const calm = push(1.6); for (const beat of [0.4, 0.6, 0.8, 1, 1.2]) expect(push(beat), `${beat} s`).toBeLessThan(calm + 0.5); });
   test('out of a turn it is worth more', () => { const won = [0, 0.9].map((lean) => { const t = trial([]); t.sea.swellAt = () => 0; t.board.place(0, 0, -45, 10); t.run(0.7, (_b, h) => { h.low = true; h.lean = lean; }); t.run(0.2, (_b, h) => { h.low = false; h.lean = 0; }); return t.board.won; }); expect(won[1]!).toBeGreaterThan(won[0]! * 1.3); });
 });

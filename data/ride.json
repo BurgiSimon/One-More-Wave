@@ -7,7 +7,7 @@
   "chargeTime": 0.35, "surge": 3.6, "surgeMax": 5.5, "surgeTime": 0.28, "loadMemory": 0.2,
   "hold": { "giant": 0.9, "tube": -4.7, "near": -2.4, "far": -5.8, "pull": 1.6, "calm": 1, "firm": 3 },
   "floorSpeed": 5.5, "floorPush": 1.6, "ripFloor": 9.5, "ripPush": 3.2,
-  "open": { "cruise": 8.5, "stroke": 30, "carve": 0.5, "rest": 0.9, "bank": 2.2, "bankFor": 3, "shy": 26 },
+  "open": { "cruise": 8.5, "stroke": 30, "carve": 0.5, "rest": 1.4, "bank": 2.2, "bankFor": 3, "shy": 26 },
   "lowDown": 9, "lowUp": 14,
   "foamPush": 4, "foamSpeed": 8,
   "coverAt": -4.5, "blastAt": -10.5, "blast": 3, "closeAt": -14.5, "spitAt": 0.9, "lipAt": -1.2,

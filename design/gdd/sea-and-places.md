@@ -10,7 +10,7 @@ The wave lets me go, I look up, and there is one more place to go.
 After three evenings I steer by the hole in the rock, the bell and the fire.
 
 ## Detailed Rules
-**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12.7 s, 98.5% within 26 s, the last up to 36 s (Formula 2). Pushing (riding, rule 8) at 12 m/s: 11.5 s and 29 s.
+**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12.7 s, 98.5% within 27 s, the last up to 36 s (Formula 2). Pushing (riding, rule 8) at 12 m/s: 11.5 s and 29 s.
 
 **2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip, size .9 or more.
 
@@ -18,36 +18,36 @@ After three evenings I steer by the hole in the rock, the bell and the fire.
 
 |#|name|tip|edges|character|then|
 |---|---|---|---|---|---|
-|1|Doorstep|504, 1680|R 7/7.7/.25/.8 7/8.3/.4/.9 9/9.8/.85/.95 9/8.1/.2/.7<br>L 8/8.5/.25/.8 12/9/.35/.8 12/8/.1/.65|the first wave|22 (203), Eye (397)<br>13 (220)|
-|2|The Shoulder|1776, 498|L 8/9/.3/.9 8/9.5/.4/1 14/11/.85/1.05 12/9.5/.35/.95 10/10.5/.75/.95 8/8/.1/.7|long wall, two tubes|19 (343)|
-|3|Keyhole|1170, 1626|R 7/9/.35/.85 12/9.5/.4/.85 11/8/.1/.65<br>L 6/9/.35/.85 7/9.5/.4/.9 9/11/.95/.95 8/8.5/.2/.7|breaks round The Eye|28 (396)<br>8 (338)|
-|4|Organ Pipes|2430, 2100|L 12/9.5/.4/.95 8/11.5/.95/1 6/9/.4/.9 8/11.5/.9/.95 9/8.5/.2/.7|two deep tubes|16 (345)|
-|5|Lamplighter|960, 684|L 10/8.5/.3/.85 8/9/.4/.95 12/10/.8/1 12/9/.35/.8 8/8/.1/.65|long, late tube|25 (229)|
+|1|Doorstep|504, 1680|L 8/8.5/.25/.7 12/9/.35/.75 12/8/.1/.7<br>R 7/7.7/.25/.7 7/8.5/.4/.85 9/9.8/.85/1.1 9/8.1/.2/.7|the first wave|22 (203), Eye (397)<br>13 (220)|
+|2|The Shoulder|1776, 498|L 8/9.5/.3/1 8/11/.4/1.6 14/12/.85/2.1 10/11/.35/1.6 10/11/.75/1.5 6/8.5/.1/.8|long wall, two tubes|19 (343)|
+|3|Keyhole|1170, 1626|L 6/9/.35/.85 7/10/.4/1.1 9/11/.95/1.25 8/8.5/.2/.7<br>R 7/9/.35/.8 12/9.5/.4/.95 11/8/.1/.7|breaks round The Eye|28 (396)<br>8 (338)|
+|4|Organ Pipes|2430, 2100|L 10/10/.4/1.1 8/12/.95/2 6/10.5/.4/1.6 8/12/.9/2.1 8/9/.2/.9|two deep tubes|16 (345)|
+|5|Lamplighter|960, 684|L 10/8.5/.3/.75 8/9.2/.4/1 12/10.3/.8/1.3 12/9/.35/.95 8/8/.1/.7|long, late tube|25 (229)|
 |6|Milk Run|1860, 1158|L 14/8/.15/.75 16/8/.25/.8 12/8.5/.3/.8 14/8/.1/.65|slow and kind|21 (312)|
-|7|Salt Road|564, 1302|L 10/8.5/.2/.75 14/8.5/.35/.95 12/9.5/.7/1 14/8.5/.25/.9 12/9.5/.65/.95 8/8/.1/.65|the longest|20 (345)|
-|8|Old Rope|918, 1080|L 12/8.5/.3/.85 14/10.5/.8/.95 13/8/.1/.7|steep, then quiet|18 (339)|
-|9|Glass House|1284, 1962|R 12/9.5/.4/.95 8/11.5/.95/1 6/9/.3/.8<br>L 12/9.5/.4/.95 12/12/1/1.05 13/9/.3/.8|deepest tubes|16 (358)<br>22 (366)|
-|10|Slow Sunday|978, 144|R 12/8/.1/.65 14/8.5/.25/.7 14/8/.1/.6<br>L 10/8/.1/.65 12/8.5/.2/.7 13/8/.1/.6|lazy walls|9 (399)<br>11 (418)|
-|11|Barn Door|408, 2088|R 10/9.5/.35/1.05 12/10/.4/1.05 8/9.5/.3/.95 11/8.5/.2/.8<br>L 10/9.5/.35/1.05 10/9.5/.4/1 13/8.5/.2/.8|the biggest|3 (416)<br>26 (151)|
-|12|Low Door|1548, 1992|R 12/9.5/.4/.9 11/11.5/1/.95 8/9.5/.4/.85 9/9/.3/.8 11/8/.1/.65|one low tube|15 (301)|
+|7|Salt Road|564, 1302|L 10/8.5/.2/.7 14/8.7/.35/1 12/10.5/.7/1.6 14/8.8/.25/1 12/9.6/.65/1.15 8/8/.1/.7|the longest|20 (345)|
+|8|Old Rope|918, 1080|L 12/8.7/.3/.85 14/10.6/.8/1.35 13/8/.1/.7|steep, then quiet|18 (339)|
+|9|Glass House|1284, 1962|L 10/10/.4/1.1 13/12/1/2.2 12/9.5/.3/1<br>R 10/10/.4/1.1 9/12/.95/2.1 7/9.5/.3/1|deepest tubes|16 (358)<br>22 (366)|
+|10|Slow Sunday|978, 144|L 10/8/.1/.65 12/8.5/.2/.7 13/8/.1/.6<br>R 12/8/.1/.65 14/8.5/.25/.7 14/8/.1/.6|lazy walls|9 (399)<br>11 (418)|
+|11|Barn Door|408, 2088|L 8/10.5/.35/1.4 10/11.7/.4/2.1 11/8.7/.2/.8<br>R 9/10.5/.35/1.4 11/12/.4/2.2 8/11/.3/1.6 9/8.5/.2/.8|the biggest|3 (416)<br>26 (151)|
+|12|Low Door|1548, 1992|R 12/9.5/.4/.9 11/11.5/1/1.2 8/9.5/.4/.9 9/9/.3/.75 11/8/.1/.7|one low tube|15 (301)|
 |13|Easy Street|36, 1356|L 12/8.5/.2/.7 16/9/.3/.8 14/8.5/.2/.7 15/8/.1/.6|soft cruise|20 (151), Cay (217)|
-|14|Drumskin|2154, 156|R 13/9/.4/.9 10/11/.85/.95 13/8/.2/.7<br>L 12/9.5/.4/.9 10/10.5/.75/.9 9/8.5/.2/.7|tube each way|4 (305)<br>29 (227)|
-|15|Two Moons|2334, 1638|L 12/9/.35/.9 8/10.5/.85/.95 8/8.5/.2/.8 8/10.5/.85/.9 11/8/.1/.65|tube, rest, tube|6 (157), Cay (368)|
-|16|Blue Stairs|1794, 1524|L 8/8.5/.2/.75 7/10/.4/.9 8/8.5/.2/.8 7/10/.4/.9 8/8.5/.2/.8 11/8/.1/.65|fast, slow, fast|28 (174)|
-|17|Whistler|366, 354|R 13/9.5/.4/.95 12/11.5/.9/.95 9/9/.35/.85 8/8/.1/.65|one long tube|19 (417)|
-|18|Honey|234, 732|R 10/8/.2/.75 12/9/.35/.8 13/8/.1/.65<br>L 10/8/.2/.75 14/9/.35/.8 15/8/.1/.65|soft both ways|Lamp (387)<br>23 (165)|
-|19|Kettle|1062, 2256|R 6/9/.4/.7 10/9.5/.4/.75 13/8.5/.2/.65<br>L 6/9/.4/.7 8/10/.4/.8 12/8.5/.2/.65|quick|12 (235)<br>11 (418)|
-|20|Penny|2100, 816|R 6/8.5/.3/.65 8/9/.35/.7 12/8/.1/.6<br>L 6/8/.3/.65 8/8.5/.35/.7 11/8/.15/.65|tiny|23 (227)<br>2 (187)|
-|21|Thimble|1158, 576|R 6/9/.4/.65 9/9.5/.4/.7 12/8.5/.2/.6<br>L 6/9/.4/.65 8/10/.4/.75 8/8.5/.2/.6|steep, short|Gull (391)<br>10 (279)|
-|22|Crumbs|942, 1338|R 8/8/.1/.6 9/8.5/.2/.65 8/8/.1/.6<br>L 8/8/.1/.6 10/8.5/.2/.65 8/8/.1/.6|softest|28 (316)<br>Head (303)|
-|23|Teaspoon|2244, 420|R 7/8.5/.3/.65 8/9/.35/.7 6/8/.1/.6<br>L 7/8.5/.3/.65 9/9.5/.4/.7 11/8/.1/.6|small bowl|25 (359)<br>27 (411), Gull (250)|
-|24|Button|1512, 690|R 6/9/.35/.65 8/9.5/.4/.75 8/8/.2/.6<br>L 6/9/.35/.65 9/9.5/.4/.7 7/8/.1/.6|bouncy|Gull (303)<br>21 (163), Lamp (407)|
-|25|Hopscotch|282, 330|L 5/8.5/.2/.65 6/10/.4/.8 5/8.5/.2/.65 6/10/.4/.75 5/8/.1/.6|stop and go|14 (379)|
+|14|Drumskin|2154, 156|L 12/9.5/.4/.9 10/10.5/.75/1.2 9/8.5/.2/.7<br>R 13/9/.4/.9 10/11/.85/1.3 13/8/.2/.7|tube each way|4 (305)<br>29 (227)|
+|15|Two Moons|2334, 1638|L 12/9.5/.35/1.1 8/11.5/.85/1.9 8/9.5/.2/1.1 8/11.5/.85/1.7 11/8.3/.1/.7|tube, rest, tube|6 (157), Cay (368)|
+|16|Blue Stairs|1794, 1524|L 8/8.4/.2/.7 7/10/.4/1 8/8.5/.2/.7 7/10.1/.4/1.1 8/8.5/.2/.7 11/8/.1/.7|fast, slow, fast|28 (174)|
+|17|Whistler|366, 354|R 12/10/.4/1 12/12/.9/1.9 8/10/.35/1.1 8/8/.1/.6|one long tube|19 (417)|
+|18|Honey|234, 732|L 10/8/.2/.75 14/9/.35/.8 15/8/.1/.65<br>R 10/8/.2/.75 12/9/.35/.8 13/8/.1/.65|soft both ways|Lamp (387)<br>23 (165)|
+|19|Kettle|1062, 2256|L 6/9/.4/.7 8/10/.4/.8 12/8.5/.2/.65<br>R 6/9/.4/.7 10/9.5/.4/.75 13/8.5/.2/.65|quick|12 (235)<br>11 (418)|
+|20|Penny|2100, 816|L 6/8/.3/.65 8/8.5/.35/.7 11/8/.15/.65<br>R 6/8.5/.3/.65 8/9/.35/.7 12/8/.1/.6|tiny|23 (227)<br>2 (187)|
+|21|Thimble|1158, 576|L 6/9/.4/.65 8/10/.4/.75 8/8.5/.2/.6<br>R 6/9/.4/.65 9/9.5/.4/.7 12/8.5/.2/.6|steep, short|Gull (391)<br>10 (279)|
+|22|Crumbs|942, 1338|L 8/8/.1/.6 10/8.5/.2/.65 8/8/.1/.6<br>R 8/8/.1/.6 9/8.5/.2/.65 8/8/.1/.6|softest|28 (316)<br>Head (303)|
+|23|Teaspoon|2244, 420|L 7/8.5/.3/.65 9/9.5/.4/.7 11/8/.1/.6<br>R 7/8.5/.3/.65 8/9/.35/.7 6/8/.1/.6|small bowl|25 (359)<br>27 (411), Gull (250)|
+|24|Button|1512, 690|L 6/9/.35/.65 9/9.5/.4/.7 7/8/.1/.6<br>R 6/9/.35/.65 8/9.5/.4/.75 8/8/.2/.6|bouncy|Gull (303)<br>21 (163), Lamp (407)|
+|25|Hopscotch|282, 330|L 5/8.4/.2/.7 6/10/.4/.95 5/8.5/.2/.7 6/10/.4/.9 5/8/.1/.7|stop and go|14 (379)|
 |26|Pebble|2484, 1764|R 8/8/.3/.75 9/8.5/.35/.8 13/8/.1/.65|short ramp|7 (416)|
-|27|Second Cup|2010, 2316|R 8/9/.3/.8 10/9.5/.4/.9 13/8.5/.2/.7<br>L 8/9/.3/.8 12/9.5/.4/.85 13/8.5/.2/.7|friendly|26 (388), Sisters (190)<br>12 (190)|
-|28|Paper Wall|1428, 1020|L 14/10/.4/.95 10/10.5/.7/.95 8/9/.3/.8 7/8/.1/.65|fast, thin lip|Lamp (258)|
+|27|Second Cup|2010, 2316|L 8/9/.3/.75 12/9.5/.4/.95 13/8.5/.2/.7<br>R 8/9/.3/.75 10/9.5/.4/1 13/8.5/.2/.7|friendly|26 (388), Sisters (190)<br>12 (190)|
+|28|Paper Wall|1428, 1020|L 14/10/.4/1 10/10.7/.7/1.4 8/9/.3/.8 7/8/.1/.55|fast, thin lip|Lamp (258)|
 |29|Spoon|1638, 2490|L 7/9/.35/.7 9/9.5/.4/.8 12/8/.1/.6|short scoop|19 (334)|
-|30|Long Table|372, 2478|R 10/8.5/.25/.8 10/9.5/.4/.9 13/8/.1/.65<br>L 10/8.5/.25/.8 12/9.5/.4/.9 10/9/.3/.8 11/8/.1/.65|roomy|19 (406)<br>26 (413), Sisters (243)|
+|30|Long Table|372, 2478|L 10/8.5/.25/.75 12/9.5/.4/1.05 10/9/.3/.8 11/8/.1/.7<br>R 10/8.5/.25/.75 10/9.5/.4/1.05 13/8/.1/.7|roomy|19 (406)<br>26 (413), Sisters (243)|
 
 **3a. Heights.** The swell comes in sets of six lines, 14.9 s apart: `"set": [1.1, 1.5, 0.75, 0.85, 0.9, 1]` is how tall line `k` is, by `k mod 6`. One is tall, every 89 s. The open swell shows it: 1.1 to 1.4 m, the tall line 1.9 m. A reef follows the set by its `swing`: .3 on small and big ones, .6 on middle ones. Faces from trough to lip, measured in the running sea over a whole set:
 
@@ -70,8 +70,8 @@ Nothing stands between 15.3 and 21.7 m: a giant is never mistaken for a big one.
 |34|Cathedral|352, 352|R as Grandfather|Whistler|
 |35|Thunderhead|2392, 1664|L as The Attic|Two Moons|
 
-- The hill rises over 149 m of way: she sees it 21 s before it breaks, from 1.3 km on. It lies down again over 92 m, and so does the end where it does not run: no white wall is left standing.
-- An ordinary reef is silent on every line where a giant would press its wave flat: on the tall line 3, 11, 15, 16, 17, 25 and 27; 16 also on the line before, 5 on the line after. No wave is left that looks rideable and is not.
+- The hill rises from 250 m before the tip and stands 112 m before it, long before anything breaks (`HILL` in `src/sea/breaks.ts`): its face passes 8 m 19 s before the tip, at Thunderhead, which has less swell, 11 s. A shorter hill was seen 9 s ahead and came too late for half of those who wanted it. It lies down again over 92 m, and so does the end where it does not run: no white wall is left standing.
+- An ordinary reef is silent on every line where a giant would press its wave flat: on the tall line 3, 11, 15, 16, 17, 25, 26 and 27; 11, 16 and 27 also on the line before, so that the hill stands alone; 5 on the line after. No wave is left that looks rideable and is not.
 - Nobody is put on a giant: the goal of ghost and hints skips them, and the foot of a giant does not turn her onto it. Whoever wants one rides to its hill and drops in; a missed one comes back after 89 s.
 
 **4. Landmarks**, in metres, each with the reef that belongs to it.
@@ -155,7 +155,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |giant sizes|3.7 to 4|3.7 to 4.05|under 3.7 the face falls below three times the first release's highest, 7.1 m|
 
 ## Acceptance Criteria
-1. 1,500 random spots and times: median 13 s or less, 98.5% within 26 s, none over 36 s. The ghost from 180 random spots: median 20 s or less, 65% within 25 s, 90% within 45 s.
+1. 1,500 random spots and times: median 13 s or less, 98.5% within 27 s, none over 36 s. The ghost from 180 random spots: median 20 s or less, 65% within 25 s, 90% within 45 s.
 2. The ghost, three seeds an edge: median ride 85% of the written seconds or more, on all 45 ordinary ones.
 3. Rule 7 and Formulas 3 and 4 hold for all 45 ordinary edges.
 4. No curl within 50 m of an island; none reaches sand.

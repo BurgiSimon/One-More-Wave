@@ -35,7 +35,7 @@ export class Lens {
   update(dt: number, b: Board, sea: Sea): void {
     if (this.held) { const h = this.held; this.eye.x = h.x; this.eye.y = h.y; this.eye.z = h.z; this.yaw = h.yaw; this.pitch = h.pitch; this.fov = h.fov; this.under = 0; this.fresh = true; return; }
     const snap = this.fresh; this.fresh = false; const go = (from: number, to: number, rate: number): number => (snap ? to : damp(from, to, this.calm ? rate * 0.7 : rate, dt));
-    this.line = b.line; const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.near < 60 && b.r > -22 && b.r < 9 && b.foam < 0.8; this.lost = onWave ? 0 : this.lost + dt;
+    const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.near < 60 && b.r > -22 && b.r < 9 && b.foam < 0.8; this.lost = onWave ? 0 : this.lost + dt;
     this.wave = go(this.wave, onWave || (b.mode === 'air' && this.lost < 2) ? 1 : 0, onWave ? 2.2 : 1.1); this.air = go(this.air, b.mode === 'air' && b.airTime > 0.12 ? 1 : 0, 3.2); this.title = go(this.title, this.mode === 'title' ? 1 : 0, 1.5);
     const going = b.mode === 'ride' && b.wants.comfort < 0 && st.hollow > 0.35 && st.near < 7, inside = b.mode === 'ride' && b.sitting < 0.5 && !snap && b.r < 9 && this.behindLip(sea, b.line); this.tube = go(this.tube, b.cover > 0.3 || going || inside ? 1 : 0, going || inside || b.cover > 0.3 ? 2.9 : 1.8); // it goes in early, and comes out by the mouth
     // near the curl there is no room behind her: the eye steps out toward the beach
@@ -64,7 +64,7 @@ export class Lens {
     // in the tube: off its wall, where the eye is
     let close = 0; if (this.tube > 0.2 && this.title < 0.5 && b.mode === 'ride' && b.r < 9) { sea.at(e.x, b.line, 0, this.o); sea.at(e.x, b.line, this.o.big > 1 ? sea.sOf(WALL, this.o.st, this.o.sh) : WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; }
     // the wall never stands between the eye and her board, nor does it lie edge on; under the roof there is no room for that
-    if (this.wave > 0.3 && this.title < 0.5 && b.mode === 'ride' && b.r < 2) { const open = 1 - smooth(0.05, 0.4, b.cover), far = Math.hypot(e.x - b.p.x, e.z - b.p.z), eyeY = Math.max(e.y, b.p.y - 1.2); let more = 0; for (const t of SIGHT) { const w = this.wallAt(sea, lerp(e.x, b.p.x, t), lerp(eyeY, b.p.y, t)); if (w < Infinity) more = Math.max(more, e.z - (w - lerp(FREE, FREE_UPRIGHT, upright) * far * (1 - t) - b.p.z * t) / (1 - t)); } close = Math.max(close, Math.min(more, STEP_OUT) * open * this.wave); }
+    if (this.wave > 0.3 && this.title < 0.5 && b.mode === 'ride' && b.r < 2) { const open = 1 - smooth(0.05, 0.4, b.cover), far = Math.hypot(e.x - b.p.x, e.z - b.p.z), eyeY = Math.max(e.y, b.p.y - 1.2); let more = 0; for (const t of SIGHT) { const w = sea.faceAt(lerp(e.x, b.p.x, t), b.line, lerp(eyeY, b.p.y, t)); if (w < Infinity) more = Math.max(more, e.z - (w - lerp(FREE, FREE_UPRIGHT, upright) * far * (1 - t) - b.p.z * t) / (1 - t)); } close = Math.max(close, Math.min(more, STEP_OUT) * open * this.wave); }
     this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
     // never in her face: whoever turns wildly right at the eye goes round it
     { const dx = e.x - b.p.x, dz = e.z - b.p.z, l = Math.hypot(dx, dz), more = CLOSEST - l; if (more > 0) { e.x += (l > 0.05 ? dx / l : -cx) * more; e.z += (l > 0.05 ? dz / l : -cz) * more; } }
@@ -83,9 +83,6 @@ export class Lens {
   private water(sea: Sea, x: number, z: number): number { const o = this.o, h = sea.heightAt(x, z, o), st = o.st; if (st.hollow > 0.25 && st.phase > 1.35 && st.phase < 4.75 && st.amp > 0.4 && o.r > (st.phase < 1.5 ? 6 : -1) && z < o.sh.c + 1.5) return o.big > 1.1 ? this.floor(sea, x, z, h) : Math.min(h, 0.4); return h; }
   /** Under a giant's roof: the wall climbs high beside the eye, so the water below is looked up, from the beach side. */
   private floor(sea: Sea, x: number, z: number, roof: number): number { const { o, spare: q } = this, k = o.line; let pz = NaN, py = 0; for (let i = 0; i <= 26; i++) { sea.at(x, k, sea.sOf(-16 + i * 0.7, o.st, o.sh), q); if (q.p.z >= z && !Number.isNaN(pz)) return lerp(py, q.p.y, (z - pz) / (q.p.z - pz || 1)); pz = q.p.z; py = q.p.y; } return Math.min(roof, py); }
-  /** Where the face of her wave stands at this height, seen from the beach; Infinity where the wave is lower. */
-  private wallAt(sea: Sea, x: number, y: number): number { const { o, spare: q } = this, k = this.line; sea.at(x, k, 0, o); let pz = NaN, py = 0; for (let i = 0; i <= 18; i++) { sea.at(x, k, sea.sOf(-15 + i * 0.9, o.st, o.sh), q); if (q.p.y >= y) return i ? lerp(pz, q.p.z, (y - py) / (q.p.y - py || 1)) : q.p.z; pz = q.p.z; py = q.p.y; } return Infinity; }
-  /** The line of swell she is on. */ private line = 0;
   private readonly spare = spot();
   private readonly o = spot();
   /** A point well ahead in the middle of the picture. */

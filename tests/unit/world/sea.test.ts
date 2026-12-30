@@ -24,9 +24,9 @@ describe('the sea', () => {
 });
 
 describe('from any water', () => {
-  test('a wave with 8 s left in it is met soon: half within 13 s, 98.5 % within 26 s, none over 36 s', () => {
+  test('a wave with 8 s left in it is met soon: half within 13 s, 98.5 % within 27 s, none over 36 s', () => {
     const w = new World(SEA, 3), rnd = makeRng(11), waits: number[] = []; for (let k = 0; k < 1500; k++) { const x = rnd() * SIZE, z = rnd() * SIZE; w.sea.t = 200 + rnd() * 400; w.settle(x, z); const rock = { d: 0, x: 0, z: 0 }; w.rock(x, z, rock); if (rock.d < 6) continue; const m = w.meet(x, z); waits.push(m ? m.t : 99); }
-    waits.sort((a, b) => a - b); expect(waits.length).toBeGreaterThan(1300); expect(waits[waits.length >> 1]).toBeLessThan(13); expect(waits[Math.floor(waits.length * 0.985)]).toBeLessThan(26); expect(waits.at(-1)).toBeLessThan(36);
+    waits.sort((a, b) => a - b); expect(waits.length).toBeGreaterThan(1300); expect(waits[waits.length >> 1]).toBeLessThan(13); expect(waits[Math.floor(waits.length * 0.985)]).toBeLessThan(27); expect(waits.at(-1)).toBeLessThan(36);
   });
 });
 

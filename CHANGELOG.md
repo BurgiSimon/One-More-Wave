@@ -6,8 +6,8 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 
 ### New
 - **Waves of many heights.** They come in sets of six uneven lines, with faces of 3 to 15 metres. Before, all of them stood between 3 and 7.
-- **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill rise a good while before, hear it, and choose; nobody is put on one.
-- **Speed without a wave.** Get low, let go, get low again: on flat water that now pushes the board to 12 metres a second and more, where it used to crawl at 6.
+- **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill about 20 seconds before it breaks, hear it, and choose; nobody is put on one.
+- **Speed without a wave.** Get low, let go, get low again, in a calm rhythm: on flat water that now pushes the board to 13 metres a second, where it used to crawl at 6.
 - **Onto a wave sooner.** The foot of a wave helps you round onto its face. From a random place the next ride comes about ten seconds earlier.
 - She sits down astride her board and waits if you leave her alone, and the light waits with her.
 - Letters of its own for the name, with the sun inside the O.

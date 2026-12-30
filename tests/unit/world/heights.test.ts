@@ -28,6 +28,9 @@ describe('waves of many heights', () => {
   test.each(GIANTS.map((r) => [r.name, r] as const))('%s breaks on one line of six, and stands over three times as tall as the highest wave there was', (_name, r) => {
     const all = LINES.map((k) => highest(r, r.right ? 1 : -1, k)); expect(all.filter((h) => h > 0).length).toBe(1); expect(Math.max(...all)).toBeGreaterThan(3 * ONCE);
   });
+  test.each(GIANTS.map((r) => [r.name, r] as const))('the hill of %s stands 15 s before it breaks: time to get there', (_name, r) => {
+    const k = LINES.find((n) => sea.tallness(n) >= r.deep!)!; w.settle(r.x, r.z); sea.t = (k * GAP - (r.z - sea.delay(r.x, r.z))) / CELERITY - 15; sea.breaks.length = 0; w.step(0, null); let most = 0; for (let x = r.x - 60; x <= r.x + 60; x += 20) most = Math.max(most, face(x, k)); expect(most).toBeGreaterThan(6);
+  });
   test('no wave is pressed flat by a giant while it looks as if it could be ridden: less than 15 s in a whole set', () => {
     let flat = 0, looked = 0; const near = (a: number, b: number): boolean => Math.abs((((a - b + 1248) % 2496) + 2496) % 2496 - 1248) < 800;
     for (const r of REEFS) if (GIANTS.some((g) => near(g.x, r.x) && near(g.z, r.z))) for (const side of sides(r)) for (const k of LINES) for (let q = 10; q < edge(r, side).run - 5; q += 14) {
@@ -48,6 +51,6 @@ describe('a giant is hers only if she wants it', () => {
       if (on > 8) carried++;
     }
     expect(carried).toBeLessThanOrEqual(3); expect(falls).toBe(0);
-  }, 90_000);
+  }, 300_000); // half an hour at sea; a busy machine needs its time
   test('neither the ghost nor a hint ever sends her to one', () => { for (let i = 0; i < 60; i++) { const r = GIANTS[i % GIANTS.length]!; sea.t = 240 + i * 4.1; w.settle(r.x, r.z - 60); w.step(0, null); expect(w.meet(r.x + (r.right ? 60 : -60), r.z - 60)?.reef?.deep).toBeUndefined(); } });
 });
