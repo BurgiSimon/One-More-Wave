@@ -31,7 +31,7 @@ export class RiderSpray {
   }
 
   /** How big the fan is, 0 .. 1.25: how hard the rail bites, and what the last surge was worth. */
-  private press(m: Moment): number { const b = m.board, bite = clamp01((b.rail - S.rail.from) / (0.85 - S.rail.from)) * smooth(3, 7, b.speed), worth = b.surge * clamp01(b.won / 5); return Math.min(1.25, bite * (1 + 0.5 * worth) + 0.45 * worth) * (1 - S.rail.inTube * b.cover); } // in the tube the lens is close behind her: a smaller fan leaves her to be seen
+  private press(m: Moment): number { const b = m.board, bite = clamp01((b.rail - S.rail.from) / (0.85 - S.rail.from)) * smooth(3, 7, b.speed), worth = b.surge * clamp01(b.won / lerp(2.5, 5, onFace(b.r, b.o.st))); /* a push on open water is smaller, and shows as much */ return Math.min(1.25, bite * (1 + 0.5 * worth) + 0.45 * worth) * (1 - S.rail.inTube * b.cover); } // in the tube the lens is close behind her: a smaller fan leaves her to be seen
 
   /** The drops of the fan: threads that tear off its foot, and fine ones that fly ahead of its edge. */
   private rail(m: Moment, dt: number, much: number, k: number): void {
@@ -84,17 +84,17 @@ export class RiderSpray {
 
   /** A ring of water thrown out and up around her. */
   private crown(m: Moment, count: number, up: number, out: number): void {
-    const b = m.board, t = this.t, r = t.rnd, v = b.v, soft = b.mode === 'under' ? 0.35 : 0.55, n = Math.round(count), vz = lerp(v.z * soft, -CELERITY - 1.2, onFace(b.s, b.o.st)); for (let i = 0; i < n; i++) {
+    const b = m.board, t = this.t, r = t.rnd, v = b.v, soft = b.mode === 'under' ? 0.35 : 0.55, n = Math.round(count), vz = lerp(v.z * soft, -CELERITY - 1.2, onFace(b.r, b.o.st)); for (let i = 0; i < n; i++) {
       const a = ((i + r()) / n) * 6.283, e = r(), finger = 0.7 + 0.45 * noise1(a * 2.2 + b.p.x, 35), c = Math.cos(a), s = Math.sin(a), x = b.nose.x * c * 0.9 + this.right.x * s * 0.35, z = b.nose.z * c * 0.9 + this.right.z * s * 0.35; t.drop(b.p.x + x, b.p.y + 0.04, b.p.z + z, v.x * soft + (this.right.x * s * 1.25 + b.nose.x * c * 0.5) * out * finger, up * (0.12 + 0.88 * e) * finger, vz + (this.right.z * s * 1.25 + b.nose.z * c * 0.5) * out * finger, lerp(0.34, 0.1, e) * (0.7 + 0.6 * r()), e < 0.45 ? SHEET : e < 0.75 ? CLUSTER : r() < 0.85 ? SPRINKLE : SINGLE, lerp(0.25, 0.8, e), 1, b.p.y - 0.4, 0); }
   }
   private mist(m: Moment, count: number, size: number, up: number): void {
-    const b = m.board, t = this.t, r = t.rnd, n = Math.round(count), vz = lerp(b.v.z * 0.45, -CELERITY - 1, onFace(b.s, b.o.st)); for (let i = 0; i < n; i++) t.puff(b.p.x + t.around(), b.p.y + 0.2 + 0.4 * r(), b.p.z + t.around() * 0.6 - 0.4, b.v.x * 0.35 + t.around() * 1.4, up * (0.4 + 0.8 * r()), vz + t.around(), size * (0.35 + 0.35 * r()), 0.9, 0.8, 0.8 + 0.6 * r(), 0.7, b.p.y - 0.4, 0);
+    const b = m.board, t = this.t, r = t.rnd, n = Math.round(count), vz = lerp(b.v.z * 0.45, -CELERITY - 1, onFace(b.r, b.o.st)); for (let i = 0; i < n; i++) t.puff(b.p.x + t.around(), b.p.y + 0.2 + 0.4 * r(), b.p.z + t.around() * 0.6 - 0.4, b.v.x * 0.35 + t.around() * 1.4, up * (0.4 + 0.8 * r()), vz + t.around(), size * (0.35 + 0.35 * r()), 0.9, 0.8, 0.8 + 0.6 * r(), 0.7, b.p.y - 0.4, 0);
   }
 
   /** What animals and buoys throw up. Who throws it also leaves the foam on the water (`m.mark`). */
   splashes(m: Moment, much: number): void {
     const t = this.t, r = t.rnd; for (const s of m.splashes) {
-      const wet = 1 - (s.mist ?? 0), n = Math.min(160, Math.round((14 + 46 * s.size) * wet * much)), vx = s.vx ?? 0, out = s.up * 0.42, y = Math.max(s.y, m.sea.heightAt(s.x, s.z, this.here)), vz = lerp(s.vz ?? 0, Math.min(s.vz ?? 0, -CELERITY - 1), onFace(this.here.s, this.here.st)); for (let i = 0; i < n; i++) { const a = ((i + r()) / n) * 6.283, e = r(), q = s.size * 0.5 * (0.5 + 0.5 * r()), finger = 0.7 + 0.45 * noise1(a * 1.6 + s.x, 36), c = Math.cos(a), d = Math.sin(a); t.drop(s.x + c * q, y + 0.03, s.z + d * q, vx + c * out * finger, s.up * (0.25 + 0.75 * e) * finger, vz + d * out * finger, Math.min(0.5, 0.1 + 0.13 * s.size) * lerp(1.3, 0.5, e) * (0.7 + 0.6 * r()), e < 0.4 ? SHEET : e < 0.75 ? CLUSTER : SPRINKLE, lerp(0.25, 0.8, e), 1, y - 0.1, 0); }
+      const wet = 1 - (s.mist ?? 0), n = Math.min(160, Math.round((14 + 46 * s.size) * wet * much)), vx = s.vx ?? 0, out = s.up * 0.42, y = Math.max(s.y, m.sea.heightAt(s.x, s.z, this.here)), vz = lerp(s.vz ?? 0, Math.min(s.vz ?? 0, -CELERITY - 1), onFace(this.here.r, this.here.st)); for (let i = 0; i < n; i++) { const a = ((i + r()) / n) * 6.283, e = r(), q = s.size * 0.5 * (0.5 + 0.5 * r()), finger = 0.7 + 0.45 * noise1(a * 1.6 + s.x, 36), c = Math.cos(a), d = Math.sin(a); t.drop(s.x + c * q, y + 0.03, s.z + d * q, vx + c * out * finger, s.up * (0.25 + 0.75 * e) * finger, vz + d * out * finger, Math.min(0.5, 0.1 + 0.13 * s.size) * lerp(1.3, 0.5, e) * (0.7 + 0.6 * r()), e < 0.4 ? SHEET : e < 0.75 ? CLUSTER : SPRINKLE, lerp(0.25, 0.8, e), 1, y - 0.1, 0); }
       const p = Math.min(14, Math.round((1 + 3 * s.size) * (0.35 + (s.mist ?? 0)) * much)); for (let i = 0; i < p; i++) t.puff(s.x + t.around() * s.size * 0.4, y + 0.1, s.z + t.around() * s.size * 0.4, vx + t.around() * 0.6, s.up * (0.35 + 0.5 * r()), vz + t.around() * 0.6, s.size * (0.3 + 0.35 * r()) + 0.15, 1, 0.75, 1 + 0.9 * r(), 0.6, y - 0.2, 0, 1.3);
     }
   }

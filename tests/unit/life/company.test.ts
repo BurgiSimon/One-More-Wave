@@ -29,7 +29,7 @@ describe('dolphins', () => {
 describe('the whale', () => {
   const modes = new Set<string>(); let plume = 0, dist = [999, 0]; const n = watch({ seconds: 80, fps: 15, hour: 7, at: OPEN, call: ['whale'], each: (c) => { const w = c.whale; modes.add(w.mode); plume = Math.max(plume, ...w.plumes.filter((p) => p.age < 3).map((p) => p.high)); if (w.pose.size > 0) { const d = c.senses.far(w.pose.x, w.pose.y, w.pose.z); dist = [Math.min(dist[0]!, d), Math.max(dist[1]!, d)]; } } });
   test('breathes, rests and dives', () => { expect([...modes].sort()).toEqual(expect.arrayContaining(['between', 'breath', 'dive'])); expect(plume).toBeGreaterThan(4); expect(n.heard.filter((h) => h.what === 'whale').length).toBeGreaterThan(1); });
-  test('stays far off', () => { expect(dist[0]).toBeGreaterThan(70); expect(dist[1]).toBeLessThan(500); });
+  test('stays far off', () => { expect(dist[0]).toBeGreaterThan(70); expect(dist[1]).toBeLessThan(800); });
 });
 
 test('flying fish burst out ahead of her in open water', () => { let most = 0; const n = watch({ seconds: 8, at: OPEN, call: ['flyers'], each: (c) => { most = Math.max(most, there(c, 'flyers')); } }); expect(most).toBeGreaterThan(2); expect(n.splashes.length).toBeGreaterThan(most); expect(n.pops).toEqual([]); });

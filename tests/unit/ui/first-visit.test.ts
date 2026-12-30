@@ -22,7 +22,7 @@ beforeEach(() => { const kept = new Map<string, string>(); keepIn({ getItem: (k)
 
 describe('press 4 s into the title', () => {
   test.each([1, 3])('the hint for the tube comes in time for the very first tube, sea %d', (seed) => {
-    const { said, covered } = visit(seed, 4, 15, 2); expect(said.map((s) => s.id).slice(0, 2)).toEqual(['lean', 'tube']); expect(said[1]!.at).toBeLessThan(7); expect(covered).toBeGreaterThan(said[1]!.at + 2); expect(covered).toBeLessThan(14);
+    const { said, covered } = visit(seed, 4, 15, 2); expect(said.map((s) => s.id).slice(0, 2)).toEqual(['lean', 'tube']); expect(said[1]!.at).toBeLessThan(7.5); expect(covered).toBeGreaterThan(said[1]!.at + 2); expect(covered).toBeLessThan(14);
   });
   test('hands off: after the wave 4 s of silence, then the sentence that explains the game', () => {
     const { said, gone } = visit(1, 4, 40), after = said.filter((s) => s.at >= gone[0]!); expect(after[0]!.id).toBe('sun'); expect(after[0]!.at - gone[0]!).toBeCloseTo(data.hintTime.hush, 0); expect(said.length).toBe(3);

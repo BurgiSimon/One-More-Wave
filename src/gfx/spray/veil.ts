@@ -42,6 +42,10 @@ export function topOf(phase: number, hollow: number): number {
 /** How much water the wind takes `d` metres ahead of a curl (negative: behind it): 0 .. 1. */
 export const taken = (d: number): number => smooth(S.ahead[1]!, S.ahead[0]!, d) ** 1.4 * smooth(S.behind[1]!, S.behind[0]!, d);
 
+/** How many times as long the strip along a wave of this reef is laid, a whole number that never changes while the wave runs, or its columns would swim. */
+const scaleOf = (b: Break): number => { let top = topSize.get(b.reef); if (top === undefined) { top = 0; for (const e of [b.reef.left, b.reef.right]) if (e) for (let q = 0; q <= e.run; q += 7) top = Math.max(top, e.size(q)); topSize.set(b.reef, top); } return Math.max(1, Math.ceil(top * b.set - 0.35)); };
+const topSize = new WeakMap<Break['reef'], number>();
+
 /** Metres behind the eye from which on a crest is left out: nothing of its veil can blow into the picture. */
 const AROUND = 12;
 /** Metres over which the veils of two curls on one crest go over into each other. */
@@ -67,21 +71,21 @@ export class Veil {
     this.near.n = this.far.n = 0; const { sea } = m, { eye, yaw } = m.lens, ax = Math.cos(yaw), az = Math.sin(yaw), ahead = (x: number, line: number): number => (x - eye.x) * ax + (sea.crestZ(line, x) - eye.z) * az;
     for (const b of sea.breaks) for (let side = 1; side >= -1; side -= 2) {
       const right = side > 0, power = right ? b.powerR : b.powerL; if (power < 0.2 || (!b.born && power < 0.3)) continue;
-      const cx = right ? b.xr : b.xl, hollow = right ? b.hollowR : b.hollowL, away = Math.hypot(cx - eye.x, sea.crestZ(b.line, cx) - eye.z), seen = 1 - smooth(S.reach[1]! * 0.7, S.reach[1]!, away); if (seen <= 0 || (ahead(cx + side * S.behind[1]!, b.line) < -AROUND && ahead(cx + side * S.ahead[1]!, b.line) < -AROUND)) continue;
+      const cx = right ? b.xr : b.xl, g = Math.max(1, right ? b.sizeR : b.sizeL), hollow = right ? b.hollowR : b.hollowL, away = Math.hypot(cx - eye.x, sea.crestZ(b.line, cx) - eye.z) / Math.sqrt(g), seen = 1 - smooth(S.reach[1]! * 0.7, S.reach[1]!, away); if (seen <= 0 || (ahead(cx + side * g * S.behind[1]!, b.line) < -AROUND * g && ahead(cx + side * g * S.ahead[1]!, b.line) < -AROUND * g)) continue;
       const k = smooth(0.25, 0.85, power) * seen * much * lerp(S.soft, 1, hollow) * (right ? (b.reef.right ? 1 : 0.4) : b.reef.left ? 1 : 0.4), close = 1 - smooth(S.reach[0]! * 0.75, S.reach[0]!, away);
-      if (close > 0) this.lay(this.near, m, b, side, cx, hollow, k * close, S.step[0]!); if (close < 1) this.lay(this.far, m, b, side, cx, hollow, k * (1 - close), S.step[1]!);
+      if (close > 0) this.lay(this.near, m, b, side, cx, hollow, k * close, g, S.step[0]!); if (close < 1) this.lay(this.far, m, b, side, cx, hollow, k * (1 - close), g, S.step[1]!);
     }
     this.near.send(); this.far.send();
   }
   /** One strip along one crest; its columns stand on a grid that never moves. */
-  private lay(to: Strip, m: Moment, b: Break, side: number, cx: number, hollow: number, k: number, step: number): void {
-    const { sea } = m, { end: e, row: h } = this, d0 = S.behind[1]!, d1 = S.ahead[1]!, i0 = Math.floor((side > 0 ? cx + d0 : cx - d1) / step), n = Math.min(MOST - 1, Math.ceil((d1 - d0) / step) + 1);
-    const find = (i: number): void => { const x = (i0 + i) * step, d = side * (x - cx), s = k * taken(d); if (s > 0.004 && this.place(sea, b, x, d, hollow, s)) h.set(e, i * HELD); else h[i * HELD + 3] = 0; };
+  private lay(to: Strip, m: Moment, b: Break, side: number, cx: number, hollow: number, k: number, g: number, one: number): void {
+    const { sea } = m, { end: e, row: h } = this, step = one * scaleOf(b), d0 = g * S.behind[1]!, d1 = g * S.ahead[1]!, i0 = Math.floor((side > 0 ? cx + d0 : cx - d1) / step), n = Math.min(MOST - 1, Math.ceil((d1 - d0) / step) + 1);
+    const find = (i: number): void => { const x = (i0 + i) * step, d = side * (x - cx), s = k * taken(d / g); if (s > 0.004 && this.place(sea, b, x, d / g, hollow, s)) h.set(e, i * HELD); else h[i * HELD + 3] = 0; };
     // where the columns stand close, every other one is the mean of its neighbours: the line is smoothed anyway, and finding the top of the wave is what costs time. Which ones is counted along the sea, so that it is always the same
-    const each = step < 1.5 ? 2 : 1, first = mod(i0, each); for (let i = first; i <= n; i += each) find(i);
+    const each = one < 1.5 ? 2 : 1, first = mod(i0, each); for (let i = first; i <= n; i += each) find(i);
     if (each > 1) for (let i = 1 - first; i <= n; i += 2) { const o = i * HELD, p = o - HELD, q = o + HELD; if (i > 0 && i < n && h[p + 3] && h[q + 3]) for (let j = 0; j < HELD; j++) h[o + j] = (h[p + j]! + h[q + j]!) / 2; else find(i); }
     for (let from = 0; from <= n; from++) { // a piece needs both its ends; at the ends of a strip there is nothing left to see
-      if (!h[from * HELD + 3]) continue; let last = from; while (last < n && h[(last + 1) * HELD + 3]) last++; const wide = Math.max(1, Math.round(ROUNDED / step)); this.iron(from, last, wide); this.iron(from, last, wide);
+      if (!h[from * HELD + 3]) continue; let last = from; while (last < n && h[(last + 1) * HELD + 3]) last++; const wide = Math.max(1, Math.round(ROUNDED / one)); this.iron(from, last, wide); this.iron(from, last, wide);
       for (let i = from + 1; i <= last && to.n < to.most; i++) {
         const a = to.n++ * STRIDE, p = (i - 1) * HELD, o = i * HELD, q = to.data; q[a] = h[p]! - m.ox; q[a + 1] = h[p + 1]!; q[a + 2] = h[p + 2]! - m.oz; q[a + 3] = h[p + 3]!; q[a + 4] = h[o]! - m.ox; q[a + 5] = h[o + 1]!; q[a + 6] = h[o + 2]! - m.oz; q[a + 7] = h[o + 3]!;
         q[a + 8] = mod((i0 + i - 1) * step, ROUND); q[a + 9] = step; q[a + 10] = h[p + 4]!; q[a + 11] = h[o + 4]!; q[a + 12] = this.sh.sx; q[a + 13] = this.sh.sz; q[a + 14] = side; q[a + 15] = mod(b.line * 0.37 + (side > 0 ? 0 : 0.5), 1);
@@ -98,11 +102,11 @@ export class Veil {
   private run(q: Float32Array, at: number, i: number, from: number, last: number, wide: number): void {
     const h = this.row, a = Math.max(from, i - wide) * HELD, b = Math.min(last, i + wide) * HELD, x = h[b]! - h[a]!, z = h[b + 2]! - h[a + 2]!, l = Math.hypot(x, z); q[at] = l ? x / l : 1; q[at + 1] = l ? z / l : 0;
   }
-  /** Finds the top of the wave at x and how high the wind takes it there; false when this wave does not stand there. */
+  /** Finds the top of the wave at x, `d` metres ahead of the curl as counted on a wave of size 1, and how high the wind takes it there; false when this wave does not stand there. */
   private place(sea: Sea, b: Break, x: number, d: number, hollow: number, s: number): boolean {
-    const { st, sh, p, end: e } = this; sea.shape(x, b.line, sh); sea.state(x, b.line, sh.c, st); const lost = st.brk && st.brk !== b ? Math.abs(d) - Math.abs(st.d) : 0; if (st.amp < 0.12 || lost >= SHARED) return false; // where another curl is nearer the veil is that one's: this one fades into it
-    const rest = topOf(st.phase, st.hollow) * grown(st.amp, st.phase); sea.point(x, sh.c + rest * (sh.b + sh.a * rest), p); e[0] = p.x; e[1] = p.y - S.sunk; e[2] = p.z;
-    const stands = smooth(0.12, 0.5, st.amp), ripe = lerp(S.early, 1, smooth(0.35, 1.7, phaseAt(d, hollow))); e[3] = s * stands * ripe * smooth(SHARED, 0, lost); e[4] = lerp(S.high[0]!, S.high[1]!, ripe * taken(d)) * Math.sqrt(Math.min(1.3, st.amp)); return true;
+    const { st, sh, p, end: e } = this; sea.shape(x, b.line, sh); sea.state(x, b.line, sh.c, st); const lost = st.brk && st.brk !== b ? Math.abs(d) - Math.abs(st.near) : 0; if (st.amp < 0.12 || lost >= SHARED) return false; // where another curl is nearer the veil is that one's: this one fades into it
+    const top = topOf(st.phase, st.hollow), rest = st.amp > 1 ? sea.sOf(top, st, sh) : top * grown(st.amp, st.phase); sea.point(x, sh.c + rest * (sh.b + sh.a * rest), p); e[0] = p.x; e[1] = p.y - S.sunk; e[2] = p.z;
+    const stands = smooth(0.12, 0.5, st.amp), ripe = lerp(S.early, 1, smooth(0.35, 1.7, phaseAt(d, hollow))); e[3] = s * stands * ripe * smooth(SHARED, 0, lost); e[4] = lerp(S.high[0]!, S.high[1]!, ripe * taken(d)) * Math.sqrt(st.amp); return true;
   }
 }
 

@@ -27,7 +27,10 @@ vec3 family(float u, float phase, float f) { // reads the table by hand: float p
 }
 vec3 profile(float u, float phase, float hollow) { float k = clamp(hollow, 0., 1.) * ${FAMILIES - 1}., f = min(${FAMILIES - 2}., floor(k)); k -= f; if (k <= 0.) return family(u, phase, f); if (k >= 1.) return family(u, phase, f + 1.); return mix(family(u, phase, f), family(u, phase, f + 1.), k); }
 /** Where the water resting at s is on the drawn wave: grown() and uAtRest() of src/sea/profile.ts. */
-float onWave(Line l, float s) { float g = 1. + (max(l.amp, .35) - 1.) * smoothstep(1., 2.1, l.phase) * (1. - smoothstep(4.6, 5.8, l.phase)), x = clamp((s / g - ${S_FRONT.toFixed(6)}) / ${(S_BACK - S_FRONT).toFixed(6)}, 0., 1.) * (COLS - 1.), i = min(COLS - 2., floor(x)); return mix(texelFetch(uTable, ivec2(int(i), 0), 0).w, texelFetch(uTable, ivec2(int(i) + 1, 0), 0).w, x - i); }
+float onWave(Line l, float s) {
+  float k = smoothstep(1., 2.1, l.phase) * (1. - smoothstep(4.6, 5.8, l.phase)), e = max(l.amp - 1., 0.), g = 1. + (max(l.amp, .35) - 1.) * k + e * e / (e + .5) * (1. - k), m = s + smoothstep(1., 1.6, l.amp) * (s * (l.b + l.a * s) - s), t = max(m - 12. * g, 0.), r = m / g + max(1. / (1. + (g - 1.) / 6.) - 1. / g, 0.) * t * t / (t + 1.5 * g);
+  float x = clamp((r - ${S_FRONT.toFixed(6)}) / ${(S_BACK - S_FRONT).toFixed(6)}, 0., 1.) * (COLS - 1.), i = min(COLS - 2., floor(x)); return mix(texelFetch(uTable, ivec2(int(i), 0), 0).w, texelFetch(uTable, ivec2(int(i) + 1, 0), 0).w, x - i);
+}
 float chop(vec2 p) { float y = 0.; for (int i = 0; i < 3; i++) y += uChop[i].x * sin(dot(p, uChop[i].yz) + uChop[i].w); return y; }
 /** Where the water resting s behind the crest is; w is how white it is. u: uAtRest(s), for the swell that does not break. */
 vec4 lift(Line l, float s, float u) {

@@ -59,5 +59,5 @@ test('fish turns quicker than egg, egg quicker than log; a log glides on longest
 });
 
 test('a fall at a rock puts her aside, it does not make her fast', () => {
-  const t = trial([], 1, 0.95, 60, { rock: (x, _z, o) => { o.d = 30 - x; o.x = -1; o.z = 0; } }); t.board.place(18, 0, -20, 13); t.board.u = { x: 13, y: 0, z: 0 }; let fast = 0, fell = false; t.run(4, (b) => { if (b.mode === 'under') { fell = true; fast = Math.max(fast, Math.hypot(b.v.x, b.v.z)); } }); expect(fell).toBe(true); expect(fast).toBeLessThan(16);
+  const t = trial([], 1, 0.95, 60, { rock: (x, _z, o) => { o.d = 30 - x; o.x = -1; o.z = 0; } }); t.board.place(24, 0, -20, 13); t.board.u = { x: 13, y: 0, z: 0 }; let fast = 0, fell = false; t.run(4, (b) => { if (b.mode === 'under') { fell = true; fast = Math.max(fast, Math.hypot(b.v.x, b.v.z)); } }); expect(fell).toBe(true); expect(fast).toBeLessThan(16);
 });

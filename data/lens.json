@@ -1,6 +1,8 @@
 {
-  "$about": "Where the eye stands in each state: metres behind her, to the beach side, above flat water; yaw toward the wave and pitch in degrees; vertical field of view. calm: the one field of view of the calm lens, lying and upright. Art bible, section 2.",
-  "ride": [5.4, 3.7, 2.7, 9, -4, 57], "wide": [3.6, 5.4, 2.0, 24, 0, 60], "tube": [4.2, 1, 1.6, 0, 0, 60], "glide": [10, 1, 4.6, 4, -8, 44], "air": [8, 4, 4.2, 4, 5, 46], "title": [14.5, 10.7, 2.8, 16, 4, 38], "titleWay": -9, "squareTitle": [13.5, 7.2, 5.8, 13, 0, 47], "uprightTitle": [11.5, 4.3, 7, 10, -4, 78],
+  "$about": "Where the eye stands in each state: metres behind her, to the beach side, above flat water; yaw toward the wave and pitch in degrees; vertical field of view. calm: the one field of view of the calm lens, lying and upright. run: fast on open water, from and to runAt m/s, coming in at runIn a second; kick: metres she shoots ahead of the eye when she stands up. Art bible, section 2.",
+  "ride": [5.4, 3.7, 2.7, 9, -4, 57], "wide": [3.6, 5.4, 2.0, 24, 0, 60], "tube": [4.2, 1, 1.6, 0, 0, 60], "glide": [10, 1, 4.6, 4, -8, 44], "run": [7.2, 1, 3.3, 4, -7, 54], "air": [8, 4, 4.2, 4, 5, 46], "title": [14.5, 10.7, 2.8, 16, 4, 38], "titleWay": -9, "squareTitle": [13.5, 7.2, 5.8, 13, 0, 47], "uprightTitle": [11.5, 4.3, 7, 10, -4, 78],
+  "giant": [15, 11, 4.5, 14, 11, 64], "giantTube": [9, 2.5, 2.6, 5, 7, 70],
   "calm": [44, 62],
-  "uprightRide": [8, 0.8, 2.4, -1, -3, 60], "uprightTube": [4.2, 0.5, 1.6, -5, -2, 76], "uprightGlide": [10, 0.6, 4.8, 2, -8, 60]
+  "uprightRide": [8, 0.8, 2.4, -1, -3, 60], "uprightTube": [4.2, 0.5, 1.6, -5, -2, 76], "uprightGlide": [10, 0.6, 4.8, 2, -8, 60], "uprightRun": [7.6, 0.6, 3.5, 2, -7, 68],
+  "runAt": [8.5, 13], "runIn": 1.4, "kick": 0.35
 }

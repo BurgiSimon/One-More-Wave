@@ -19,7 +19,7 @@ export class World implements Around {
   /** Copies of the reefs around her: the sea repeats, a wave does not know that. */
   reefs: Reef[] = []; private readonly copies = new Map<string, Reef>(); private cx = NaN; private cz = NaN;
   constructor(layout: Layout, seed = 7) {
-    this.layout = layout; this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.breaks = new Breaks(this.sea); this.sea.delay = (x, z) => this.ground.held.read(x, z); this.sea.swellAt = (x, z) => this.ground.tall.read(x, z);
+    this.layout = layout; this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.sea.set = layout.set ?? [1]; this.breaks = new Breaks(this.sea); this.sea.delay = (x, z) => this.ground.held.read(x, z); this.sea.swellAt = (x, z) => this.ground.tall.read(x, z);
   }
   /** Chooses the copies near (x, z). */
   settle(x: number, z: number): void {
@@ -39,11 +39,11 @@ export class World implements Around {
   /** The beach she is on or in front of, within `reach` metres of its edge. */
   beach(x: number, z: number, reach = 12): Beach | null { for (const b of this.layout.beaches) { const dx = shortest(x - b.x), dz = shortest(z - b.z), out = dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw), along = -dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (Math.abs(along) < b.wide / 2 + SAND_SIDE && out < reach && out > -30) return b; } return null; }
   /** The soonest place somebody at (x, z) can meet a breaking wave: where, in how many seconds, and which way it runs. `but`: a reef to leave out. `long`: seconds somebody would wait longer for a wave that still runs 200 m. */
-  meet(x: number, z: number, speed = 8.5, most = 45, but: Reef | null = null, long = 0): { x: number; z: number; t: number; side: number; reef: Reef } | null {
+  meet(x: number, z: number, speed = 8.5, most = 45, but: Reef | null = null, long = 0, giants = false): { x: number; z: number; t: number; side: number; reef: Reef } | null {
     let best: { x: number; z: number; t: number; side: number; reef: Reef } | null = null, least = Infinity; const { sea } = this;
     for (const r of this.reefs) {
-      if (r === but) continue; const held = sea.delay(r.x, r.z), crest = r.z - held + CELERITY * sea.t, k1 = Math.ceil(crest / GAP) + 3, k0 = Math.floor((crest - Math.max(r.right?.run ?? 0, r.left?.run ?? 0)) / GAP);
-      for (let k = k0; k <= k1; k++) for (const side of [1, -1]) {
+      if (r === but || (r.deep && !giants)) continue; const held = sea.delay(r.x, r.z), crest = r.z - held + CELERITY * sea.t, k1 = Math.ceil(crest / GAP) + 3, k0 = Math.floor((crest - Math.max(r.right?.run ?? 0, r.left?.run ?? 0)) / GAP);
+      for (let k = k0; k <= k1; k++) if (this.breaks.brings(r, k, this.reefs)) for (const side of [1, -1]) {
         const e = side > 0 ? r.right : r.left; if (!e) continue; const zeta = crest - k * GAP; // metres past the tip now; negative: still coming
         for (let t = Math.max(0, -zeta / CELERITY); t < Math.min(most, least); t += 0.5) { const q = zeta + t * CELERITY; if (q > e.run - 56) break; const px = r.x + side * (e.offset(q) + 14), flat = r.z - q - held, pz = flat + sea.delay(px, flat + held) - 5; if (Math.hypot(px - x, pz - z) <= speed * t + 6) { const cost = t + long * (1 - Math.min(1, (e.run - q) / 200)); if (cost < least) { least = cost; best = { x: px, z: pz, t, side, reef: r }; } break; } }
       }

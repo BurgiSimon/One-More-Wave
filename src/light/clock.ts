@@ -23,7 +23,7 @@ export class DayClock {
   update(dt: number, b: Board, out: number): void {
     dt = Math.min(dt, 0.1); const st = b.o.st; this.toBeach += (-b.v.z - this.toBeach) * Math.min(1, dt / 0.5);
     this.climbs = this.toBeach > K.toBeach ? 0 : this.climbs + dt; const goes = this.climbs === 0 || (this.carried && this.climbs < K.climb); // a turn off the top or a leap goes out to sea for a moment: the wave still has her
-    const place = st.amp > 0.35 && st.d > -15 && st.d < K.aheadMax && b.s > -13 && b.s < 6, was = this.pulled; this.pulled = b.mode === 'ride' ? place && goes && b.foam < 0.6 : b.mode === 'air' ? was || this.carried : false;
+    const place = st.amp > 0.35 && st.near > -15 && st.near < K.aheadMax && b.r > -13 && b.r < 6, was = this.pulled; this.pulled = b.mode === 'ride' ? place && goes && b.foam < 0.6 : b.mode === 'air' ? was || this.carried : false;
     this.since = this.pulled ? this.since + dt : 0; this.without = this.pulled ? 0 : this.without + dt;
     if (!this.carried && this.since > 0.5) { this.carried = true; this.ride = 0; } if (this.carried && (this.without > 1.5 || b.mode === 'under')) this.carried = false; if (this.carried) this.ride += dt;
     const up = this.pulled && !this.hold; this.e = clamp01(this.e + (up ? dt / of(K.easeIn, this.calm) : -dt / of(K.easeOut, this.calm))); this.pull = this.e * this.e * (3 - 2 * this.e); if (this.e === 0) { this.pull = 0; this.sideRead = false; }

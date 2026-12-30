@@ -7,9 +7,9 @@ import { Board } from '../../../src/ride/board.ts';
 import { onWave, trial } from '../../helpers/ride.ts';
 
 /** A board that is being carried, without a sea. */
-const carriedBoard = (side = 1): Board => { const b = trial([]).board; b.mode = 'ride'; b.o.st.amp = 1; b.o.st.d = 8; b.o.st.side = side; b.side = side; b.s = -4; b.v.z = -7; b.foam = 0; return b; };
+const carriedBoard = (side = 1): Board => { const b = trial([]).board; b.mode = 'ride'; b.o.st.amp = 1; b.o.st.d = b.o.st.near = 8; b.o.st.side = side; b.side = side; b.s = b.o.r = -4; b.v.z = -7; b.foam = 0; return b; };
 const ride = (c: DayClock, b: Board, sec: number, out = 0): void => { for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, out); };
-const rest = (c: DayClock, b: Board, sec: number): void => { const s = b.s; b.s = -40; for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, 0); b.s = s; };
+const rest = (c: DayClock, b: Board, sec: number): void => { const s = b.s; b.s = b.o.r = -40; for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, 0); b.s = b.o.r = s; };
 
 describe('the hour', () => {
   test('seven rides go from gold to dark, about eighteen make a day', () => {

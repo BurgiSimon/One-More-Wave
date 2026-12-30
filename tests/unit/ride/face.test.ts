@@ -31,7 +31,7 @@ function bottomTurn(way: number): { lip: number; won: number; air: number } {
 }
 describe('the load rule', () => {
   test.each([1, -1])('a bottom turn pays (way %d)', (way) => { const r = bottomTurn(way); expect(r.lip).toBeGreaterThan(0.9); expect(r.lip).toBeLessThan(2.1); expect(r.won).toBeGreaterThan(2.4); expect(r.air).toBeGreaterThan(0); });
-  test('standing up on flat water pays nothing', () => { const t = trial([]); t.board.place(0, 0, -45, 9); t.sea.swellAt = () => 0; t.run(0.6, (_b, h) => { h.low = true; h.lean = 0.6; }); t.run(0.6, (_b, h) => { h.low = false; }); expect(t.board.won).toBeLessThan(0.15); });
+  test('standing up out of a turn on flat water pays about as much as a small pump', () => { const t = trial([]); t.board.place(0, 0, -45, 9); t.sea.swellAt = () => 0; t.run(0.6, (_b, h) => { h.low = true; h.lean = 0.6; }); t.run(0.6, (_b, h) => { h.low = false; }); expect(t.board.won).toBeGreaterThan(1.5); expect(t.board.won).toBeLessThan(4.5); });
   test('small pumps are worth it', () => {
     const mean = (pump: boolean): number => { const t = trial(sec(11, 0.2)), think = pumper(1); onWave(t, 14, -4, 11, 0.1); let sum = 0, n = 0; t.run(16, (b, h, at) => { if (pump) think(b, h, at); if (at > 2) { sum += b.speed; n++; } }); return sum / n; };
     const a = mean(false), b = mean(true); expect(b - a).toBeGreaterThan(0.5);

@@ -27,7 +27,7 @@ describe('when each hint speaks and when it is learned', () => {
     ['fall', { sinceFall: 0.4 }, { sinceFall: 0.6, mode: 'under' }, null],
     ['sun', { rides: 1, without: 3.9 }, { rides: 1, without: 4.1 }, null],
     ['pale', { without: 9, reef: () => true }, { without: 11, reef: () => true }, { rides: 2 }],
-    ['glide', { slow: 14 }, { slow: 16 }, { fast: 4 }],
+    ['glide', { slow: 7 }, { slow: 9 }, { fast: 4 }],
     ['rip', { rides: 0, rip: () => true }, { rides: 1, rip: () => true }, { carried: 40 }],
     ['fly', { riding: true, rides: 2, ride: 1 }, { riding: true, rides: 3, ride: 1 }, { inAir: 0.5 }],
     ['spin', { sinceFlight: 0.8 }, { sinceFlight: 1.1 }, { spun: Math.PI }],
@@ -57,7 +57,7 @@ describe('manners', () => {
   test('the fall cuts in', () => { const h = only('glide', 'fall'); play(h, 2, { slow: 20 }); expect(play(h, 1, { sinceFall: 0.6, mode: 'under' })[0]!.id).toBe('fall'); });
   test('time on screen: 2 s and .45 s a word, 5 to 9 s; learned: 1.5 s more', () => {
     expect(readingTime('Need a moment?')).toBe(5); expect(readingTime(Array(40).fill('word').join(' '))).toBe(9); expect(readingTime('one two three four five six seven eight nine ten')).toBeCloseTo(6.5);
-    expect(play(only('glide'), 20, { slow: 20 })[0]!.long).toBeCloseTo(readingTime(data.hints.glide.words), 0);
+    expect(play(only('glide'), 20, { slow: 20 })[0]!.long).toBeCloseTo(readingTime(data.hints.glide.words + ' ' + hand()), 0);
     const h = only('glide'); play(h, 5.2, { slow: 20 }); let t = 0; while (h.step(calm({ fast: 5 }), hand) && t < 9) t += DT; expect(t).toBeCloseTo(T.learned, 0);
   });
   test('silent when switched off, and it goes at once', () => { const h = only('glide'); expect(play(h, 20, { slow: 20 }, false)).toEqual([]); play(h, 1, { slow: 20 }); expect(h.step(calm({ slow: 20 }), hand, false)).toBeNull(); });

@@ -16,7 +16,7 @@
   "far": { "mist": 7, "rate": 22 },
   "spit": { "every": [6, 10], "after": 1, "seconds": 0.55, "mist": 80, "rate": 110, "speed": 17 },
   "rail": { "rate": 520, "from": 0.07, "out": [1.4, 6.5], "up": [1.8, 11], "size": [0.17, 0.15], "mist": 10, "inTube": 0.55 },
-  "wake": { "rate": 34, "from": 7 },
+  "wake": { "rate": 80, "from": 8.5 },
   "lip": { "drops": 300, "seconds": 0.4, "up": [4, 13], "mist": 8 },
   "land": { "drops": 24, "most": 190, "mist": 7 },
   "fall": { "drops": 260, "up": [2, 10.5], "mist": 12, "bubbles": 60 }
