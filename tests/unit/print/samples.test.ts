@@ -18,5 +18,6 @@ describe('thinning', () => {
   test.each([1, 2, 3, 4, 5, 6])('the path stays within 0.15 m of the raw one, 40 s in 200 samples (ride %d)', (k) => { const raw = ride(40, k), kept = unpack(pack(thin(raw, 0.105))); expect(kept.length).toBeLessThanOrEqual(200); let worst = 0; for (const s of raw) worst = Math.max(worst, off(s, kept)); expect(worst).toBeLessThanOrEqual(0.15); });
   test('keeps both ends and every change of flags', () => { const raw = ride(20), kept = thin(raw); expect(kept[0]).toBe(raw[0]); expect(kept.at(-1)).toBe(raw.at(-1)); const changes = (l: Sample[]): number => l.filter((s, i) => i && s.flags !== l[i - 1]!.flags).length; expect(changes(kept)).toBe(changes(raw)); });
   test('a very long ride is made coarser until it fits', () => { expect(thin(ride(160, 3), 0.12, 320).length).toBeLessThanOrEqual(320); });
+  test('ends also when the changes of flags alone are too many', () => { const raw = ride(200).map((s, i) => ({ ...s, flags: Math.floor(i / 2) % 2 })), kept = thin(raw, 0.12, 100); expect(kept.length).toBeGreaterThan(100); expect(kept.length).toBeLessThanOrEqual(raw.length); });
   test('leaves the smallest rides alone', () => { expect(thin([])).toEqual([]); expect(thin(ride(20).slice(0, 2))).toHaveLength(2); });
 });

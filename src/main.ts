@@ -6,7 +6,7 @@ import { Game } from './game/game.ts';
 import { GOLD, Host } from './game/host.ts';
 import { recall } from './game/keep.ts';
 import { Settings } from './game/settings.ts';
-import { Governor } from './gfx/governor.ts';
+import { Governor, LEVELS } from './gfx/governor.ts';
 import { FINE, LIGHT, Picture } from './gfx/picture.ts';
 import { Spray } from './gfx/spray.ts';
 import { audioContext, install, manual, params, seedFrom } from './hook.ts';
@@ -39,16 +39,16 @@ function begin(): void {
   game.parts.push(beach, life, surfer, spray, name, sound, screens, words, shade, picture); picture.listen(moment); // the picture is drawn last
 
   // --- how many pixels -------------------------------------------------------------------------------------------------------
-  const LEVEL = 'omw.picture', kept = load(LEVEL, 1, (v) => (typeof v === 'number' && v >= 0 && v < 5 ? v : null)); if (kept !== null && !manual) governor.level = kept; if (params.has('level')) governor.level = Math.min(6, Math.max(0, num('level', 0) | 0));
+  const LEVEL = 'omw.picture', kept = load(LEVEL, 1, (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < LEVELS.length ? v : null)); if (kept !== null && !manual) governor.level = kept; if (params.has('level')) governor.level = Math.min(LEVELS.length - 1, Math.max(0, num('level', 0) | 0));
   const fit = (): void => { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), most = small ? 1.5e6 : 2.6e6, { scale, samples, thin } = governor.now; picture.water.thin = thin; view.scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * scale; view.samples = Math.min(samples, small ? 2 : 4); picture.resize(w, h); game.lens.aspect = w / h; };
   fit(); addEventListener('resize', fit); watchPicture(canvas, screens.el, (there) => { if (there) location.reload(); });
 
   // --- the evening -----------------------------------------------------------------------------------------------------------
-  const last = params.has('fresh') ? null : recall(); host.keeper.off = !params.has('keep') && ['fresh', 'hour', 'at', 'seed', 'level', 'manual'].some((k) => params.has(k)); // an address made for a check never writes over somebody's evening
+  const last = params.has('fresh') ? null : recall(); host.keeper.off = !manual && ['fresh', 'hour', 'at'].some((k) => params.has(k)); // a shared link with these never writes over somebody's evening
   host.begin(last, SEA.start); const asked = num('hour', NaN); game.clock.hour = Number.isFinite(asked) ? mod(asked, 24) : last?.hour ?? GOLD;
   const sand = SEA.beaches.find((b) => b.name === params.get('at')); if (sand) { game.start(sand.x + 45 * Math.cos(sand.yaw), sand.z + 45 * Math.sin(sand.yaw), sand.yaw + Math.PI); flow.go('play'); } // for checks: just in front of a beach, heading in
   const wake = (): void => sound.start(); for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wake, true); input.onPress(() => { wake(); return false; }); // browsers allow sound only inside a press
-  document.addEventListener('visibilitychange', () => { if (document.hidden) host.keeper.now(); }); addEventListener('pagehide', () => host.keeper.now());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) host.keeper.now(); sound.hush(document.hidden || flow.over === 'hidden'); }); // also with the menu open addEventListener('pagehide', () => host.keeper.now());
 
   const step = (dt: number): void => { const { board: b } = game; input.update(dt, b.mode === 'air', b.mode === 'under'); host.drive(dt, (to) => input.give(to)); view.look.fade.value = beach.fade; game.step(dt); host.after(dt); };
   const key = (type: 'keydown' | 'keyup', code: string): void => { dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true })); };

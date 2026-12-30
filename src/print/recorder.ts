@@ -45,7 +45,7 @@ export class Recorder {
   /** The rides of the day so far, to be kept until the next visit. */
   keep(): { rides: readonly RideLine[]; from: number | null } { return { rides: this.kept.map((k) => k.line), from: this.kept[0]?.from ?? null }; }
   /** Goes on with the rides of the last visit. */
-  restore(rides: readonly RideLine[]): void { this.kept.splice(0); for (const line of rides) { let list: Sample[]; try { list = unpack(line.data); } catch { continue; } /* a damaged ride is left out; the evening goes on */ if (list.length < 2) continue; const a = list.map((s) => s.a); this.kept.push({ line, long: Math.max(...a) - Math.min(...a), from: list[0]!.hour, to: list[list.length - 1]!.hour }); } }
+  restore(rides: readonly RideLine[]): void { this.kept.splice(0); for (const line of rides) try { const list = unpack(line.data); if (list.length < 2) continue; const a = list.map((s) => s.a); this.kept.push({ line, long: Math.max(...a) - Math.min(...a), from: list[0]!.hour, to: list[list.length - 1]!.hour }); } catch { /* damaged: this ride is left out, the evening goes on */ } }
   /** Ends the day and starts a new one: the print, or null when there was no ride. */
   end(place: string, now: Date): DayPrint | null {
     if (this.going) this.close(false); const list = this.kept.splice(0); if (!list.length) return null; const two = (v: number): string => String(v).padStart(2, '0'), date = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;

@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 /** The licences of everything that ships, at the end of the page: the build strips them from the code. */
 const licences = {
   name: 'licences',
-  transformIndexHtml: (html: string): string => `${html}\n<!--\nOne More Wave is made with the works below.\n\n${[['three.js', 'node_modules/three'], ['Young Serif', 'node_modules/@fontsource/young-serif'], ['Figtree', 'node_modules/@fontsource/figtree'], ['Claude Code Game Studios (parts of the test hook)', '.claude']].map(([name, at]) => `=== ${name} ===\n${readFileSync(`${at}/LICENSE`, 'utf8').trim().replaceAll('--', '- -')}`).join('\n\n')}\n-->\n`,
+  apply: 'build' as const,
+  transformIndexHtml: (html: string): string => `${html}\n<!--\nOne More Wave is made with the works below.\n\n${[['three.js', 'node_modules/three'], ['Young Serif', 'node_modules/@fontsource/young-serif'], ['Figtree', 'node_modules/@fontsource/figtree'], ['Claude Code Game Studios (parts of the test hook)', '.claude']].map(([name, at]) => `=== ${name} ===\n${readFileSync(`${at}/LICENSE`, 'utf8').trim().replaceAll('--', '- -')}`).join('\n\n')}\n\n=== Hash without Sine (in the shaders) ===\nCopyright (c) 2014 David Hoskins, MIT License, same terms as above. shadertoy.com/view/4djSRW\n-->\n`,
 };
 
 export default defineConfig(({ mode }) => ({

@@ -27,7 +27,7 @@ export class Input {
   constructor(target: HTMLElement, settings: Settings) {
     this.settings = settings; const r = (this.reader = new Reader(matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', () => settings.now)), now = (e: Event): number => e.timeStamp / 1000;
     r.onPress = () => { let used = false; for (const f of [...this.presses]) used = f() === true || used; return used; }; r.onMenu = () => { for (const f of [...this.menus]) f(); }; r.onStep = (s) => { for (const f of [...this.steps]) f(s); };
-    addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || ownsKey(e)) return; if (r.key(e.code, true, now(e), e.repeat)) e.preventDefault(); }); addEventListener('keyup', (e) => r.key(e.code, false, now(e)));
+    addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || ownsKey(e)) return; if (r.key(e.code, true, now(e), e.repeat)) e.preventDefault(); }); addEventListener('keyup', (e) => { if (e.key === 'Meta') r.release(); else r.key(e.code, false, now(e)); }); // a Mac does not tell of keys let go while Command is held
     addEventListener('pointerdown', (e) => { if (e.target !== target) r.device = e.pointerType === 'mouse' ? 'mouse' : 'touch'; }, true);
     // thumbs come as pointer events; the mouse as mouse events, because only they tell of every button
     target.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); r.touch(e.pointerId, 'down', e.clientX, e.clientY); if (e.isTrusted) target.setPointerCapture(e.pointerId); });

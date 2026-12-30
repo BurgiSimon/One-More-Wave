@@ -18,7 +18,7 @@ Two things to do: lean, and get low.
 |---|---|---|---|---|
 | Lean | ← → or A D | move left, right | drag a thumb left, right | left stick |
 | Low | Space | hold a button | second thumb, or pull down | A or a trigger |
-| Flip in the air | ↑ ↓ | | | |
+| Flip in the air | ↑ ↓ | | | stick up, down |
 | Menu | Esc | top right corner | top right corner | Start |
 
 Lean toward the wave to climb, away from it to drop. Everything else is one rule: **get low while the water presses you down, let go, and you are thrown forward.**

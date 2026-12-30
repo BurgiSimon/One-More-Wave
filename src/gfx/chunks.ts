@@ -12,6 +12,7 @@ uniform vec4 uFire;
 // what the fire on the beach adds to a surface at p that faces n
 vec3 fireLight(vec3 p, vec3 n) { vec3 l = uFire.xyz - p; float d = length(l); return vec3(1., .33, .075) * uFire.w * smoothstep(-.45, .75, dot(n, l / d)) * 4.6 / (1. + d * d * .55); }
 float sat(float x) { return clamp(x, 0., 1.); }
+// Hash without Sine, Copyright (c) 2014 David Hoskins, MIT, shadertoy.com/view/4djSRW (two-dimensional short form)
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(.8, .6, -.6, .8) * p * 2.03 + 17.; a *= .5; } return v; }

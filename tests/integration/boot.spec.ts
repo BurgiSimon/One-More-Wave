@@ -1,6 +1,7 @@
 // The finished page, built into one file and opened from disk, played through the hook of src/hook.ts.
 // npm run smoke runs only the @boot test. Pictures are drawn in software here: most steps run without one.
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -12,7 +13,7 @@ test.beforeEach(({ page }) => { errors.length = 0; page.on('pageerror', (e) => e
 test.afterEach(() => { expect(errors).toEqual([]); });
 
 /** Opens the game with its loop standing still; only `run` moves it. */
-async function open(page: Page, query = 'fresh=1&seed=7'): Promise<void> { await page.goto(`${page0}?manual=1&keep=1&${query}`); await page.waitForFunction(() => typeof window.game?.step === 'function', null, { timeout: 45_000 }); }
+async function open(page: Page, query = 'fresh=1&seed=7'): Promise<void> { await page.goto(`${page0}?manual=1&${query}`); await page.waitForFunction(() => typeof window.game?.step === 'function', null, { timeout: 45_000 }); }
 const run = (page: Page, seconds: number, draw = false): Promise<void> => page.evaluate(([n, d]) => { window.game!.step(n as number, d as boolean); }, [Math.round(seconds * 60), draw]);
 const state = (page: Page): Promise<State> => page.evaluate(() => window.game!.state as State);
 const scene = (page: Page): Promise<string> => page.evaluate(() => window.game!.scene);
@@ -51,6 +52,14 @@ test('a hidden tab stops everything until the next press', async ({ page }) => {
 
 test('the next visit goes on with the same evening', async ({ page }) => {
   await open(page); await page.keyboard.press('Space'); await run(page, 14); const a = await state(page); expect(a.hour).toBeGreaterThan(17.2); await page.keyboard.press('Escape'); await open(page, 'seed=9'); const b = await state(page); expect(b.hour).toBeCloseTo(a.hour, 6); expect(await scene(page)).toBe('title');
+});
+
+test('the day is on the shelf as soon as the sand has her, also when the page closes before the print', async ({ page }) => {
+  const day = (JSON.parse(readFileSync('dev/print.days.json', 'utf8')) as Record<string, { rides: unknown[]; from: number }>)['6']!;
+  await page.addInitScript((d) => { if (!localStorage.getItem('omw.day')) localStorage.setItem('omw.day', JSON.stringify({ version: 1, value: { hour: 18, bearing: -1.2, x: 0, z: 0, rides: d.rides, from: d.from } })); }, day);
+  await open(page, 'seed=7&at=Gull%20Sand'); for (let i = 0; i < 30 && (await scene(page)) === 'play'; i++) await run(page, 1); expect(await scene(page)).toBe('beach');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('omw.shelf') ?? 'null') as { value: { rides: unknown[] }[] } | null); expect(kept?.value).toHaveLength(1); expect(kept!.value[0]!.rides).toHaveLength(6);
+  for (let i = 0; i < 20 && (await scene(page)) !== 'print'; i++) await run(page, 1); await run(page, 0.5); expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('omw.shelf')!) as { value: unknown[] }).value.length)).toBe(1);
 });
 
 test('riding onto the sand ends the day with a print, and one press leads back to sea', async ({ page }) => {

@@ -25,7 +25,7 @@ export class Panel {
     if (!this.open) return; this.page!.leave?.(); this.stack.length = 0; delete this.el.dataset.open; delete this.beside.dataset.open; this.el.inert = true; const b = this.before; this.before = null; if (b?.isConnected && b !== document.body) b.focus({ preventScroll: true }); else (document.activeElement as HTMLElement | null)?.blur(); this.closed();
   }
   /** Shows the page again as things stand now. */
-  sync(): void { this.page?.enter?.(); }
+  sync(): void { const held = this.body.contains(document.activeElement); this.page?.enter?.(); if (held && !this.body.contains(document.activeElement)) this.focus(this.page?.first?.()); } // a page may build its buttons anew
   /** Arrows and the pad. */
   step(s: Step): void {
     const p = this.page; if (!p) return; if (s === 'back' || s === 'menu') { answer.tap(); this.back(); return; } const rows = p.rows(), i = rows.findIndex((r) => r.el.contains(document.activeElement)), r = rows[i];

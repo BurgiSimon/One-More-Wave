@@ -24,6 +24,8 @@ function drawn(press: Press, day: DayPrint, canvas: HTMLCanvasElement, wide: num
 async function asPicture(press: Press, day: DayPrint, canvas: HTMLCanvasElement): Promise<Blob | null> {
   try { await letters(); const blob = await press.png(day), img = new Image(PRINT_W, PRINT_H); img.src = URL.createObjectURL(blob); img.alt = press.altText(day); img.className = 'paper'; img.draggable = true; await img.decode(); if (canvas.isConnected) canvas.replaceWith(img); else URL.revokeObjectURL(img.src); return blob; } catch { return null; }
 }
+/** Lets go of the finished picture in here. */
+const forget = (el: HTMLElement): void => { for (const i of el.querySelectorAll('img')) URL.revokeObjectURL(i.src); };
 /** "Save this print": answers in its own words. */
 function saveButton(press: Press, day: DayPrint, ready: () => Promise<Blob | null>): HTMLButtonElement {
   let back = 0; const rest = (): void => { clearTimeout(back); say(b, 'Save this print'); }, b = button('Save this print', () => { void keep(); });
@@ -40,18 +42,19 @@ function saveButton(press: Press, day: DayPrint, ready: () => Promise<Blob | nul
 export class PrintView {
   readonly el = make('section', 'print'); private readonly go: HTMLButtonElement; private readonly deeds = make('div', 'deeds'); private save: HTMLButtonElement | null = null; private frame = 0; private finish: (() => void) | null = null;
   /** Presses count: every key was up for half a second since it came. */ private ready = false;
-  private readonly press: Press;
-  constructor(press: Press, onward: () => void) { this.press = press; this.el.setAttribute('aria-label', 'Print of the day'); this.go = button('One more wave', () => { if (this.ready) onward(); }, 'filled'); this.el.inert = true; this.el.addEventListener('pointerdown', () => this.finish?.()); }
+  private readonly press: Press; private readonly note: (i: number) => void;
+  /** `note(i)` is played as ride `i` begins to draw itself. */
+  constructor(press: Press, onward: () => void, note: (i: number) => void = () => {}) { this.press = press; this.note = note; this.el.setAttribute('aria-label', 'Print of the day'); this.go = button('One more wave', () => { if (this.ready) onward(); }, 'filled'); this.el.inert = true; this.el.addEventListener('pointerdown', () => this.finish?.()); }
   get on(): boolean { return 'open' in this.el.dataset; }
   /** Shows the day; without one only the way on. `calm`: complete at once. */
   show(day: DayPrint | null, calm: boolean): void {
-    if (this.on) return; this.ready = false; this.save = null; this.deeds.replaceChildren(this.go); this.el.replaceChildren(this.deeds); this.el.toggleAttribute('data-empty', !day); if (day) this.lay(day, calm); this.el.inert = false; void this.el.offsetWidth; this.el.dataset.open = ''; this.focus();
+    if (this.on) return; forget(this.el); this.ready = false; this.save = null; this.deeds.replaceChildren(this.go); this.el.replaceChildren(this.deeds); this.el.toggleAttribute('data-empty', !day); if (day) this.lay(day, calm); this.el.inert = false; void this.el.offsetWidth; this.el.dataset.open = ''; this.focus();
   }
   private lay(day: DayPrint, calm: boolean): void {
     const canvas = make('canvas', 'paper'), sheet = make('div', 'sheet', canvas); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', this.press.altText(day)); let made: Promise<Blob | null> | null = null; const picture = (): Promise<Blob | null> => (made ??= asPicture(this.press, day, canvas));
-    this.save = saveButton(this.press, day, picture); this.deeds.append(this.save); this.el.prepend(sheet); const wide = sheet.clientWidth, n = day.rides.length, each = Math.min(0.35, 4 / Math.max(1, n)), from = performance.now() + 550;
+    this.save = saveButton(this.press, day, picture); this.deeds.append(this.save); this.el.prepend(sheet); const wide = sheet.clientWidth, n = day.rides.length, each = Math.min(0.35, 3.5 / Math.max(1, n)), from = performance.now() + 550; let heard = 0;
     const last = (): void => { cancelAnimationFrame(this.frame); this.finish = null; drawn(this.press, day, canvas, wide); void picture(); }; if (calm) { void letters().then(last); return; } drawn(this.press, day, canvas, wide, 0); this.finish = last;
-    const step = (): void => { const k = (performance.now() - from) / 1000 / each; if (k >= n) { last(); return; } if (k > 0) drawn(this.press, day, canvas, wide, k); this.frame = requestAnimationFrame(step); }; this.frame = requestAnimationFrame(step);
+    const step = (): void => { const k = (performance.now() - from) / 1000 / each; if (k >= n) { last(); return; } if (k > 0 && heard <= k) this.note(heard++); if (k > 0) drawn(this.press, day, canvas, wide, k); this.frame = requestAnimationFrame(step); }; this.frame = requestAnimationFrame(step);
   }
   /** `quiet`: seconds since every key is up. */
   update(quiet: number): void { if (this.on && !this.ready && quiet >= 0.5) this.ready = true; }
@@ -90,5 +93,5 @@ function drag(row: HTMLElement): void {
 function alone(press: Press, shelf: ShelfLike, panel: Panel, day: DayPrint): Page {
   const canvas = make('canvas', 'paper'), sheet = make('div', 'sheet', canvas), back = backRow(panel); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', press.altText(day)); let made: Promise<Blob | null> | null = null; const picture = (): Promise<Blob | null> => (made ??= asPicture(press, day, canvas));
   const save = saveButton(press, day, picture); let sure = false; const gone = button('Let it go', (b) => { if (!sure) { sure = true; say(b, 'Let it go for good'); return; } shelf.remove(day.id); panel.back(); }); gone.addEventListener('blur', () => { sure = false; say(gone, 'Let it go'); }); 
-  const rows: Row[] = [back, { el: save, hold: () => save }, { el: gone, hold: () => gone }]; return { name: press.altText(day), move: (way) => { const on = document.activeElement; if (on === save && way > 0) gone.focus(); else if (on === gone && way < 0) save.focus(); return true; }, el: make('div', 'page alone', make('div', 'group', back.el), sheet, make('div', 'choices', save, gone)), rows: () => rows, enter() { void letters().then(() => { if (!canvas.isConnected) return; drawn(press, day, canvas, sheet.clientWidth); void picture(); }); } };
+  const rows: Row[] = [back, { el: save, hold: () => save }, { el: gone, hold: () => gone }]; return { name: press.altText(day), move: (way) => { const on = document.activeElement; if (on === save && way > 0) gone.focus(); else if (on === gone && way < 0) save.focus(); return true; }, el: make('div', 'page alone', make('div', 'group', back.el), sheet, make('div', 'choices', save, gone)), rows: () => rows, enter() { void letters().then(() => { if (!canvas.isConnected) return; drawn(press, day, canvas, sheet.clientWidth); void picture(); }); }, leave() { forget(sheet); } };
 }

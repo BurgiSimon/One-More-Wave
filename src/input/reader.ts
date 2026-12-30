@@ -61,7 +61,7 @@ export class Reader {
     if (repeat) return this.enabled ? ours : code in STEPS; this.used('keys');
     const stutter = t - (this.last.get(code) ?? -9) < N.stutter, was = this.down.has(id); this.last.set(code, t); this.down.add(id); if (!this.enabled) return this.ask(code);
     if ((MENU_KEYS as readonly string[]).includes(code)) { if (!stutter && !was) this.onMenu(); return true; }
-    if (left || right) this.steer = 'keys'; const own = c.keyLow === code, flips = this.airborne && upDown !== 0 && !own;
+    if (left || right) this.steer = 'keys'; const own = c.keyLow === code, flips = this.airborne && upDown !== 0 && !own && !left && !right;
     if (stutter || was) { if (low) this.lows.add(id); return ours; }
     if (flips) { this.hands.flip = upDown; if (low) this.lows.add(id); } else if (low) this.getLow(id);
     if (ours || ordinary(code)) this.press(); return ours;
