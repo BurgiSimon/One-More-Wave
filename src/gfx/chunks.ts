@@ -37,13 +37,13 @@ vec4 clouds(vec3 d) {
     float fi = float(i), at = (fi + .5) * 60. - 180. + (hash(vec2(fi, 2.)) - .5) * 34., big = .6 + .7 * hash(vec2(fi, 5.)); vec2 p = vec2(mod(az - at + 180., 360.) - 180., e - 2.4) / big; if (abs(p.x) > 17. || p.y > 12.) continue;
     float near = 9., lit = 0.; for (int k = 0; k < 9; k++) { float fk = float(k), x = (fk / 8. - .5) * 23. + (hash(vec2(fi, fk)) - .5) * 3., hgt = (1. - abs(x) / 15.) * (3. + 6.5 * hash(vec2(fk, fi + 7.))), r = 1.9 + 1.9 * hash(vec2(fk + 3., fi)); vec2 q = p - vec2(x, max(hgt - r * .6, 0.)); float u = length(q) - r; if (u < near) { near = u; lit = dot(q / r, normalize(vec2(uSunDir.x > d.x ? .5 : -.5, 1.))); } }
     float ragged = (fbm(p * .9 + fi * 7.) - .5) * 1.7 + (fbm(p * 2.7) - .5) * .7, solid = smoothstep(.45, -.35, near + ragged) * smoothstep(-.6, .9, p.y + ragged * .5); vec3 c = mix(mix(uFoamShade, uFoamTint, .42), uFoamTint * 1.02, max(smoothstep(-.35, .55, lit + ragged * .4), smoothstep(-.9, .1, near + ragged) * smoothstep(.5, 3., p.y))); c = mix(c, vec3(1., .74, .54), .20 * smoothstep(1.8, 0., p.y));
-    c = mix(c, uFoamTint, .7 * (1. - solid)); c = mix(c, uHaze, .28 + .2 * smoothstep(3., 0., p.y)); o = mix(o, vec4(c, 1.), solid * day * .95);
+    c = mix(c, uHaze, .28 + .2 * smoothstep(3., 0., p.y)); c = mix(uFoamTint * 1.02, c, smoothstep(.55, 1., solid)); /* light at the rim, never a line round it */ o = mix(o, vec4(c, 1.), solid * day * .95);
   }
   if (day < .99) {
     float band = smoothstep(1.2, 3.2, e) * smoothstep(17., 6., e); vec2 p = vec2(az, e); float t = around(p), under = around(p - vec2(0., .55)); float solid = smoothstep(.54, .66, t) * band; float a = acos(clamp(dot(normalize(d.xz + 1e-6), normalize(uSunDir.xz + 1e-6)), -1., 1.)) / DEG, w = exp(-(a / 55.) * (a / 55.));
     vec3 c = mix(mix(uFar, uMid, .55) * .92, mix(uMid, uNear, .35), w); c = mix(c, mix(uNear, uKey.rgb, .3) * 1.05, sat((t - under) * 7. + .15) * (.25 + .75 * w)); o = mix(o, vec4(c, 1.), solid * (1. - day) * mix(.82, .5, uNight));
   }
-  return o;
+  return vec4(o.rgb / max(o.a, .001), o.a); // the colour itself: whoever paints with it multiplies by a
 }
 `;
 export const SKY_READ = /* glsl */ `
