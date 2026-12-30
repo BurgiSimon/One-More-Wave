@@ -4,5 +4,6 @@
   "giant": [15, 11, 4.5, 14, 11, 64], "giantTube": [9, 2.5, 2.6, 5, 7, 70],
   "calm": [44, 62],
   "uprightRide": [8, 0.8, 2.4, -1, -3, 60], "uprightTube": [4.2, 0.5, 1.6, -5, -2, 76], "uprightGlide": [10, 0.6, 4.8, 2, -8, 60], "uprightRun": [7.6, 0.6, 3.5, 2, -7, 68],
-  "runAt": [8.5, 13], "runIn": 1.4, "kick": 0.35
+  "runAt": [8.5, 13], "runIn": 1.4, "kick": 0.35,
+  "free": 0.42, "freeUpright": 0.15, "stepOut": 5
 }
