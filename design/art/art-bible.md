@@ -17,14 +17,14 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 | riding left | mirror: x = 1 - x | | | | | |
 | tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .57 | .50 | .38 .37 |
 | gliding | 44° | 10, 1, 4.6 | 4°, -8° | 18%; .52 .78 | .33 | .27 .10 |
-| air | 46° | 8, 4, 4.2 | 4°, 7° | 16%; .77 .40 | .64 | .29 .43 |
+| air | 46° | 8, 4, 4.2 | 4°, 5° | 16%; .77 .40 | .64 | .29 .43 |
 | title | 38° | 15, 10, 2.8 | 12°, 4° | 11%; .83 .68 | .60 | .105 .34 |
 | beach | 36° | 9 m from the fire, 1.5 up | to the disc | 22%, seated; .60 .78 | .40 | .30 .13 |
 | upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 14%; .68 .53 | .45 | .14 .30 |
 | upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .74 .53 | .48 | .32 .39 |
 
 - On a face the eye stays 1.5 m ahead of the curl or 9 m beachward.
-- Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her: 1.2°/s in the picture, 6°/s when 10° outside it.
+- Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her, as fast as `clock-and-light.md`, rule 6, allows.
 
 ## 3 Shapes
 - Long S curves, no straight run over 12 m.
@@ -36,18 +36,18 @@ sRGB as on screen, `#` left out. Sun, moon: degrees.
 
 | H | name | zenith | mid | near sun | opposite | disc | light | strength | ambient | deep | face | lip | shallow | foam lit | foam shade | haze | sun | moon | stars | bio |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | deep night | 060D24 | 14305F | 465F9C | 231F4E | FFF4DC | BFD3FF | .42 | 1C2F63 | 04142C | 0C3D5C | 2E9DA6 | 1B6072 | C6D8F2 | 4C6596 | 2C4677 | -50 | 13 | 1 | 1 |
+| 0 | deep night | 060D24 | 14305F | 465F9C | 231F4E | FFF4DC | BFD3FF | .42 | 1C2F63 | 04142C | 0C3D5C | 2CA4AC | 1B6072 | C6D8F2 | 4C6596 | 2C4677 | -50 | 13 | 1 | 1 |
 | 4.5 | first light | 101B45 | 34427F | DC8792 | 3B4478 | FBE9CF | AFC0F5 | .38 | 3A4580 | 0A1D3B | 1F5570 | 6FB7B0 | 3C7C88 | C9CDEB | 6670A3 | 7E76A0 | -9 | 5 | .35 | .6 |
-| 5.8 | sunrise | 4C74B0 | C9A5B8 | FFB07A | B9A4C4 | FF7A45 | FFB48C | .75 | 8C86B8 | 17405C | 2A7A8C | B4E6CF | 7FC4BC | FFE3D3 | A99CC4 | E9B8AC | 1 | -6 | 0 | .05 |
-| 7.5 | early | 2F7BC8 | 93C3E3 | FFE3B4 | BFD9EA | FFF6DA | FFE2B0 | 1.05 | 7FA3CF | 0B4668 | 1B93A6 | 9FEBD2 | 6FD0C4 | FFF6E6 | 9DB7D8 | D6E0E2 | 14 | -20 | 0 | 0 |
-| 9.5 | morning | 1768C2 | 6FB4E6 | DCEFF2 | B4DBF0 | FFFBEA | FFF1D2 | 1.3 | 7FB0DE | 07426F | 0E90B0 | 8CF0DA | 62D8CC | FFFBF2 | A2C4E4 | CBE4EE | 38 | -35 | 0 | 0 |
-| 12 | noon | 0F55B5 | 4F9FE0 | E6F1E4 | A6D8F0 | FFFDF2 | FFF8E4 | 1.5 | 6FA4DE | 083E7C | 0A8DB8 | 7DF2DE | 55DCCB | FFFEF8 | 9CBDE8 | C4E4EE | 64 | -45 | 0 | 0 |
-| 15 | late afternoon | 1F63B4 | 7FB4DA | FFE9BE | C2D6E2 | FFF6D8 | FFE6B0 | 1.3 | 7E9CCB | 0A4268 | 128C9E | A4EFC8 | 72D2BC | FFF8E6 | A4B6D8 | DDE2D4 | 36 | -30 | 0 | 0 |
-| 17 | gold | 4668AE | DE9F98 | FFB254 | A795C2 | FFF2CC | FFC274 | 1.15 | 7C78B4 | 12304F | 12808A | BDE6A0 | 7CC3A4 | FFE9C4 | A38FB8 | F2B27C | 10 | -18 | 0 | 0 |
-| 18.4 | sunset | 3A4A94 | C4708A | FF7F45 | 8468A6 | FF4B2B | FF8A4C | .8 | 6C5C9C | 1E2344 | 2B5E7C | FFB56B | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
-| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 141E42 | 29527E | E79A94 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
-| 20.2 | dusk | 131C4C | 3F4685 | B9708A | 34407A | FFD9A8 | C7B8F0 | .38 | 3C4484 | 0B1836 | 1B4770 | 7FA6C6 | 3F6C8C | CBC5E6 | 5D649C | 6C5F90 | -10 | 5 | .5 | .6 |
-| 22 | moonrise | 080F2C | 1B3468 | 6A78A8 | 1D2450 | FFEFC9 | C4D2FF | .42 | 22336B | 05152F | 0F4264 | 3CA0AE | 22657C | C8D6F2 | 506799 | 3A5080 | -28 | 11 | .9 | .9 |
+| 5.8 | sunrise | 4C74B0 | C9A5B8 | FFB07A | B9A4C4 | FF7A45 | FFB48C | .75 | 8C86B8 | 153A56 | 247A8A | 86DCC2 | 7FC4BC | FFE3D3 | A99CC4 | E9B8AC | 1 | -6 | 0 | .05 |
+| 7.5 | early | 2F7BC8 | 93C3E3 | FFE3B4 | BFD9EA | FFF6DA | FFE2B0 | 1.05 | 7FA3CF | 093F60 | 138E9E | 74E6C8 | 6FD0C4 | FFF6E6 | 9DB7D8 | D6E0E2 | 14 | -20 | 0 | 0 |
+| 9.5 | morning | 1768C2 | 6FB4E6 | DCEFF2 | B4DBF0 | FFFBEA | FFF1D2 | 1.3 | 7FB0DE | 05365E | 0898B2 | 58EDD0 | 62D8CC | FFFBF2 | A2C4E4 | CBE4EE | 38 | -35 | 0 | 0 |
+| 12 | noon | 1059BC | 5CAEEA | DCF0F2 | A6D8F0 | FFFDF2 | FFF8E4 | 1.5 | 6FA4DE | 043468 | 0798BE | 4CEFD4 | 55DCCB | FFFEF8 | 9CBDE8 | C4E4EE | 64 | -45 | 0 | 0 |
+| 15 | late afternoon | 1F63B4 | 8FBDDC | FFE9BE | C2D6E2 | FFF6D8 | FFE6B0 | 1.3 | 7E9CCB | 073A5E | 0C94A2 | 5CE6C0 | 72D2BC | FFF8E6 | A4B6D8 | DDE2D4 | 36 | -30 | 0 | 0 |
+| 17 | gold | 3E6CB4 | E9B793 | FFB040 | AFA2C6 | FFF2CC | FFC274 | 1.15 | 7C78B4 | 0B2C46 | 0B8088 | 48DCB0 | 5FB8A4 | FFE9C4 | A38FB8 | F6BC7E | 10 | -18 | 0 | 0 |
+| 18.4 | sunset | 3A4A94 | D07C82 | FF8242 | 8468A6 | FF4B2B | FF8A4C | .8 | 6C5C9C | 17213F | 1B6278 | 56C8AE | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
+| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 111C3C | 21567A | 6CB2C0 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
+| 20.2 | dusk | 131C4C | 3F4685 | B9708A | 34407A | FFD9A8 | C7B8F0 | .38 | 3C4484 | 0B1836 | 1B4770 | 62A8C4 | 3F6C8C | CBC5E6 | 5D649C | 6C5F90 | -10 | 5 | .5 | .6 |
+| 22 | moonrise | 080F2C | 1B3468 | 6A78A8 | 1D2450 | FFEFC9 | C4D2FF | .42 | 22336B | 05152F | 0F4264 | 38A8B4 | 22657C | C8D6F2 | 506799 | 3A5080 | -28 | 11 | .9 | .9 |
 
 **Blend** in OKLab, linear in hours. The disc from 17 to 18.4 holds for 60% of the way, then passes through `#FFC83D`; from 5.8 to 7.5 the reverse.
 
@@ -74,13 +74,15 @@ Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 h = height on the face, 0 to 1; the thrown sheet is 1. n = noise, 0 to 1, in resting places. phase: `src/sea/profile.ts`.
 
 - **Body** `c = mix(deep, face, S(.08,.62, h+.12*(n-.5)))`, then `mix(c, lip, .85*thin)`; `thin = S(.66,1, h+.1*(n-.5)) * S(.5,2, phase) * mix(.55, 1, S(-.2,.7, dot(viewDir, toLight)))`. Open swell: thin 0, tops 25% toward face.
-- **Bands** 6 to 10 m, ±9% brightness. **Flow lines**: noise .9 m along, 14 m up the face, warped .6 m, sheared .25 m toward the curl per metre up. ±12% brightness, 3° of normal. Never white; gone above h .85 and past 45 m.
+- **Glow**: the wall is lit from inside, `mix(c, (face*1.55 + lip*.1) * drawn, .8*glow)`; `glow` rises over `S(.16,.60, h)`, full within 5 m of the curl, a third of it 46 m down the line, 62% to 100% by how much the eye looks into the light, gone when the light is under .15. The foot stays `deep`.
+- **Long lines**: ripples 16 m across and 85 m along the swell, normal .62, only on a standing wave, h 0 to .9, gone past 200 m. The wave bends them up its wall: they show its shape. The small ripples rest there (x .42, .22).
+- **Bands** 6 to 10 m, ±12% brightness. **Flow lines**: noise .9 m along, 14 m up the face, warped .6 m, sheared .25 m toward the curl per metre up. ±21% brightness, 3° of normal. Never white; gone above h .85 and past 45 m.
 - **Ripples**: two moving normal layers, 3.1 m at slope .05, .8 m at .08, stretched 3:1 up the face.
 - **Lip line** varies ±.25 m over 9 m, ±.08 over 2.3; feathers in 2 to 4 places first.
 - **Falling lip**: .35 m thick at the root, .04 at the edge, colour lip * 1.4 when backlit; its last .2 m splits into fingers .6 to 1.4 m apart.
 - **Tube**: ceiling glows lip colour; the mouth mirrors as 3 to 5 warm crescents along the wall; behind her deep * .8.
 - **Reflection**: `.02 + .98*(1-N·V)^5`, at most .85; times .75 below h .5, .25 above h .8. Sky formula at max(2°, e) + 6°.
-- **Glints**: lozenges 4:1 along the swell, .35 m, doubling per doubling of distance past 20 m, within 5° of the mirrored light, value L*4. Path half-width 1.2° at the horizon, 5° near, 35% covered. On the face only below h .5.
+- **Glints**: lozenges 4:1 along the swell, .35 m, doubling per doubling of distance past 20 m, within 5° of the mirrored light, value L*4. Path half-width 1.2° at the horizon, 5° near, 35% covered. On the face they fade from h .36 to .70 and are half as big; at night 30% as bright.
 - **Shallow**: `mix(c, shallow*ground, exp(-depth/2.2))`; coral patches 3 to 8 m at .55, sand 1, edges soft over 8 to 20 m. Light nets above sun 20°: .9 m cells, +35%, times exp(-depth/3). On a face it shows up to h .3. Reads as pale from 250 m.
 - **Rip**: deep * .85, ripples * .3, strings of foam.
 
@@ -92,7 +94,7 @@ h = height on the face, 0 to 1; the thrown sheet is 1. n = noise, 0 to 1, in res
 
 A strand stretched past 3:1 breaks into beads. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
 
-**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: drops 2 to 5 px stretched along flight; mist at most 12% opaque, 1.6 times brighter before the light, blown 2 to 4 m back off the lip.
+**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: drops 2 to 5 px stretched along flight; mist at most 25% opaque, 1.6 times brighter before the light, blown 2 to 4 m back off the lip.
 
 **Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.6 s; white foam dims 60%. Curl line at half.
 

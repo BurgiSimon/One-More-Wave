@@ -5,10 +5,11 @@ import { Host, type Diary } from '../../../src/game/host.ts';
 import { recall, type Evening } from '../../../src/game/keep.ts';
 import type { RideLine } from '../../../src/print/print.ts';
 import type { Hands } from '../../../src/ride/board.ts';
+import { SIZE } from '../../../src/sea/field.ts';
 import { FIRST } from '../../../src/world/first.ts';
 
-const LAST: Evening = { hour: 19.3, bearing: -1.2, x: 1000, z: 300, rides: [{ way: 1, n: 2, data: 'AAAA' }], from: 18 };
-class Book implements Diary { steering = true; list: readonly RideLine[] = []; from: number | null = null; keep(): { rides: readonly RideLine[]; from: number | null } { return { rides: this.list, from: this.from }; } restore(rides: readonly RideLine[], from: number | null): void { this.list = rides; this.from = from; } }
+const LAST: Evening = { hour: 19.3, bearing: -1.2, x: 1000, z: 300, rides: [{ way: 1, n: 2, data: 'AAAA' }] };
+class Book implements Diary { steering = true; list: readonly RideLine[] = []; get rides(): number { return this.list.length; } keep(): readonly RideLine[] { return this.list; } restore(rides: readonly RideLine[]): void { this.list = rides; } }
 const make = (last: Evening | null = null): { game: Game; host: Host; book: Book } => { const game = new Game(FIRST, 7), book = new Book(), host = new Host(game, book); host.begin(last, FIRST.start); return { game, host, book }; };
 const right = (h: Hands): void => { h.lean = 1; h.low = true; h.follow = 9; };
 
@@ -18,7 +19,8 @@ describe('the host', () => {
     const { game } = make(); expect(game.ghostly).toBe(true); expect(game.lens.mode).toBe('title'); expect(game.board.o.st.amp).toBeGreaterThan(0.35); expect(game.board.side).toBe(1);
     for (let i = 0; i < 240; i++) game.step(1 / 60); expect(game.clock.hour).toBe(17.15); expect(game.board.mode).not.toBe('under');
   });
-  test('the next visit goes on with the evening of the last one', () => { const { game, book, host } = make(LAST); expect(game.clock.hour).toBe(19.3); expect(game.clock.bearing).toBe(-1.2); expect(book.list).toHaveLength(1); expect(game.board.side).toBe(-1); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); expect(host.now().from).toBe(18); });
+  test('the next visit goes on with the evening of the last one', () => { const { game, book, host } = make(LAST); expect(game.clock.hour).toBe(19.3); expect(game.clock.bearing).toBe(-1.2); expect(book.list).toHaveLength(1); expect(game.board.side).toBe(-1); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); expect(host.now().rides).toEqual(LAST.rides); });
+  test('a place far out is the same place in the sea nearby', () => { const { game } = make({ ...LAST, x: 1000 + 60 * SIZE, z: 300 - 41 * SIZE }); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); });
   test('a press takes the board without a jump', () => {
     const { game, host } = make(); for (let i = 0; i < 60; i++) { host.drive(1 / 60, right); game.step(1 / 60); } const ghost = game.hands.lean, { x, z } = game.board.p, yaw = game.lens.yaw; game.flow.go('play'); expect(game.ghostly).toBe(false); host.drive(1 / 60, right); game.step(1 / 60);
     expect(Math.abs(game.hands.lean - ghost)).toBeLessThan(0.1); expect(Math.hypot(game.board.p.x - x, game.board.p.z - z)).toBeLessThan(0.5); expect(Math.abs(game.lens.yaw - yaw)).toBeLessThan(0.05); for (let i = 0; i < 40; i++) host.drive(1 / 60, right); expect(game.hands.lean).toBe(1); expect(game.hands.low).toBe(true);
@@ -31,5 +33,6 @@ describe('the host', () => {
     const { game, host } = make(); for (const dt of [0, 0, -0.01, 1 / 60, 0, NaN, 5, 1 / 60]) { host.drive(dt, right); game.step(dt); host.after(dt); } const { board: b, lens: l, clock: c } = game;
     for (const v of [b.p.x, b.p.y, b.p.z, b.v.x, b.speed, b.load, b.rail, b.lean, l.eye.x, l.eye.y, l.eye.z, l.yaw, l.pitch, l.fov, c.hour, game.t]) expect(Number.isFinite(v)).toBe(true);
   });
+  test('a ride is written down at its end, also while the light is held', () => { const { game, host, book } = make(); game.settings.set('hold', true); game.flow.go('play'); book.list = LAST.rides; host.after(1 / 60); expect(recall()?.rides).toHaveLength(1); });
   test('hold and calm reach the clock and the lens at once', () => { const { game } = make(); game.settings.set('hold', true); game.settings.set('lens', 'calm'); expect([game.clock.hold, game.clock.calm, game.lens.calm]).toEqual([true, true, true]); });
 });

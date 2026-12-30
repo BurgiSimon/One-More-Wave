@@ -1,7 +1,7 @@
 # Story 001: The hour moves only on a wave
 
 > **Epic**: Clock and light
-> **Status**: In Progress
+> **Status**: In Review
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: M
@@ -11,6 +11,7 @@
 ## Context
 **Design**: Clock, rules 1 to 12
 **ADR**: ADR-0004 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-clock-001, TR-clock-002
 
 ## Acceptance Criteria
 - [ ] Clock criteria 1, 2, 4, 5, 7, 10 as tests in `tests/unit/light/`

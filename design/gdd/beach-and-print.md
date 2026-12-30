@@ -22,7 +22,7 @@ This picture is the evening I just had; only I could have drawn it.
 **3. The scene.** She faces the sea, knees up, hat on; breathes every 4 s, turns her head now and then (8 to 14 s). Fire 1.4 m ahead to the right, 0.5 m tall, `#FF9A4A`, wandering 12% at 3 to 7 Hz; by day smoke. Board upright in the sand 2.2 m to her right, leaning 8 degrees; its groove runs to the water.
 Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horizon at 58% of the height, sliding right 0.05 m/s and 0.8 m at most. It turns along the shore until the sun or the moon stands in the picture (64 degrees at most). Upright phone: 9 m, she in the lower middle, the board 1.45 m from her.
 
-**4. The print arrives.** Rises in 0.7 s, 84% of the height or the width less 32 px, tilted 1.5 degrees, right half (upright: centre). Rides draw themselves in order, 0.35 s each, 4 s at most; a press finishes them. The button is there at once; input counts 0.5 s after all keys are up.
+**4. The print arrives.** Rises in 0.7 s, 84% of the height or the width less 32 px, tilted 1.5 degrees, right half (upright: centre). Rides draw themselves in order, 0.35 s each, 3.5 s at most, each with one plucked note; a press finishes them. The button is there at once; input counts 0.5 s after all keys are up.
 
 **5. Recording.** A ride is the time the clock says `carried` with the player steering, held light or not. Airs and gaps under 1.5 s belong to it; another line of swell is another ride. Kept from 3 s and 25 m. 20 samples a second, 7 bytes:
 
@@ -89,4 +89,4 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 6. Every line colour is 3:1 or more on the paper.
 7. PNG under 1 MB, ready in 300 ms on the phone.
 8. 24 days of 24 rides survive a reload unchanged.
-9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. A bot is on a wave within 15 s from every rip start.
+9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. A bot is on a wave within 18 s from every rip start.

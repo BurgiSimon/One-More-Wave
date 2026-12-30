@@ -28,3 +28,8 @@ describe('the lighthouse', () => {
   test('turns once in nine seconds', () => { stand(22); s.run(3); const angle = (): number => { const q = beams()[0]!; return Math.atan2(q.toZ - q.z, q.toX - q.x); }, first = angle(); s.run(9); expect(Math.abs(Math.atan2(Math.sin(angle() - first), Math.cos(angle() - first)))).toBeLessThan(0.05); s.run(4.5); expect(Math.cos(angle() - first)).toBeLessThan(-0.98); });
   test('never blinds: the beam is thin when it points at the eye', () => { let toward = 1, aside = 0; stand(22); s.run(3); s.run(9, () => { const e = s.game.moment.lens.eye, q = beams()[0]!, to = Math.cos(Math.atan2(q.toZ - q.z, q.toX - q.x) - Math.atan2(e.z - q.z, e.x - q.x)); if (to > 0.995) toward = Math.min(toward, q.strength); if (Math.abs(to) < 0.3) aside = Math.max(aside, q.strength); }); expect(toward).toBeLessThan(aside * 0.35); });
 });
+
+test('while the menu stops the sea the lights still follow the hour, and nothing else happens', () => {
+  const [x, z] = off(beach, 80); s.stand(x, z, 12); s.run(0.5); const lit = (): number => of(GLOW.halo).filter((q) => q.size === 5 && near(q, beach, 90)).length; expect(lit()).toBe(0); s.game.flow.over = 'menu'; s.marks = []; const t = s.game.t, bell = s.places.bells[0]!.at.y; s.game.pickHour(22); s.run(3);
+  expect(s.game.t).toBe(t); expect(lit()).toBeGreaterThanOrEqual(2); expect(s.marks.length).toBe(0); expect(s.places.bells[0]!.at.y).toBe(bell); expect(s.game.moment.heard.length).toBe(0); s.game.flow.over = 'none';
+});

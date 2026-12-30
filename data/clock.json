@@ -1,0 +1,7 @@
+{
+  "$about": "How the one clock of the game behaves: design/gdd/clock-and-light.md, Tuning Knobs. Pairs are lively and calm.",
+  "easeIn": [2, 3], "easeOut": [3, 4],
+  "offLine": 14, "swingOut": [14, 8], "swingIn": [3, 2],
+  "clouds": [6, 2],
+  "aheadMax": 34, "toBeach": 3.5, "climb": 2.5
+}

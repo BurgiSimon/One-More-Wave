@@ -1,38 +1,38 @@
 # One More Wave
 
-A chill surfing game for the browser. A whole sea of peeling waves, and nothing to win or lose: ride one left or right, sit in the tube, fly off the lip, turn off, cross the swells, find an island, do one more turn.
+A calm surfing game for the browser. The sun only moves while a breaking wave carries you: sit on the water and the gold stays, ride and the evening goes on. There is nothing to win and nothing to lose. The day ends when you ride up onto a beach where a fire is burning.
 
 **[Play it here](https://burgisimon.github.io/One-More-Wave/)**
 
-![The title screen: big lettering standing on the horizon at sunset, a surfer trimming below it](docs/title.jpg)
+![The title: the name stands on the horizon with the sun inside its O, a surfer trims along a wave below it](docs/title.jpg)
 
-| In the tube | On the face |
+| Under the lip | At the fire |
 |---|---|
-| ![Riding inside the barrel, looking out at the sun](docs/tube.jpg) | ![Dropping down a green wave with the sun low on the horizon](docs/face.jpg) |
+| ![Inside the tube, looking out at the light](docs/tube.jpg) | ![Riding up to a beach with huts, palms and a fire](docs/fire.jpg) |
 
 ## How to ride
 
-Right turns right and left turns left, wherever the board is pointing.
+Two things to do: lean, and get low.
 
 | | Keyboard | Mouse | Touch | Gamepad |
 |---|---|---|---|---|
-| Turn | ← → or A D | move left, right | drag left, right | left stick |
-| Hold | Space | press the button | pull down, or a second thumb | A or right trigger |
-| Flip in the air | ↑ ↓ | scroll | swipe up | right stick |
-| Menu | Esc | Esc or the button top right | button top right | Start |
+| Lean | ← → or A D | move left, right | drag a thumb left, right | left stick |
+| Low | Space | hold a button | second thumb, or pull down | A or a trigger |
+| Flip in the air | ↑ ↓ | | | stick up, down |
+| Menu | Esc | top right corner | top right corner | Start |
 
-**On a wave**, turning toward it climbs and turning away drops.
+Lean toward the wave to climb, away from it to drop. Everything else is one rule: **get low while the water presses you down, let go, and you are thrown forward.**
 
-- **Speed:** hold on the way down, let go at the bottom.
-- **Airs:** hold, head straight up, let go at the lip. In the air, steer to spin and hold to grab the board.
-- **Tube:** when the wave throws over, stay low and keep still.
-- **Leave:** keep turning away and you ride off over the flats.
+- **Speed:** low at the bottom of the wave, let go as you climb.
+- **Tube:** low and still under the lip, and the wave closes over you.
+- **Air:** climb fast and straight at the lip. Lean to spin, low to grab the board.
+- **Out at sea** every swell is a hill. Ride down its front, let go near its top and you hop off its back.
 
-**At sea** every swell is a hill. Ride straight at one, hold, and let go as it lifts you to fly off its back. Ride along its face, left or right, and it stands up into a wave. Out there are islands, sea stacks, an arch to ride through, reefs with hollow waves, banks with ramps, and deep water with big rolling swell.
+Falls last three seconds and cost nothing. Reefs, islands and beaches always stand in the same place, and their waves always break the same way, so the sea can be learnt. Smoke by day and lamps at night show where to go. Each day you end on the sand leaves a print on the shelf, drawn from your rides.
 
-The menu has five times of day, boards, cameras, separate music and surf volumes, and "Just watch", which lets the game surf by itself.
+The menu can hold the light where you like it, let the sea surf by itself ("Just watch"), and has boards, captions, a calm lens, larger words and free choice of keys. The game remembers your evening in the browser and sends nothing anywhere.
 
-It needs a browser with WebGL 2. Sound starts with your first click or key press.
+It needs a browser with WebGL 2. Sound starts with your first press.
 
 ## Working on it
 
@@ -41,15 +41,30 @@ npm install
 ```
 
 ```bash
-npm run build
+npm run dev
 ```
 
-The build writes a single file, `dist/index.html`, with everything inside it (code, fonts, sound). It has no server side and also runs when opened straight from disk.
+| | |
+|---|---|
+| `npm run build` | the published page, in `dist/` |
+| `npm run build:single` | one file with everything in it, `dist-single/index.html`; opens straight from disk |
+| `npm run test:unit` | the rules of sea, board, light, sound and screens |
+| `npm run test:e2e` | the finished page in a real browser |
+| `npm run ride` | rides every reef without a screen and prints how each wave went |
+| `node tools/play.mjs` | plays the real page step by step from the command line |
 
-`npm run feel` rides a wave without a screen and prints how it went, `node tools/sea.mjs 60 7` does the same all over the open sea. [DESIGN.md](DESIGN.md) explains how the pieces fit together.
+There are no picture, model or sound files: sea, islands, surfer, sounds and music are made by the code when the page opens. The numbers that shape the game are in [data](data).
 
-Every push to `main` builds the game and publishes it to GitHub Pages ([workflow](.github/workflows/pages.yml)).
+| Read | For |
+|---|---|
+| [design/gdd/game-concept.md](design/gdd/game-concept.md) | the idea and its five pillars |
+| [design/gdd](design/gdd) | the rules of sea, riding, light, beach |
+| [design/art](design/art), [design/ux](design/ux) | how it looks, and what it says |
+| [docs/architecture](docs/architecture) | how the code is built, and why |
+| [production/decision-log.md](production/decision-log.md) | every larger choice, with what was not chosen |
+
+This is the second version, written again from an empty folder with [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios): its agents, rules and templates are in [.claude](.claude). Every push to `main` is tested and published ([workflow](.github/workflows/pages.yml)).
 
 ## Made with
 
-[three.js](https://threejs.org) (MIT). The typefaces are Kalnia, Jost and Chonburi, all under the SIL Open Font License; the licence texts are in [src/fonts](src/fonts). The sea, the sounds and the music are generated by the code in this repository.
+[three.js](https://threejs.org) (MIT), [Young Serif](https://github.com/noirblancrouge/YoungSerif) and [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License). The full licence texts are at the end of the published page's source.

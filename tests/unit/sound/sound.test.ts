@@ -14,6 +14,7 @@ const param = (): { p: AudioParam; sent: number[] } => { const sent: number[] = 
 
 describe('a knob', () => {
   test('leaves out what nobody can hear, but always reaches silence', () => { const { p, sent } = param(), d = new Dial(p, 1); d.to(1.004, 0); expect(sent).toEqual([]); d.to(0.8, 0); d.to(0.0001, 0); d.to(0, 0); d.to(0, 0); expect(sent).toEqual([0.8, 0.0001, 0]); });
+  test('opens a filter evenly in pitch, and shuts it in one go even while it opens', () => { const sent: [number, number][] = [], cancel = vi.fn(), d = new Dial({ value: 0, setTargetAtTime: (v: number, at: number) => sent.push([v, at]), cancelScheduledValues: cancel } as unknown as AudioParam, 600); d.open(9600, 2, 0.2); expect(sent.map(([v]) => Math.round(v))).toEqual([1200, 2400, 4800, 9600]); expect(sent[3]![1]).toBeCloseTo(2.45); d.open(9600, 2.1); expect(sent).toHaveLength(4); d.open(600, 2.2); expect(cancel).toHaveBeenLastCalledWith(2.2); expect(sent.at(-1)).toEqual([600, 2.2]); });
   test('never passes on a broken number', () => { const { p, sent } = param(), d = new Dial(p, 1); d.to(NaN, 0); d.to(Infinity, 0); expect(sent).toEqual([]); expect(d.value).toBe(1); });
 });
 describe('a branch', () => {

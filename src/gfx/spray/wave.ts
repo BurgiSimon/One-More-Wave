@@ -10,6 +10,7 @@ import type { Moment } from '../../game/moment.ts';
 import { clamp01, lerp, smooth } from '../../core/math.ts';
 import { hash2, noise1 } from '../../core/rng.ts';
 import { CELERITY, phaseAt, spot, type Break, type Sea } from '../../sea/sea.ts';
+import { grown } from '../../sea/profile.ts';
 import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './thrower.ts';
 
 const S = SPRAY;
@@ -115,7 +116,7 @@ export class WaveSpray {
   /** Looks for a place on the crest that feathers now; NaN when there is none, which costs next to nothing. */
   private ready(b: Break, side: number, cx: number, hollow: number): number { const r = this.t.rnd; for (let i = 0; i < 5; i++) { const d = lerp(-1.5, 22, r() ** 1.1), x = cx + side * d; if (r() < this.ripe(x, b.line, phaseAt(d, hollow))) return x; } return NaN; }
   /** The spot that stands against the sky for an eye low on the beach side, `up` metres of rest behind it. False when nothing breaks there. */
-  private crest(sea: Sea, b: Break, x: number, up: number): boolean { const { o } = this; sea.at(x, b.line, 6, o); if (o.st.brk !== b || o.st.amp < 0.3) return false; const s = lerp(3.2, 8, smooth(1.1, 2.1, o.st.phase) * o.st.hollow) + up; if (Math.abs(s - 6) > 0.5) sea.at(x, b.line, s, o); return true; }
+  private crest(sea: Sea, b: Break, x: number, up: number): boolean { const { o } = this; sea.at(x, b.line, 6, o); if (o.st.brk !== b || o.st.amp < 0.3) return false; const s = lerp(3.2, 8, smooth(1.1, 2.1, o.st.phase) * o.st.hollow) * grown(o.st.amp, o.st.phase) + up; if (Math.abs(s - 6) > 0.5) sea.at(x, b.line, s, o); return true; }
   private look(sea: Sea, b: Break, x: number, s: number): boolean { sea.at(x, b.line, s, this.o); return this.o.st.brk === b && this.o.st.amp > 0.25; }
   /** A place on the front of the white water; on a crumbling wave the front works its way down the face. `high`: how often it is the upper edge. */
   private front(sea: Sea, b: Break, x: number, high: number): boolean { const { o, t } = this; sea.at(x, b.line, t.rnd() < high ? lerp(-3, 7, t.rnd()) : lerp(-11, -2, t.rnd()), o); if (o.st.brk !== b || o.st.amp < 0.25) return false; return o.white > 0.35 || (o.st.phase > 1.8 && t.rnd() < 0.25); }

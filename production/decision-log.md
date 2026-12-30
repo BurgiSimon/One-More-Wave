@@ -27,3 +27,15 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 21 | The first picture | as soon as anything can be drawn, or when everything can | the page's own evening stays until every shader is ready, 4 s at most | the first landing on a beach must not stop the picture |
 | 22 | When the first evening starts | 17:30, or 17:09 | 17:09 | the sun stands inside the O of the title, the name is a third larger, and there is one more ride in daylight |
 | 23 | Ink behind words over the sea | a dark oval, or a halo around the letters | a halo, with a third of it as a wide faint shade | the oval was seen as a box on bright water; contrast next to the letters rose from 4.5 to 7 and more |
+| 24 | How fast a ride must render offline | 25 times real time, or 15 | 15 | measured 17 to 20, about 6% of one slow core; more would cost the echo of the room, which one hears |
+| 25 | Places and the visit's seed | shuffled every visit, or always the same | always the same | palms, huts and boats are how one finds the way |
+| 26 | Rock | a push that can be beaten, or a wall | a wall, on the water and in the air; above 6 m/s a fall | a review rode into a cliff and stayed inside |
+| 27 | A turn off the top | stops the sun, or not | the wave keeps her for 2.5 s | the sun stood still in the middle of good rides because a turn goes out to sea for a moment |
+| 28 | Shape of Gull Island and the Sisters | a cone and blocks, or a basalt tower and slender stacks | tower and stacks | they are told apart from afar by their outline |
+| 29 | Shapes between a soft and a hollow wave | the mean of both, or a lip that unrolls | unrolls | the mean pushed the lip through itself: hard patches on the curtain, little loops on small waves |
+| 30 | Size of a small breaking wave | only lower, or lower and narrower | both | a tube squashed flat is no tube; under 0.4 of full size it throws none |
+| 31 | Her line in the tube with still hands | s -3.6, or -4.7 | -4.7 | on the rounder wall she swung 1.8 m up and down; now 0.1 m |
+| 32 | A slow device | give the pixels back after two steps that brought nothing, or look down to the fifth level | the fifth level | a screen shows whole beats: 32 ms and 20 ms look the same to it, and many would have stayed at 30 pictures a second |
+| 33 | The normal ride beside the old game's picture | keep the darker poster wall, or light it from inside | lit from inside | the old wall glowed and this one did not; side by side the old picture won every hour but the tube |
+| 34 | Hands off near the curl | leave her at 2 to 4 m, or let the curl wait from 8 m on | the curl waits | near the curl the eye must step out to the side and the sun leaves the picture: 19% of the time, now 5%. Slowing for a tube is not waited for |
+| 35 | Opacity of mist | 12%, or 25% | 25% | at 12% nobody saw the plume behind the lip |

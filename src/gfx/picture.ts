@@ -8,6 +8,7 @@ import { Shared } from './shared.ts';
 import { Sky } from './sky.ts';
 import { View } from './view.ts';
 import { Water } from './water.ts';
+import type { Rip } from '../world/layout.ts';
 import type { Ground } from '../sea/ground.ts';
 
 /** How much the device can afford. */
@@ -20,9 +21,9 @@ export class Picture implements Part {
   /** Things that stand in the world: their places are relative to the origin. */ readonly world = new Group(); draws = true;
   /** It also draws while the sea stands still, when the light turns or the window changes. */ readonly always = true; /** Draw once more although nothing moved. */ stale = true;
   private wake = 0; private seen = -1; private owed = 0; private skipped = 0; private readonly was = { x: NaN, z: 0 }; private readonly look = new Vector3();
-  constructor(canvas: HTMLCanvasElement, ground: Ground, q: Quality) {
+  constructor(canvas: HTMLCanvasElement, ground: Ground, q: Quality, rips: readonly Rip[] = []) {
     this.view = new View(canvas, this.shared); this.view.samples = q.samples; this.sky = new Sky(this.shared);
-    this.water = new Water(this.view.renderer, this.shared, ground, { near: { ...q.near, lines: 3, crowd: 5.3 }, far: { ...q.far, flatFront: 6, flatBack: 4, crowd: 4.6 } }); this.foam = new Foam(this.shared, this.water, q.foam, 320); this.view.scene.add(this.water.group, this.sky.mesh, this.world);
+    this.water = new Water(this.view.renderer, this.shared, ground, { near: { ...q.near, lines: 3, crowd: 5.3 }, far: { ...q.far, flatFront: 6, flatBack: 4, crowd: 4.6 } }, rips); this.foam = new Foam(this.shared, this.water, q.foam, 320); this.view.scene.add(this.water.group, this.sky.mesh, this.world);
   }
   update(m: Moment): void {
     if (m.flow.still && !this.stale && this.seen === m.light.hour + m.light.shown) return; this.stale = false; this.seen = m.light.hour + m.light.shown;
@@ -30,13 +31,13 @@ export class Picture implements Part {
 if (!still) this.trail(m); this.owed += still ? 0 : m.dt; if (!this.draws && ++this.skipped % 6) return; // while nobody looks the water is painted more seldom
     this.water.update(m.sea, b.p.x, b.p.z, m.ox, m.oz); foam.update(r, this.owed, b.p.x, b.p.z, m.ox, m.oz); this.owed = 0; if (!this.draws) return;
     const l = m.lens, a = l.aim(), c = view.camera; c.position.set(l.eye.x - m.ox, l.eye.y, l.eye.z - m.oz); u.uEye.value.copy(c.position); if (c.fov !== l.fov) { c.fov = l.fov; c.updateProjectionMatrix(); } c.lookAt(this.look.set(a.x - m.ox, a.y, a.z - m.oz)); c.updateMatrixWorld(); view.look.under.value = l.under;
-    this.sky.update(r, m.light.hour + m.light.bearing); view.draw();
+    this.stale = !this.sky.update(r, m.light.hour + m.light.bearing + m.light.shown); view.draw();
   }
   /** What the board leaves on the water: a torn strip, wider and whiter the harder the rail bites. */
   private trail(m: Moment): void {
     const b = m.board, o = b.o; if (b.mode !== 'ride') { this.was.x = NaN; return; } const x = o.x, z = o.z; if (Number.isNaN(this.was.x) || Math.hypot(x - this.was.x, z - this.was.z) > 6) { this.was.x = x; this.was.z = z; return; }
-    this.wake += Math.hypot(x - this.was.x, z - this.was.z); if (this.wake < 0.35) return; const dx = x - this.was.x, dz = z - this.was.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx), press = clamp01(b.rail * 1.2 + b.surge * 0.5), wide = 0.2 + 0.55 * press, nx = -dz / l, nz = dx / l;
-    const cx = (x + this.was.x) / 2, cz = (z + this.was.z) / 2, side = b.railSide * 0.18 * press; this.foam.mark(cx + nx * side, cz + nz * side, l * 0.75 + 0.1, wide, a, clamp(0.34 + press * 0.7, 0, 1), 0.22 + 0.4 * press, 0.5 + 0.4 * press, true);
+    this.wake += Math.hypot(x - this.was.x, z - this.was.z); if (this.wake < 0.35) return; const dx = x - this.was.x, dz = z - this.was.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx), press = clamp01(b.rail * 1.2 + b.surge * 0.5), wide = 0.17 + 0.58 * press, nx = -dz / l, nz = dx / l;
+    const cx = (x + this.was.x) / 2, cz = (z + this.was.z) / 2, side = b.railSide * 0.18 * press; this.foam.mark(cx + nx * side, cz + nz * side, l * 0.75 + 0.1, wide, a, clamp(0.62 + press * 0.5, 0, 1), 0.22 + 0.4 * press, 0.5 + 0.4 * press, true);
     if (press > 0.35) this.foam.mark(cx + nx * b.railSide * (wide + 0.5), cz + nz * b.railSide * (wide + 0.5), 0.7, 0.6, a, 0.3 * press, 0.2, 0.35); this.was.x = x; this.was.z = z; this.wake = 0;
   }
   /** Lets the parts leave foam on the water. */

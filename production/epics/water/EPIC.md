@@ -10,7 +10,7 @@
 
 | # | story | type | status |
 |---|---|---|---|
-| 001 | [One surface for board and picture](story-001-one-surface-for-board-and-picture.md) | Logic | In Progress |
-| 002 | [Water, foam and sky](story-002-water-foam-and-sky.md) | Visual/Feel | In Progress |
-| 003 | [The lens](story-003-the-lens.md) | Visual/Feel | In Progress |
-| 004 | [The sea of reefs](story-004-the-sea-of-reefs.md) | Config/Data | Ready |
+| 001 | [One surface for board and picture](story-001-one-surface-for-board-and-picture.md) | Logic | In Review |
+| 002 | [Water, foam and sky](story-002-water-foam-and-sky.md) | Visual/Feel | In Review |
+| 003 | [The lens](story-003-the-lens.md) | Visual/Feel | In Review |
+| 004 | [The sea of reefs](story-004-the-sea-of-reefs.md) | Config/Data | In Progress |

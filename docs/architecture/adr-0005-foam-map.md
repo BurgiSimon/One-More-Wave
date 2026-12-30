@@ -18,7 +18,7 @@ Foam has to stay where the water was broken and be stretched by the next wave. I
 ## Engine Compatibility
 | Field | Value |
 |-------|-------|
-| **Engine** | Web: Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 |
+| **Engine** | Web: Vite 8.3.8, TypeScript 7.0.2, three.js 0.186.1 |
 | **Domain** | Rendering |
 | **Layer** | Core |
 | **Knowledge Risk** | LOW |
@@ -35,7 +35,7 @@ Foam has to stay where the water was broken and be stretched by the next wave. I
 In the old game foam looked like a ruler or like torn paper: it was noise that slid over the water.
 
 ## Decision
-A 1024 map covers 320 m and follows her. Red is white foam, green milk under the surface, blue glow at night. Ping-pong ageing, then the wave mesh and up to 512 marks are drawn into it. The water shader reads it at the resting place, so it moves with the water by itself, and turns the amount into lace.
+A 1024 map (512 on small devices) covers 320 m and follows her. Red is white foam, green milk under the surface, blue glow at night. Ping-pong ageing, then the wave mesh and up to 512 marks are drawn into it. The water shader reads it at the resting place, so it moves with the water by itself, and turns the amount into lace.
 
 ## Alternatives Considered
 - Particles for foam: thousands, and no lace.

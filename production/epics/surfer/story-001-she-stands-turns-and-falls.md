@@ -11,6 +11,7 @@
 ## Context
 **Design**: Art bible 6; riding rules 3, 4, 5, 9, 10; beach rule 3
 **ADR**: ADR-0006 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-art-002
 
 ## Acceptance Criteria
 - [x] Twelve poses, blended, readable at 90 px at every hour of the light table

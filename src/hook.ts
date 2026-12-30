@@ -4,11 +4,9 @@
 //
 //   window.game         scene, state, press(code), hold(code, on), step(n, draw); with the
 //                       core loop marked (loop()), events too
-//   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
 //   ?manual=1           the loop does not run; only step() moves the game
-//   ?scene=<name>       start in that scene
-//   ?seed=<n>           the seed, instead of data/config.json's
+//   ?seed=<n>           the seed of everything that is left to chance
 //
 // Players never see any of it. window.game is set once the game can be driven; a library that
 // starts after the page loads (Phaser, PixiJS) sets it then, and until then window.game is the
@@ -28,15 +26,9 @@ export interface GameHook {
   readonly events?: unknown[];
 }
 
-/** A clock in seconds. */
-export interface Clock {
-  now(): number;
-}
-
 declare global {
   interface Window {
     game?: GameHook;
-    GAME_CLOCK?: Clock;
     GAME_AUDIO?: AudioContext;
   }
 }
@@ -46,9 +38,6 @@ export const params = new URLSearchParams(location.search);
 
 /** True when ?manual=1 is in the address: the loop does not run. */
 export const manual = params.get('manual') === '1';
-
-/** The clock a check injected, else the page's own. */
-export const clock: Clock = window.GAME_CLOCK ?? { now: () => performance.now() / 1000 };
 
 /** The seed from ?seed=, else the fallback. */
 export function seedFrom(fallback: number): number {

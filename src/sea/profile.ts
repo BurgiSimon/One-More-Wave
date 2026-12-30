@@ -12,7 +12,7 @@
 // feathers, 3 it throws, 4 it lands (the tube), 5 it collapses, 6 a rolling
 // bore, 7 spent. `hollow` blends from a crumbling wave (0) to a throwing one (1).
 
-import { clamp, clamp01, lerp } from '../core/math.ts';
+import { clamp, clamp01, lerp, smooth } from '../core/math.ts';
 
 type P = readonly [z: number, y: number];
 
@@ -73,9 +73,9 @@ export const PHASES = 8;
 const THROWING: readonly (readonly P[])[] = [HUMP, WALL, FEATHER, THROW, TUBE, COLLAPSE, BORE, SPENT];
 const CRUMBLING: readonly (readonly P[])[] = [HUMP, mixed(HUMP, WALL, 0.8), CRUMBLE, ROLL, mixed(ROLL, COLLAPSE, 0.6), scaled(COLLAPSE, 0.9), BORE, SPENT];
 
-/** The table's size. Two families of `ROWS` rows, the crumbling one first. */
-export const COLS = SPANS * 8 + 1, ROWS = (PHASES - 1) * 8 + 1;
-export const TABLE_W = COLS, TABLE_H = ROWS * 2;
+/** The table's size. `FAMILIES` blocks of `ROWS` rows, from the crumbling wave to the throwing one. */
+export const COLS = SPANS * 8 + 1, ROWS = (PHASES - 1) * 8 + 1, FAMILIES = 5;
+export const TABLE_W = COLS, TABLE_H = ROWS * FAMILIES;
 
 // Uniform cubic B-spline along u: smooth enough to surf on.
 const bspline = (a: number, b: number, c: number, d: number, t: number): number => {
@@ -104,50 +104,76 @@ export function uAtRest(s: number): number {
   return (lo + (s - REST_TABLE[lo]!) / (REST_TABLE[hi]! - REST_TABLE[lo]!)) / 1024;
 }
 
+const uTip = uAtRest(LIP), uTop = uAtRest(12), uToe = uAtRest(-13.6), uFoot = uAtRest(-12), uShoulder = uAtRest(3);
 /** How white the water is by itself at (u, phase), 0..1. */
 function whiteness(u: number, phase: number, throwing: boolean): number {
   const at = (a: number, b: number): number => clamp01((u - a) / (b - a));
   const bump = (c: number, w: number): number => Math.exp(-(((u - c) / w) ** 2));
-  const uTip = uAtRest(LIP), uTop = uAtRest(12), uToe = uAtRest(-13.6);
   const broken = clamp01(phase - 4) ; // 0 while there is a tube, 1 when it has collapsed
   const all = at(uToe - 0.02, uToe + 0.02) * (1 - at(uTop, uTop + 0.2)) * broken;
-  if (throwing) return clamp01(Math.max(all, bump(uTip, 0.013) * clamp01(phase - 1.9) * 0.75, bump(uAtRest(-12), 0.045) * clamp01((phase - 3.75) / 0.25)));
+  if (throwing) return clamp01(Math.max(all, bump(uTip, 0.013) * clamp01(phase - 1.9) * 0.75, bump(uFoot, 0.045) * clamp01((phase - 3.75) / 0.25)));
   // the white roller eats its way down from the crest
-  const edge = lerp(uAtRest(3), uToe, clamp01((phase - 1.7) / 3)), roll = at(edge - 0.015, edge + 0.03) * (1 - at(uTop, uTop + 0.15)) * clamp01((phase - 1.6) / 0.5);
+  const edge = lerp(uShoulder, uToe, clamp01((phase - 1.7) / 3)), roll = at(edge - 0.015, edge + 0.03) * (1 - at(uTop, uTop + 0.15)) * clamp01((phase - 1.6) / 0.5);
   return clamp01(Math.max(all, roll));
 }
 
-/** The table: dz, dy, whiteness, spare; `TABLE_W` x `TABLE_H`. */
+// Between two drawn shapes the points do not travel in straight lines: a tube would shrink through itself. What is
+// blended is which way the skin of the water runs from point to point, and how far. So a lip unrolls instead.
+const FIRST = 2, LAST = SPANS - 1, EDGES = LAST - FIRST; // the outermost points that never move, and the edges between
+interface Skin { readonly way: readonly number[]; readonly long: readonly number[]; /** Its crest and its trough, metres. */ readonly high: number; readonly deep: number }
+const point = (shape: readonly P[], i: number): P => shape[i - 3] ?? [REST[i]!, 0];
+function skin(shape: readonly P[]): Skin {
+  const way: number[] = [], long: number[] = [];
+  for (let e = 0; e < EDGES; e++) {
+    const a = point(shape, FIRST + e), b = point(shape, FIRST + e + 1), before = way[e - 1] ?? 0; let w = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    while (w - before > Math.PI) w -= Math.PI * 2; while (before - w > Math.PI) w += Math.PI * 2; // the way round never jumps
+    way.push(w); long.push(Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  return { way, long, high: Math.max(...shape.map((p) => p[1])), deep: Math.min(...shape.map((p) => p[1])) };
+}
+/** The points again, from the first to the last that rest; what does not meet at the end is shared out along the way. */
+function points(s: Skin): P[] {
+  const at: [number, number][] = [[REST[FIRST]!, 0]], along = [0];
+  for (let e = 0; e < EDGES; e++) { const [z, y] = at[e]!, l = s.long[e]!; at.push([z + Math.cos(s.way[e]!) * l, y + Math.sin(s.way[e]!) * l]); along.push(along[e]! + l); }
+  const [ez, ey] = at[EDGES]!, whole = along[EDGES]!, dz = REST[LAST]! - ez, met = at.map(([z, y], i): P => [z + (dz * along[i]!) / whole, y - (ey * along[i]!) / whole]);
+  const tall = Math.max(0.1, ...met.map((p) => p[1])), dip = Math.min(-0.01, ...met.map((p) => p[1])), less = 1 - s.high / tall, sunk = Math.min(1, s.deep / dip);
+  return met.map(([z, y]): P => [z, y < 0 ? y * sunk : y * (1 - less * smooth(0, tall, y))]); // an unrolled tube would stand too tall in too deep a trough; the foot of the face keeps its height
+}
+
+/** The table: dz, dy, whiteness; `TABLE_W` x `TABLE_H`. The fourth number of the first row is `uAtRest` over the whole width. */
 export const TABLE: Float32Array = bake();
 function bake(): Float32Array {
-  const out = new Float32Array(TABLE_W * TABLE_H * 4);
-  [CRUMBLING, THROWING].forEach((family, f) => {
-    // displacement of control point i at key moment k, padded with resting ends
-    const at = (k: number, i: number, c: 0 | 1): number => {
-      const shape = family[clamp(k, 0, PHASES - 1)]!, p = shape[i - 3];
-      return p ? (c === 0 ? p[0] - REST[i]! : p[1]) : 0;
-    };
+  const out = new Float32Array(TABLE_W * TABLE_H * 4), low = CRUMBLING.map(skin), top = THROWING.map(skin), white = [false, true].map((throwing) => Float32Array.from({ length: ROWS * COLS }, (_, i) => whiteness((i % COLS) / (COLS - 1), Math.floor(i / COLS) / 8, throwing)));
+  for (let f = 0; f < FAMILIES; f++) {
+    const hollow = f / (FAMILIES - 1), throws = 1 - (1 - hollow) ** 1.7, key = (k: number, of: (s: Skin) => number): number => { const i = clamp(k, 0, PHASES - 1); return lerp(of(low[i]!), of(top[i]!), throws); }; // half hollow is already a lip one can sit under
     for (let r = 0; r < ROWS; r++) {
-      const x = r / 8, k = Math.min(PHASES - 2, Math.floor(x)), t = x - k;
-      const ctrl = (i: number, c: 0 | 1): number => catmull(at(k - 1, i, c), at(k, i, c), at(k + 1, i, c), at(k + 2, i, c), t);
+      const x = r / 8, k = Math.min(PHASES - 2, Math.floor(x)), t = x - k, now = (of: (s: Skin) => number): number => catmull(key(k - 1, of), key(k, of), key(k + 1, of), key(k + 2, of), t), each = (of: (s: Skin, e: number) => number): number[] => Array.from({ length: EDGES }, (_, e) => now((s) => of(s, e)));
+      const shape = points({ way: each((s, e) => s.way[e]!), long: each((s, e) => s.long[e]!).map((l) => Math.max(0.05, l)), high: now((s) => s.high), deep: now((s) => s.deep) }), ctrl = (i: number, c: 0 | 1): number => { const p = shape[i - FIRST]; return p ? (c ? p[1] : p[0] - REST[i]!) : 0; };
       for (let q = 0; q < COLS; q++) {
         const u = q / (COLS - 1), o = ((r + f * ROWS) * COLS + q) * 4;
-        out[o] = alongU((i) => ctrl(i, 0), u); out[o + 1] = alongU((i) => ctrl(i, 1), u); out[o + 2] = whiteness(u, x, f === 1);
+        out[o] = alongU((i) => ctrl(i, 0), u); out[o + 1] = alongU((i) => ctrl(i, 1), u); out[o + 2] = lerp(white[0]![r * COLS + q]!, white[1]![r * COLS + q]!, hollow);
       }
     }
-  });
+  }
+  for (let q = 0; q < COLS; q++) out[q * 4 + 3] = uAtRest(lerp(S_FRONT, S_BACK, q / (COLS - 1))); // the shader looks `u` up here
   return out;
 }
 
+/**
+ * How many metres of water one metre of the drawn wave takes. A breaking wave is the same shape whatever its size, so a
+ * small one is narrower as well as lower; swell that does not break only gets lower.
+ */
+export const grown = (amp: number, phase: number): number => 1 + (Math.max(amp, 0.35) - 1) * smooth(1, 2.1, phase) * (1 - smooth(4.6, 5.8, phase));
+
 /** Reads the table: `out` gets dz, dy, whiteness for a wave of amplitude 1. */
 export function readProfile(u: number, phase: number, hollow: number, out: Float64Array): void {
-  const x = clamp01(u) * (COLS - 1), y = clamp(phase, 0, PHASES - 1) * 8;
-  const i = Math.min(COLS - 2, x | 0), j = Math.min(ROWS - 2, y | 0), fx = x - i, fy = y - j, h = clamp01(hollow);
+  const x = clamp01(u) * (COLS - 1), y = clamp(phase, 0, PHASES - 1) * 8, k = clamp01(hollow) * (FAMILIES - 1);
+  const i = Math.min(COLS - 2, x | 0), j = Math.min(ROWS - 2, y | 0), first = Math.min(FAMILIES - 2, k | 0), fx = x - i, fy = y - j, h = k - first;
   for (let c = 0; c < 3; c++) {
     let v = 0;
     for (let f = 0; f < 2; f++) {
       const w = f ? h : 1 - h; if (w === 0) continue;
-      const o = ((j + f * ROWS) * COLS + i) * 4 + c, up = o + COLS * 4;
+      const o = ((j + (first + f) * ROWS) * COLS + i) * 4 + c, up = o + COLS * 4;
       v += w * ((TABLE[o]! * (1 - fx) + TABLE[o + 4]! * fx) * (1 - fy) + (TABLE[up]! * (1 - fx) + TABLE[up + 4]! * fx) * fy);
     }
     out[c] = v;

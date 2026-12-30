@@ -1,5 +1,8 @@
 // The sea of the game itself: every reef must do what data/sea.json says.
 import { describe, expect, test } from 'vitest';
+import { Game } from '../../../src/game/game.ts';
+import { makeRng } from '../../../src/core/rng.ts';
+import { shortest, SIZE } from '../../../src/sea/field.ts';
 import { spot } from '../../../src/sea/sea.ts';
 import { SEA } from '../../../src/world/layout.ts';
 import { World } from '../../../src/world/world.ts';
@@ -14,6 +17,25 @@ describe('the sea', () => {
       for (const { b, x: x0, q } of was) { if (q < 4 || q > e.run - 60) continue; looked++; expect((x(b) - x0) * side).toBeCloseTo(e.offset(q + 7) - e.offset(q), 1); expect(w.ground.shallow(x(b) - side * 14, w.sea.crestZ(b.line, x(b)))).toBeGreaterThan(0.5); }
     }
     expect(looked).toBeGreaterThan(0);
+  });
+});
+
+describe('from any water', () => {
+  test('a wave with 8 s left in it is met soon: half within 12.5 s, 98.5 % within 25 s, none over 33 s', () => {
+    const w = new World(SEA, 3), rnd = makeRng(11), waits: number[] = []; for (let k = 0; k < 1500; k++) { const x = rnd() * SIZE, z = rnd() * SIZE; w.sea.t = 200 + rnd() * 400; w.settle(x, z); const rock = { d: 0, x: 0, z: 0 }; w.rock(x, z, rock); if (rock.d < 6) continue; const m = w.meet(x, z); waits.push(m ? m.t : 99); }
+    waits.sort((a, b) => a - b); expect(waits.length).toBeGreaterThan(1300); expect(waits[waits.length >> 1]).toBeLessThan(12.5); expect(waits[Math.floor(waits.length * 0.985)]).toBeLessThan(25); expect(waits.at(-1)).toBeLessThan(33);
+  });
+});
+
+describe('a rip', () => {
+  const RIPS = SEA.rips.map((r, k) => [k + 1, r] as const);
+  test.each(RIPS)('number %i carries whoever goes with it out, 12 m/s over the ground within 5 s', (_k, r) => {
+    const [ax, az] = r.path[0]!, [bx, bz] = r.path[1]!, yaw = Math.atan2(bz - az, bx - ax), c = Math.cos(yaw), n = Math.sin(yaw), paces: number[] = [];
+    for (const seed of [1, 2, 3]) { const g = new Game(SEA, seed), b = g.board; g.world.settle(ax, az); g.start(ax + 15 * c, az + 15 * n, yaw); g.flow.go('play'); g.ghostly = false; b.speed = 0; b.u.x = b.u.y = b.u.z = 0; for (let i = 0; i < 240; i++) g.step(1 / 60); const x = b.p.x, z = b.p.z; for (let i = 0; i < 60; i++) g.step(1 / 60); paces.push(Math.hypot(shortest(b.p.x - x), shortest(b.p.z - z))); }
+    paces.sort((p, q) => p - q); expect(paces[1]).toBeGreaterThan(11.5); expect(paces[1]).toBeLessThan(17);
+  });
+  test.each(RIPS)('number %i keeps clear of rock', (_k, r) => {
+    const w = new World(SEA, 3), rock = { d: 0, x: 0, z: 0 }; for (let i = 0; i < r.path.length - 1; i++) for (let t = 0; t <= 1; t += 0.05) { const [px, pz] = r.path[i]!, [qx, qz] = r.path[i + 1]!; w.rock(px + (qx - px) * t, pz + (qz - pz) * t, rock); expect(rock.d).toBeGreaterThan(r.wide / 2 - 4); }
   });
 });
 

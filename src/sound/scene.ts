@@ -146,7 +146,7 @@ export class Scene {
   /** The nearest beach: its fire, and the water that runs up the sand with every line. */
   private shore(m: Moment): void {
     const x = this.mix, e = this.ear; let best = null, near: number = W.fire.within; for (const q of m.world.layout.beaches) { const d = Math.hypot(shortest(q.x - e.x), shortest(q.z - e.z)); if (d < near) { near = d; best = q; } } if (!best) { x.fire = 0; this.shoreLine = NaN; return; }
-    const back = W.fire.from, o = hear(e, best.x - Math.cos(best.yaw) * back, 0.6, best.z - Math.sin(best.yaw) * back, W.fire.ref, this.at); x.fire = db(W.fire.gain) * o.gain; x.firePan = o.pan; x.fireLp = o.lp;
+    const back = W.fire.from, [ahead, right] = W.fire.seat as [number, number], c = Math.cos(e.yaw), n = Math.sin(e.yaw), o = m.seat ? hear(e, e.x + c * ahead - n * right, m.seat.y, e.z + n * ahead + c * right, W.fire.ref, this.at) : hear(e, best.x - Math.cos(best.yaw) * back, 0.6, best.z - Math.sin(best.yaw) * back, W.fire.ref, this.at); x.fire = db(W.fire.gain) * o.gain; x.firePan = o.pan; x.fireLp = o.lp;
     const line = m.sea.lineOf(best.x, best.z + GAP * 0.42); if (line !== this.shoreLine) { if (!Number.isNaN(this.shoreLine) && near < W.shore.within) this.from('shore', W.shore.gain, W.shore.ref, best.x + 8 * (this.rnd() - 0.5), 0, best.z, 0, this.bendOf()); this.shoreLine = line; }
   }
   /** Metres from the nearest crest where she sits. */

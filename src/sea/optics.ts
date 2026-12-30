@@ -15,7 +15,7 @@ const RAYS = 45;
  * opposite (the width of the tube, 9 in the open).
  */
 export function bakeOptics(): Float32Array {
-  const out = new Float32Array(OPT_W * OPT_H * 4), z = new Float64Array(OPT_COLS), y = new Float64Array(OPT_COLS), p = new Float64Array(3);
+  const out = new Float32Array(OPT_W * OPT_H * 4), z = new Float64Array(OPT_COLS), y = new Float64Array(OPT_COLS), p = new Float64Array(3), shut = new Uint8Array(RAYS + 1);
   for (let f = 0; f < 2; f++) for (let r = 0; r < OPT_ROWS; r++) {
     for (let i = 0; i < OPT_COLS; i++) { const u = i / (OPT_COLS - 1); readProfile(u, r / 4, f, p); z[i] = restS(u) + p[0]!; y[i] = p[1]!; }
     for (let i = 0; i < OPT_COLS; i++) {
@@ -23,9 +23,9 @@ export function bakeOptics(): Float32Array {
       const nz = -ty / l, ny = tz / l; // out of the water
       const oz = z[i]! + nz * 0.04, oy = y[i]! + ny * 0.04;
       // rays into the open: from the sea (0) over the top to the beach (PI)
-      let from = 0, to = 0, runStart = -1, best = 0;
+      blocked(z, y, oz, oy, i, shut); let from = 0, to = 0, runStart = -1, best = 0;
       for (let j = 0; j <= RAYS; j++) {
-        const th = (j / RAYS) * Math.PI, open = j < RAYS + 1 && hit(z, y, oz, oy, Math.cos(th), Math.sin(th), i) > 60;
+        const th = (j / RAYS) * Math.PI, open = !shut[j];
         if (open && runStart < 0) runStart = th;
         if ((!open || j === RAYS) && runStart >= 0) { const end = open ? th : th - Math.PI / RAYS; if (end - runStart >= best) { best = end - runStart; from = runStart; to = end; } runStart = -1; }
       }
@@ -37,6 +37,14 @@ export function bakeOptics(): Float32Array {
   return soften(out);
 }
 
+/** Which of the rays from the sea (0) over the top to the beach (PI) meet the wave's outline: every piece of it covers the rays between its two ends. */
+function blocked(z: Float64Array, y: Float64Array, oz: number, oy: number, self: number, shut: Uint8Array): void {
+  shut.fill(0); let a = Math.atan2(y[0]! - oy, z[0]! - oz);
+  for (let k = 0; k < z.length - 1; k++) {
+    const b = Math.atan2(y[k + 1]! - oy, z[k + 1]! - oz); let turn = b - a; if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI; const lo = Math.min(a, a + turn), hi = Math.max(a, a + turn); a = b; if (k === self || k === self - 1) continue;
+    for (const round of [0, 2 * Math.PI]) { const last = Math.min(RAYS, Math.floor(((hi + round) / Math.PI) * RAYS)); for (let j = Math.max(0, Math.ceil(((lo + round) / Math.PI) * RAYS)); j <= last; j++) shut[j] = 1; }
+  }
+}
 /** Distance along a ray to the wave's outline, 99 when it never meets it. */
 function hit(z: Float64Array, y: Float64Array, oz: number, oy: number, dz: number, dy: number, self: number): number {
   let best = 99;

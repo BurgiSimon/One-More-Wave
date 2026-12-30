@@ -12,11 +12,11 @@ import type { Beach } from './layout.ts';
 export interface Hill { readonly x: number; readonly z: number; readonly r: number; readonly ax?: number; readonly az?: number; readonly high: number; readonly peak: readonly [number, number]; readonly cliff: number; readonly soft: number; readonly rough: number }
 export type Look = 'green' | 'cay' | 'head' | 'eye' | 'sisters' | 'lamp';
 export const HILLS: Record<Look, readonly Hill[]> = {
-  green: [{ x: 0, z: 0, r: 124, high: 60, peak: [-0.36, 0.22], cliff: 6, soft: 1.25, rough: 0.07 }, { x: 62, z: -8, r: 62, high: 27, peak: [0.2, 0.1], cliff: 4, soft: 1.1, rough: 0.09 }],
+  green: [{ x: 0, z: 0, r: 124, high: 50, peak: [-0.36, 0.22], cliff: 6, soft: 1.5, rough: 0.07 }, { x: 62, z: -8, r: 62, high: 27, peak: [0.2, 0.1], cliff: 4, soft: 1.1, rough: 0.09 }, { x: -46, z: 27, r: 23, high: 64, peak: [-0.45, 0.2], cliff: 46, soft: 0.75, rough: 0.14 }],
   cay: [{ x: 0, z: 0, r: 74, high: 4.4, peak: [0.05, 0.1], cliff: 0.2, soft: 0.8, rough: 0.06 }, { x: -22, z: 20, r: 40, high: 13, peak: [-0.2, 0.2], cliff: 1.2, soft: 1.2, rough: 0.1 }],
   head: [{ x: 0, z: 0, r: 45, ax: 103, az: -79, high: 44, peak: [0, 0.3], cliff: 9, soft: 0.95, rough: 0.12 }],
   eye: [{ x: -16.5, z: 0, r: 9, high: 24, peak: [0.2, 0], cliff: 15, soft: 0.7, rough: 0.1 }, { x: 12, z: 0, r: 4.8, high: 22, peak: [-0.2, 0], cliff: 14, soft: 0.6, rough: 0.1 }],
-  sisters: [{ x: -21, z: 0, r: 12, high: 22, peak: [0.25, 0.1], cliff: 12, soft: 0.6, rough: 0.12 }, { x: 13, z: 7, r: 9, high: 13, peak: [0.25, 0.1], cliff: 8, soft: 0.6, rough: 0.12 }, { x: 35, z: -7, r: 6, high: 6, peak: [0.25, 0.1], cliff: 4, soft: 0.6, rough: 0.12 }],
+  sisters: [{ x: -21, z: 0, r: 9, high: 22, peak: [0.25, 0.1], cliff: 12, soft: 0.6, rough: 0.12 }, { x: 9, z: 7, r: 6.2, high: 13, peak: [0.25, 0.1], cliff: 8, soft: 0.6, rough: 0.12 }, { x: 28, z: -7, r: 4.2, high: 6, peak: [0.25, 0.1], cliff: 4, soft: 0.6, rough: 0.12 }],
   lamp: [{ x: 0, z: 0, r: 29, high: 9, peak: [-0.15, 0.1], cliff: 4.5, soft: 0.7, rough: 0.14 }],
 };
 
@@ -35,11 +35,12 @@ function on(h: Hill, x: number, z: number, seed: number): typeof at {
   const d = Math.hypot(dx, dz) || 1e-6, a = Math.atan2(dz, dx), r = h.r * (1 + h.rough * (noise1(Math.cos(a) * 1.7 + 9, seed) + 0.7 * noise1(Math.sin(a) * 2.6 + 31, seed + 1)) + (l ? h.rough * 0.8 * noise1((x + z) / 23, seed + 2) : 0));
   at.d = d - r; at.nx = dx / d; at.nz = dz / d; at.r = r; const px = dx / r, pz = dz / r, [qx, qz] = h.peak, A = qx * qx + qz * qz - 1, B = 2 - 2 * (px * qx + pz * qz), C = px * px + pz * pz - 1; at.k = C >= 0 ? 0 : clamp01((-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A)); return at;
 }
+/** The sand carries her this many metres beside the painted width of a beach before the ground counts as rock. */ export const SAND_SIDE = 7;
 /** How sandy a place is, 0..1, and how high the sand lies there. */
 const sand = { w: 0, h: 0 };
 function sandy(b: Beach | null, x: number, z: number): typeof sand {
   sand.w = 0; if (!b) return sand; const dx = shortest(x - b.x), dz = shortest(z - b.z), v = -(dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw)), u = Math.abs(-dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)); if (u > b.wide || v < -90 || v > 70) return sand;
-  sand.w = smooth(b.wide / 2 + 13, b.wide / 2 - 1, u) * smooth(INLAND + 22, INLAND, v) * smooth(-90, -50, v); sand.h = v * SAND + 0.35 * smooth(8, 26, v) * noise1(u / 9 + v / 13, 5); return sand;
+  sand.w = smooth(b.wide / 2 + SAND_SIDE + 6, b.wide / 2 + SAND_SIDE - 8, u) * smooth(INLAND + 22, INLAND, v) * smooth(-90, -50, v); sand.h = v * SAND + 0.35 * smooth(8, 26, v) * noise1(u / 9 + v / 13, 5); return sand;
 }
 /** Height of an island's ground above the water at rest at world (x, z), metres; negative under water. */
 export function heightOf(i: Island, x: number, z: number): number {

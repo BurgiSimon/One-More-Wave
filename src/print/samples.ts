@@ -37,6 +37,7 @@ const RAIL = 0.1, LIP = 0.3;
  */
 export function thin(list: readonly Sample[], tolerance = 0.12, most = 320): Sample[] {
   const n = list.length; if (n < 3) return [...list];
+  let forced = 2; for (let i = 1; i < n; i++) if (list[i]!.flags !== list[i - 1]!.flags) forced += 2; // these stay however coarse it gets
   for (let tol = tolerance; ; tol *= 1.5) {
     const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1; for (let i = 1; i < n; i++) if (list[i]!.flags !== list[i - 1]!.flags) keep[i] = keep[i - 1] = 1;
     const jobs: [number, number][] = []; for (let i = 1, from = 0; i < n; i++) if (keep[i]) { jobs.push([from, i]); from = i; }
@@ -45,6 +46,6 @@ export function thin(list: readonly Sample[], tolerance = 0.12, most = 320): Sam
       for (let k = i + 1; k < j; k++) { const s = list[k]!, t = l > 0 ? clamp(((s.a - p.a) * dx + (s.h - p.h) * dy) / l, 0, 1) : 0, off = Math.hypot(s.a - p.a - dx * t, s.h - p.h - dy * t) / tol, along = (k - i) / (j - i), e = Math.max(off, (Math.abs(s.rail - p.rail - (q.rail - p.rail) * along) / RAIL) * (tolerance / tol), (Math.abs(s.lip - p.lip - (q.lip - p.lip) * along) / LIP) * (tolerance / tol)); if (e > worst) { worst = e; at = k; } }
       if (at > 0) { keep[at] = 1; jobs.push([i, at], [at, j]); }
     }
-    const out = list.filter((_, i) => keep[i]); if (out.length <= most) return out;
+    const out = list.filter((_, i) => keep[i]); if (out.length <= Math.max(most, forced)) return out;
   }
 }

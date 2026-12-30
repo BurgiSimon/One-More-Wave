@@ -11,6 +11,7 @@
 ## Context
 **Design**: Art bible 5 (spray, white water), riding rules 3, 4, 5, 7, 9, 10
 **ADR**: ADR-0006 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-art-001
 
 ## Acceptance Criteria
 - [x] Lip feathers in 2 to 4 places first, blown back off the lip, brighter before the light

@@ -11,6 +11,7 @@
 ## Context
 **Design**: Beach and print, all rules
 **ADR**: ADR-0006 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-beach-001, TR-clock-003
 
 ## Acceptance Criteria
 Criteria 1 to 9 of `design/gdd/beach-and-print.md`:

@@ -1,7 +1,7 @@
 # Story 003: The lens
 
 > **Epic**: Water and lens
-> **Status**: In Progress
+> **Status**: In Review
 > **Layer**: Core
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -11,6 +11,7 @@
 ## Context
 **Design**: Art bible 2
 **ADR**: ADR-0002, ADR-0005 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-art-002
 
 ## Acceptance Criteria
 - [ ] Never cuts, never tilts, never loses her in 30 minutes of bots

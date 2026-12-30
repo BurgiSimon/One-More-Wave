@@ -17,6 +17,11 @@ export class Sky {
       void main() {
         vec3 d = normalize(vD); vec3 c = skyBase(d); vec4 cl = clouds(d);
         float a = acos(clamp(dot(d, uSunDir), -1., 1.)), m = acos(clamp(dot(d, uMoonDir), -1., 1.)), px = fwidth(a) + 1e-4, pm = fwidth(m) + 1e-4;
+        if (uStars > .01) { // the Milky Way: a torn band across the sky, dust in its middle
+          vec3 pole = normalize(vec3(.42, .46, -.78)); float off = dot(d, pole), along = atan(dot(d, vec3(.88, 0., .47)), dot(d, cross(pole, vec3(.88, 0., .47)))); vec2 p = vec2(along * 3.2, off * 7.); float cloud = fbm(p * 1.6 + 5.), dust = fbm(p * 2.9 + 19.);
+          float band = exp(-off * off / (.020 + .040 * cloud)), rift = smoothstep(.40, .62, dust) * exp(-(off + .02) * (off + .02) / .012); vec3 milk = mix(vec3(.16, .24, .50), vec3(.46, .50, .66), band * smoothstep(.30, .75, cloud)); c += milk * band * (.30 + .85 * smoothstep(.25, .75, cloud)) * (1. - .80 * rift) * uStars * smoothstep(.02, .34, d.y) * .46;
+          c += vec3(.72, .82, 1.) * (star(d.zxy) + star(d.yzx) + star(normalize(d + .31))) * band * (1. - .7 * rift) * uStars * smoothstep(.04, .22, d.y) * .55;
+        }
         c += vec3(.8, .88, 1.) * star(d) * uStars * smoothstep(.04, .22, d.y) * 1.3;
         c = mix(c, cl.rgb, cl.a);
         float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; c = mix(c, uDisc * 1.5, disc * veil * day * uShown);
@@ -25,6 +30,6 @@ export class Sky {
       }`, {}, { side: BackSide, depthWrite: false, depthTest: true });
     this.mesh = new Mesh(new SphereGeometry(1, 24, 12), big); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50;
   }
-  /** Keeps the small copy up to date; it only changes when the light does. */
-  update(r: WebGLRenderer, hour: number): void { if (++this.age < 6 || Math.abs(hour - this.key) < 1e-4) { if (this.key >= 0) return; } this.age = 0; this.key = hour; pass(r, this.small, this.map); }
+  /** Keeps the small copy up to date: `key` changes when the light does. False while it is still behind. */
+  update(r: WebGLRenderer, key: number): boolean { this.age++; if (Math.abs(key - this.key) < 1e-4) return true; if (this.age < 6) return false; this.age = 0; this.key = key; pass(r, this.small, this.map); return true; }
 }

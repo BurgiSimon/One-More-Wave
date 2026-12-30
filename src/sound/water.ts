@@ -33,16 +33,16 @@ class CurlVoice {
 }
 
 export class Water {
-  private readonly desk: Desk; private readonly larder: Larder; private readonly most: number; private readonly curls: CurlVoice[]; private readonly tapes: Record<'far' | 'face' | 'fresh' | 'old' | 'wind' | 'breath' | 'bubbles' | 'rail' | 'grain' | 'fire', Tape>; private readonly pans: Record<'face' | 'wind' | 'rail' | 'fire', Dial>; private readonly fireLp: Dial; private readonly fireside: Plug;
+  private readonly desk: Desk; private readonly larder: Larder; private readonly curls: CurlVoice[]; private readonly tapes: Record<'far' | 'face' | 'fresh' | 'old' | 'wind' | 'breath' | 'bubbles' | 'rail' | 'grain' | 'fire', Tape>; private readonly pans: Record<'face' | 'wind' | 'rail' | 'fire', Dial>; private readonly fireLp: Dial; private readonly fireside: Plug;
   private readonly voices: { plug: Plug; gain: Dial; lp: Dial; notes: [OscillatorNode, Dial][] }; private readonly turn = new Map<string, number>(); private live = 0; /** Every short sound, when somebody listens in. */ log: ((s: Shot, at: number, name: string, many: number) => void) | null = null;
-  constructor(desk: Desk, larder: Larder, most: number) {
-    this.desk = desk; this.larder = larder; this.most = most; const tape = (name: string, to: AudioNode): Tape => new Tape(desk, larder, name, to), side = (to: AudioNode): StereoPannerNode => { const p = desk.pan(0); p.connect(to); return p; }, face = side(desk.world), wind = side(desk.world), rail = side(desk.near), fire = desk.pan(0), fireLp = desk.filter('lowpass', 8000), soft = desk.filter('lowpass', S.breath.lp); fireLp.connect(fire); this.fireside = new Plug([[fire, desk.world]]); soft.connect(desk.world);
+  constructor(desk: Desk, larder: Larder) {
+    this.desk = desk; this.larder = larder; const tape = (name: string, to: AudioNode): Tape => new Tape(desk, larder, name, to), side = (to: AudioNode): StereoPannerNode => { const p = desk.pan(0); p.connect(to); return p; }, face = side(desk.world), wind = side(desk.world), rail = side(desk.near), fire = desk.pan(0), fireLp = desk.filter('lowpass', 8000), soft = desk.filter('lowpass', S.breath.lp); fireLp.connect(fire); this.fireside = new Plug(desk, [[fire, desk.world]], 2); soft.connect(desk.world);
     this.curls = [new CurlVoice(desk, larder, desk.curls, 0), new CurlVoice(desk, larder, desk.curls, 0.43)];
     this.tapes = { far: tape('far', desk.world), face: tape('face', face), fresh: tape('fizzFresh', desk.world), old: tape('fizzOld', desk.world), wind: tape('wind', wind), breath: tape('far', soft), bubbles: tape('bubbles', desk.near), rail: tape('rail', rail), grain: tape('grain', rail), fire: tape('fire', fireLp) };
     this.pans = { face: new Dial(face.pan, 0), wind: new Dial(wind.pan, 0), rail: new Dial(rail.pan, 0), fire: new Dial(fire.pan, 0) }; this.fireLp = new Dial(fireLp.frequency, 8000);
     // the hum: two voices a little apart, so they beat
     const out = desk.gain(0), lp = desk.filter('lowpass', H.lp), wave = desk.ctx.createPeriodicWave(new Float32Array(4), Float32Array.from([0, ...H.partials]), { disableNormalization: true }); lp.connect(out);
-    this.voices = { plug: new Plug([[out, desk.near]]), gain: new Dial(out.gain, 0, H.tau), lp: new Dial(lp.frequency, H.lp, H.tau), notes: [0, 1].map(() => { const o = desk.ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = H.f; o.connect(lp); o.start(); desk.nodes++; return [o, new Dial(o.frequency, H.f, 0.03)]; }) };
+    this.voices = { plug: new Plug(desk, [[out, desk.near]], 4), gain: new Dial(out.gain, 0, H.tau), lp: new Dial(lp.frequency, H.lp, H.tau), notes: [0, 1].map(() => { const o = desk.ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = H.f; o.connect(lp); o.start(); desk.nodes++; return [o, new Dial(o.frequency, H.f, 0.03)]; }) };
   }
   /** Notes and splashes sounding now. */
   get count(): number { return this.live; }
@@ -58,8 +58,8 @@ export class Water {
   /** Throws in a short sound. */
   strike(s: Shot, now: number): void {
     let name: string, rate = s.rate; if (s.kind.startsWith('bell:')) { const f = data.bells.notes[Number(s.kind.slice(5)) % data.bells.notes.length]!, base = data.bells.midi.reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a)); name = `bell.${base}`; rate = 2 ** ((f - base) / 12); } else name = this.other(s.kind);
-    const b = this.larder.get(name), { desk: d } = this; if (!b || this.live >= this.most || !d.fits(4)) return; const gain = d.gain(s.gain), chain: AudioNode[] = [gain]; let end: AudioNode = gain; if (s.lp < 12000) { const f = d.filter('lowpass', s.lp); end = end.connect(f); chain.push(f); } if (Math.abs(s.pan) > 0.03) { const p = d.pan(s.pan); end = end.connect(p); chain.push(p); }
-    end.connect(s.far ? d.world : d.near); if (s.kind.startsWith('bell:')) end.connect(d.hall); this.live++; this.log?.(s, now + s.wait, name, this.many(s.kind)); d.play(b, now + s.wait, rate, chain, () => { this.live--; });
+    const b = this.larder.get(name), { desk: d } = this; if (!b || !d.fits(0)) return; const gain = d.gain(s.gain), chain: AudioNode[] = [gain]; let end: AudioNode = gain; if (s.lp < 12000) { const f = d.filter('lowpass', s.lp); end = end.connect(f); chain.push(f); } if (Math.abs(s.pan) > 0.03) { const p = d.pan(s.pan); end = end.connect(p); chain.push(p); }
+    end.connect(s.far ? d.world : d.near); if (s.kind.startsWith('bell:')) end.connect(d.hall); this.live++; d.voices++; this.log?.(s, now + s.wait, name, this.many(s.kind)); d.play(b, now + s.wait, rate, chain, () => { this.live--; d.voices--; });
   }
   /** How many versions of a sound there are. */
   private many(kind: string): number { return kind === 'song' ? data.songs.notes.length : ((data.shots as unknown as Record<string, { many: number }>)[kind]?.many ?? 1); }
