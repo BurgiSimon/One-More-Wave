@@ -42,3 +42,9 @@ test('her whole board stays in the picture, over the water and in the foam', () 
   }
   expect(cut / 5400).toBeLessThan(0.004); expect(tilt).toBeLessThan(45);
 });
+
+test('on the title the picture stands still as long as the wave runs, so the sun stays in its letter', () => {
+  const g = new Game(SEA, 7), l = g.lens, b = g.board; l.aspect = 16 / 9; l.mode = 'title'; g.ghost.mood = 0; g.startOnWave(SEA.start.x, SEA.start.z, 340, 1); let low = 1e9, high = -1e9, i = 0;
+  for (; i < 25 * 60 && b.o.st.amp > 0.35; i++) { g.step(1 / 60); low = Math.min(low, l.yaw * DEG); high = Math.max(high, l.yaw * DEG); }
+  expect(i).toBeGreaterThan(15 * 60); expect(high - low).toBeLessThan(1.5);
+});

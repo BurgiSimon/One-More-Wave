@@ -75,7 +75,9 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .title .small::before, .ui .deeds .save::before { content: ''; position: absolute; z-index: -1; inset: calc(-.5 * var(--u)) calc(-.6 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ink); filter: blur(calc(1.15 * var(--u))); opacity: .23; }
 .ui .title .small, .ui .deeds .save { text-shadow: 0 0 .12em var(--ink), 0 0 .12em var(--ink), 0 0 .3em var(--ink), 0 0 .3em var(--ink), 0 0 .7em var(--ink), 0 0 .7em var(--ink); } /* the halo of words.css, always full */
 @media (max-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { left: 16px; right: 16px; bottom: calc(var(--bottom) + max(16px, 4vh)); justify-items: center; } .ui .title .small, .ui .title .small button { text-align: center; } }
-@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { bottom: calc(var(--bottom) + 16px); display: flex; align-items: center; gap: 4px; } .ui .title[data-side='right'] { flex-direction: row-reverse; } .ui .title .small:has(button) { margin-top: 0; } }
+/* where there is room the small line lies beside the board: below it stands the sun's path, all glitter */
+@media (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { display: flex; align-items: center; gap: 4px; } .ui .title[data-side='right'] { flex-direction: row-reverse; } .ui .title .small:has(button) { margin-top: 0; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { bottom: calc(var(--bottom) + 16px); } }
 
 /* hidden tab */
 .ui .breath { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5em; text-align: center; background: rgb(11 36 48 / .58); visibility: hidden; opacity: 0; transition: opacity var(--out), visibility 0s var(--out); }

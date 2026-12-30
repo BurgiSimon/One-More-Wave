@@ -45,3 +45,6 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 39 | The setting sun | vermilion `#FF4B2B`, or amber | amber `#FF9248` | vermilion was darker than the sky around it; vermilion stays for the surfer and the sun of the print |
 | 40 | The lip through the day | green at every hour, or amber toward sunset | amber, only where the wall is thin | it is the clock she sees over her head; mixed into the teal wall it looked like sand |
 | 41 | The name | a serif typeface, or letters of its own | nine drawn letters | the typeface read as a caption; the O now carries the sun and she never rides through a letter |
+| 42 | A board that stands still | she stands on it for ever, or she sits | after 20 s without a hand she sits astride and waits, as surfers do; a rip pauses the count | somebody standing on a still board looked like a stopped game; any key and she is up again |
+| 43 | The ghost of the first title | rides as wildly as in "Just watch", or calmly | one turn, then the line and the tube, no tricks | with tricks she fell in one of ten loops, and the first thing a visitor saw was somebody in the foam |
+| 44 | The title's picture | turns with the wave, or stands still | stands still, 9° toward the light | after 14 s the sun left the O and the name slid to the edge |

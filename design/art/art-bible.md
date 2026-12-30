@@ -27,7 +27,7 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 | upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .80 .55 | .48 | .31 .36 |
 | upright glide | 60° | 10, .6, 4.8 | 2°, -8° | 13%; .52 .77 | .38 | outside |
 
-- Title between the formats: blended from .46 to 1 and from 1 to 1.6 to 1. Upright the eye stands high, so she rides under the letters.
+- Title between the formats: blended from .46 to 1 and from 1 to 1.6 to 1. Upright the eye stands high, so she rides under the letters. The title's picture does not turn with the wave: it stands 9° toward the light, so the sun stays in the O.
 - On a face the eye stays 1.5 m ahead of the curl, or steps out to 5.4 m beachward. Calm lens: one field of view, 44° lying, 62° upright; the eye steps nearer or further instead.
 - Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her, as fast as `clock-and-light.md`, rule 6, allows.
 
@@ -130,6 +130,7 @@ A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.
 10. Landing .42, up in .5 s.
 11. Glide .88: one hand on the hat.
 12. After a fall: rises under the floating hat.
+13. Astride .52, between the waves: hips on the back half, legs left and right in the water to the shin, tail sunk, nose out. Back round, hands on her thighs, eyes on the sea, a glance along the horizon every 8 to 14 s. Down and up in .6 s through a crouch, hands on the deck. A wave over her: she bends to the board, no more.
 
 The board lies in the water, not on it: within 5° of the face, wave rail 3 to 4 cm under at the back foot, tail 3 cm under, nose 4 cm clear. Streaky white water where rail and tail cut. On broken water she rides over the lumps.
 

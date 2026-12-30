@@ -80,9 +80,9 @@ void main() {
   vec3 p = a.xyz + fall(v0, age), toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist, way = p - a.xyz + v0 * .06, right = normalize(cross(way, V) + vec3(1e-4)), up = cross(V, right); // threads lie the way they flew
   float open_ = 1. - exp(-2.6 * age), size = mix(.10, .16, one.y) + open_ * (.16 + .035 * quick) * mix(.55, 1.15, one.z), thin = length(way - V * dot(way, V)) / max(length(way), .01), longer = 1. + .9 * thin * exp(-1.4 * age);
   float alpha = min(s.w * 1.2, 1.) * uFan.z * smoothstep(0., .05, f) * smoothstep(1., .35, f) * mix(1., .55, e) * mix(.6, 1., finger) * smoothstep(uNearFade.x, uNearFade.y * 1.7, dist) * mix(1., .80, uNight), back = before(-V);
-  // she is always seen: what flies between her and the eye thins out, and nothing from behind her is drawn in front
-  vec3 her = texelFetch(uPast, ivec2(0), 0).xyz + vec3(0., .8, 0.) - uEye; float far = length(her), on = dot(-toEye, her / far), beside = length(-toEye - her / far * on), room = mix(.5, max(0., (on - far - .2) / max(on, .1)), smoothstep(1.0, .6, beside) * smoothstep(far - .2, far + .2, on));
-  alpha *= 1. - .68 * smoothstep(1.15, .5, beside) * smoothstep(far + .1, far - .6, on);
+  // nothing from behind her is drawn in front
+  vec3 her = uHer[1] - uEye; float far = length(her), on = dot(-toEye, her / far), beside = length(-toEye - her / far * on), room = mix(.5, max(0., (on - far - .2) / max(on, .1)), smoothstep(1.0, .6, beside) * smoothstep(far - .2, far + .2, on));
+  alpha *= clearOfHer(toEye);
   vec3 from = a.xyz - vec3(0., 0., ${CELERITY.toFixed(1)}) * age; alpha *= smoothstep(-.7, .2, dot(p - from, w.xyz)); // the wave rolls on and takes the sheet back, softly
   vec3 bright = brightSpray(back), dark = darkSpray(back); vLight = airy(bright * (1. + .15 * back), toEye, 900.); vShade = airy(mix(dark, bright, .16 + .40 * back), toEye, 900.); vGlow = vec3(.05, .32, .66) * uGlow * exp(-age * .9) * .55;
   vAt = vec4(at, one.w * 7. + at.x * mix(.13, .20, two.w), two.w * 5. + at.y * .23 * longer); vHow = vec4(alpha, clamp(f * 1.15 + e * mix(.45, .15, w.w) - .06, 0., 1.), at.y * up.y + at.x * right.y, e); 

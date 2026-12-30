@@ -13,7 +13,7 @@ import { turnVec } from '../../../src/surfer/turn.ts';
 import type { BoardName } from '../../../src/ride/board.ts';
 import { BODY, finite, limbs, now, open, soles, whole } from './helper.ts';
 
-const names = (Object.keys(POSES) as PoseName[]).filter((n) => n !== 'seat'), boards = Object.keys(BOARDS) as BoardName[];
+const names = (Object.keys(POSES) as PoseName[]).filter((n) => n !== 'seat' && n !== 'astride'), boards = Object.keys(BOARDS) as BoardName[];
 /** Holds a pose on still water. */
 const held = (name: PoseName, kind: BoardName = 'egg'): Rider => { const t = open(), r = new Rider(); t.board.kind = kind; r.hold = name; for (let i = 0; i < 40; i++) r.update(now(t.board, t.sea, { t: i / 60 })); return r; };
 /** The top of her head over the deck, as a share of her height. */

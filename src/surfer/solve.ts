@@ -3,6 +3,7 @@
 // knees and elbows always bend the right way. Places are metres from the board's
 // place, directions are the world's.
 
+import data from '../../data/surfer.json' with { type: 'json' };
 import { clamp, smooth, type Vec3 } from '../core/math.ts';
 import { armWay, B, BALL, BONES, FORE, REST, SHIN, THIGH, UPPER } from './bones.ts';
 import { about, between, copyTurn, fromAxes, mul, quat, turnVec, unturnVec, type Quat } from './turn.ts';
@@ -16,6 +17,7 @@ export const WORDS = [
   /** The same for the back hand. */ 'bx', 'by', 'bz', 'bex', 'bey', 'bez',
   /** Knees: 0 toward her toes' side, 90 toward the nose; heels off the deck. */ 'kf', 'kb', 'heelF', 'heelB',
   /** 0..1: back hand on the hat, on the toe side rail, on the water behind her, on the wall; front hand on the water. */ 'hat', 'rail', 'dragB', 'wall', 'dragF',
+  /** 0..1, front and back hand: on her own thigh, flat on the deck before her. */ 'lapF', 'lapB', 'propF', 'propB',
 ] as const;
 export type Word = (typeof WORDS)[number];
 export const W = Object.fromEntries(WORDS.map((w, i) => [w, i])) as Record<Word, number>;
@@ -31,11 +33,13 @@ export interface Stance {
   /** The deck between her feet. */ readonly at: Vec3; readonly nose: Vec3; readonly up: Vec3; readonly right: Vec3;
   /** The way from her feet to her head. */ readonly tall: Vec3;
   /** Feet: along the board, across it, degrees the toes point toward the nose; height over the deck. Front, back. */ readonly feet: [Foot, Foot];
-  /** Things to touch. */ readonly water: Vec3; readonly wall: Vec3; readonly wallUp: Vec3; readonly rail: Vec3;
+  /** Things to touch. */ readonly water: Vec3; readonly wall: Vec3; readonly wallUp: Vec3; readonly rail: Vec3; /** On the deck, for the front and the back hand. */ readonly prop: readonly [Vec3, Vec3];
+  /** Sitting on the board: how much, 0..1; her hips then, along, over and across the deck; the middle between her feet as she stood. */ sat: number; readonly hips: Vec3; readonly mid: { x: number; z: number };
   /** Straight up in the world; heads keep to it. */ readonly sky: Vec3;
 }
-export interface Foot { x: number; z: number; turn: number; y: number }
-export const stance = (): Stance => ({ at: v(), nose: v(1), up: v(0, 1), right: v(0, 0, 1), tall: v(0, 1), feet: [{ x: 0.29, z: -0.055, turn: 38, y: 0 }, { x: -0.33, z: -0.06, turn: 8, y: 0 }], water: v(0, -0.05, 0), wall: v(0, 0, 9), wallUp: v(0, 1), rail: v(0, 0, 0.28), sky: v(0, 1) });
+export interface Foot { x: number; z: number; turn: number; y: number; /** 0 stands on its toes .. 1 hangs, toes and all. */ free: number; /** How much the knee points up. */ knee: number }
+/** How much a knee points up when she stands. */ export const KNEE = 0.25;
+export const stance = (): Stance => ({ at: v(), nose: v(1), up: v(0, 1), right: v(0, 0, 1), tall: v(0, 1), feet: [{ x: 0.29, z: -0.055, turn: 38, y: 0, free: 0, knee: KNEE }, { x: -0.33, z: -0.06, turn: 8, y: 0, free: 0, knee: KNEE }], water: v(0, -0.05, 0), wall: v(0, 0, 9), wallUp: v(0, 1), rail: v(0, 0, 0.28), prop: [v(), v()], sat: 0, hips: v(), mid: { x: 0, z: 0 }, sky: v(0, 1) });
 
 const RAD = Math.PI / 180;
 const set = (o: Vec3, a: Vec3): void => { o.x = a.x; o.y = a.y; o.z = a.z; };
@@ -72,13 +76,13 @@ function bow(o: Quat, by: Quat, turn: number, fore: number, aside: number): Quat
 export function solve(o: Bones, w: Pose, s: Stance): void {
   const { p, q } = o, g = (k: Word): number => w[W[k]]!; set(Y, s.tall); set(X, s.nose); unit(flatten(X, Y)); cross(Z, X, Y); fromAxes(stand, X, Y, Z);
   // feet: heel up means turning about the ball of the foot, which stays on the deck
-  const mx = (s.feet[0].x + s.feet[1].x) / 2, mz = (s.feet[0].z + s.feet[1].z) / 2 + 0.05;
+  const mx = s.sat ? s.mid.x : (s.feet[0].x + s.feet[1].x) / 2, mz = (s.sat ? s.mid.z : (s.feet[0].z + s.feet[1].z) / 2) + 0.05;
   for (const i of [0, 1] as const) {
     const f = s.feet[i], heel = Math.max(0, i ? g('heelB') : g('heelF')) * RAD, c = Math.cos(f.turn * RAD), n = Math.sin(f.turn * RAD); from(look, ZERO, s.nose, n, s.right, c, s.up, 0); cross(t1, s.up, look); mul(feetQ[i], fromAxes(qb, t1, s.up, look), about(qa, 1, 0, 0, heel));
     const r = REST[B.foot[i]]!, ball = REST[B.toes[i]]!; from(t2, s.at, s.nose, f.x + n * BALL, s.up, f.y + ball.y, s.right, f.z + c * BALL); t1.x = 0; t1.y = r.y - ball.y; t1.z = r.z - ball.z; turnVec(t1, feetQ[i], t1); ankles[i].x = t2.x + t1.x; ankles[i].y = t2.y + t1.y; ankles[i].z = t2.z + t1.z;
   }
   // hips, never further from a foot than the leg is long
-  bow(q[B.pelvis]!, stand, g('open'), g('bow'), g('tip')); from(hip, s.at, s.nose, mx, s.right, mz, s.up, 0); from(hip, hip, X, g('hx'), Y, g('hip'), Z, g('hz')); set(p[B.pelvis]!, hip);
+  bow(q[B.pelvis]!, stand, g('open'), g('bow'), g('tip')); from(hip, s.at, s.nose, mx, s.right, mz, s.up, 0); from(hip, hip, X, g('hx'), Y, g('hip'), Z, g('hz')); if (s.sat) { from(t1, s.at, s.nose, s.hips.x, s.up, s.hips.y, s.right, s.hips.z); hip.x += (t1.x - hip.x) * s.sat; hip.y += (t1.y - hip.y) * s.sat; hip.z += (t1.z - hip.z) * s.sat; } set(p[B.pelvis]!, hip);
   for (let k = 0; k < 5; k++) for (const i of [0, 1] as const) { const h = child(o, B.thigh[i], B.pelvis), a = ankles[i], dx = a.x - h.x, dy = a.y - h.y, dz = a.z - h.z, d = Math.hypot(dx, dy, dz) || 1, m = (THIGH + SHIN) * 0.992, e = d > m ? (d - m) / d : d < 0.27 ? (d - 0.27) / d : 0; if (e) { const u = p[B.pelvis]!; u.x += dx * e; u.y += dy * e; u.z += dz * e; } }
   // trunk and shoulders
   child(o, B.belly, B.pelvis); bow(q[B.belly]!, q[B.pelvis]!, g('twist') * 0.42, g('bend') * 0.5, g('side') * 0.5); child(o, B.chest, B.belly); bow(q[B.chest]!, q[B.belly]!, g('twist') * 0.58, g('bend') * 0.5, g('side') * 0.5); child(o, B.neck, B.chest);
@@ -87,9 +91,9 @@ export function solve(o: Bones, w: Pose, s: Stance): void {
   headTo(o, look, s.sky);
   // legs
   for (const i of [0, 1] as const) {
-    const k = (i ? g('kb') : g('kf')) * RAD, h = child(o, B.thigh[i], B.pelvis); from(pole, ZERO, X, Math.sin(k), Z, Math.cos(k), Y, 0.25); reach(h, ankles[i], THIGH, SHIN, pole); set(p[B.shin[i]]!, mid); set(p[B.foot[i]]!, end);
+    const k = (i ? g('kb') : g('kf')) * RAD, h = child(o, B.thigh[i], B.pelvis); from(pole, ZERO, X, Math.sin(k), Z, Math.cos(k), Y, s.feet[i].knee); reach(h, ankles[i], THIGH, SHIN, pole); set(p[B.shin[i]]!, mid); set(p[B.foot[i]]!, end);
     onto(q[B.thigh[i]]!, BACK[i]!.thigh, minusInto(t1, mid, h), pole); onto(q[B.shin[i]]!, BACK[i]!.shin, minusInto(t1, end, mid), pole); copyTurn(q[B.foot[i]]!, feetQ[i]);
-    child(o, B.toes[i], B.foot[i]); const f = s.feet[i], cc = Math.cos(f.turn * RAD), n = Math.sin(f.turn * RAD); from(t3, ZERO, s.nose, n, s.right, cc, s.up, 0); cross(t1, s.up, t3); fromAxes(q[B.toes[i]]!, t1, s.up, t3);
+    child(o, B.toes[i], B.foot[i]); const f = s.feet[i], cc = Math.cos(f.turn * RAD), n = Math.sin(f.turn * RAD); from(t3, ZERO, s.nose, n, s.right, cc, s.up, 0); cross(t1, s.up, t3); fromAxes(q[B.toes[i]]!, t1, s.up, t3); if (f.free) between(q[B.toes[i]]!, q[B.toes[i]]!, feetQ[i], f.free);
   }
   for (const i of [0, 1] as const) arm(o, w, s, i);
 }
@@ -103,7 +107,7 @@ function headTo(o: Bones, way: Vec3, sky: Vec3): void {
   t2.x = 0; t2.y = 1; t2.z = 0; unit(flatten(t2, t3)); cross(t1, t4, t2); const roll = Math.atan2(dot(t1, t3), dot(t4, t2)), keep = clamp(roll, -0.75, 0.75); cross(t1, t3, t2); from(t4, ZERO, t2, Math.cos(keep), t1, -Math.sin(keep), t1, 0); cross(t1, t4, t3);
   mul(o.q[B.head]!, chest, fromAxes(qb, unit(t1), t4, t3)); between(o.q[B.neck]!, chest, o.q[B.head]!, 0.45); child(o, B.head, B.neck); copyTurn(o.q[B.hat]!, o.q[B.head]!); child(o, B.hat, B.head);
 }
-const goal = v(), palm = v(), touch = v(), away = v();
+const goal = v(), spot = v(), palm = v(), touch = v(), away = v();
 /** One arm: the pose's place for the hand, or something she touches. */
 function arm(o: Bones, w: Pose, s: Stance, i: 0 | 1): void {
   const { p, q } = o, g = (k: Word): number => w[W[k]]!, chest = q[B.chest]!, m = i ? -1 : 1; copyTurn(q[B.collar[i]]!, chest); const sh = child(o, B.upper[i], B.chest);
@@ -112,6 +116,8 @@ function arm(o: Bones, w: Pose, s: Stance, i: 0 | 1): void {
   palm.x = -s.sky.x * 0.6 - Y.x * 0.6; palm.y = -s.sky.y * 0.6 - Y.y * 0.6; palm.z = -s.sky.z * 0.6 - Y.z * 0.6;
   const to = (k: number, at: Vec3, face: Vec3 | null): void => { if (k < 0.004) return; goal.x += (at.x - goal.x) * k; goal.y += (at.y - goal.y) * k; goal.z += (at.z - goal.z) * k; if (face) { palm.x += (face.x - palm.x) * k; palm.y += (face.y - palm.y) * k; palm.z += (face.z - palm.z) * k; } };
   const drag = i ? g('dragB') : g('dragF'); if (drag > 0.004) { set(touch, goal); const h = (touch.x - s.water.x) * s.up.x + (touch.y - s.water.y) * s.up.y + (touch.z - s.water.z) * s.up.z; from(touch, touch, s.up, 0.035 - h, s.up, 0, s.up, 0); to(drag, touch, null); }
+  const lap = g(i ? 'lapB' : 'lapF'), prop = g(i ? 'propB' : 'propF'); if (lap > 0.004) { touch.x = -m * LAP[2]!; touch.y = -THIGH * LAP[0]!; touch.z = LAP[1]!; const leg = q[B.thigh[i]]!, h = p[B.thigh[i]]!; turnVec(touch, leg, touch); touch.x += h.x; touch.y += h.y; touch.z += h.z; away.x = away.y = 0; away.z = -1; to(lap, touch, turnVec(away, leg, away)); }
+  if (prop > 0.004) { away.x = -s.up.x; away.y = -s.up.y; away.z = -s.up.z; to(prop, s.prop[i], away); }
   if (i) {
     if (g('hat') > 0.004) { turnVec(t1, q[B.hat]!, HAT_GRIP); const h = p[B.hat]!; touch.x = h.x + t1.x; touch.y = h.y + t1.y; touch.z = h.z + t1.z; turnVec(away, q[B.hat]!, HAT_PALM); to(g('hat'), touch, away); }
     if (g('rail') > 0.004) { away.x = -s.right.x; away.y = -s.right.y; away.z = -s.right.z; to(g('rail'), s.rail, away); }
@@ -120,11 +126,12 @@ function arm(o: Bones, w: Pose, s: Stance, i: 0 | 1): void {
   // the shoulder rises and comes forward with the arm
   minusInto(t1, goal, sh); unit(t1); unturnVec(t2, chest, t1); mul(q[B.collar[i]]!, chest, about(qa, 0, 0, 1, m * 0.42 * smooth(-0.15, 1, t2.y))); mul(q[B.collar[i]]!, q[B.collar[i]]!, about(qa, 0, 1, 0, -m * 0.3 * clamp(t2.z, -0.6, 1))); child(o, B.collar[i], B.chest); const at = child(o, B.upper[i], B.collar[i]);
   // the hand is longer than its wrist: bring the palm, not the wrist, to what is touched
-  minusInto(t1, goal, at); const far = Math.hypot(t1.x, t1.y, t1.z), held = Math.min(1, (i ? g('hat') + g('rail') + g('wall') : 0) + drag) * 0.085; if (far > held) from(goal, goal, t1, -held / far, t1, 0, t1, 0);
+  minusInto(t1, goal, at); const far = Math.hypot(t1.x, t1.y, t1.z), held = Math.min(1, (i ? g('hat') + g('rail') + g('wall') : 0) + drag + lap + prop) * 0.085; set(spot, goal); if (far > held) from(goal, goal, t1, -held / far, t1, 0, t1, 0);
+  const flat = Math.min(1, lap + prop); if (flat > 0.004) for (let n = 0; n < 2; n++) { reach(at, goal, UPPER, FORE, pole); unit(minusInto(away, end, mid)); goal.x += (spot.x - away.x * 0.085 - goal.x) * flat; goal.y += (spot.y - away.y * 0.085 - goal.y) * flat; goal.z += (spot.z - away.z * 0.085 - goal.z) * flat; } // a hand that lies on something goes on where the forearm ends
   reach(at, goal, UPPER, FORE, pole); set(p[B.fore[i]]!, mid); set(p[B.hand[i]]!, end); onto(q[B.upper[i]]!, BACK[i]!.arm, minusInto(t1, mid, at), pole); onto(q[B.fore[i]]!, BACK[i]!.arm, minusInto(t1, end, mid), pole);
   // the wrist: a little lifted, the palm turned as far as a forearm turns
   unit(minusInto(away, end, mid)); turnVec(t1, q[B.fore[i]]!, LIMB[i]!.palm.Y); unit(flatten(palm, away)); cross(t2, t1, palm); const roll = clamp(Math.atan2(dot(t2, away), clamp(dot(t1, palm), -1, 1)), -1.45, 1.45); mul(q[B.hand[i]]!, about(qa, away.x, away.y, away.z, roll), q[B.fore[i]]!);
   turnVec(t1, q[B.hand[i]]!, LIMB[i]!.palm.Y); cross(t2, away, t1); mul(q[B.hand[i]]!, about(qa, t2.x, t2.y, t2.z, -0.3), q[B.hand[i]]!);
 }
-/** Where a hand lies on the hat, and the way its palm looks, from the middle of the hat at rest. */
-const HAT_GRIP = v(-0.05, 0.1, -0.02), HAT_PALM = v(0.3, -0.95, 0);
+/** Where a hand lies on her thigh: how far down it, over the bone, inward. Where one lies on the hat, and the way its palm looks, from the middle of the hat at rest. */
+const LAP = data.astride.thigh, HAT_GRIP = v(-0.05, 0.1, -0.02), HAT_PALM = v(0.3, -0.95, 0);

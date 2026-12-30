@@ -9,9 +9,9 @@ export const LUMPS = 10;
 
 const LIGHT = /* glsl */ `
 uniform float uSunk; // 0..1 she is seen through water
-/** Soft two-step light. Her light never falls below .70 in its brightest channel, so she reads at every hour. open: 0 hidden .. 1 free; hit: how much of the key light gets here. */
+/** Soft two-step light. By day her light never falls below .70 in its brightest channel, by night below .42, so she reads at every hour and still belongs to it. open: 0 hidden .. 1 free; hit: how much of the key light gets here. */
 vec3 lightOn(vec3 n, float open, float hit) {
-  vec3 amb = .7 * uAmbient * (.86 + .22 * n.y); float top = max(amb.r, max(amb.g, amb.b)), grey = dot(uAmbient, vec3(.3, .5, .2)); vec3 full = .7 * uAmbient; full = mix(full, vec3(max(full.r, max(full.g, full.b))), .32); amb = max(amb, full * (.7 / max(full.r, max(full.g, full.b))) * (.86 + .16 * n.y));
+  vec3 amb = .7 * uAmbient * (.86 + .22 * n.y); float top = max(amb.r, max(amb.g, amb.b)), grey = dot(uAmbient, vec3(.3, .5, .2)); vec3 full = .7 * uAmbient; full = mix(full, vec3(max(full.r, max(full.g, full.b))), .32); amb = max(amb, full * (mix(.7, .42, uNight) / max(full.r, max(full.g, full.b))) * (.86 + .16 * n.y));
   float l = dot(n, uKeyDir), t = .35 * smoothstep(-.08, .08, l) + .4 * smoothstep(.32, .48, l); return amb * mix(.42, 1., open) + uKey.rgb * uKey.a * t * hit * mix(.7, 1., open);
 }
 uniform float uPixel; // metres of one pixel, one metre away

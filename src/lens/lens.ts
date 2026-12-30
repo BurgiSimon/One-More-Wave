@@ -12,7 +12,7 @@ type Shot = readonly [back: number, out: number, up: number, yaw: number, pitch:
 const WALL = -3.6;
 /** Metres between the eye and her, at least. */
 const CLOSEST = 2;
-const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180;
+const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180, /** Degrees the title's picture turns away from the wave, toward the light. */ TITLE_WAY: number = data.titleWay;
 export type LensMode = 'play' | 'title' | 'beach';
 
 export class Lens {
@@ -39,7 +39,7 @@ export class Lens {
     // near the curl there is no room behind her: the eye steps out toward the beach
     const room = b.d - 1.5; this.wide = go(this.wide, onWave && b.mode === 'ride' && room < 4.2 && b.foam < 0.5 && Math.abs(this.swing) < 0.5 ? smooth(4.2, 2, room) : 0, Math.abs(this.swing) < 0.5 ? 2.4 : 5);
     // which way the picture faces
-    const heading = Math.atan2(b.nose.z, b.nose.x), along = (b.side >= 0 ? 0 : Math.PI) + Math.atan2(-b.o.sh.sx, b.o.sh.sz) * (b.side >= 0 ? 1 : 1); let want = this.wave > 0.5 ? along : heading; if (b.mode === 'air' && this.wave <= 0.5) want = Math.atan2(b.v.z, b.v.x);
+    const heading = Math.atan2(b.nose.z, b.nose.x), along = (b.side >= 0 ? 0 : Math.PI) + (this.mode === 'title' ? TITLE_WAY * RAD * (b.side >= 0 ? 1 : -1) : Math.atan2(-b.o.sh.sx, b.o.sh.sz)); /* on the title the picture stands still, so that the sun stays in its letter */ let want = this.wave > 0.5 ? along : heading; if (b.mode === 'air' && this.wave <= 0.5) want = Math.atan2(b.v.z, b.v.x);
     if (snap) { this.way = want; this.swing = 0; } else {
       let turn = wrapAngle(want - this.way); if (this.wave > 0.5 && Math.abs(turn) > 2) turn = -Math.abs(turn) * (Math.cos(this.way) > 0 ? 1 : -1); // changing sides always swings over the beach
       const most = (this.calm ? 34 : 74) * RAD; this.swing = damp(this.swing, clamp(turn * (this.wave > 0.5 ? 1.9 : 1.6), -most, most), 4.5, dt); this.way = wrapAngle(this.way + this.swing * dt);
@@ -48,7 +48,7 @@ export class Lens {
     const upright = smooth(1.05, 0.72, this.aspect), named = (i: number): number => (this.aspect < 1 ? lerp(S.uprightTitle![i]!, S.squareTitle![i]!, clamp01((this.aspect - 0.46) / 0.54)) : lerp(S.squareTitle![i]!, S.title![i]!, clamp01((this.aspect - 1) / 0.6))), pick = (land: Shot, tall: Shot, i: number): number => lerp(land[i]!, tall[i]!, upright), mix: number[] = [];
     for (let i = 0; i < 6; i++) { let v = lerp(pick(S.glide!, S.uprightGlide!, i), pick(S.ride!, S.uprightRide!, i), this.wave); v = lerp(v, S.wide![i]! + (i === 5 ? 12 * upright : 0), this.wide * (1 - this.tube)); v = lerp(v, pick(S.tube!, S.uprightTube!, i), this.tube * this.wave); v = lerp(v, S.air![i]! + (i === 5 ? 14 * upright : 0), this.air * (1 - this.tube)); v = lerp(v, named(i), this.title); mix.push(v); }
     if (this.wave > 0.5 && this.tube < 0.5) mix[0] = lerp(mix[0]!, clamp(room, 3.4, mix[0]!), this.wave * (1 - this.wide) * (1 - this.title)); // stay ahead of the curl
-    if (this.tube > 0.3) mix[0] = Math.min(mix[0]!, clamp(b.d + 12.6, 1.7, 12)); // the tube closes behind her: the eye stays out of the white water
+    if (this.tube > 0.3 && this.title < 0.5) mix[0] = Math.min(mix[0]!, clamp(b.d + 12.6, 1.7, 12)); // the tube closes behind her: the eye stays out of the white water
     if (this.calm) { const one = lerp(S.calm![0]!, S.calm![1]!, upright), much = Math.tan((mix[5]! * RAD) / 2) / Math.tan((one * RAD) / 2); if (this.tube < 0.3) { mix[0]! *= much; mix[1]! *= much; } mix[5] = one; } // one field of view for everything: the eye steps nearer or further instead
     for (let i = 0; i < 6; i++) this.shot[i] = go(this.shot[i]!, mix[i]!, i === 5 ? 2 : 2.6);
     const [near, out, up, yaw, pitch, fov] = this.shot as unknown as Shot;
@@ -57,7 +57,7 @@ export class Lens {
     const sway = clamp(Math.cos(this.way) * 1.35, -1, 1), cx = Math.cos(this.way), cz = Math.sin(this.way), e = this.eye, round = (1 - sway * sway) * (1 - this.tube) * this.wave, back = near + round * Math.max(0, 9.5 - near); // the beach side is the same side whichever way she rides; swinging round takes a longer arm
     e.x = this.at.x - cx * back + cz * out * sway; e.z = this.at.z - cz * back - cx * out * sway;
     // in the tube: off its wall, where the eye is
-    let close = 0; if (this.tube > 0.2 && b.mode === 'ride' && b.s < 9) { sea.at(e.x, b.line, WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; } this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
+    let close = 0; if (this.tube > 0.2 && this.title < 0.5 && b.mode === 'ride' && b.s < 9) { sea.at(e.x, b.line, WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; } this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
     // never in her face: whoever turns wildly right at the eye goes round it
     { const dx = e.x - b.p.x, dz = e.z - b.p.z, l = Math.hypot(dx, dz), more = CLOSEST - l; if (more > 0) { e.x += (l > 0.05 ? dx / l : -cx) * more; e.z += (l > 0.05 ? dz / l : -cz) * more; } }
     const rise = lerp(0.8, 0.34, this.wave) * (this.at.y - lerp(0, 1.4, this.wave)); this.dipV += (-this.dip * 90 - this.dipV * 14) * dt; this.dip += this.dipV * dt; let y = up + rise * (1 - 0.4 * this.tube) + this.dip;
