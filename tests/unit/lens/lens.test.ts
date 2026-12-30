@@ -1,6 +1,7 @@
 // The eye on a minute of the ghost's ride: accessibility-requirements.md row 1, art bible section 2.
 import { beforeAll, describe, expect, test } from 'vitest';
 import { wrapAngle } from '../../../src/core/math.ts';
+import { makeRng } from '../../../src/core/rng.ts';
 import { Game } from '../../../src/game/game.ts';
 import { spot } from '../../../src/sea/sea.ts';
 import { SEA } from '../../../src/world/layout.ts';
@@ -32,3 +33,12 @@ test('when she leaves a hollow wave over its back, the eye comes with her', () =
     expect(far, r.name).toBeLessThan(20);
   } expect(left).toBeGreaterThan(1000);
 }, 240_000);
+
+test('her whole board stays in the picture, over the water and in the foam', () => {
+  const g = new Game(SEA, 7), l = g.lens, b = g.board; l.aspect = 16 / 9; g.flow.go('watch'); g.flow.go('play'); g.ghostly = false; g.startOnWave(SEA.start.x, SEA.start.z, 340); let cut = 0, tilt = 0, was = 0; const rnd = makeRng(11);
+  for (let i = 0; i < 90 * 60; i++) {
+    if (i % 40 === 0) { g.hands.lean = rnd() * 2 - 1; g.hands.low = rnd() < 0.33; } g.step(1 / 60); if (i > 5) tilt = Math.max(tilt, Math.abs(l.pitch - was) * DEG * 60); was = l.pitch; if (b.mode !== 'ride') continue; const half = Math.tan(l.fov / DEG / 2);
+    for (const o of [-1, 1]) { const x = b.p.x + o * b.nose.x - l.eye.x, y = b.p.y + o * b.nose.y - 0.08 - l.eye.y, z = b.p.z + o * b.nose.z - l.eye.z, deep = x * Math.cos(l.yaw) + z * Math.sin(l.yaw); if (Math.tan(Math.atan2(y, deep) - l.pitch) < -half) { cut++; break; } }
+  }
+  expect(cut / 5400).toBeLessThan(0.004); expect(tilt).toBeLessThan(45);
+});
