@@ -45,7 +45,7 @@ vec3 warm(vec3 p, vec3 n) { vec3 l = uBlaze.xyz - p; float d = length(l); return
 vec3 ground(vec3 V, float dist) {
   vec3 N = normalize(vN), F = normalize(cross(dFdx(vP), dFdy(vP))); if (dot(F, N) < 0.) F = -F; float h = vL.y, up = N.y, px = dist * .0013, wide = clamp(uHigh * .11, 2.2, 6.);
   float n1 = noise(vL.xz * .11 + 3.), n2 = noise(vL.xz * .37 + vL.y * .2 + 11.), rough = n1 * .6 + n2 * .4;
-  float sandy = smoothstep(.40, .52, vM.y + (rough - .5) * .35) * smoothstep(5.2, 4.2, h + n2);
+  float sandy = smoothstep(.40, .52, vM.y + (rough - .5) * .35) * smoothstep(5.2, 4.2, h + n2) * smoothstep(.70, .84, N.y + (rough - .5) * .1); // sand does not stay on a slope
   // rock: tall slabs, each looking its own way, and beds of harder stone lying level
   vec3 slab = vL / vec3(wide, wide * 3.4, wide) + vec3(vL.y * .05, 0., vL.y * -.03); vec4 k = piece(slab), k2 = piece(slab * vec3(2.6, 4.1, 2.6) + 5.); float near = smoothstep(460., 140., dist); vec3 R = normalize(mix(N, F, .35) + (k.xyz - .5) * vec3(.80, .35, .80) + (k2.xyz - .5) * vec3(.42, .3, .42) * near);
   float bed = noise(vec2(vL.y * .62 + n1 * 2.4, 3.)), base = 1. - smoothstep(-.5, .5, h - (2.2 + uHigh * .03 + (n2 - .5) * 3.4)); vec3 stone = mix(ROCK * mix(.86, 1.12, k.y), BASALT * mix(.88, 1.18, k.z), base); stone *= mix(1., .84, smoothstep(.60, .66, bed) * (1. - base)); stone *= 1. - .22 * smoothstep(.05, .0, k.w) * near * smoothstep(-.1, .5, dot(N, uKeyDir)); // cracks show where the light rakes over them

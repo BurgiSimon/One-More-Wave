@@ -104,16 +104,16 @@ export function uAtRest(s: number): number {
   return (lo + (s - REST_TABLE[lo]!) / (REST_TABLE[hi]! - REST_TABLE[lo]!)) / 1024;
 }
 
+const uTip = uAtRest(LIP), uTop = uAtRest(12), uToe = uAtRest(-13.6), uFoot = uAtRest(-12), uShoulder = uAtRest(3);
 /** How white the water is by itself at (u, phase), 0..1. */
 function whiteness(u: number, phase: number, throwing: boolean): number {
   const at = (a: number, b: number): number => clamp01((u - a) / (b - a));
   const bump = (c: number, w: number): number => Math.exp(-(((u - c) / w) ** 2));
-  const uTip = uAtRest(LIP), uTop = uAtRest(12), uToe = uAtRest(-13.6);
   const broken = clamp01(phase - 4) ; // 0 while there is a tube, 1 when it has collapsed
   const all = at(uToe - 0.02, uToe + 0.02) * (1 - at(uTop, uTop + 0.2)) * broken;
-  if (throwing) return clamp01(Math.max(all, bump(uTip, 0.013) * clamp01(phase - 1.9) * 0.75, bump(uAtRest(-12), 0.045) * clamp01((phase - 3.75) / 0.25)));
+  if (throwing) return clamp01(Math.max(all, bump(uTip, 0.013) * clamp01(phase - 1.9) * 0.75, bump(uFoot, 0.045) * clamp01((phase - 3.75) / 0.25)));
   // the white roller eats its way down from the crest
-  const edge = lerp(uAtRest(3), uToe, clamp01((phase - 1.7) / 3)), roll = at(edge - 0.015, edge + 0.03) * (1 - at(uTop, uTop + 0.15)) * clamp01((phase - 1.6) / 0.5);
+  const edge = lerp(uShoulder, uToe, clamp01((phase - 1.7) / 3)), roll = at(edge - 0.015, edge + 0.03) * (1 - at(uTop, uTop + 0.15)) * clamp01((phase - 1.6) / 0.5);
   return clamp01(Math.max(all, roll));
 }
 
@@ -143,7 +143,7 @@ function points(s: Skin): P[] {
 /** The table: dz, dy, whiteness; `TABLE_W` x `TABLE_H`. The fourth number of the first row is `uAtRest` over the whole width. */
 export const TABLE: Float32Array = bake();
 function bake(): Float32Array {
-  const out = new Float32Array(TABLE_W * TABLE_H * 4), low = CRUMBLING.map(skin), top = THROWING.map(skin);
+  const out = new Float32Array(TABLE_W * TABLE_H * 4), low = CRUMBLING.map(skin), top = THROWING.map(skin), white = [false, true].map((throwing) => Float32Array.from({ length: ROWS * COLS }, (_, i) => whiteness((i % COLS) / (COLS - 1), Math.floor(i / COLS) / 8, throwing)));
   for (let f = 0; f < FAMILIES; f++) {
     const hollow = f / (FAMILIES - 1), throws = 1 - (1 - hollow) ** 1.7, key = (k: number, of: (s: Skin) => number): number => { const i = clamp(k, 0, PHASES - 1); return lerp(of(low[i]!), of(top[i]!), throws); }; // half hollow is already a lip one can sit under
     for (let r = 0; r < ROWS; r++) {
@@ -151,7 +151,7 @@ function bake(): Float32Array {
       const shape = points({ way: each((s, e) => s.way[e]!), long: each((s, e) => s.long[e]!).map((l) => Math.max(0.05, l)), high: now((s) => s.high), deep: now((s) => s.deep) }), ctrl = (i: number, c: 0 | 1): number => { const p = shape[i - FIRST]; return p ? (c ? p[1] : p[0] - REST[i]!) : 0; };
       for (let q = 0; q < COLS; q++) {
         const u = q / (COLS - 1), o = ((r + f * ROWS) * COLS + q) * 4;
-        out[o] = alongU((i) => ctrl(i, 0), u); out[o + 1] = alongU((i) => ctrl(i, 1), u); out[o + 2] = lerp(whiteness(u, x, false), whiteness(u, x, true), hollow);
+        out[o] = alongU((i) => ctrl(i, 0), u); out[o + 1] = alongU((i) => ctrl(i, 1), u); out[o + 2] = lerp(white[0]![r * COLS + q]!, white[1]![r * COLS + q]!, hollow);
       }
     }
   }
