@@ -115,7 +115,7 @@ A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.
 - Straw hat `#E8BC62`, brim .46 m, ink band. Cream shirt `#F7F0E2`, 1.35 times her width, elbow sleeves, fluttering hem. Loose shorts `#F2432A`. Braid .45 m, on her back, swings behind her, never over the hat.
 - Skin/hair, drawn once and kept: `F0C09A`/`B5793C`, `D99A6C`/`5A3420`, `B0724A`/`2A1B18`, `7F4B30`/`1B1413`, `54301F`/`15100F`.
 
-**Outline at 90 px.** Shorts and water share one lightness all day (1.0 to 1.4:1): shirt, hat and rim carry the shape. Air between arms, trunk and knees, 8 cm or more. Rim toward the light 1.5 px, value max(L, .5). Backlit shirt +.35 L. Her light never below .70 in its brightest channel.
+**Outline at 90 px.** Shorts and water share one lightness all day (1.0 to 1.4:1): shirt, hat and rim carry the shape. Air between arms, trunk and knees, 8 cm or more. Rim toward the light 1.5 px, value max(L, .5). Backlit shirt +.35 L. Her light never below .70 in its brightest channel; wet skin mirrors some of the sky, so dark skin never turns black against the sun.
 
 **Poses** (height, 1 = standing), blended in .18 to .35 s:
 1. Trim .79: knees at 90 to 105°, hips low over the wave side rail, front hand low ahead, back elbow up, arm loose behind. Never both arms straight out. Faster is lower: .62 from 10.5 to 16 m/s.

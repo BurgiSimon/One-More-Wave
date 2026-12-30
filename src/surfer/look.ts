@@ -78,7 +78,8 @@ void main() {
   float hit = 1.; if (m < 4 && r.y > 1.02) hit *= 1. - .9 * underHat(vP, uKeyDir, .012); if (m == 4 && inside) open *= .55; if (inside && m != 4) open *= .5;
   vec3 light = lightOn(n, open, hit * (inside ? .4 : 1.)); if (m == 4) light = mix(light, vec3(dot(light, vec3(.4, .4, .2))), .45); vec3 L = uKey.rgb * uKey.a; float behind = smoothstep(.1, .85, dot(-v, uKeyDir)); light += through * .35 * L * behind * thin * (1. - .5 * sat(dot(n, v)));
   if (m == 0) { float l = dot(n, uKeyDir); light += L * vec3(.10, .025, .01) * smoothstep(-.3, .0, l) * smoothstep(.2, .0, l) * hit; } // light bleeds a little through skin
-  vec3 o = c * light; o = mix(o, rimLight() * mix(c, vec3(1.), .55), rimOf(even, v, m == 2 ? .13 : m == 3 ? .1 : m == 1 ? .05 : r.y > 1.47 ? .09 : r.y < .06 ? .025 : .045, vFlat) * (m == 0 ? hit : m == 1 ? .5 : 1.) * mix(.55, 1., open) * (inside || m == 4 && vLook.y > .001 ? 0. : 1.)); outColor = vec4(throughWater(o + c * fireLight(vP + uAt, n), vFlat), 1.);
+  vec3 o = c * light; if (m == 0) { float turned = 1. - sat(dot(n, v)); o += (uAmbient * (.08 + .38 * turned * turned) + L * .05) * mix(vec3(1.), uSkin / max(uSkin.r, .01), .45) * mix(.45, 1., open) * mix(1., .5, uSkin.r); } // wet skin shines: the darker it is, the more of what one sees is the sky on it
+  o = mix(o, rimLight() * mix(c, vec3(1.), .55), rimOf(even, v, m == 2 ? .13 : m == 3 ? .1 : m == 1 ? .05 : r.y > 1.47 ? .09 : r.y < .06 ? .025 : .045, vFlat) * (m == 0 ? hit : m == 1 ? .5 : 1.) * mix(.55, 1., open) * (inside || m == 4 && vLook.y > .001 ? 0. : 1.)); outColor = vec4(throughWater(o + c * fireLight(vP + uAt, n), vFlat), 1.);
 }`;
 
 export const BOARD_VERTEX = /* glsl */ `
