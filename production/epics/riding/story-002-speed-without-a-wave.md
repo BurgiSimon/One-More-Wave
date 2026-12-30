@@ -1,7 +1,7 @@
 # Story 002: Speed without a wave, and onto the wave sooner
 
 > **Epic**: Riding
-> **Status**: Ready for design
+> **Status**: In Review: built and in the game; criterion 3 is not reached and is put to the owner after they have played
 > **Layer**: Core
 > **Type**: Logic, Visual/Feel
 > **Estimate**: L
@@ -13,8 +13,8 @@
 **Comes after**: the work running in pull request 6
 
 ## Acceptance Criteria
-- [ ] On open water the player can make clearly more speed than today by something they do, with the hands the game already has (lean and low)
+- [x] On open water the player can make clearly more speed than today by something they do, with the hands the game already has (lean and low) **Proof**: low, then up, like a skater: 11.7 m/s for a bot that pushes, 8.5 hands off, about 6 before (`tests/unit/ride/sea.test.ts`)
 - [ ] It is found without reading: at least one way works for somebody who only plays around
-- [ ] From random places a player who uses it is on a wave within 10 s (middle) and 20 s (95 of 100)
-- [ ] Getting onto a wave from open water works at the first try for a bot with slow human hands in 9 of 10 cases
-- [ ] Sitting still stays possible, and still keeps the light
+- [ ] From random places a player who uses it is on a wave within 10 s (middle) and 20 s (95 of 100) **Not reached**: 13.2 s (middle) and 22.3 s (95 of 100) with a push, 23.4 and 41.4 s before. More reefs would close the gap and make the sea fuller: the owner decides after playing (decision 50)
+- [x] Getting onto a wave from open water works at the first try for a bot with slow human hands in 9 of 10 cases **Proof**: 91% at the first try with a push, 93% only steering; 77% before
+- [x] Sitting still stays possible, and still keeps the light **Proof**: `tests/unit/ride/sit.test.ts`

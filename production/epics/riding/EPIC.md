@@ -3,7 +3,7 @@
 > **Layer**: Core
 > **GDD**: `design/gdd/riding.md`
 > **Governing ADRs**: ADR-0002
-> **Status**: Complete
+> **Status**: In Review
 > **Manifest Version**: 2026-12-30
 
 ## Stories
