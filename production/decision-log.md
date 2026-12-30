@@ -39,3 +39,4 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 33 | The normal ride beside the old game's picture | keep the darker poster wall, or light it from inside | lit from inside | the old wall glowed and this one did not; side by side the old picture won every hour but the tube |
 | 34 | Hands off near the curl | leave her at 2 to 4 m, or let the curl wait from 8 m on | the curl waits | near the curl the eye must step out to the side and the sun leaves the picture: 19% of the time, now 5%. Slowing for a tube is not waited for |
 | 35 | Opacity of mist | 12%, or 25% | 25% | at 12% nobody saw the plume behind the lip |
+| 36 | First play by the owner | build it at once, or finish what is running and design it meanwhile | design now, build after pull request 6's work | the owner asked for it after the rest; the design touches wave, board, lens and sea at once |
