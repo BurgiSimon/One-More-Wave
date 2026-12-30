@@ -129,9 +129,9 @@ function arm(o: Bones, w: Pose, s: Stance, i: 0 | 1): void {
   minusInto(t1, goal, at); const far = Math.hypot(t1.x, t1.y, t1.z), held = Math.min(1, (i ? g('hat') + g('rail') + g('wall') : 0) + drag + lap + prop) * 0.085; set(spot, goal); if (far > held) from(goal, goal, t1, -held / far, t1, 0, t1, 0);
   const flat = Math.min(1, lap + prop); if (flat > 0.004) for (let n = 0; n < 2; n++) { reach(at, goal, UPPER, FORE, pole); unit(minusInto(away, end, mid)); goal.x += (spot.x - away.x * 0.085 - goal.x) * flat; goal.y += (spot.y - away.y * 0.085 - goal.y) * flat; goal.z += (spot.z - away.z * 0.085 - goal.z) * flat; } // a hand that lies on something goes on where the forearm ends
   reach(at, goal, UPPER, FORE, pole); set(p[B.fore[i]]!, mid); set(p[B.hand[i]]!, end); onto(q[B.upper[i]]!, BACK[i]!.arm, minusInto(t1, mid, at), pole); onto(q[B.fore[i]]!, BACK[i]!.arm, minusInto(t1, end, mid), pole);
-  // the wrist: a little lifted, the palm turned as far as a forearm turns
+  // the wrist: the palm turned as far as a forearm turns; lifted a little where it holds something, else it hangs, the more the higher the hand
   unit(minusInto(away, end, mid)); turnVec(t1, q[B.fore[i]]!, LIMB[i]!.palm.Y); unit(flatten(palm, away)); cross(t2, t1, palm); const roll = clamp(Math.atan2(dot(t2, away), clamp(dot(t1, palm), -1, 1)), -1.45, 1.45); mul(q[B.hand[i]]!, about(qa, away.x, away.y, away.z, roll), q[B.fore[i]]!);
-  turnVec(t1, q[B.hand[i]]!, LIMB[i]!.palm.Y); cross(t2, away, t1); mul(q[B.hand[i]]!, about(qa, t2.x, t2.y, t2.z, -0.3), q[B.hand[i]]!);
+  turnVec(t1, q[B.hand[i]]!, LIMB[i]!.palm.Y); cross(t2, away, t1); mul(q[B.hand[i]]!, about(qa, t2.x, t2.y, t2.z, -0.3 + (1 - held / 0.085) * (0.2 + 0.5 * smooth(0, 0.8, dot(away, s.sky)))), q[B.hand[i]]!);
 }
 /** Where a hand lies on her thigh: how far down it, over the bone, inward. Where one lies on the hat, and the way its palm looks, from the middle of the hat at rest. */
 const LAP = data.astride.thigh, HAT_GRIP = v(-0.05, 0.1, -0.02), HAT_PALM = v(0.3, -0.95, 0);

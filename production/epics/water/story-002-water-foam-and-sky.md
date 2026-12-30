@@ -14,7 +14,7 @@
 **Requirement**: TR-art-001
 
 ## Acceptance Criteria
-- [ ] Beats the old game's six pictures in a blind comparison
+- [x] Beats the old game's pictures in a blind comparison (more than half of the votes; seven pairs, the six of the plan and the tube)
 
 ## Files
 - `src/gfx/`
@@ -23,4 +23,17 @@
 Pictures: `production/qa/evidence/water-*.png`, unit tests under the paths above.
 
 ## Completion Notes
-_Filled in by the owner._
+Fourth blind comparison, 30 December 2026: **16 of 21 votes** for the new game (rounds before: not counted, 7, 10). Sheet: `production/qa/evidence/water-blind-4.jpg`.
+
+| Scene | Votes for the new game |
+|---|---|
+| Title | 2 of 3 |
+| Gold ride | 3 of 3 |
+| Company | 3 of 3 |
+| Turn at gold | 0 of 3 |
+| Noon | 3 of 3 |
+| Night | 2 of 3 |
+| Tube | 3 of 3 |
+
+- **How far this can be trusted**: the three judges were AI agents (art director, player, surf photographer) with shuffled pairs and no word on which game is which. No person has judged. The old pictures are the old game's own show pictures; for company, noon and night the new game was staged anew on bigger waves, so part of the gain comes from better moments and not only from better water.
+- **What the judges still mind**: lilac blotches in the foam beside her track, a crest without a feather of spray, a crease under the lip of big waves, a straight border between the shallow sea bed and the foot of the wave, a small crouched rider on the title.

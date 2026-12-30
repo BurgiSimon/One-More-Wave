@@ -76,16 +76,16 @@ void main() {
   float age = uFanNow - a.w, f = age / uFan.x; if (s.w < .003 || f >= 1. || f <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec4 q = texelFetch(uPast, ivec2(2, c), 0), w = texelFetch(uPast, ivec2(3, c), 0), one = dice(q.w * 7.3, row), two = dice(q.w * 3.1 + 5., row + 11.); float e = (row + one.x) / ${ROWS}., quick = length(q.xyz);
   // fingers: along the rail the water flies further here and less far there, and between two fingers there is less of it
-  float finger = textureLod(uWeave, vec2(q.w / 6., .3), 1.5).g, reach = e * mix(.55, 1.25, smoothstep(.25, .75, finger)); vec3 v0 = s.xyz + q.xyz * reach + (two.xyz - .5) * vec3(1.3, .8, 1.) * (.5 + .20 * quick);
+  float finger = textureLod(uWeave, vec2(q.w / 6., .3), 1.5).g, reach = pow(e, 1.5) * mix(.55, 1.25, smoothstep(.25, .75, finger)); vec3 v0 = s.xyz + q.xyz * reach + (two.xyz - .5) * vec3(1.3, .8, 1.) * (.5 + .20 * quick);
   vec3 p = a.xyz + fall(v0, age), toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist, way = p - a.xyz + v0 * .06, right = normalize(cross(way, V) + vec3(1e-4)), up = cross(V, right); // threads lie the way they flew
-  float open_ = 1. - exp(-2.6 * age), size = mix(.10, .16, one.y) + open_ * (.16 + .035 * quick) * mix(.55, 1.15, one.z), thin = length(way - V * dot(way, V)) / max(length(way), .01), longer = 1. + .9 * thin * exp(-1.4 * age);
+  float open_ = 1. - exp(-2.6 * age), size = mix(.09, .16, one.y) + open_ * (.10 + .030 * quick) * mix(.4, 1.2, one.z), thin = length(way - V * dot(way, V)) / max(length(way), .01), longer = 1. + 1.4 * thin;
   float alpha = min(s.w * 1.2, 1.) * uFan.z * smoothstep(0., .05, f) * smoothstep(1., .35, f) * mix(1., .55, e) * mix(.6, 1., finger) * smoothstep(uNearFade.x, uNearFade.y * 1.7, dist) * mix(1., .80, uNight), back = before(-V);
   // nothing from behind her is drawn in front
   vec3 her = uHer[1] - uEye; float far = length(her), on = dot(-toEye, her / far), beside = length(-toEye - her / far * on), room = mix(.5, max(0., (on - far - .2) / max(on, .1)), smoothstep(1.0, .6, beside) * smoothstep(far - .2, far + .2, on));
   alpha *= clearOfHer(toEye);
   vec3 from = a.xyz - vec3(0., 0., ${CELERITY.toFixed(1)}) * age; alpha *= smoothstep(-.7, .2, dot(p - from, w.xyz)); // the wave rolls on and takes the sheet back, softly
-  vec3 bright = brightSpray(back), dark = darkSpray(back); vLight = airy(bright * (1. + .15 * back), toEye, 900.); vShade = airy(mix(dark, bright, .16 + .40 * back), toEye, 900.); vGlow = vec3(.05, .32, .66) * uGlow * exp(-age * .9) * .55;
-  vAt = vec4(at, one.w * 7. + at.x * mix(.13, .20, two.w), two.w * 5. + at.y * .23 * longer); vHow = vec4(alpha, clamp(f * 1.15 + e * mix(.45, .15, w.w) - .06, 0., 1.), at.y * up.y + at.x * right.y, e); 
+  vec3 bright = mix(brightSpray(back), vec3(1., .97, .92), .35 * (1. - uNight)); vLight = airy(bright * (1. + .15 * back), toEye, 900.); vShade = airy(mix(uFoamShade, uFoamTint, .22) * mix(vec3(1.), vec3(.55, .62, .78), uNight), toEye, 900.); vGlow = vec3(.05, .32, .66) * uGlow * exp(-age * .9) * .55;
+  vAt = vec4(at, one.w * 7. + at.x * mix(.20, .32, two.w), two.w * 5. + at.y * .16 * longer); vHow = vec4(alpha, clamp(f * 1.15 + e * mix(.45, .15, w.w) - .06, 0., 1.), at.y * up.y + at.x * right.y, e); 
   // a corner that lies in the wave comes toward the eye until it is in front: that does not move it in the picture, and the slope cuts no straight line through the tuft
   p += right * at.x * size + up * at.y * size * longer; vec3 look = uEye - p; float sunk = .06 + .5 * smoothstep(0., .4, age) + size - dot(p - from, w.xyz), rise = dot(look, w.xyz); p += look * clamp(max(sunk / max(rise, .3), .5 * size / dist), 0., room); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
@@ -94,7 +94,7 @@ export const FAN_FRAGMENT = /* glsl */ `
 uniform sampler2D uWeave; in vec4 vAt, vHow; in vec3 vLight, vShade, vGlow;
 void main() {
   vec4 t = texture(uWeave, vAt.zw); float old = vHow.y, r = length(vAt.xy + (t.gb - .5) * .5); if (vHow.x < .003 || r > 1.) discard;
-  float inside = smoothstep(1., .15, r), body = t.r * .30 + t.b * .38 + t.g * .32, cut = mix(.10, .60, old), haze = smoothstep(cut, cut + .50, body * mix(.45, 1.1, inside)) * inside * mix(.85, .36, smoothstep(.05, .7, old)), drops = max(t.a, texture(uWeave, vAt.zw * 1.7 + .31).a * .8) * smoothstep(0., .35, inside) * smoothstep(.02, .3, old);
-  float a = min((haze + drops * .9 * (1. - haze)) * vHow.x, .92); if (a < .004) discard;
-  float lit = clamp(.45 + .30 * vHow.z + .5 * (t.b - .5) + .5 * drops, 0., 1.); outColor = vec4(mix(vShade, vLight, lit) + vGlow * (.4 + .6 * t.r), a);
+  float inside = smoothstep(1., .25, r), body = t.r * .46 + t.b * .22 + t.g * .32, cut = mix(.16, .50, old) + .55 * (1. - vHow.x), sheet = smoothstep(cut, cut + mix(.26, .12, old), body * mix(.35, 1.1, inside)), drops = smoothstep(0., .22, t.a - mix(.34, .74, old)) * smoothstep(.1, .4, inside) * smoothstep(.05, .25, old) * smoothstep(.1, .5, vHow.x); // what fades tears, it does not turn to glass
+  float a = max(sheet, drops) * smoothstep(0., .45, vHow.x); if (a < .004) discard;
+  float lit = clamp(.42 + .45 * vHow.z + .9 * (t.g - .5) + .4 * drops, 0., 1.); outColor = vec4(mix(vShade, vLight, lit) + vGlow * (.4 + .6 * t.r), a);
 }`;
