@@ -38,7 +38,7 @@ Listener: her head, facing with the lens; offsets wrap with the sea. pan = .85·
 |fizzOld 6.1|160/s, .9–6kHz, τ1.5–9|
 |bubbles 3.1|60/s, 180–900Hz rising 40%, τ15–60|
 
-- **Curl roar:** two emitters, the nearest born curl on either side of her, swapped over .4s. ref 9, gain 7 + 20·log10(power·(size/.85)^1.5); hollow crossfades Roll→Throw. Channels at pan ±w: .7 within 4m, .1 from 60m.
+- **Curl roar:** two emitters, the nearest born curl on either side of her, swapped over .4s. ref 9, gain 7 + 20·log10(power·(size/.85)^1.5) up to size 1.2, from there only ·(size/1.2)^.6: a giant is 6 dB louder than the biggest ordinary wave and sounds deeper, rate (size/.85)^-.3, but never becomes a wall of noise; hollow crossfades Roll→Throw. Channels at pan ±w: .7 within 4m, .1 from 60m.
 - **Lip thump** (hollow > .4, Poisson 1.3s): sine 62→42Hz τ120 + brown LP500 τ180 + pink BP900/1 τ90; gain 3, delayed d/343s.
 - **Lip about to throw** (hollow ≥ .6): for 1.6s, pink BP300→950/1.2 from the lip, -12→0, roar dips 4; cut in 50ms, thump.
 - **Far surf:** -12 + 10·log10(1 + 4Σ power·size/(1+(d/120)²)) over breaks without emitter, maximum -5; -6 more with a curl within 200m.

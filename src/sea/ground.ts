@@ -22,12 +22,12 @@ export class Ground {
     this.reefs = reefs; this.islands = islands;
     this.held = new Field(CELLS, (x, z) => {
       let h = 0;
-      for (const r of reefs) {
+      for (const r of reefs) { if (r.deep) continue; // it lies beside a reef that holds the swell already
         const zeta = -shortest(z - r.z), dx = shortest(x - r.x), run = Math.max(r.right?.run ?? 0, r.left?.run ?? 0);
         if (zeta < -160 || zeta > run + 620 || Math.abs(dx) > 520) continue;
         // it slows down over the reef, and the crest straightens again behind it
         const grow = smooth(-90, 90, zeta), heal = 1 - smooth(run * 0.6, run + 560, zeta), wide = 58 + 0.16 * Math.max(0, zeta);
-        h += (r.deep ? 9 : lerp(13, 21, clamp01(r.size - 0.4))) * grow * heal * gauss(dx, wide);
+        h += lerp(13, 21, clamp01(r.size - 0.4)) * grow * heal * gauss(dx, wide);
       }
       for (const i of islands) {
         const zeta = -shortest(z - i.z), dx = shortest(x - i.x); if (zeta < -300 || zeta > 760 || Math.abs(dx) > 600) continue;
@@ -38,8 +38,6 @@ export class Ground {
     this.hold = reefs.map((r) => ({ late: this.held.read(r.x, r.z), long: Math.max(r.right?.run ?? 0, r.left?.run ?? 0) + 60, wide: Math.max(r.right?.offset(1e9) ?? 0, r.left?.offset(1e9) ?? 0) + 60 }));
     this.tall = new Field(CELLS, (x, z) => {
       let t = 0.94 + 0.16 * noise1(x / 310 + 3, 4) * noise1(z / 270 + 9, 5) * 2 - 0.08;
-      // over an outer reef every line lifts its back, also those that do not break: the place can be learnt
-      for (const r of reefs) if (r.deep) { const zeta = -shortest(z - r.z), side = r.right ? 1 : -1, dx = shortest(x - r.x) * side, e = (r.right ?? r.left)!, long = e.offset(1e9); if (zeta > -120 && zeta < e.run + 80 && dx > -120 && dx < long + 120) t *= 1 + 0.45 * smooth(-120, 0, zeta) * (1 - smooth(e.run - 60, e.run + 80, zeta)) * smooth(-120, 0, dx) * (1 - smooth(long - 60, long + 120, dx)); }
       // the sea is quiet behind an island
       for (const i of islands) {
         const zeta = -shortest(z - i.z), dx = shortest(x - i.x); if (zeta < -i.rz * 1.2 || zeta > 640) continue;

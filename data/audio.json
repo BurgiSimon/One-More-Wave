@@ -10,7 +10,7 @@
   "sea": {
     "$about": "[3] Where and how loud. ref: metres at which a sound has lost 6 dB. curl: gain, how far apart its two sides stand near and far (`wide`), seconds to swap. All `Tau` in seconds.",
     "tau": 0.06, "rate": 30, "pan": 0.85, "lpFar": 700, "lpNear": 14000, "lpRef": 22, "behind": 0.6,
-    "curl": { "ref": 9, "gain": 5.8, "size": 0.85, "sizePower": 1.5, "wide": [0.7, 0.1], "wideAt": [4, 60], "swap": 0.4, "stay": 0.8 },
+    "curl": { "ref": 9, "gain": 5.8, "size": 0.85, "sizePower": 1.5, "tall": 1.2, "giantPower": 0.6, "wide": [0.7, 0.1], "wideAt": [4, 60], "swap": 0.4, "stay": 0.8 },
     "far": { "gain": -12, "most": -5, "ref": 120, "nearCurl": 200, "nearDip": -6 }, "face": { "gain": [-19, -11], "tilt": [0.05, 0.75], "pan": 0.35 },
     "fresh": -7.5, "old": [-14, -12], "foamAt": 6, "wind": { "gain": -26, "perMs": 1.36, "most": -5, "f": 260, "fPerMs": 38, "base": 420, "pan": 0.33 },
     "lap": { "gain": -12, "every": 2.2, "stops": 9 }, "breath": { "gain": -12, "lp": 300, "reach": 11 }, "lull": { "below": -36, "after": 6, "lap": 3, "breath": 2 },

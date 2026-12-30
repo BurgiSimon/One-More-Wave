@@ -23,8 +23,8 @@ export function hear(ear: Ear, x: number, y: number, z: number, ref: number, o: 
   const dx = shortest(x - ear.x), dz = shortest(z - ear.z), d = Math.hypot(dx, y - ear.y, dz), flat = Math.hypot(dx, dz) + 1.2, side = (dx * Math.sin(ear.yaw) - dz * Math.cos(ear.yaw)) / flat, ahead = (dx * Math.cos(ear.yaw) + dz * Math.sin(ear.yaw)) / flat;
   o.d = d; o.pan = S.pan * side; o.gain = 1 / (1 + d / ref); o.lp = Math.max(S.lpFar, S.lpNear / (1 + d / S.lpRef)) * lerp(1, S.behind, smooth(0.15, -0.5, ahead)); return o;
 }
-/** Loudness of a curl right beside her, dB. */
-export const curlDb = (power: number, size: number): number => S.curl.gain + toDb(power * (size / S.curl.size) ** S.curl.sizePower);
+/** Loudness of a curl right beside her, dB. Above `tall` it grows slowly: a giant is deep and wide, not a wall of noise that leaves no room for the rest. */
+export const curlDb = (power: number, size: number): number => { const usual = Math.min(size, S.curl.tall); return S.curl.gain + toDb(power * (usual / S.curl.size) ** S.curl.sizePower * (size / usual) ** S.curl.giantPower); };
 /** Two channels that lie `w` apart, near wide and far narrow. */
 export const spread = (d: number): number => lerp(S.curl.wide[0]!, S.curl.wide[1]!, smooth(S.curl.wideAt[0]!, S.curl.wideAt[1]!, d));
 /** The hum that says when to stand up. L is the load above rest, 0..1: the pitch climbs, the beating slows and locks. */

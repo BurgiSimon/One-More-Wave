@@ -144,7 +144,7 @@ export class Board {
       rate += e * toWave;
     }
     // the first seconds on a wave: its hollow foot banks her round toward the open side, unless she leans the other way or goes through it low. The still end of a one-sided reef does not
-    const runs = st.brk !== null && (st.side > 0 ? st.brk.reef.right : st.brk.reef.left) !== null, meets = runs && st.amp > 0.28 && o.r > -24 && o.r < 5 && st.near > -3 && st.near < 70 && this.foam < 0.5; this.met = clamp(this.met + (meets ? h : -h), 0, O.bankFor + 1);
+    const runs = st.brk !== null && !st.brk.reef.deep && (st.side > 0 ? st.brk.reef.right : st.brk.reef.left) !== null, meets = runs && st.amp > 0.28 && o.r > -24 && o.r < 5 && st.near > -3 && st.near < 70 && this.foam < 0.5; this.met = clamp(this.met + (meets ? h : -h), 0, O.bankFor + 1);
     if (meets && this.met < O.bankFor && this.low < 0.5) {
       const goal = Math.atan2(-0.5, st.side), now = Math.atan2(dot(this.nose, es), along), e = Math.atan2(Math.sin(goal - now), Math.cos(goal - now)), bank = clamp(2 * e, -1, 1) * O.bank * smooth(0.28, 0.45, st.amp) * smooth(-24, -14, o.r); // counted from the wave's line, positive out to sea, which is a turn to the right
       if (this.lean * bank > -0.2 * O.bank) rate += bank;

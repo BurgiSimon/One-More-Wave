@@ -18,6 +18,9 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 | riding left | mirror: x = 1 - x | | | | | |
 | tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .60 | .50 | .38 .37 |
 | gliding | 44° | 10, 1, 4.6 | 4°, -8° | 19%; .52 .86 | .33 | .27 .10 |
+| pushing, from 9 m/s, full at 12.5 | 54° | 7.2, 1, 3.3 | 4°, -7° | 21%; .53 .83 | .36 | .25 .12 |
+| on a giant | 64° | 15, 11, 4.5 | 14°, 11° | 7 to 12%, never less | .68 | .30 .55 |
+| tube of a giant | 70° | 9, 2.5, 2.6 | 5°, 7° | 9%; .60 .70 | .60 | .36 .48 |
 | air | 46° | 8, 4, 4.2 | 4°, 5° | 15%; .75 .80, higher in a big air | .60 | .29 .39 |
 | title | 38° | 14.5, 10.7, 2.8 | 16°, 4° | 12%; .79 .74 | .60 | .21 .36 |
 | beach | 32° | 6.5 m behind her, 1.15 up | along the shore to the disc | 25%, seated; .30 .82 | .42 | .75 or .15 across |

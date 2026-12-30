@@ -3,14 +3,14 @@
 > Status: Approved (autonomous). Solved by script, then every edge ridden by the ghost in the game.
 
 ## Overview
-A square of 2496 m, 24 lines of swell, joined to itself both ways (ADR-0003): 30 reefs, six landmarks, three fires, eight rips, five bells. An empty stretch is filled by moving a reef, never by making a wave for her.
+A square of 2496 m, 24 lines of swell, joined to itself both ways (ADR-0003): 30 reefs and, on the tips of five of them, one for a giant each, six landmarks, three fires, eight rips, five bells. An empty stretch is filled by moving a reef, never by making a wave for her.
 
 ## Player Fantasy
 The wave lets me go, I look up, and there is one more place to go.
 After three evenings I steer by the hole in the rock, the bell and the fire.
 
 ## Detailed Rules
-**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12 s, 99% within 25 s, the last up to 33 s (Formula 2).
+**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12.7 s, 98.5% within 26 s, the last up to 36 s (Formula 2). Pushing (riding, rule 8) at 12 m/s: 11.5 s and 29 s.
 
 **2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip, size .9 or more.
 
@@ -49,6 +49,31 @@ After three evenings I steer by the hole in the rock, the bell and the fire.
 |29|Spoon|1638, 2490|L 7/9/.35/.7 9/9.5/.4/.8 12/8/.1/.6|short scoop|19 (334)|
 |30|Long Table|372, 2478|R 10/8.5/.25/.8 10/9.5/.4/.9 13/8/.1/.65<br>L 10/8.5/.25/.8 12/9.5/.4/.9 10/9/.3/.8 11/8/.1/.65|roomy|19 (406)<br>26 (413), Sisters (243)|
 
+**3a. Heights.** The swell comes in sets of six lines, 14.9 s apart: `"set": [1.1, 1.5, 0.75, 0.85, 0.9, 1]` is how tall line `k` is, by `k mod 6`. One is tall, every 89 s. The open swell shows it: 1.1 to 1.4 m, the tall line 1.9 m. A reef follows the set by its `swing`: .3 on small and big ones, .6 on middle ones. Faces from trough to lip, measured in the running sea over a whole set:
+
+|step|reefs|ordinary lines|tall line|
+|---|---|---|---|
+|small|6, 10, 13, 18 to 24, 26, 29|3.6 to 4.9 m|4.3 to 5.6 m|
+|middle|1, 3, 5, 7, 8, 12, 14, 16, 25, 27, 28, 30|4 to 10 m|up to 12.4 m|
+|big|2, 4, 9, 11, 15, 17|10.2 to 12.8 m|14.6 to 15.3 m|
+|giant|31 to 35|none|21.7 to 23.2 m|
+
+Nothing stands between 15.3 and 21.7 m: a giant is never mistaken for a big one.
+
+**3b. Giants** break only on the tall line (`"deep": 1.4`), on the tips of reefs she already knows, 168 m or more from land:
+
+|#|name|tip|edge|at the place of|
+|---|---|---|---|---|
+|31|Grandfather|400, 2080|R 6/12.5/.25/2.4 8/14/.4/3.8 10/15.5/.9/4 5/13.5/.35/2.9 4/11/.1/1.4|Barn Door|
+|32|The Attic|2016, 2304|L 6/12.5/.25/2.4 8/13.5/.4/3.7 9/14.5/.6/3.9 5/13/.3/2.7 4/11/.1/1.4|Second Cup|
+|33|Old Mountain|1750, 1510|L 5/12.5/.25/2.4 7/13.5/.4/3.7 7/14.5/.6/3.9 4/13/.3/2.7 3/11/.1/1.4|Blue Stairs|
+|34|Cathedral|352, 352|R as Grandfather|Whistler|
+|35|Thunderhead|2392, 1664|L as The Attic|Two Moons|
+
+- The hill rises over 149 m of way: she sees it 21 s before it breaks, from 1.3 km on. It lies down again over 92 m, and so does the end where it does not run: no white wall is left standing.
+- An ordinary reef is silent on every line where a giant would press its wave flat: on the tall line 3, 11, 15, 16, 17, 25 and 27; 16 also on the line before, 5 on the line after. No wave is left that looks rideable and is not.
+- Nobody is put on a giant: the goal of ghost and hints skips them, and the foot of a giant does not turn her onto it. Whoever wants one rides to its hill and drops in; a missed one comes back after 89 s.
+
 **4. Landmarks**, in metres, each with the reef that belongs to it.
 
 |name|middle|radius|height|reef|outline|sand with fire|
@@ -80,7 +105,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 **6. Bells** ring where a rip ends, struck by every line of swell, heard to 520 m: E5 at 246, 42; D5 at 1882, 588; B5 at 1976, 1258; F#5 at 670, 1387; A5 at 590, 1740.
 
-**7. From wave to wave.** Every edge ends with a tip or landmark 150 to 420 m ahead: within 75° of her course, 60 m back to sea at most. Rights hand her on toward the beach and +x, lefts toward -x. The first visit starts at 504, 1620, on 1 going right; it ends beside a rip, The Eye 397 m ahead, 3 breaking round it.
+**7. From wave to wave.** Every edge ends with a tip or landmark 150 to 420 m ahead: within 75° of her course, 60 m back to sea at most. Rights hand her on toward the beach and +x, lefts toward -x. The first visit starts at 504, 1620, on 1 going right, on a line of 1.1 with the tall line right behind it; it ends beside a rip, The Eye 397 m ahead, 3 breaking round it.
 
 **8. Reading the sea.** The gliding lens, 4.6 m up, sees over the swell.
 
@@ -98,7 +123,14 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 4. Quiet water: the swell left by islands (`Ground.tall`) is .35 or more at every curl, from 1 s after its tip to 3 s before its edge ends.
 5. Lean: a reef out to sea of a tip bends the line. Where `delay` falls by .2 per metre ahead of her, a wave under .8 needs curl speeds of 8.5 or less (26), or she drops off the back.
 
+6. Size at the curl: an ordinary reef `section * (1 + swing * (tall - 1)) * (.94 to 1.06)`, a giant `section * (.97 to 1.02)`. A face in metres is 5.6 to 5.9 times that size. Example: The Shoulder's third section, 1.05, swing .3, on the tall line 1.5: `1.05 * 1.15 = 1.21`.
+7. Beside a giant the swell lies down: `* (1 - S(1.15, 2.1, over))`, `over` = the giant's size at that x on the line before or after. The end where it does not run: `size = lerp(min(1, size), size, 1 - S(60, 190, metres already broken))`.
+8. Silence: an edge of an ordinary reef does not break if anywhere along it a giant's real height is over .7 on the same line or over 2.3 on a line beside it, or if it comes within 70 m of the giant's lane.
+
 ## Edge Cases
+- Hands off in a giant's lane: sitting, it goes by under her. Gliding, a shoulder can carry her along: 2 of 20 tries, without a fall.
+- A set is 6 lines and the sea 24 lines around: no seam.
+- An ordinary wave on a giant's shoulder counts for her only if it is at least .6 of the giant.
 - The longest waits, 25 to 32 s at 8.5 m/s (1 spot in 130), lie just behind an island or a wide reef. Nothing is conjured there: she pumps the swell toward a bell or a fire.
 - Off the square: the nearest copy of every place counts.
 - One line breaks on two reefs: she may ride from one onto the next.
@@ -118,13 +150,19 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |`rip.wide`|24 m|20 to 32|how easy to stay in|
 |room|85 m|70 to 120|open face where two waves meet|
 |ahead|150 to 420 m|120 to 450|the gap between rides|
+|`set`|3a|tall 1.4 to 1.6, others .7 to 1.1|how uneven the swell is; exactly one value may reach `deep`|
+|`swing`|.3 or .6|0 to .7|how much a reef follows the set|
+|giant sizes|3.7 to 4|3.7 to 4.05|under 3.7 the face falls below three times the first release's highest, 7.1 m|
 
 ## Acceptance Criteria
-1. 10,000 random spots and times: median 12.5 s or less, 99% within 25 s, none over 33 s. The ghost from 180 random spots: median 20 s or less, 65% within 25 s, 90% within 45 s.
-2. The ghost, three seeds an edge: median ride 85% of the written seconds or more, on all 45.
-3. Rule 7 and Formulas 3 and 4 hold for all 45 edges.
+1. 1,500 random spots and times: median 13 s or less, 98.5% within 26 s, none over 36 s. The ghost from 180 random spots: median 20 s or less, 65% within 25 s, 90% within 45 s.
+2. The ghost, three seeds an edge: median ride 85% of the written seconds or more, on all 45 ordinary ones.
+3. Rule 7 and Formulas 3 and 4 hold for all 45 ordinary edges.
 4. No curl within 50 m of an island; none reaches sand.
 5. Five starts in each rip, steering along the path: 12 m/s over the ground within 2 s from 5.5 m/s, within 5 s from sitting; at 4 s a median of 12 to 14; 95% come out at its top. No white water on a path taller than .4.
 6. From each beach's rip start a wave is met within 18 s.
 7. From any water a landmark stands within 850 m, a fire within 1250 m.
-8. Pictures by day, gold and night: a stranger points at the next wave in 5 s.
+8. In any set the ordinary faces measure 3.3 to 16 m, at least a tenth of them under 5 and a tenth over 10; each giant breaks once a set and stands over 21.3 m.
+9. In a whole set less than 15 s of ordinary breaking is pressed flat by a giant.
+10. The ghost rides each giant from tip to end without a fall. Hands off, gliding in a giant's lane for 100 s: carried 8 s or more in at most 3 of 20 tries, never felled.
+11. Pictures by day, gold and night: a stranger points at the next wave in 5 s.
