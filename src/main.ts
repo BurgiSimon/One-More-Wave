@@ -38,8 +38,8 @@ function begin(): void {
   game.parts.push(beach, life, surfer, spray, name, sound, screens, words, shade, picture); picture.listen(moment); // the picture is drawn last
 
   // --- how many pixels -------------------------------------------------------------------------------------------------------
-  const LEVEL = 'omw.picture', kept = load(LEVEL, 1, (v) => (typeof v === 'number' && v >= 0 && v < 5 ? v : null)); if (kept !== null && !manual) governor.level = kept;
-  const fit = (): void => { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), most = small ? 1.5e6 : 2.6e6, { scale, samples } = governor.now; view.scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * scale; view.samples = Math.min(samples, small ? 2 : 4); picture.resize(w, h); game.lens.aspect = w / h; };
+  const LEVEL = 'omw.picture', kept = load(LEVEL, 1, (v) => (typeof v === 'number' && v >= 0 && v < 5 ? v : null)); if (kept !== null && !manual) governor.level = kept; if (params.has('level')) governor.level = Math.min(6, Math.max(0, num('level', 0) | 0));
+  const fit = (): void => { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), most = small ? 1.5e6 : 2.6e6, { scale, samples, thin } = governor.now; picture.water.thin = thin; view.scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * scale; view.samples = Math.min(samples, small ? 2 : 4); picture.resize(w, h); game.lens.aspect = w / h; };
   fit(); addEventListener('resize', fit); watchPicture(canvas, screens.el, (there) => { if (there) location.reload(); });
 
   // --- the evening -----------------------------------------------------------------------------------------------------------
@@ -57,6 +57,7 @@ function begin(): void {
     step(n = 1, draw = true) { for (let i = 0; i < n; i++) { picture.draws = draw && i === n - 1; step(1 / 60); } picture.draws = true; },
   });
   if (manual) return;
-  let before = performance.now(); const loop = (now: number): void => { const ms = now - before; before = now; if (!flow.still && governor.note(ms)) { fit(); save(LEVEL, 1, governor.level); } step(Math.max(0, ms) / 1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  let before = performance.now(); const loop = (now: number): void => { const ms = now - before; before = now; if (!flow.still && governor.note(ms)) { fit(); save(LEVEL, 1, governor.level); } step(Math.max(0, ms) / 1000); requestAnimationFrame(loop); };
+  void view.prepare().then(() => requestAnimationFrame((now) => { before = now; loop(now + 16); })); // the first evening on the page stays until everything can be drawn
 }
 if (canDraw()) begin(); else noPicture(page);

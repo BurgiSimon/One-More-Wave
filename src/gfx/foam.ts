@@ -28,7 +28,7 @@ export class Foam {
         vW = vec4(p.w, l.amp, l.phase, l.hollow); vR = vec2(l.x, zr) + uOrigin; vec2 q = (vec2(l.x, zr) - uAt.xy) / uAt.z * 2.; gl_Position = vec4(q, 0., 1.); }`,
       /* glsl */ `in vec4 vW; in vec2 vR; void main() { float w = vW.x * smoothstep(.12, .5, vW.y) * smoothstep(4.15, 4.8, vW.z + (1. - vW.w) * .9); if (w < .02) discard; float n = noise(vR * .55) * .6 + noise(vR * 1.9 + uT) * .4; float f = w * mix(.62, 1.05, n); outColor = vec4(f, w * .95, w * .55, 1.); }`,
       white, { depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, side: 2 });
-    const m = new Mesh(water.near.geometry, paint); m.frustumCulled = false; this.wave = new Scene(); this.wave.add(m);
+    const m = new Mesh(water.near.coarse, paint); m.frustumCulled = false; this.wave = new Scene(); this.wave.add(m);
     // everything else draws soft spots and strokes
     this.geo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]);
     const attr = (n: number): InstancedBufferAttribute => { const t = new InstancedBufferAttribute(new Float32Array(MOST * n), n); t.setUsage(DynamicDrawUsage); return t; }; this.shape = attr(4); this.kind = attr(4); this.turn = attr(2);

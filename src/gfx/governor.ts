@@ -2,8 +2,8 @@
 // when there is room. It only sees how long pictures take, so it can be tested
 // without one. Budgets: docs/architecture/architecture.md.
 
-/** What can be saved, from the full picture down: pixels first, then smooth edges. */
-export const LEVELS = [{ scale: 1, samples: 4 }, { scale: 0.86, samples: 4 }, { scale: 0.74, samples: 4 }, { scale: 0.74, samples: 2 }, { scale: 0.62, samples: 2 }, { scale: 0.52, samples: 2 }, { scale: 0.44, samples: 1 }] as const;
+/** What can be saved, from the full picture down: pixels first, then smooth edges, then every second column of the water. */
+export const LEVELS = [{ scale: 1, samples: 4, thin: false }, { scale: 0.86, samples: 4, thin: false }, { scale: 0.74, samples: 4, thin: false }, { scale: 0.74, samples: 2, thin: true }, { scale: 0.62, samples: 2, thin: true }, { scale: 0.52, samples: 2, thin: true }, { scale: 0.44, samples: 1, thin: true }] as const;
 const WINDOW = 40, SLOW = 19.4, SMOOTH = 17.6;
 
 export class Governor {

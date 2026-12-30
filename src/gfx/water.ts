@@ -141,6 +141,8 @@ export class Water {
     CHOP.forEach(([a, kx, kz, w], i) => (this.u.uChop!.value as Vector4[])[i]!.set(a, kx, kz, mod(ox * kx + oz * kz + sea.t * w, Math.PI * 2)));
     let lo = 1e9, hi = -1e9; for (const k of all) { const c = sea.crestZ(k, x); lo = Math.min(lo, c); hi = Math.max(hi, c); } const pad = GAP / 2 - 45; (this.u.uHole!.value as Vector4).set(x - ox, (lo + hi) / 2 - oz, REACH - 2, (hi - lo) / 2 + pad);
   }
+  /** A lighter mesh for slow devices. */
+  set thin(on: boolean) { this.near.thin = this.far.thin = on; }
   dispose(): void { for (const m of this.group.children) ((m as Mesh).material as Material).dispose(); }
 }
 /** Rounds to half floats, which every graphics card can smooth. */

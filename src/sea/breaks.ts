@@ -28,6 +28,7 @@ export class Breaks {
       for (let k = k0; k <= k1; k++) if (!live.some((b) => b.reef === r && b.line === k)) live.push(this.start(r, k));
     }
     for (let i = live.length - 1; i >= 0; i--) { const b = live[i]!; this.move(b, dt); if (Math.max(b.zetaL, b.zetaR) > longest(b.reef) + FADE + LINGER || !reefs.includes(b.reef)) live.splice(i, 1); }
+    sea.recount();
   }
 
   private start(r: Reef, k: number): Break {

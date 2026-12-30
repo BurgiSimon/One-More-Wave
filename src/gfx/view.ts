@@ -35,6 +35,11 @@ export class View {
     this.target = new WebGLRenderTarget(W, H, { type: HalfFloatType, format: RGBAFormat, samples: this.samples, minFilter: LinearFilter, magFilter: LinearFilter });
     for (let i = 1; i <= LEVELS; i++) this.glow.push(new WebGLRenderTarget(Math.max(2, W >> i), Math.max(2, H >> i), { type: HalfFloatType, format: RGBAFormat, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter })), this.glow.push(new WebGLRenderTarget(Math.max(2, W >> i), Math.max(2, H >> i), { type: HalfFloatType, format: RGBAFormat, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter }));
   }
+  /** Lets the graphics card prepare everything in the scene, also what is hidden, so that nothing stops the picture when it first appears. Ends after `most` seconds whatever happens. */
+  prepare(most = 4): Promise<void> {
+    const { renderer: r } = this; r.setRenderTarget(this.target); const all = r.compileAsync(this.scene, this.camera).then(() => {}, () => {}); r.setRenderTarget(null); // the target is part of what a shader is made for
+    return Promise.race([all, new Promise<void>((done) => setTimeout(done, most * 1000))]);
+  }
   draw(): void {
     const { renderer: r, target, glow } = this; if (!target) return; r.setRenderTarget(target); r.render(this.scene, this.camera);
     let from = target; for (let i = 0; i < LEVELS; i++) { const to = glow[i * 2]!, u = this.down.uniforms; u.uTex!.value = from.texture; (u.uPx!.value as Vector2).set(1 / from.width, 1 / from.height); u.uFirst!.value = i ? 0 : 1; pass(r, this.down, to); from = to; }

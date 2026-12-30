@@ -17,9 +17,11 @@ export interface Detail { readonly cols: number; readonly lines: number; readonl
 
 export class Sheet {
   readonly geometry = new InstancedBufferGeometry();
+  /** The same sheet with every second column, for whoever needs less than the eye. */ readonly coarse = new InstancedBufferGeometry();
   readonly state: DataTexture; readonly texture: Texture; readonly d: Detail;
   /** Rest x of every column, relative to the origin. */
   readonly x: Float32Array;
+  private readonly whole: BufferAttribute; private readonly half: BufferAttribute;
   private readonly data: Float32Array; private readonly warp: Float32Array;
   private readonly sh = lineShape(); private readonly st = lineState();
   constructor(d: Detail) {
@@ -31,15 +33,19 @@ export class Sheet {
       const t = i / (d.rows - 1), u = lerp(t, 0.5 + (t - 0.5) * (0.45 + 2.2 * (t - 0.5) ** 2), 0.55); s.push(restS(clamp(u + 0.02 * Math.sin(Math.PI * t), 0, 1)));
     }
     for (let i = 1; i <= d.flatBack; i++) s.push(lerp(S_BACK, HALF + over, i / d.flatBack));
-    const rows = s.length, pos = new Float32Array(cols * rows * 3), us = new Float32Array(cols * rows * 3), index = new Uint32Array((cols - 1) * (rows - 1) * 6);
+    const rows = s.length, pos = new Float32Array(cols * rows * 3), us = new Float32Array(cols * rows * 3);
     for (let r = 0, k = 0; r < rows; r++) for (let c = 0; c < cols; c++, k++) { pos[k * 3] = c; pos[k * 3 + 1] = s[r]!; us[k * 3] = uAtRest(s[r]! - EPS); us[k * 3 + 1] = uAtRest(s[r]!); us[k * 3 + 2] = uAtRest(s[r]! + EPS); }
-    let q = 0; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) { const a = r * cols + c, b = a + cols; index[q++] = a; index[q++] = b; index[q++] = a + 1; index[q++] = a + 1; index[q++] = b; index[q++] = b + 1; }
-    this.geometry.setAttribute('position', new BufferAttribute(pos, 3)); this.geometry.setAttribute('aU', new BufferAttribute(us, 3)); this.geometry.setIndex(new BufferAttribute(index, 1));
+    const knit = (step: number): BufferAttribute => { const index: number[] = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c += step) { const a = r * cols + c, b = a + cols, on = Math.min(step, cols - 1 - c); index.push(a, b, a + on, a + on, b, b + on); } return new BufferAttribute(new Uint32Array(index), 1); };
+    this.whole = knit(1); this.half = knit(2);
+    this.geometry.setAttribute('position', new BufferAttribute(pos, 3)); this.geometry.setAttribute('aU', new BufferAttribute(us, 3)); this.geometry.setIndex(this.whole); this.coarse.setIndex(this.half);
     this.geometry.setAttribute('aLine', new InstancedBufferAttribute(Float32Array.from({ length: lines }, (_, i) => i), 1)); this.geometry.instanceCount = lines;
+    for (const [name, part] of Object.entries(this.geometry.attributes)) this.coarse.setAttribute(name, part); this.coarse.instanceCount = lines;
     this.x = new Float32Array(cols); this.warp = Float32Array.from({ length: cols }, (_, i) => { const t = (i / (cols - 1)) * 2 - 1; return (REACH * Math.sinh(d.crowd * t)) / Math.sinh(d.crowd); });
     // the column before the first and after the last are never asked for: slopes at the rim use one side
     this.data = new Float32Array(cols * lines * 3 * 4); this.state = new DataTexture(this.data, cols, lines * 3, RGBAFormat, FloatType); this.state.minFilter = this.state.magFilter = NearestFilter; this.texture = this.state;
   }
+  /** Uses every column, or on a slow device every second one. */
+  set thin(on: boolean) { this.geometry.setIndex(on ? this.half : this.whole); }
   /** Looks up what the lines in `ks` do now, for columns around `mid` (world x). */
   fill(sea: Sea, ks: readonly number[], mid: number, ox: number, oz: number): void {
     const { cols } = this.d, { data, sh, st, warp, x } = this;
@@ -53,7 +59,7 @@ export class Sheet {
         data[e + i] = sh.sx; data[e + i + 1] = sh.sz; data[e + i + 2] = st.d; data[e + i + 3] = st.side;
       }
     }
-    this.state.needsUpdate = true; this.geometry.instanceCount = ks.length;
+    this.state.needsUpdate = true; this.geometry.instanceCount = this.coarse.instanceCount = ks.length;
   }
 }
 /** The lines around z, nearest first. */

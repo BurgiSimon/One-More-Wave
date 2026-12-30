@@ -92,6 +92,8 @@ export class Sea {
   /** By how many metres the ground has held the swell back here. */
   delay: (x: number, z: number) => number = () => 0;
   private readonly seed: number;
+  /** The waves breaking on the line asked for last: almost every question comes many times for the same line. */
+  private readonly few: Break[] = []; private fewK = NaN; private fewOf = -1;
   private readonly tmpA = lineState(); private readonly tmpB = lineState();
   private readonly shA = lineShape(); private readonly shB = lineShape();
   private readonly q = v3(); private readonly q2 = v3();
@@ -114,14 +116,17 @@ export class Sea {
   /** Metres behind the crest for a rest place at z, the other way round from `shape`. */
   behind(z: number, sh: LineShape): number { const d = z - sh.c; if (Math.abs(sh.a) < 1e-7) return d / sh.b; return (-sh.b + Math.sqrt(Math.max(1e-6, sh.b * sh.b + 4 * sh.a * d))) / (2 * sh.a); }
 
+  /** To be called when the list of breaking waves has changed. */
+  recount(): void { this.fewOf = -1; }
   /** What line k is doing at x, for a crest at z. */
   state(x: number, k: number, z: number, o: LineState): LineState {
     // Swell comes in groups: some lines stand taller, and along a line it is never even.
     const group = 0.72 + 0.28 * noise1(k * 0.37 + 5.1, this.seed) + 0.2 * noise1(x / 130 + k * 7.7, this.seed + 1) + 0.1 * noise1(x / 47 + k * 3.1, this.seed + 2);
     const open = this.swellAt(x, z), lee = smooth(0.12, 0.5, open); // an island in the way takes a breaking wave out as well
     o.base = 0.34 * group * open; o.amp = 0; o.phase = 0; o.hollow = 0; o.d = 999; o.side = 1; o.brk = null; o.white = 0; if (lee < 0.01) return o;
-    for (const b of this.breaks) {
-      if (b.line !== k || x < b.xl - 190 || x > b.xr + 190) continue;
+    if (k !== this.fewK || this.fewOf !== this.breaks.length) { this.fewK = k; this.fewOf = this.breaks.length; this.few.length = 0; for (const b of this.breaks) if (b.line === k) this.few.push(b); }
+    for (const b of this.few) {
+      if (x < b.xl - 190 || x > b.xr + 190) continue;
       const ahead = x - b.xr, before = b.xl - x, d = Math.max(ahead, before), side = ahead > before ? 1 : -1;
       const hollow = side > 0 ? b.hollowR : b.hollowL, power = side > 0 ? b.powerR : b.powerL;
       const reach = d > 0 ? (1 / (1 + (d / 62) ** 2)) * (1 - smooth(110, 185, d)) : 1 - 0.3 * smooth(-20, -110, d);

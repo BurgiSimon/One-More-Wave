@@ -14,6 +14,7 @@ export class Shared {
     uZenith: { value: new Color() }, uMid: { value: new Color() }, uNear: { value: new Color() }, uFar: { value: new Color() }, uDisc: { value: new Color() }, uAmbient: { value: new Color() },
     uDeep: { value: new Color() }, uFace: { value: new Color() }, uLip: { value: new Color() }, uShallowTint: { value: new Color() }, uFoamTint: { value: new Color() }, uFoamShade: { value: new Color() }, uHaze: { value: new Color() },
     uStars: { value: 0 }, uGlow: { value: 0 }, uNight: { value: 0 }, uShown: { value: 1 }, uDrift: { value: 0 }, uSky: { value: null as Texture | null },
+    /** A fire on a beach: its place in the picture, and its strength. The beach writes it. */ uFire: { value: new Vector4(0, -999, 0, 0) },
   };
   /** Copies the light of the hour into the uniforms. */
   light(l: Light): void {

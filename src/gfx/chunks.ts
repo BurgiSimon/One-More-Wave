@@ -7,7 +7,10 @@ uniform float uT; uniform vec3 uEye; uniform vec2 uOrigin;
 uniform vec3 uKeyDir, uSunDir, uMoonDir; uniform vec4 uKey; // rgb colour, a strength
 uniform vec3 uZenith, uMid, uNear, uFar, uDisc, uAmbient, uDeep, uFace, uLip, uShallowTint, uFoamTint, uFoamShade, uHaze;
 uniform float uStars, uGlow, uNight, uShown, uDrift; // shown: how much of sun and moon; drift: of the clouds, degrees
+uniform vec4 uFire;
 #define PI 3.14159265
+// what the fire on the beach adds to a surface at p that faces n
+vec3 fireLight(vec3 p, vec3 n) { vec3 l = uFire.xyz - p; float d = length(l); return vec3(1., .33, .075) * uFire.w * smoothstep(-.45, .75, dot(n, l / d)) * 4.6 / (1. + d * d * .55); }
 float sat(float x) { return clamp(x, 0., 1.); }
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }

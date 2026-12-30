@@ -78,7 +78,7 @@ void main() {
   float hit = 1.; if (m < 4 && r.y > 1.02) hit *= 1. - .9 * underHat(vP, uKeyDir, .012); if (m == 4 && inside) open *= .55; if (inside && m != 4) open *= .5;
   vec3 light = lightOn(n, open, hit * (inside ? .4 : 1.)); if (m == 4) light = mix(light, vec3(dot(light, vec3(.4, .4, .2))), .45); vec3 L = uKey.rgb * uKey.a; float behind = smoothstep(.1, .85, dot(-v, uKeyDir)); light += through * .35 * L * behind * thin * (1. - .5 * sat(dot(n, v)));
   if (m == 0) { float l = dot(n, uKeyDir); light += L * vec3(.10, .025, .01) * smoothstep(-.3, .0, l) * smoothstep(.2, .0, l) * hit; } // light bleeds a little through skin
-  vec3 o = c * light; o = mix(o, rimLight() * mix(c, vec3(1.), .55), rimOf(even, v, m == 2 ? .13 : m == 3 ? .1 : m == 1 ? .05 : r.y > 1.47 ? .09 : r.y < .06 ? .025 : .045, vFlat) * (m == 0 ? hit : m == 1 ? .5 : 1.) * mix(.55, 1., open) * (inside || m == 4 && vLook.y > .001 ? 0. : 1.)); outColor = vec4(throughWater(o, vFlat), 1.);
+  vec3 o = c * light; o = mix(o, rimLight() * mix(c, vec3(1.), .55), rimOf(even, v, m == 2 ? .13 : m == 3 ? .1 : m == 1 ? .05 : r.y > 1.47 ? .09 : r.y < .06 ? .025 : .045, vFlat) * (m == 0 ? hit : m == 1 ? .5 : 1.) * mix(.55, 1., open) * (inside || m == 4 && vLook.y > .001 ? 0. : 1.)); outColor = vec4(throughWater(o + c * fireLight(vP + uAt, n), vFlat), 1.);
 }`;
 
 export const BOARD_VERTEX = /* glsl */ `
@@ -99,7 +99,7 @@ void main() {
   float hit = 1.; if (top && uBody > .5) { float s = 0.; for (int i = 0; i < ${LUMPS}; i++) s = max(s, stopped(vP, uKeyDir, uLumpA[i].xyz, uLumpB[i].xyz, uLumpA[i].w, 1.)); hit = 1. - .92 * max(s, underHat(vP, uKeyDir, .03)); }
   float close = 0.; if (top && uBody > .5) for (int i = 0; i < 4; i += 2) { vec3 a = uLumpB[i + 1].xyz - vP; close = max(close, exp(-dot(a, a) * 55.)); }
   vec3 o = c * lightOn(n, 1. - .55 * close, hit); float f = pow(1. - sat(dot(n, v)), 4.); o = mix(o, mix(uMid, uNear, .4), f * .3); vec3 h = reflect(-v, n); o += uKey.rgb * uKey.a * .16 * smoothstep(.955, .975, dot(h, uKeyDir)) * hit;
-  o = mix(o, rimLight() * mix(c, vec3(1.), .5), rimOf(n, v, .04, vFlat) * smoothstep(.86, .5, abs(vFlatness))); outColor = vec4(throughWater(o, vFlat), 1.);
+  o = mix(o, rimLight() * mix(c, vec3(1.), .5), rimOf(n, v, .04, vFlat) * smoothstep(.86, .5, abs(vFlatness))); outColor = vec4(throughWater(o + c * fireLight(vP + uAt, n), vFlat), 1.);
 }`;
 
 /** The net of water points, drawn as one smooth sheet. */
