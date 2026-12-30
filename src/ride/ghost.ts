@@ -19,7 +19,7 @@ export class Ghost {
     if (b.mode === 'under') { h.lean = 0; h.low = false; this.plan = 'go'; return; }
     if (b.mode === 'ride' && st.amp > 0.35 && st.d > -3 && st.d < 45 && b.s >= 2 && b.s < 13 && this.plan !== 'go') { h.low = false; h.lean = b.dive < 1.15 ? -to : 0; return; } // over the crest: turn back down the face
     if (b.mode === 'ride' && st.amp > 0.35 && st.d < 1.5 && st.d > -13 && b.s > -15 && b.s < 5 && st.hollow < 0.5) { // the curl is at her heels: no turns, run for the shoulder
-      this.plan = 'trim'; this.left = 1.2; h.low = false; h.lean = way !== to ? to : clamp((b.dive - 0.3) * 1.6, -0.8, 0.8) * to; return;
+      this.plan = 'trim'; this.left = 1.2; h.low = false; h.lean = way !== to ? to : clamp((b.dive - 0.3 - 0.16 * clamp(b.s + 4.5, 0, 6)) * 1.6, -0.8, 0.8) * to; return; // the higher, the more nose down: the water climbs fast here
     }
     if (!face) { this.travel(b, w, h, dt); return; }
     if (this.plan === 'go') { this.plan = 'trim'; this.left = 1.5; const reef = st.brk?.reef ?? null; if (reef !== this.same.reef) this.same = { reef, times: 1 }; else if (++this.same.times >= 2) this.tired = 60; } // two rides at the same place, then somewhere else

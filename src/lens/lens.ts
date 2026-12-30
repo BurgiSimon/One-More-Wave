@@ -5,7 +5,6 @@
 import data from '../../data/lens.json' with { type: 'json' };
 import { clamp, clamp01, damp, lerp, smooth, wrapAngle, type Vec3 } from '../core/math.ts';
 import type { Board } from '../ride/board.ts';
-import { LIP } from '../sea/profile.ts';
 import { CELERITY, spot, type Sea } from '../sea/sea.ts';
 
 type Shot = readonly [back: number, out: number, up: number, yaw: number, pitch: number, fov: number];
@@ -34,7 +33,7 @@ export class Lens {
     const snap = this.fresh; this.fresh = false; const go = (from: number, to: number, rate: number): number => (snap ? to : damp(from, to, this.calm ? rate * 0.7 : rate, dt));
     const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.d < 60 && b.s > -22 && b.s < 9 && b.foam < 0.8; this.lost = onWave ? 0 : this.lost + dt;
     this.wave = go(this.wave, onWave || (b.mode === 'air' && this.lost < 2) ? 1 : 0, onWave ? 2.2 : 1.1); this.air = go(this.air, b.mode === 'air' && b.airTime > 0.12 ? 1 : 0, 3.2); this.title = go(this.title, this.mode === 'title' ? 1 : 0, 1.5);
-    const going = b.mode === 'ride' && b.wants.comfort < 0 && st.hollow > 0.35 && st.d < 7, inside = b.mode === 'ride' && !snap && this.behindLip(sea, b.line); this.tube = go(this.tube, b.cover > 0.3 || going || inside ? 1 : 0, going || inside || b.cover > 0.3 ? 2.9 : 1.8); // it goes in early, and comes out by the mouth
+    const going = b.mode === 'ride' && b.wants.comfort < 0 && st.hollow > 0.35 && st.d < 7, inside = b.mode === 'ride' && !snap && b.s < 9 && this.behindLip(sea, b.line); this.tube = go(this.tube, b.cover > 0.3 || going || inside ? 1 : 0, going || inside || b.cover > 0.3 ? 2.9 : 1.8); // it goes in early, and comes out by the mouth
     // near the curl there is no room behind her: the eye steps out toward the beach
     const room = b.d - 1.5; this.wide = go(this.wide, onWave && b.mode === 'ride' && room < 4.2 && b.foam < 0.5 && Math.abs(this.swing) < 0.5 ? smooth(4.2, 2, room) : 0, Math.abs(this.swing) < 0.5 ? 2.4 : 5);
     // which way the picture faces
@@ -56,7 +55,7 @@ export class Lens {
     const sway = clamp(Math.cos(this.way) * 1.35, -1, 1), cx = Math.cos(this.way), cz = Math.sin(this.way), e = this.eye, round = (1 - sway * sway) * (1 - this.tube) * this.wave, back = near + round * Math.max(0, 9.5 - near); // the beach side is the same side whichever way she rides; swinging round takes a longer arm
     e.x = this.at.x - cx * back + cz * out * sway; e.z = this.at.z - cz * back - cx * out * sway;
     // in the tube: off its wall, where the eye is
-    let close = 0; if (this.tube > 0.2 && b.mode === 'ride') { sea.at(e.x, b.line, WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; } this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
+    let close = 0; if (this.tube > 0.2 && b.mode === 'ride' && b.s < 9) { sea.at(e.x, b.line, WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; } this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
     const rise = lerp(0.8, 0.34, this.wave) * (this.at.y - lerp(0, 1.4, this.wave)); this.dipV += (-this.dip * 90 - this.dipV * 14) * dt; this.dip += this.dipV * dt; let y = up + rise * (1 - 0.4 * this.tube) + this.dip;
     // over the water, not in it: also over what will be here in a moment
     const sunk = b.mode === 'under' && b.under < 1.5 ? 1 : 0, need = Math.max(this.water(sea, e.x, e.z), this.water(sea, e.x + b.v.x * 0.3, e.z + b.v.z * 0.3 + CELERITY * 0.3) - 0.2) + 0.75 - y;
@@ -68,7 +67,7 @@ export class Lens {
   }
   /** The water below (x, z); the lip over the eye does not count. */
   /** The falling lip stands between the eye and the beach. */
-  private behindLip(sea: Sea, line: number): boolean { const { eye: e, o } = this; sea.at(e.x, line, LIP, o); const { st } = o; return st.hollow > 0.3 && st.phase > 1.6 && st.phase < 4.6 && st.amp > 0.35 && e.z > o.p.z && o.p.y < e.y + 1.4 && e.z < o.sh.c + 1.5; }
+  private behindLip(sea: Sea, line: number): boolean { const { eye: e, o } = this; sea.atLip(e.x, line, o); const { st } = o; return st.hollow > 0.3 && st.phase > 1.6 && st.phase < 4.6 && st.amp > 0.35 && e.z > o.p.z && o.p.y < e.y + 1.4 && e.z < o.sh.c + 1.5; }
   private water(sea: Sea, x: number, z: number): number { const o = this.o, h = sea.heightAt(x, z, o), st = o.st; if (st.hollow > 0.25 && st.phase > 1.5 && st.phase < 4.75 && st.amp > 0.4 && o.s > -1 && z < o.sh.c + 1.5) return Math.min(h, 0.4); return h; }
   private readonly o = spot();
   /** A point well ahead in the middle of the picture. */

@@ -5,10 +5,21 @@ import { Field, shortest, SIZE } from '../../../src/sea/field.ts';
 import { CELERITY, GAP, spot } from '../../../src/sea/sea.ts';
 import { World } from '../../../src/world/world.ts';
 import { FIRST } from '../../../src/world/first.ts';
+import { SEA } from '../../../src/world/layout.ts';
 
 const world = (t = 300, x = 300, z = 600): World => { const w = new World(FIRST, 7); w.sea.t = t; w.settle(x, z); w.step(0, null); return w; };
 
 describe('the surface', () => {
+  test('is whole between the two curls of every reef, also where one of them is missing', () => {
+    const w = new World(SEA, 7), a = spot(), b = spot(); let worst = 0, seen = 0; w.sea.t = 200;
+    for (const r of SEA.reefs) { w.settle(r.x, r.z); for (let i = 0; i < 4; i++) w.step(0.25, null); for (const q of w.sea.breaks) { const x = (q.xl + q.xr) / 2; if (Math.abs(x - r.x) > 300) continue; seen++; for (let s = -12; s < 12; s += 1.5) { w.sea.at(x - 0.01, q.line, s, a); w.sea.at(x + 0.01, q.line, s, b); worst = Math.max(worst, Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y, a.p.z - b.p.z)); } } }
+    expect(seen).toBeGreaterThan(40); expect(worst).toBeLessThan(0.1);
+  });
+  test('has no step where the water of two waves meets', () => {
+    const w = new World(SEA, 7), rnd = makeRng(9), a = spot(), b = spot(); let worst = 0; w.sea.t = 200;
+    for (let i = 0; i < 1500; i++) { const x = rnd() * SIZE, k = w.sea.lineOf(x, rnd() * SIZE); w.sea.at(x, k, GAP / 2 - 0.001, a); w.sea.at(x, k + 1, 0.001 - GAP / 2, b); worst = Math.max(worst, Math.abs(a.p.y - b.p.y)); }
+    expect(worst).toBeLessThan(0.02);
+  });
   test('is a number everywhere and moves on without steps', () => {
     const w = world(), rnd = makeRng(3), n = 240, h = 1 / 60, spots = Array.from({ length: n }, () => ({ x: 300 + (rnd() - 0.5) * 700, k: 0, s: (rnd() - 0.5) * 60, o: spot(), v: 0 })); let fast = 0, jerk = 0, bad = 0;
     for (const p of spots) { p.k = w.sea.lineOf(p.x, 640) + Math.floor(rnd() * 3) - 1; w.sea.at(p.x, p.k, p.s, p.o); }

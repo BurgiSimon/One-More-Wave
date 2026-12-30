@@ -10,7 +10,7 @@
 
 import { clamp, clamp01, lerp, smooth, type Vec3 } from '../core/math.ts';
 import { noise1 } from '../core/rng.ts';
-import { readProfile, S_BACK, S_FRONT, uAtRest } from './profile.ts';
+import { grown, LIP, readProfile, S_BACK, S_FRONT, uAtRest } from './profile.ts';
 import type { Reef } from './reef.ts';
 
 export const CELERITY = 7, GAP = 104, HALF = GAP / 2;
@@ -41,7 +41,7 @@ export interface LineState { amp: number; phase: number; hollow: number; base: n
 export const lineState = (): LineState => ({ amp: 0, phase: 0, hollow: 0, base: 0, d: 999, side: 1, brk: null, white: 0 });
 
 // How far a wave has broken, `d` metres ahead of the curl (negative: behind it).
-const KNOTS_THROW: readonly (readonly [number, number])[] = [[-90, 7], [-46, 6.6], [-26, 6], [-15.5, 5], [-12.5, 4.25], [-10, 4], [-5, 3.92], [-2.6, 3], [0, 2.1], [2.6, 1.55], [6, 1.16], [11, 0.86], [20, 0.52], [36, 0.2], [60, 0]];
+const KNOTS_THROW: readonly (readonly [number, number])[] = [[-90, 7], [-46, 6.6], [-27, 6], [-17, 5], [-12.5, 4.25], [-10, 4], [-5, 3.92], [-2.6, 3], [0, 2.1], [2.6, 1.55], [6, 1.16], [11, 0.86], [20, 0.52], [36, 0.2], [60, 0]];
 const KNOTS_ROLL: readonly (readonly [number, number])[] = [[-90, 7], [-46, 6.7], [-28, 6], [-17, 5], [-10, 3.9], [-5, 2.95], [0, 1.95], [2.6, 1.55], [6, 1.16], [11, 0.86], [20, 0.52], [36, 0.2], [60, 0]];
 const TAB0 = -90, TABN = 601, TABS = 0.25;
 /** Monotone cubic through the knots (Fritsch-Carlson), so the curve never dips back. */
@@ -80,7 +80,8 @@ export interface Spot {
 const v3 = (): Vec3 => ({ x: 0, y: 0, z: 0 });
 export const spot = (): Spot => ({ x: 0, z: 0, line: 0, s: 0, u: 0, p: v3(), n: v3(), ex: v3(), es: v3(), st: lineState(), sh: lineShape(), white: 0 });
 
-const LONG = (Math.PI * 2) / GAP, CREST_REST = 6;
+/** The long swell: how it goes round between two crests, and where its own crest lies. */ export const LONG = (Math.PI * 2) / GAP, CREST_REST = 6;
+/** Its lowest value at the border of two lines: it is measured from there, so that lines of different height meet without a step. */ export const TROUGH = Math.cos(LONG * (HALF - CREST_REST));
 const prof = new Float64Array(3), hump = new Float64Array(3);
 /** The small uneven life of the water: amplitude, wave numbers in x and z, speed. The shaders read it too. */
 export const CHOP: readonly (readonly [number, number, number, number])[] = [[0.05, 0.42, 0.23, 1.1], [0.045, -0.31, 0.47, 1.45], [0.03, 0.83, -0.61, 2.1]];
@@ -130,11 +131,11 @@ export class Sea {
     for (const b of this.few) {
       if (x < b.xl - 190 || x > b.xr + 190) continue;
       const ahead = x - b.xr, before = b.xl - x, d = Math.max(ahead, before), side = ahead > before ? 1 : -1;
-      const hollow = side > 0 ? b.hollowR : b.hollowL, power = side > 0 ? b.powerR : b.powerL;
+      const half = smooth(-34, 34, ahead - before), hollow = lerp(b.hollowL, b.hollowR, half), power = lerp(b.powerL, b.powerR, half); // halfway between the two curls one side turns into the other
       const reach = d > 0 ? (1 / (1 + (d / 62) ** 2)) * (1 - smooth(110, 185, d)) : 1 - 0.3 * smooth(-20, -110, d);
       // deep in the white water the wave is spent whatever the reef does; near the curl it follows the reef's power
-      const spent = smooth(-16, -34, d), full = phaseAt(d, hollow), amp = lerp(b.sizeL, b.sizeR, smooth(-34, 34, ahead - before)) * lee * reach * smooth(0, 1, power + 0.5 * spent * (b.born ? 1 : 0)) * (1 - 0.9 * smooth(-70, -170, d)) * b.last;
-      const phase = lerp(full * smooth(0, 0.8, power), full, spent), hol = hollow * smooth(0.45, 0.95, power), w = amp ** 4; many++; sum += w; phases += w * phase; hollows += w * hol;
+      const spent = smooth(-16, -34, d), full = phaseAt(d, hollow), tall = lerp(b.sizeL, b.sizeR, half) * lee, amp = tall * reach * smooth(0, 1, power + 0.5 * spent * (b.born ? 1 : 0)) * (1 - 0.9 * smooth(-70, -170, d)) * b.last;
+      const phase = lerp(full * smooth(0, 0.8, power), full, spent), hol = hollow * smooth(0.45, 0.95, power) * smooth(0.4, 0.6, tall), w = amp ** 4; many++; sum += w; /* water too low for a tube throws none */ phases += w * phase; hollows += w * hol;
       if (o.brk && amp <= o.amp) { if (power > 0.35 && d < o.d) { o.d = d; o.side = side; } continue; }
       o.phase = phase; o.hollow = hol; o.amp = amp;
       if (power > 0.35 && d < o.d) o.d = d; o.side = side; o.brk = b;
@@ -146,22 +147,22 @@ export class Sea {
 
   /** Where the water of line k resting `s` metres behind its crest is, for a known state. */
   private lift(x: number, s: number, st: LineState, sh: LineShape, o: Vec3): number {
-    const zr = sh.c + s * (sh.b + sh.a * s); let dy = 0.55 * (st.base / 0.34) * Math.cos(LONG * (s - CREST_REST)), dz = 0, white = 0;
-    if (s > S_FRONT && s < S_BACK) {
-      const u = uAtRest(s); readProfile(u, 0, 0, hump); dz = hump[0]! * st.base; dy += hump[1]! * st.base;
-      if (st.amp > 1e-4) { readProfile(u, st.phase, st.hollow, prof); dz += prof[0]! * st.amp; dy += prof[1]! * st.amp; white = prof[2]!; }
-    }
+    const zr = sh.c + s * (sh.b + sh.a * s); let dy = 0.55 * (st.base / 0.34) * (Math.cos(LONG * (s - CREST_REST)) - TROUGH), dz = 0, white = 0;
+    if (s > S_FRONT && s < S_BACK) { readProfile(uAtRest(s), 0, 0, hump); dz = hump[0]! * st.base; dy += hump[1]! * st.base; }
+    if (st.amp > 1e-4) { const u = uAtRest(s / grown(st.amp, st.phase)); if (u > 0 && u < 1) { readProfile(u, st.phase, st.hollow, prof); dz += prof[0]! * st.amp; dy += prof[1]! * st.amp; white = prof[2]!; } }
     o.x = x + dz * sh.sx; o.y = dy + this.chop(x, zr); o.z = zr + dz * sh.sz; return white;
   }
 
   /** The small uneven life of the water, centimetres. */
   chop(x: number, z: number): number { let y = 0; for (let i = 0; i < CHOP.length; i++) { const c = CHOP[i]!; y += c[0] * Math.sin(x * c[1] + z * c[2] + this.t * c[3]); } return y; }
 
+  /** The edge of the falling lip of line k at x. */
+  atLip(x: number, k: number, o: Spot): Spot { this.shape(x, k, o.sh); this.state(x, k, o.sh.c, o.st); return this.at(x, k, LIP * grown(o.st.amp, o.st.phase), o); }
   /** Everything about the spot of water resting `s` metres behind the crest of line k at x. */
   at(x: number, k: number, s: number, o: Spot): Spot {
     while (s > HALF) { s -= GAP; k++; } while (s < -HALF) { s += GAP; k--; }
     this.shape(x, k, o.sh); this.state(x, k, o.sh.c, o.st);
-    o.x = x; o.line = k; o.s = s; o.z = o.sh.c + s * (o.sh.b + o.sh.a * s); o.u = uAtRest(s); o.white = this.lift(x, s, o.st, o.sh, o.p);
+    o.x = x; o.line = k; o.s = s; o.z = o.sh.c + s * (o.sh.b + o.sh.a * s); o.u = uAtRest(s / grown(o.st.amp, o.st.phase)); o.white = this.lift(x, s, o.st, o.sh, o.p);
     const E = 0.22, a = this.q, b = this.q2;
     this.lift(x, s + E, o.st, o.sh, a); this.lift(x, s - E, o.st, o.sh, b);
     set3(o.es, (a.x - b.x) / (2 * E), (a.y - b.y) / (2 * E), (a.z - b.z) / (2 * E));

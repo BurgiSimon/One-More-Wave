@@ -5,6 +5,7 @@
   "turnStand": 1.4, "turnLow": 2.3, "turnMax": 2.8, "turnFollow": 14, "snap": 0.7,
   "grip": 10, "keep": 0.97,
   "chargeTime": 0.35, "surge": 3.6, "surgeMax": 5.5, "surgeTime": 0.28, "loadMemory": 0.2,
+  "hold": { "tube": -4.7, "near": -2.4, "far": -5.8, "pull": 1.6, "calm": 1, "firm": 3 },
   "floorSpeed": 5.5, "floorPush": 1.6,
   "lowDown": 9, "lowUp": 14,
   "foamPush": 4, "foamSpeed": 8,

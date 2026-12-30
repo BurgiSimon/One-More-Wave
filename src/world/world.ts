@@ -9,7 +9,7 @@ import type { Reef } from '../sea/reef.ts';
 import { CELERITY, GAP, Sea } from '../sea/sea.ts';
 import type { Around, Board } from '../ride/board.ts';
 import type { Beach, Layout } from './layout.ts';
-import { away, heightOf, rockOf } from './terrain.ts';
+import { away, heightOf, rockOf, SAND_SIDE } from './terrain.ts';
 
 /** How far from her waves are kept alive, metres. */
 const ALIVE = 1150;
@@ -37,7 +37,7 @@ export class World implements Around {
   /** Height of the ground above the water at rest, metres; negative under water, -20 away from every island. */
   land(x: number, z: number): number { let h = -20; for (const i of this.layout.islands) h = Math.max(h, heightOf(i, x, z)); return h; }
   /** The beach she is on or in front of, within `reach` metres of its edge. */
-  beach(x: number, z: number, reach = 12): Beach | null { for (const b of this.layout.beaches) { const dx = shortest(x - b.x), dz = shortest(z - b.z), out = dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw), along = -dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (Math.abs(along) < b.wide / 2 && out < reach && out > -30) return b; } return null; }
+  beach(x: number, z: number, reach = 12): Beach | null { for (const b of this.layout.beaches) { const dx = shortest(x - b.x), dz = shortest(z - b.z), out = dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw), along = -dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (Math.abs(along) < b.wide / 2 + SAND_SIDE && out < reach && out > -30) return b; } return null; }
   /** The soonest place somebody at (x, z) can meet a breaking wave: where, in how many seconds, and which way it runs. `but`: a reef to leave out. `long`: seconds somebody would wait longer for a wave that still runs 200 m. */
   meet(x: number, z: number, speed = 8.5, most = 45, but: Reef | null = null, long = 0): { x: number; z: number; t: number; side: number; reef: Reef } | null {
     let best: { x: number; z: number; t: number; side: number; reef: Reef } | null = null, least = Infinity; const { sea } = this;

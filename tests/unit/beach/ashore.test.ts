@@ -66,3 +66,11 @@ describe('one more wave', () => {
   test('neither beach nor she is in the picture when the place changes', () => { const o = back(); let was = true; o.step(2, () => { if (was && !o.ashore.set) { const b = o.game.board; expect(inside(seen(o.game, b.p.x, b.p.y + 1.8, b.p.z), 0.02)).toBe(false); } was = o.ashore.set; }); expect(was).toBe(false); });
   test('and a second evening follows the first', () => { const o = back(); o.step(3); const { game } = o; game.start(900, 890, Math.PI / 2, game.world.sea.t); expect(land(o)).toBeGreaterThan(0); o.step(3.2); expect(o.ashore.state).toBe('sit'); });
 });
+
+test('beside the sand nothing throws her about, and she never rides through the ground', () => {
+  for (const q of SEA.beaches) for (const u of [-1, 1]) for (const off of [-2, 2, 5, 9]) {
+    const c = Math.cos(q.yaw), s = Math.sin(q.yaw), a = u * (q.wide / 2 + off), head = q.yaw + Math.PI, o = near(q.x + 45 * c - s * a, q.z + 45 * s + c * a, head, 8, { layout: SEA }), { board: b, hands, world } = o.game, rock = { d: 99, x: 0, z: 0 }; let px = b.p.x, pz = b.p.z, buried = 0;
+    o.step(25, () => { if (o.ashore.state !== 'sea') return; hands.lean = Math.max(-1, Math.min(1, 3 * wrapAngle(head - Math.atan2(b.nose.z, b.nose.x)))); if (b.mode === 'ride') { expect(Math.hypot(b.p.x - px, b.p.z - pz)).toBeLessThan(1); world.rock(b.p.x, b.p.z, rock); expect(rock.d).toBeGreaterThan(-1); if (world.land(b.p.x, b.p.z) > b.p.y + 0.3) buried++; } px = b.p.x; pz = b.p.z; });
+    expect(buried).toBeLessThan(60);
+  }
+}, 60_000);

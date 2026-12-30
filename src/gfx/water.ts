@@ -3,9 +3,9 @@
 
 import { DataTexture, FloatType, Group, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Vector4, type Material, type Texture, type WebGLRenderer } from 'three';
 import { mod } from '../core/math.ts';
-import { TABLE, TABLE_H, TABLE_W, COLS, ROWS, uAtRest } from '../sea/profile.ts';
+import { FAMILIES, S_BACK, S_FRONT, TABLE, TABLE_H, TABLE_W, COLS, ROWS, uAtRest } from '../sea/profile.ts';
 import { bakeOptics, OPT_COLS, OPT_H, OPT_ROWS, OPT_W } from '../sea/optics.ts';
-import { CHOP, GAP, type Sea } from '../sea/sea.ts';
+import { CHOP, CREST_REST, GAP, LONG, TROUGH, type Sea } from '../sea/sea.ts';
 import { SIZE } from '../sea/field.ts';
 import type { Ground } from '../sea/ground.ts';
 import { SKY_READ } from './chunks.ts';
@@ -24,12 +24,15 @@ vec3 family(float u, float phase, float f) { // reads the table by hand: float p
   float x = u * (COLS - 1.), y = clamp(phase, 0., 7.) * 8.; float i = min(COLS - 2., floor(x)), j = min(ROWS - 2., floor(y)); vec2 t = vec2(x - i, y - j); ivec2 o = ivec2(int(i), int(j + f * ROWS));
   return mix(mix(texelFetch(uTable, o, 0).xyz, texelFetch(uTable, o + ivec2(1, 0), 0).xyz, t.x), mix(texelFetch(uTable, o + ivec2(0, 1), 0).xyz, texelFetch(uTable, o + ivec2(1, 1), 0).xyz, t.x), t.y);
 }
-vec3 profile(float u, float phase, float hollow) { if (hollow <= 0.) return family(u, phase, 0.); if (hollow >= 1.) return family(u, phase, 1.); return mix(family(u, phase, 0.), family(u, phase, 1.), hollow); }
+vec3 profile(float u, float phase, float hollow) { float k = clamp(hollow, 0., 1.) * ${FAMILIES - 1}., f = min(${FAMILIES - 2}., floor(k)); k -= f; if (k <= 0.) return family(u, phase, f); if (k >= 1.) return family(u, phase, f + 1.); return mix(family(u, phase, f), family(u, phase, f + 1.), k); }
+/** Where the water resting at s is on the drawn wave: grown() and uAtRest() of src/sea/profile.ts. */
+float onWave(Line l, float s) { float g = 1. + (max(l.amp, .35) - 1.) * smoothstep(1., 2.1, l.phase) * (1. - smoothstep(4.6, 5.8, l.phase)), x = clamp((s / g - ${S_FRONT.toFixed(6)}) / ${(S_BACK - S_FRONT).toFixed(6)}, 0., 1.) * (COLS - 1.), i = min(COLS - 2., floor(x)); return mix(texelFetch(uTable, ivec2(int(i), 0), 0).w, texelFetch(uTable, ivec2(int(i) + 1, 0), 0).w, x - i); }
 float chop(vec2 p) { float y = 0.; for (int i = 0; i < 3; i++) y += uChop[i].x * sin(dot(p, uChop[i].yz) + uChop[i].w); return y; }
-/** Where the water resting s behind the crest is; w is how white it is. */
+/** Where the water resting s behind the crest is; w is how white it is. u: uAtRest(s), for the swell that does not break. */
 vec4 lift(Line l, float s, float u) {
-  float zr = l.c + s * (l.b + l.a * s), dy = .55 * (l.base / .34) * cos(${((Math.PI * 2) / GAP).toFixed(9)} * (s - 6.)), dz = 0., white = 0.;
-  if (u > 0. && u < 1.) { vec3 h = family(u, 0., 0.); dz = h.x * l.base; dy += h.y * l.base; if (l.amp > 1e-4) { vec3 p = profile(u, l.phase, l.hollow); dz += p.x * l.amp; dy += p.y * l.amp; white = p.z; } }
+  float zr = l.c + s * (l.b + l.a * s), dy = .55 * (l.base / .34) * (cos(${LONG.toFixed(9)} * (s - ${CREST_REST.toFixed(1)})) - (${TROUGH.toFixed(9)})), dz = 0., white = 0.;
+  if (u > 0. && u < 1.) { vec3 h = family(u, 0., 0.); dz = h.x * l.base; dy += h.y * l.base; }
+  if (l.amp > 1e-4) { float v = onWave(l, s); if (v > 0. && v < 1.) { vec3 p = profile(v, l.phase, l.hollow); dz += p.x * l.amp; dy += p.y * l.amp; white = p.z; } }
   return vec4(l.x + dz * l.back.x, dy + chop(vec2(l.x, zr)), zr + dz * l.back.y, white);
 }`;
 
@@ -42,7 +45,7 @@ void main() {
   vec3 n = normalize(cross(es, ex)); float zr = l.c + s * (l.b + l.a * s); vRest = vec2(l.x, zr);
   // broken water is lumpy and boils; src/sea/boil.ts has the same in plain numbers
   float w = p.w * smoothstep(.0, .5, l.amp); if (w > .01) { vec2 q = vRest + uOrigin; float t = uT * 1.7; float b = noise(q * .9 + vec2(0., t * .5)) * .6 + noise(q * 2.3 - vec2(t * .7, 0.)) * .32 + noise(q * 5.1 + t) * .16; p.xyz += n * w * (b - .42) * 1.15 * min(l.amp, 1.); }
-  vP = p.xyz; vN = n; vS = normalize(es); vW = vec4(aU.y, l.phase, l.hollow, l.amp); vL = vec4(l.d, l.side, s, l.base); vBack = l.back;
+  vP = p.xyz; vN = n; vS = normalize(es); vW = vec4(onWave(l, s), l.phase, l.hollow, l.amp); vL = vec4(l.d, l.side, s, l.base); vBack = l.back;
   gl_Position = projectionMatrix * viewMatrix * vec4(p.x, p.y, p.z, 1.);
 }`;
 
@@ -54,7 +57,7 @@ in vec3 vP; in vec2 vRest;
 #ifndef FLAT
 in vec3 vN, vS; in vec4 vW; in vec4 vL; in vec2 vBack;
 vec4 optics(float u, float phase, float hollow) { float x = (clamp(u, 0., 1.) * ${OPT_COLS - 1}. + .5) / ${OPT_W}., y = clamp(phase, 0., 7.) * 4. + .5; return mix(texture(uOptics, vec2(x, y / ${OPT_H}.)), texture(uOptics, vec2(x, (y + ${OPT_ROWS}.) / ${OPT_H}.)), hollow); }
-float whiteAt(float u, float phase, float hollow) { float x = (clamp(u, 0., 1.) * ${COLS - 1}. + .5) / ${COLS}., y = clamp(phase, 0., 7.) * 8. + .5; return mix(texture(uTableN, vec2(x, y / ${ROWS * 2}.)).r, texture(uTableN, vec2(x, (y + ${ROWS}.) / ${ROWS * 2}.)).r, hollow); }
+float whiteAt(float u, float phase, float hollow) { float x = (clamp(u, 0., 1.) * ${COLS - 1}. + .5) / ${COLS}., y = clamp(phase, 0., 7.) * 8. + .5; return mix(texture(uTableN, vec2(x, y / ${TABLE_H}.)).r, texture(uTableN, vec2(x, (y + ${ROWS * (FAMILIES - 1)}.) / ${TABLE_H}.)).r, hollow); }
 #endif
 /** How much of the light from direction d reaches a spot inside a wave: past the lip, or out through the mouth of the tube, mouth.x metres away toward mouth.y. */
 float open(vec4 o, vec3 d, vec2 back, float amp, vec2 mouth, float soft) {

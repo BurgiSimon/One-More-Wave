@@ -91,8 +91,8 @@ The three are rules of design or data, not open choices of structure; at `standa
 | ADR | kept | remark |
 |---|---|---|
 | 0001 one page | yes | "Simulation code uses no three.js" is not true for `light/light.ts` and `game/game.ts` (`Color`, `Vector3`; both run in Node). Change the sentence |
-| 0002 wave surface | yes | item 5 |
-| 0003 sea without edges | yes | item 6; "an hour in one direction" was never run |
+| 0002 wave surface | not at the reefs with one edge | item 5; second reading, 1 |
+| 0003 sea without edges | but for a step in height | item 6; second reading, 2; "an hour in one direction" was never run |
 | 0004 one clock | yes | table reproducible; largest colour step 0.26/255 a picture; the first three rides lower the sun by 2.5° or more |
 | 0005 foam map | yes | a phone uses 512, not 1024; its only proof, pictures of the water, is not in `production/qa/evidence/` |
 | 0006 parts and moment | but for the beach | items 3 and 7 |
@@ -124,7 +124,8 @@ All 13 systems of the index have a place in `architecture.md`, except the speed 
 | page | 700 KB | 365 KB |
 | triangles without water | 60,000 / 40,000 | 36,300 / 31,000 at most, without beach and name, in 6 minutes past every island |
 | simulation and parts | 3 / 6 ms | about 1.7 ms in Node with a busy machine, without sound and screens |
-| draw calls, a picture in ms, start | 90 / 70, 16 ms, 1.5 / 3 s | NOT ASSESSED: no browser in this job. 13 calls for places, life, surfer and spray |
+| draw calls, a picture in ms | 90 / 70, 16 ms | NOT ASSESSED: no browser in this job. 13 calls for places, life, surfer and spray |
+| start to first picture | 1.5 / 3 s | NOT ASSESSED in a browser. The making of the parts alone takes 1.0 s of processor time in Node on this machine, before the shaders are compiled |
 
 ## Not looked at, and why
 
@@ -146,13 +147,25 @@ None. Changes to ADR-0001, 0002, 0003, 0005 and 0006 as named above, a sentence 
 |---|---|
 | 1 Honey left, 2 waits | wait for the sea of the level designer, see `design/gdd/sea-and-places.md` |
 | 3 the beach and the board | written down in ADR-0006 and the manifest; `board.deaf` instead of a swapped method |
-| 4 riding criteria | document and tests say the same numbers |
-| 5 drawn water | `tests/unit/gfx/mesh.test.ts`; ADR-0002 says what is true |
+| 4 riding criteria | the document has numbers the board keeps, all measured again; the tests still allow more than it does, and rule 8 still says 250 m in 30 s |
+| 5 drawn water | `tests/unit/gfx/mesh.test.ts`; ADR-0002 says what is true. The test holds a third copy of the sums and never reads the shader: with the shader's wave 15% taller and 40 cm higher it still passes |
 | 6 place of the evening | brought back to one copy of the sea in `Host.begin`, tested |
 | 7 what parts may write | one list, in `architecture.md` |
 | 8 order of the layers | third test in `layers.test.ts` |
 | 9 governor | described in `architecture.md`, Budgets |
 | 10 requirement ids | one line in every story; states of the epics corrected |
-| 11 garbage | 241 to 135 KB a picture; limit 200, measured by `tools/probe/heap.mjs` |
+| 11 garbage | 241 to 133 KB a picture; limit 200, measured by `tools/probe/heap.mjs`, by hand only: no workflow runs it |
 | 12 first hour | removed from what is kept |
 | 13 speeds in the art bible | it points to the clock's rule |
+
+## Second reading (same day, commit 9b2d6a0)
+
+All findings were tried again and stand; 1 and 2 are still open. New:
+
+1. **Water tears at reefs with one edge** (`Sea.state`, ADR-0002). Halfway between the two curls `hollow` changes at once from one edge's value to the other's, and an edge that does not exist has 0. On 15 of 30 reefs the surface has a cliff of 0.7 to 4.6 m there while the wave is young, and it jumps by up to 2.5 m in one picture. Mixed the way `size` already is, the cliff is gone (2 cm), all 142 tests of sea, world, ride and mesh pass and every edge rides the same. `surface.test.ts` cannot see it: every reef of its small sea has two edges.
+2. **A step between two lines of swell** (`Sea.lift`, ADR-0003). In the trough where one line's water ends and the next begins the heights differ by 7 cm (median), 21 cm (one in twenty), 45 cm at worst; the board climbs it in one picture. Measuring the long swell from the trough instead of from the middle closes it (1 mm); 292 tests pass.
+3. **No test for `climb`** in `data/clock.json`: set to 0, all 660 tests pass.
+
+### What was done about the second reading
+
+1 and 2 are closed as proposed, the power of the curls is mixed the same way, and `tests/unit/sea/surface.test.ts` looks between the curls of all 30 reefs and at 1500 places where two lines meet. 3 has its test. The test of the mesh now runs the shader's text instead of a copy. `Honey left` closes with the final layout of the sea (story water-004).

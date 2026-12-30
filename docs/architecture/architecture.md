@@ -49,7 +49,7 @@ Parts never import each other. What one needs from another goes through the mome
 
 Hot paths keep scratch objects: the simulation may leave 200 KB of garbage a picture at most (`node tools/probe/heap.mjs`).
 
-**Speed governor** (`src/gfx/governor.ts`). Seven levels, from full pixels with 4 samples down to fewer pixels, one sample and every second column of the water. It goes down when pictures take longer than 19.4 ms for a while and up again, more slowly, when they stay under 17.6 ms. The level is kept between visits (`omw.picture`); `?level=` sets it for a check. Small devices (touch, or fewer than 4 cores) start with a lighter sea and a foam map of 512.
+**Speed governor** (`src/gfx/governor.ts`). Seven levels, from full pixels with 4 samples down to fewer pixels, one sample and every second column of the water. It goes down when pictures take longer than 18.2 ms on average for a while and up again, more slowly, when they stay under 17.4 ms. A step that brings nothing may only have missed the next beat of the screen, so it goes on to the fifth level before it gives the pixels back. The level is kept between visits (`omw.picture`); `?level=` sets it for a check. Small devices (touch, or fewer than 4 cores) start with a lighter sea and a foam map of 512.
 
 ## Looking at one part
 `dev/stage.ts` gives a small stage: `dev/<part>.html` and `dev/<part>.ts`, opened at `http://localhost:5199/dev/<part>.html`. `node tools/shots.mjs` and `node tools/film.mjs` take pictures of it (`--url=http://localhost:5199/dev/<part>.html`). Sound is rendered offline with `tools/listen.mjs`.

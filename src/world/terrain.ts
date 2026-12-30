@@ -35,11 +35,12 @@ function on(h: Hill, x: number, z: number, seed: number): typeof at {
   const d = Math.hypot(dx, dz) || 1e-6, a = Math.atan2(dz, dx), r = h.r * (1 + h.rough * (noise1(Math.cos(a) * 1.7 + 9, seed) + 0.7 * noise1(Math.sin(a) * 2.6 + 31, seed + 1)) + (l ? h.rough * 0.8 * noise1((x + z) / 23, seed + 2) : 0));
   at.d = d - r; at.nx = dx / d; at.nz = dz / d; at.r = r; const px = dx / r, pz = dz / r, [qx, qz] = h.peak, A = qx * qx + qz * qz - 1, B = 2 - 2 * (px * qx + pz * qz), C = px * px + pz * pz - 1; at.k = C >= 0 ? 0 : clamp01((-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A)); return at;
 }
+/** The sand carries her this many metres beside the painted width of a beach before the ground counts as rock. */ export const SAND_SIDE = 7;
 /** How sandy a place is, 0..1, and how high the sand lies there. */
 const sand = { w: 0, h: 0 };
 function sandy(b: Beach | null, x: number, z: number): typeof sand {
   sand.w = 0; if (!b) return sand; const dx = shortest(x - b.x), dz = shortest(z - b.z), v = -(dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw)), u = Math.abs(-dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)); if (u > b.wide || v < -90 || v > 70) return sand;
-  sand.w = smooth(b.wide / 2 + 13, b.wide / 2 - 1, u) * smooth(INLAND + 22, INLAND, v) * smooth(-90, -50, v); sand.h = v * SAND + 0.35 * smooth(8, 26, v) * noise1(u / 9 + v / 13, 5); return sand;
+  sand.w = smooth(b.wide / 2 + SAND_SIDE + 6, b.wide / 2 + SAND_SIDE - 8, u) * smooth(INLAND + 22, INLAND, v) * smooth(-90, -50, v); sand.h = v * SAND + 0.35 * smooth(8, 26, v) * noise1(u / 9 + v / 13, 5); return sand;
 }
 /** Height of an island's ground above the water at rest at world (x, z), metres; negative under water. */
 export function heightOf(i: Island, x: number, z: number): number {

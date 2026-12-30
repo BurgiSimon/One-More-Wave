@@ -32,3 +32,7 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 26 | Rock | a push that can be beaten, or a wall | a wall, on the water and in the air; above 6 m/s a fall | a review rode into a cliff and stayed inside |
 | 27 | A turn off the top | stops the sun, or not | the wave keeps her for 2.5 s | the sun stood still in the middle of good rides because a turn goes out to sea for a moment |
 | 28 | Shape of Gull Island and the Sisters | a cone and blocks, or a basalt tower and slender stacks | tower and stacks | they are told apart from afar by their outline |
+| 29 | Shapes between a soft and a hollow wave | the mean of both, or a lip that unrolls | unrolls | the mean pushed the lip through itself: hard patches on the curtain, little loops on small waves |
+| 30 | Size of a small breaking wave | only lower, or lower and narrower | both | a tube squashed flat is no tube; under 0.4 of full size it throws none |
+| 31 | Her line in the tube with still hands | s -3.6, or -4.7 | -4.7 | on the rounder wall she swung 1.8 m up and down; now 0.1 m |
+| 32 | A slow device | give the pixels back after two steps that brought nothing, or look down to the fifth level | the fifth level | a screen shows whole beats: 32 ms and 20 ms look the same to it, and many would have stayed at 30 pictures a second |

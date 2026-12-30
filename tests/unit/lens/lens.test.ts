@@ -24,3 +24,11 @@ describe.each([['lying', 16 / 9], ['upright', 9 / 19.5]] as const)('the eye, scr
   test('lively: never a whip', () => { expect(lively.turn).toBeLessThan(100); });
   test('she stays in the picture and the eye above the water', () => { for (const o of [calm, lively]) { expect(o.lost).toBeLessThan(36); expect(o.wet).toBe(0); } });
 });
+
+test('when she leaves a hollow wave over its back, the eye comes with her', () => {
+  let left = 0; for (const [i, r] of SEA.reefs.entries()) for (const side of [1, -1]) {
+    const g = new Game(SEA, 3), b = g.board; g.flow.go('play'); g.ghostly = false; if (!g.startOnWave(r.x, r.z, 260 + i, side)) continue; let far = 0;
+    for (let f = 0; f < 14 * 60; f++) { const a = Math.atan2(b.nose.z, b.nose.x), e = wrapAngle(Math.PI / 2 - a); g.hands.low = f < 5 * 60; g.hands.lean = f < 5 * 60 ? 0 : Math.max(-1, Math.min(1, e * 2)); g.step(1 / 60); if (b.s > 12) left++; if (f > 5) far = Math.max(far, Math.hypot(g.lens.eye.x - b.p.x, g.lens.eye.z - b.p.z)); }
+    expect(far, r.name).toBeLessThan(20);
+  } expect(left).toBeGreaterThan(1000);
+}, 60_000);

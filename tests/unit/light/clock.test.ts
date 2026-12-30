@@ -23,6 +23,7 @@ describe('the hour', () => {
     const b = carriedBoard(); b.foam = 0.9; ride(c, b, 5); b.foam = 0; b.mode = 'under'; ride(c, b, 5); expect(c.hour).toBe(h0);
   });
   test('a real ride moves it', () => { const t = trial([{ secs: 40, speed: 9.5, hollow: 0.3 }]), c = new DayClock(); onWave(t, 9); const h0 = c.hour; t.run(20, (b) => c.update(1 / 60, b, 0)); expect(c.hour).toBeGreaterThan(h0 + 0.15); expect(c.carried).toBe(true); });
+  test('a turn off the top or a leap does not stop it, going out to sea does', () => { const c = new DayClock(), b = carriedBoard(); ride(c, b, 10); expect(c.pull).toBeGreaterThan(0.95); b.v.z = 4; ride(c, b, 2); expect(c.pull).toBeGreaterThan(0.95); ride(c, b, 3); expect(c.pull).toBeLessThan(0.5); });
   test('held, it stands still', () => { const c = new DayClock(), b = carriedBoard(); ride(c, b, 10); c.hold = true; rest(c, b, 0); ride(c, b, 3.1); const h = c.hour, a = c.bearing; ride(c, b, 60); expect(c.hour).toBe(h); expect(c.bearing).toBe(a); expect(c.carried).toBe(true); });
 });
 
