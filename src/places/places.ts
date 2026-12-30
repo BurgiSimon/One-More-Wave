@@ -34,7 +34,7 @@ export class Places implements Part {
   /** While the menu stops the sea only the lights are kept: the hour can be changed there. */ readonly always = true;
   /** Goes into `picture.world`. */ readonly group = new Group(); readonly bells: readonly Bell[]; readonly boats: readonly Boat[];
   private readonly standing: Standing[] = []; private readonly glow: Glow; private readonly buoys: Crowd; private readonly hulls: Crowd; private readonly rocks: Crowd; private readonly lanes: Lane[]; private readonly world: World;
-  /** The lamps come up slowly when the stars are out, 0..1. */ private lamp = -1; private readonly common: Uniforms = { uUp: { value: 10 }, uLamp: { value: 0 }, uGale: { value: 1 } };
+  /** The lamps come up slowly when the stars are out, 0..1. */ private lamp = -1; /** Far land keeps to the haze behind the name of the game and comes out of it when the name goes, 0..1. */ private hazy = 0; private readonly common: Uniforms = { uUp: { value: 10 }, uLamp: { value: 0 }, uGale: { value: 1 } };
   constructor(shared: Shared, world: World, seed = 7) {
     this.world = world; const { layout } = world, calmly = { uGone: { value: 0 }, uHigh: { value: 5 }, uBlaze: { value: new Vector4(0, -99, 0, 0) } };
     for (const i of layout.islands) {
@@ -47,6 +47,7 @@ export class Places implements Part {
   }
 
   update(m: Moment): void {
+    this.hazy = m.flow.stage === 'title' ? 1 : clamp01(this.hazy - m.dt / data.sight.clears);
     const { glow, common } = this, { light } = m, L = data.light, calm = m.settings.now.lens === 'calm', { still } = m.flow, lit = light.stars > L.stars ? 1 : 0; this.lamp = this.lamp < 0 ? lit : clamp01(this.lamp + (lit ? 1 : -1) * (m.dt / L.seconds)); common.uUp!.value = light.sunUp; common.uLamp!.value = this.lamp; common.uGale!.value = calm ? 0.6 : 1; glow.day.value = clamp01(smooth(-6, 14, light.sunUp)); glow.clear(m.ox, m.oz);
     let room: number = data.shore.marks; for (const s of this.standing) { this.stand(s, m); if (s.gone >= 1) continue; if (!still) room -= s.surf.update(m, s.x, s.z, room); this.shine(s, m, calm); }
     if (!still) for (const l of this.lanes) l.update(m); this.float(m, still); glow.send();
@@ -55,7 +56,7 @@ export class Places implements Part {
   /** Puts an island at its copy nearest to the eye. */
   private stand(s: Standing, m: Moment): void {
     const e = m.lens.eye, dx = shortest(s.isle.x - e.x), dz = shortest(s.isle.z - e.z), [from, to] = data.sight.fade as [number, number]; s.x = e.x + dx; s.z = e.z + dz; const gone = (s.gone = clamp01((Math.max(Math.abs(dx), Math.abs(dz)) - from) / (to - from))); s.mesh.visible = gone < 1; if (gone >= 1) return;
-    s.mesh.position.set(s.x - m.ox, -gone * gone * data.sight.sink * s.isle.height, s.z - m.oz); s.u.uGone!.value = gone * (0.4 + 0.6 * gone); const g = s.mesh.geometry, near = Math.hypot(dx, dz) < data.sight.coarse; g.setDrawRange(near ? 0 : s.far[0], near ? s.near : s.far[1]);
+    s.mesh.position.set(s.x - m.ox, -gone * gone * data.sight.sink * s.isle.height, s.z - m.oz); s.u.uGone!.value = Math.max(gone * (0.4 + 0.6 * gone), this.hazy * smooth(data.sight.hazy[0]!, data.sight.hazy[1]!, Math.hypot(dx, dz))); const g = s.mesh.geometry, near = Math.hypot(dx, dz) < data.sight.coarse; g.setDrawRange(near ? 0 : s.far[0], near ? s.near : s.far[1]);
     // she sits on its beach: the sand there is drawn by the beach itself
     const here = this.seated(s, m), a = s.u.uAshore!.value as Vector4; if (here) a.set(shortest(m.seat!.x - s.x), shortest(m.seat!.z - s.z), 56, 80); else a.w = 0;
   }

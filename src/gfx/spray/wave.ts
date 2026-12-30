@@ -16,9 +16,11 @@ import { grown } from '../../sea/profile.ts';
 import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './thrower.ts';
 
 const S = SPRAY;
+/** 0..1: the thrown sheet is drawn down on the water. The same sums as LANDED in src/gfx/water.ts. */
+export const landed = (phase: number, hollow: number): number => smooth(2.5, 3.7, phase) * smooth(4.3, 4.02, phase) * smooth(0.35, 0.6, hollow);
 /** What one curl remembers between two pictures. */
 class Curl {
-  readonly feather = new Tap(); readonly plume = new Tap(); readonly smoke = new Tap(); readonly fringe = new Tap(); readonly curtain = new Tap(); readonly wall = new Tap(); readonly crown = new Tap(); readonly tumble = new Tap(); readonly dust = new Tap(); readonly spitDrops = new Tap(); readonly spitMist = new Tap();
+  readonly feather = new Tap(); readonly plume = new Tap(); readonly smoke = new Tap(); readonly fringe = new Tap(); readonly curtain = new Tap(); readonly inner = new Tap(); readonly haze = new Tap(); readonly wall = new Tap(); readonly crown = new Tap(); readonly tumble = new Tap(); readonly dust = new Tap(); readonly spitDrops = new Tap(); readonly spitMist = new Tap();
   /** Seconds until it breathes out, and how long it still does. */ wait: number; breath = 0; hollow = 0;
   constructor(wait: number) { this.wait = wait; }
 }
@@ -28,7 +30,7 @@ const stout = (amp: number): number => amp ** (amp > 1 ? 0.75 : 0.5);
 
 export class WaveSpray {
   private readonly t: Thrower; private readonly curls = new WeakMap<Break, { r: Curl; l: Curl }>(); private readonly o = spot();
-  /** Seconds she has been in the tube. */ private inside = 0;
+  /** Seconds she has been in the tube. */ private inside = 0; /** She sees this curl from inside. */ private within = false;
   constructor(t: Thrower) { this.t = t; }
 
   /** True when she comes out of a tube after a second or more: then it breathes out behind her, in the picture as in the sound. */
@@ -41,7 +43,7 @@ export class WaveSpray {
       for (let side = 1; side >= -1; side -= 2) {
         const right = side > 0, x = right ? b.xr : b.xl, z = sea.crestZ(b.line, x), power = (right ? b.powerR : b.powerL) * Math.min(1.1, b.size), g = Math.max(1, right ? b.sizeR : b.sizeL), away = Math.hypot(x - eye.x, z - eye.z) / Math.sqrt(g); if (power < 0.3 || away > end) continue;
         let two = this.curls.get(b); if (!two) { two = { r: new Curl(this.t.in(S.spit.every)), l: new Curl(this.t.in(S.spit.every)) }; this.curls.set(b, two); }
-        const c = right ? two.r : two.l; if (out && b === she.o.st.brk && side === she.side) c.wait = 0; const hollow = right ? b.hollowR : b.hollowL, run = right ? b.vr : b.vl, fade = 1 - smooth(end * 0.75, end, away), coarse = smooth(S.reach.fine, S.reach.coarse, away);
+        const c = right ? two.r : two.l, hers = b === she.o.st.brk && side === she.side; this.within = hers && she.cover > 0.1; if (out && hers) c.wait = 0; const hollow = right ? b.hollowR : b.hollowL, run = right ? b.vr : b.vl, fade = 1 - smooth(end * 0.75, end, away), coarse = smooth(S.reach.fine, S.reach.coarse, away);
         // a point break has one curl; the other end stays where it is and only crumbles
         const strong = smooth(0.3, 0.9, power) * fade * (right ? (b.reef.right ? 1 : 0.35) : b.reef.left ? 1 : 0.35), detail = strong * (1 - coarse) * much * this.t.room;
         if (detail > 0.02) this.near(sea, c, b, side, x, run, hollow, detail, g, dt); if (coarse > 0.02) this.far(sea, c, b, side, x, hollow, strong * coarse * much, g, dt);
@@ -65,8 +67,8 @@ export class WaveSpray {
   /** The thrown edge and the place where it comes down. */
   private falling(sea: Sea, c: Curl, b: Break, side: number, cx: number, run: number, hollow: number, k: number, g: number, dt: number): void {
     const { t, o } = this, r = t.rnd, q = Math.sqrt(g); let n = c.fringe.pour(S.fringe.rate * k, dt);
-    for (let i = 0; i < n; i++) { const ago = c.fringe.ago(i), x = cx + side * ((0.8 - 5 * r()) * g - run * ago); if (!this.look(sea, b, x, 7.1)) continue; const f = clamp01((o.st.phase - 2) / 2); if (o.st.phase > 3.95) continue;
-      for (let j = 0; j < 4; j++) t.drop(o.p.x + t.around() * 0.5 * g, o.p.y + t.around() * 0.12 * g, o.p.z + CELERITY * ago, side * 0.6 + t.around() * 0.7, q * lerp(0.8, -6, f) + r() * 2, -CELERITY - q * lerp(6, 3, f) * (0.4 + 0.5 * r()), q * t.in(S.fringe.size, 1.5), r() < 0.65 ? SPRINKLE : r() < 0.7 ? CLUSTER : SINGLE, 0.7 + 0.25 * r(), 0.5, -0.5, ago); }
+    for (let i = 0; i < n; i++) { const ago = c.fringe.ago(i), x = cx + side * ((0.8 - 5 * r()) * g - run * ago); if (!this.lip(sea, b, x)) continue; const f = clamp01((o.st.phase - 2) / 2), y = lerp(o.p.y, -0.6 * o.st.amp, landed(o.st.phase, o.st.hollow)); if (o.st.phase > 3.95) continue;
+      for (let j = 0; j < 4; j++) t.drop(o.p.x + t.around() * 0.5 * g, y + t.around() * 0.12 * g, o.p.z + CELERITY * ago, side * 0.6 + t.around() * 0.7, q * lerp(0.8, -6, f) + r() * 2, -CELERITY - q * lerp(6, 3, f) * (0.4 + 0.5 * r()), q * t.in(S.fringe.size, 1.5), r() < 0.65 ? SPRINKLE : r() < 0.7 ? CLUSTER : SINGLE, 0.7 + 0.25 * r(), 0.5, -0.5, ago); }
     n = c.curtain.pour(S.curtain.rate * k, dt);
     for (let i = 0; i < n; i++) { const ago = c.curtain.ago(i), deep = r(), x = cx + side * ((-4.3 - 9.5 * deep) * g - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7 || o.st.phase > 4.8) continue;
       const hard = Math.sqrt(o.st.amp) * lerp(1, 0.62, deep) * (0.75 + 0.45 * noise1(x * 0.55 + b.line * 3.3, 21)), floor = -0.45, y = Math.max(o.p.y, floor) + 0.1, z = o.p.z + CELERITY * ago, lean = t.around();
@@ -74,6 +76,12 @@ export class WaveSpray {
         t.drop(o.p.x + t.around() * 0.7 * g, y, z - 0.3 * g * r(), side * run * 0.3 + (lean + t.around()) * 1.5, up * (0.8 + 0.3 * r()), -CELERITY - q * lerp(5.5, 2, e) * (0.4 + 0.8 * r()), q * lerp(S.curtain.size[1]!, S.curtain.size[0]!, e) * (0.7 + 0.6 * r()), foot && r() < 0.6 ? SHEET : r() < 0.4 ? CLUSTER : SPRINKLE, lerp(0.3, 0.8, e) + 0.15 * r(), 0.8, floor, ago, 0.55); } }
     n = c.wall.pour(S.curtain.mist * k * t.spare, dt);
     for (let i = 0; i < n; i++) { const ago = c.wall.ago(i), deep = r(), x = cx + side * ((-4 - 11 * deep) * g - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7) continue; const size = t.in(S.curtain.puff) * stout(o.st.amp); t.puff(o.p.x, size * 0.5, o.p.z + CELERITY * ago - 0.4, side * run * 0.35, q * (3.4 + 4.2 * r()) * lerp(1, 0.7, deep), -CELERITY - q * (1.5 + 2.5 * r()), size, 1, 0.45 + 0.3 * r(), 1.1 + 0.7 * r(), 0.45, -0.4, ago, 0.7); }
+    // inside the tube the same water jumps up in a low white wall, about as high as she is, and a haze hangs over it
+    n = c.inner.pour(this.within ? S.inner.rate * k : 0, dt);
+    for (let i = 0; i < n; i++) { const ago = c.inner.ago(i), x = cx + side * ((-2.8 - 3 * r()) * g - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; const hard = Math.sqrt(o.st.amp) * (0.85 + 0.35 * noise1(x * 0.8 + b.line * 5.1, 22)), lean = t.around();
+      for (let j = 0; j < S.inner.drops; j++) { const e = (j + r()) / S.inner.drops; t.drop(o.p.x + t.around() * 0.6 * g, -0.5 * o.st.amp, o.p.z + CELERITY * ago + (0.7 + 0.9 * r()) * o.st.amp, side * run * 0.7 + (lean + t.around()) * 1.2, lerp(S.inner.up[0]!, S.inner.up[1]!, e) * hard, -CELERITY + lerp(3, 1.2, e) * r(), q * lerp(S.inner.size[1]!, S.inner.size[0]!, e) * (0.7 + 0.6 * r()), e < 0.45 ? SHEET : r() < 0.5 ? CLUSTER : SPRINKLE, lerp(0.35, 0.85, e) + 0.12 * r(), 0.8, -0.6 * o.st.amp, ago, 0.6); } }
+    n = c.haze.pour(this.within ? S.inner.mist * k * t.spare : 0, dt);
+    for (let i = 0; i < n; i++) { const ago = c.haze.ago(i), x = cx + side * ((-3 - 3 * r()) * g - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; t.puff(o.p.x, 0, o.p.z + CELERITY * ago + (0.9 + 0.6 * r()) * o.st.amp, side * run * 0.75, q * (0.8 + 1.6 * r()), -CELERITY + 1.2 * r(), t.in(S.inner.puff) * stout(Math.max(1, o.st.amp)), 1, 0.5 + 0.4 * r(), 0.7 + 0.5 * r(), 0.4, -0.5, ago, 0.9); }
   }
 
   /** The front of the white water: spray all along, and crowns that jump and fall. */
@@ -121,6 +129,7 @@ export class WaveSpray {
   /** Reads the sea `r` metres behind the crest, as counted on a wave of size 1. */
   private at(sea: Sea, b: Break, x: number, r: number): void { const { o } = this; let s = r; if (b.size > 1) { sea.shape(x, b.line, o.sh); sea.state(x, b.line, o.sh.c, o.st); s = sea.sOf(r, o.st, o.sh); } sea.at(x, b.line, s, o); }
   private look(sea: Sea, b: Break, x: number, r: number): boolean { this.at(sea, b, x, r); return this.o.st.brk === b && this.o.st.amp > 0.25; }
+  private lip(sea: Sea, b: Break, x: number): boolean { sea.atLip(x, b.line, this.o); return this.o.st.brk === b && this.o.st.amp > 0.25; }
   /** A place on the front of the white water; on a crumbling wave the front works its way down the face. `high`: how often it is the upper edge. */
   private front(sea: Sea, b: Break, x: number, high: number): boolean { const { o, t } = this; this.at(sea, b, x, t.rnd() < high ? lerp(-3, 7, t.rnd()) : lerp(-11, -2, t.rnd())); if (o.st.brk !== b || o.st.amp < 0.25) return false; return o.white > 0.35 || (o.st.phase > 1.8 && t.rnd() < 0.25); }
 }

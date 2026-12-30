@@ -23,7 +23,7 @@ export class Senses {
   /** Her wave: its line and which way along it she goes. Kept for a moment after she leaves it. */ line = 0; side = 1;
   /** She was put somewhere else since the last step: everyone starts anew. */ moved = false;
   private px = NaN; private pz = 0; private m!: Moment; private readonly f: Vec3 = { x: 1, y: 0, z: 0 }; private th = 1; private tw = 1;
-  /** Scratch: how a line lies and what it does, after `crest`. */ readonly shape = lineShape(); readonly state = lineState(); private readonly p: Vec3 = { x: 0, y: 0, z: 0 };
+  /** Scratch: how a line lies and what it does, after `crest`. */ readonly shape = lineShape(); readonly state = lineState(); private row = 0; private readonly p: Vec3 = { x: 0, y: 0, z: 0 };
 
   update(m: Moment): void {
     this.m = m; const b = m.board, l = m.lens, dt = m.dt, x = b.o.x, z = b.o.z, st = b.o.st; this.moved = Number.isNaN(this.px) || Math.hypot(x - this.px, z - this.pz) > 60;
@@ -43,11 +43,11 @@ export class Senses {
   /** Height of the water that rests at (x, z). */
   water(x: number, z: number): number { this.m.sea.point(x, z, this.p); return this.p.y; }
   /** How much broken water lies on this spot, 0..1: from just before a broken wave until its foam has torn. Nobody can be seen under it, and nobody dives into it. */
-  foam(x: number, z: number): number { let v = 0; for (const b of this.m.sea.breaks) { if (!b.born || x < b.xl - 4 || x > b.xr + 4) continue; const past = z - this.m.sea.crestZ(b.line, x); if (past > -22 && past < 84) v = Math.max(v, smooth(-22, -14, past) * smooth(84, 56, past)); } return v; }
+  foam(x: number, z: number): number { let v = 0; for (const b of this.m.sea.breaks) { if (!b.born || x < b.xl - 4 || x > b.xr + 4) continue; const past = (z - this.m.sea.crestZ(b.line, x)) / Math.max(1, b.size); if (past > -22 && past < 84) v = Math.max(v, smooth(-22, -14, past) * smooth(84, 56, past)); } return v; }
   /** The crest of line k at x: `state` tells what the wave is doing there. Returns its z. */
-  crest(x: number, k: number): number { const z = this.m.sea.crestZ(k, x); this.m.sea.state(x, k, z, this.state); return z; }
-  /** Height of the top of a wave whose crest is at `z`, after `crest`: a wall is highest at its edge, a lip that throws behind it. */
-  top(x: number, z: number): number { return this.water(x, z + 5.6 + 6 * smooth(1, 2.2, this.state.phase)); }
+  crest(x: number, k: number): number { const z = this.m.sea.crestZ(k, x); this.m.sea.state(x, k, z, this.state); this.row = k; return z; }
+  /** Height of the top of a wave whose crest is at `z`, after `crest`: a wall is highest at its edge, a lip that throws behind it, a giant further behind. */
+  top(x: number, z: number): number { const st = this.state, r = 5.6 + 6 * smooth(1, 2.2, st.phase); if (st.amp <= 1) return this.water(x, z + r); const sh = this.m.sea.shape(x, this.row, this.shape), s = this.m.sea.sOf(r, st, sh); return this.water(x, z + s * (sh.b + sh.a * s)); }
   /** Keeps a place at least `r` metres from her and `e` metres from the lens, without a jump: `up` is where it gives way, 1 up, -1 down. */
   apart(p: Vec3, r: number, e: number, up: number): void { const { board: b, lens: l } = this.m; giveWay(p, b.p.x, b.p.y + 0.9, b.p.z, r, up); giveWay(p, l.eye.x, l.eye.y, l.eye.z, e, up); }
   /** A sound from the world. Inside the tube only the water speaks. */

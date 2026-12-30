@@ -105,7 +105,7 @@ export class Veil {
   /** Finds the top of the wave at x, `d` metres ahead of the curl as counted on a wave of size 1, and how high the wind takes it there; false when this wave does not stand there. */
   private place(sea: Sea, b: Break, x: number, d: number, hollow: number, s: number): boolean {
     const { st, sh, p, end: e } = this; sea.shape(x, b.line, sh); sea.state(x, b.line, sh.c, st); const lost = st.brk && st.brk !== b ? Math.abs(d) - Math.abs(st.near) : 0; if (st.amp < 0.12 || lost >= SHARED) return false; // where another curl is nearer the veil is that one's: this one fades into it
-    const top = topOf(st.phase, st.hollow), rest = st.amp > 1 ? sea.sOf(top, st, sh) : top * grown(st.amp, st.phase); sea.point(x, sh.c + rest * (sh.b + sh.a * rest), p); e[0] = p.x; e[1] = p.y - S.sunk; e[2] = p.z;
+    const top = topOf(st.phase, st.hollow), rest = st.amp > 1 ? sea.sOf(top, st, sh) : top * grown(st.amp, st.phase); sea.point(x, sh.c + rest * (sh.b + sh.a * rest), p); const lean = 0.7 * st.amp * smooth(0.4, 0.95, st.phase) * smooth(2.7, 1.1, st.phase); /* the lip as the water draws it (drawn in water.ts) */ e[0] = p.x - sh.sx * lean; e[1] = p.y - S.sunk + 0.1 * lean; e[2] = p.z - sh.sz * lean;
     const stands = smooth(0.12, 0.5, st.amp), ripe = lerp(S.early, 1, smooth(0.35, 1.7, phaseAt(d, hollow))); e[3] = s * stands * ripe * smooth(SHARED, 0, lost); e[4] = lerp(S.high[0]!, S.high[1]!, ripe * taken(d)) * Math.sqrt(st.amp); return true;
   }
 }
@@ -132,9 +132,9 @@ void main() {
   float x = vAt.x, t = vAt.y, v = vAt.z; vec2 off = vAt.w * vec2(.29, .43) + vHow.w; if (vHow.x < .003) discard;
   float bend = texture(uWeave, vec2(x / 12., t / 2.5) + off).b - .5; x += bend * 3. * v; // the further it flies, the more the threads wander
   float fine = texture(uWeave, vec2(x / 6., t / 2.5) + off).r, wisp = texture(uWeave, vec2(x / 16., t / 1.6) + off * 1.7).g; vec4 puff = texture(uWeave, vec2(x / 8., t / 2.) + off * 2.3), small = texture(uWeave, vec2(x / 3., t / 1.5) + off * 3.1);
-  float body = wisp * .40 + puff.b * .34 + mix(fine * .7 + small.r * .3, fine, vHow.z) * .26, cut = mix(.10, .60, pow(v, .8)) - .26 * (vHow.y - .5);
-  float a = smoothstep(cut, cut + mix(.55, .40, v), body) * smoothstep(0., .04, v) * pow(1. - v, 1.1) * smoothstep(1., .50, v + .22 * (.5 - wisp)) * (.84 + .40 * fine) + small.a * .5 * smoothstep(.1, .4, v) * smoothstep(1., .5, v) * smoothstep(cut - .12, cut + .1, body) * (1. - vHow.z); 
+  float body = wisp * .42 + puff.b * .46 + mix(fine * .6 + small.b * .4, fine, vHow.z) * .12, cut = mix(.10, .60, pow(v, .8)) - .26 * (vHow.y - .5);
+  float a = smoothstep(cut, cut + mix(.55, .40, v), body) * smoothstep(0., .04, v) * pow(1. - v, 1.1) * smoothstep(1., .50, v + .22 * (.5 - wisp)) * (.94 + .16 * fine) + small.a * .5 * smoothstep(.1, .4, v) * smoothstep(1., .5, v) * smoothstep(cut - .12, cut + .1, body) * (1. - vHow.z); 
   // where the sheet folds over it is seen from its edge: by its smooth slope it thins out toward the fold, what lies past the fold is not drawn, and by the slope of the triangle itself nothing is left on it
   float edge = abs(dot(normalize(cross(dFdx(vFace.xyz), dFdy(vFace.xyz)) + 1e-9), normalize(vFace.xyz))); a = min(a * vHow.x * smoothstep(.03, .60, vFace.w * clamp(vFront * 7., -1., 1.)) * smoothstep(.02, .20, edge), .85); if (a < .003) discard;
-  outColor = vec4(mix(vShade, vLight, smoothstep(.22, .72, puff.b * .45 + fine * .30 + wisp * .25 + .10 * (1. - v)) + small.a * .3), a);
+  outColor = vec4(mix(vShade, vLight, smoothstep(.22, .72, puff.b * .60 + fine * .12 + wisp * .28 + .10 * (1. - v)) + small.a * .3), a);
 }`;

@@ -13,14 +13,15 @@ export class Sky {
     this.small = passMaterial(s, SKY + /* glsl */ `void main() { vec2 p = (vUv - .5) / .496; float r2 = min(dot(p, p), 1.); vec3 d = normalize(vec3(2. * p, 1. - r2)).xzy; vec4 c = clouds(d); outColor = vec4(mix(skyBase(d), c.rgb, c.a), 1.); }`);
     const big = s.material(/* glsl */ `out vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`, SKY + /* glsl */ `in vec3 vD;
       float star(vec3 d) { vec3 a = abs(d); vec2 q = a.y > max(a.x, a.z) ? d.xz / a.y : a.x > a.z ? d.zy / a.x + 7. : d.xy / a.z + 13.; q *= 74.; vec2 i = floor(q), f = fract(q) - .5; float h = hash(i); vec2 o = (vec2(hash(i + 3.), hash(i + 9.)) - .5) * .7;
-        float s = smoothstep(.985 - .02 * smoothstep(.3, .7, noise(q * .045)), 1., h), tw = .72 + .28 * sin(uT * (1.1 + 2. * hash(i + 5.)) + h * 90.); return s * tw * smoothstep(.12 + .1 * hash(i + 1.), 0., length(f - o)); }
+        float s = smoothstep(.977 - .02 * smoothstep(.3, .7, noise(q * .045)), 1., h), tw = .72 + .28 * sin(uT * (1.1 + 2. * hash(i + 5.)) + h * 90.); return s * tw * smoothstep(.12 + .1 * hash(i + 1.), 0., length(f - o)); }
       void main() {
         vec3 d = normalize(vD); vec3 c = skyBase(d); vec4 cl = clouds(d);
         float a = acos(clamp(dot(d, uSunDir), -1., 1.)), m = acos(clamp(dot(d, uMoonDir), -1., 1.)), px = fwidth(a) + 1e-4, pm = fwidth(m) + 1e-4;
         if (uStars > .01) { // the Milky Way: a torn band across the sky, dust in its middle
-          vec3 pole = normalize(vec3(.42, .46, -.78)); float off = dot(d, pole), along = atan(dot(d, vec3(.88, 0., .47)), dot(d, cross(pole, vec3(.88, 0., .47)))); vec2 p = vec2(along * 3.2, off * 7.); float cloud = fbm(p * 1.6 + 5.), dust = fbm(p * 2.9 + 19.);
-          float band = exp(-off * off / (.020 + .040 * cloud)), rift = smoothstep(.40, .62, dust) * exp(-(off + .02) * (off + .02) / .012); vec3 milk = mix(vec3(.16, .24, .50), vec3(.46, .50, .66), band * smoothstep(.30, .75, cloud)); c += milk * band * (.30 + .85 * smoothstep(.25, .75, cloud)) * (1. - .80 * rift) * uStars * smoothstep(.02, .34, d.y) * .46;
-          c += vec3(.72, .82, 1.) * (star(d.zxy) + star(d.yzx) + star(normalize(d + .31))) * band * (1. - .7 * rift) * uStars * smoothstep(.04, .22, d.y) * .55;
+          // it hangs over the moon, from high on its side down to the wave: whichever way she rides it is in the picture
+          vec3 pole = normalize(vec3(-.21 * clamp(uMoonDir.x * 3., -1., 1.), .69, .69)), east = normalize(cross(pole, vec3(0., 0., 1.))); float off = dot(d, pole), along = atan(dot(d, east), dot(d, cross(pole, east))); vec2 p = vec2(along * 3.2, off * 7.); float cloud = fbm(p * 3.1 + 5.) * .6 + fbm(p * .9 + 2.) * .4, dust = fbm(p * 4.3 + 19.);
+          float band = exp(-off * off / (.020 + .040 * cloud)), rift = smoothstep(.40, .62, dust) * exp(-(off + .02) * (off + .02) / .012); vec3 milk = mix(vec3(.16, .24, .50), vec3(.46, .50, .66), band * smoothstep(.30, .75, cloud)); c += milk * band * (.30 + .85 * smoothstep(.25, .75, cloud)) * (1. - .80 * rift) * uStars * smoothstep(.02, .26, d.y) * .62;
+          c += vec3(.72, .82, 1.) * (star(d.zxy) + star(d.yzx) + star(normalize(d + .31))) * band * (1. - .7 * rift) * uStars * smoothstep(.04, .22, d.y) * .95;
         }
         c += vec3(.8, .88, 1.) * star(d) * uStars * smoothstep(.04, .22, d.y) * 1.3;
         c = mix(c, cl.rgb, cl.a);

@@ -13,6 +13,9 @@ import { airTime, along, GRAVITY, Pool, STRIDE, toss } from '../../../src/gfx/sp
 import { MIST_VERTEX } from '../../../src/gfx/spray/look.ts';
 import { SPRAY, Tap, Thrower } from '../../../src/gfx/spray/thrower.ts';
 import { taken, topOf, Veil } from '../../../src/gfx/spray/veil.ts';
+import { landed } from '../../../src/gfx/spray/wave.ts';
+import { LANDED } from '../../../src/gfx/water.ts';
+import { smooth } from '../../../src/core/math.ts';
 
 /** A game on its first wave, with spray; `also` runs each picture before the spray sees the moment. */
 function ride(size = 1, also: (m: Moment) => void = () => {}, seed = 11): { game: Game; spray: Spray; run: (seconds: number, hz: number) => void } {
@@ -158,4 +161,10 @@ describe('limits of the art bible', () => {
     const s = new Spray(new Shared()), v = SPRAY.veil.places; expect(s.group.children).toHaveLength(5); const of = (g: { index: { count: number } | null }): number => g.index!.count / 3;
     expect(v[0]! * of(s.veil.near.geometry) + v[1]! * of(s.veil.far.geometry) + of(s.rider.fan.geometry) + s.thrower.mist.size * 2 + s.thrower.drops.size * 2).toBeLessThanOrEqual(19500);
   });
+});
+
+test('the drops know where the picture lets the sheet meet the water: the shader has the same sums', () => {
+  const f = new Function('smoothstep', 'phase', 'hollow', LANDED.slice(LANDED.indexOf('{') + 1, LANDED.lastIndexOf('}'))) as (s: typeof smooth, phase: number, hollow: number) => number; let most = 0;
+  for (let p = 0; p <= 7; p += 0.05) for (let h = 0; h <= 1; h += 0.1) { const v = landed(p, h); expect(f(smooth, p, h)).toBeCloseTo(v, 9); most = Math.max(most, v); }
+  expect(most).toBeGreaterThan(0.9);
 });

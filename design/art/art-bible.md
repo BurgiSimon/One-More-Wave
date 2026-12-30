@@ -73,7 +73,7 @@ Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 
 **Solids** = albedo * (.7*ambient + L*t); t = 0 / .35 / .75, steps at N·L 0 and .4, .08 soft. Haze `1 - exp(-pow(dist/900, 1.3))`, at most .88.
 
-**Clouds** move only with the clock. Day: 3 to 5 towers 3 to 11° up, foam colours, undersides `#FFE0C2`. Gold to dusk: bars 2 to 9° up, 30% cover, lit below by `near`.
+**Clouds** move only with the clock. High ice: a few torn tufts, each bent its own way, at most 42% solid at gold, 30% at noon, 5% at night; never rays that run to one point. Day: 3 to 5 towers 3 to 11° up, foam colours, undersides `#FFE0C2`. Gold to dusk: bars 2 to 9° up, 30% cover, lit below by `near`.
 
 **Noon owns:** the reef through the water, light nets, her sharp shadow on the ground, cloud shadows 200 m wide at deep * .85.
 
@@ -87,27 +87,28 @@ p = (.34 + .34*to² + .50*to^8) * mix(1, .62, night)      to = max(dot(-V, toLig
 c = mix(deep*.55, deep, S(0,.22,t));  c = mix(c, face, S(.14,.66,t))
 c = mix(c, lip*(.62 + .62p), S(.42,1.02,t)*(.38 + .55p)) + L*lip*.20*p*S(.74,1.08,t)
 ```
-- **Flutes**: lines the climbing water draws up the wall, 6.4 to .4 m apart; finer copies at a third (within 50 m) and an eighth (within 16 m). Slope .56, .30, .22, in patches of 6 m from .45 to 1.25; 30% of it past 140 m; t varies ±.1 with them. They show how the wall curves, by what they mirror; never white.
-- **Ripples**: tiles of 32, 10.7, 4 and 1.2 m, slope .26, .26, .22, .16; the last three only within 50, 50, 18 m. Times .55 to 1.25 by gusts 50 m wide, .40 on the wall.
-- **Lip line** varies ±.25 m over 9 m, ±.08 over 2.3; feathers in 2 to 4 places first.
-- **Falling lip**: .35 m thick at the root, .04 at the edge, colour lip * 1.4 when backlit; its last .2 m splits into fingers .6 to 1.4 m apart.
-- **Tube**: ceiling glows lip colour; the mouth mirrors as 3 to 5 warm crescents along the wall; behind her deep * .8.
-- **Reflection** `(.02 + .98*(1 - N·V)^4.6) * mix(1, .80, far)`. Mirrors the sky formula, never under 3.6°, blurred upward by 1° near to 9° far. In the tube only where the mouth or the sky is really in view.
+- **Two surfaces**: the sun sees every ripple, the mirror only what the eye can follow. If the mirror gets the fine lines too, the water looks combed.
+- **Flutes**: lines the climbing water draws up the wall, 6.4 to .4 m apart; those under 1.5 m are torn into pieces of about 3 m. Finer copies at a third (within 50 m) and an eighth (within 18 m). Slope for the sun .56, .30, .22. The mirror sees only the broad ones, 1.8 to 4 m apart, at .54, half that on the foot and before it; the copies at .05 and 0, up to .18 and .12 near the crest close by; 45% of it all round her. In patches of 6 m from .45 to 1.25; 30% of it past 140 m; gone 20 m before the crest; t varies ±.06 with them. Broad and few, they show how the wall curves; never white, never hair.
+- **Ripples**: tiles of 32, 11, 4 and 1.2 m, turned 0, 31, -30 and 16° against each other (at right angles they look woven), slope .26, .26, .22, .16; the last three only within 50, 50, 18 m. The mirror gets .48, .34, .36, .36 of them, on the wall 70% of that. Slopes are never cut off: cut, they are hard bands. Times .55 to 1.25 by gusts 50 m wide, .40 on the wall.
+- **Lip line** varies ±.25 m over 9 m, ±.08 over 2.3; feathers in 2 to 4 places first. From phase .4 to 2.7 the crest leans out toward the beach by .55 to .9 m * amp (drawn only: the board rides the sea's own shape, so it stands back where she is up on the crest): a band of light water about 1 m deep in lip colour, face colour at its lower edge, amber where it meets the sky, and a soft shadow on the face below it.
+- **Falling lip**: a clear lens of light in its last .7 m, amber only there, a dark line behind it that shows how thick it is; the edge splits into fingers up to .45 m, .6 to 1.4 m apart, with an uneven fringe of foam .1 to 1.3 m deep. Where it is thrown far enough (phase 2.5 to 4.3) it is drawn down to the water, also where the sea's own shape ends above it, and white water jumps up against it there, .5 to 3 m high, with a mound of foam at its foot and a haze over both.
+- **Tube**: deep * .8 at the back and at the root of the lip, face colour between, glowing lip colour only near the thrown edge and before the light; threads of the throw, thick and thin, wind into the depth; the mouth is a smooth almond and mirrors as 3 to 5 warm crescents along the wall. Seen from inside, drops and a low haze jump up where the sheet lands. The lens goes in through the falling sheet: the sheet tears open in a ragged hole of 2.6 to 5 m round the eye, so that she is never hidden, and closes within .7 s once she is covered.
+- **Reflection** `(.02 + .98*(1 - N·V)^e) * mix(1, .80, max(far, wall))`, e = 4.6 on the wall, 3.1 on flat water, which so changes softly from sky to depth. Mirrors the sky formula, lifted by .10 to .15 so that near water takes the deeper colour above the horizon, 40% tinted with mid, less far off. In the tube only where the mouth or the sky is really in view.
 - **Glints**: small facets that throw the light at the eye, 60% light, 40% disc, value at most 3.4 L near, 1.4 L far; far away they join into one path, half-width about 1° at the horizon, 5° near. On the wall half as rough; at night half as bright; none in shade.
-- **Shallow**: `mix(c, shallow*ground, .85*min(1, 1.7*exp(-depth*(.16 + .16/max(V.y,.22)))))`; ground = sand 1, coral patches of 8 m .66. Depth 1.1 m on a reef, 11 off it. Light nets, full above sun 30°, gone under 12°, times exp(-depth/3). On the wall it shows up to h .25. Reads as pale from 250 m.
+- **Shallow**: `mix(c, shallow*ground, .85*min(1, 1.7*exp(-depth*(.16 + .16/max(V.y,.22)))))`; ground = sand 1, coral patches of 8 m .66. Depth 1.1 m on a reef, 11 off it. Under a low sun, and at night, 30% of it. Light nets, full above sun 30°, gone under 12°, times exp(-depth/3). On the wall it shows up to h .25. Reads as pale from 250 m.
 - **Rip**: deep * .85, ripples * .3, strings of foam.
 
 | foam | age | look |
 |---|---|---|
-| fresh | 0 to 1.5 s | solid, 4 cm bumps, scalloped edge, two tones |
-| lace | to 12 s | cell network, holes .25 growing to 1.2 m, strands 8 to 3 cm |
+| fresh | 0 to 1.5 s | solid, two soft tones, smeared along the ride, torn edge |
+| lace | to 12 s | holes open, .05 to 1.5 m side by side, long and each turned its own way; then torn threads, then lone flecks. Never a net of like cells: no edges of a cell pattern in foam, nor in its shade or glow |
 | milk | to 25 s | under the surface, 35% toward mix(face, foam lit, .5), 1.5 m soft |
 
-A strand stretched past 3:1 breaks into beads. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
+On the wall old foam is drawn out four to one up the climb: short, pointed, broken threads in a few places, never a ribbon. How much foam is left moves one threshold through one picture, so all stages flow into each other; the edge dissolves over .3 m or more. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
 
 **White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: five layers: two veils, mist, her fan, drops. **Veil**: torn fine streaks off 40 to 70 m of standing crest, highest near the curl (1.6 to 3.8 m, gusts a fifth more), leaning back out to sea; the sky shows through, top and ends fade, no straight edge; thinner in the calm lens. **Her fan**: soft tufts off the rail that hang, catch the light and fall in 1.3 s; thicker, higher and wider the harder the turn, highest off the lip; thin where it passes before her. **Drops**: 2 to 5 px, stretched along flight; near the eye they hardly grow, then fade. **Mist**: torn, at most 25% opaque, never a round puff. All of it is brighter before the light. Nothing flat, nothing big near the eye.
 
-**Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.6 s; white foam dims 60%. Curl line at half.
+**Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.2 s: a rim round the foam and few sparks where it was stirred just now. The foam itself is a pale moonlit blue grey, tint times .40, .48, .58, never the brightest thing in the picture. Curl line at half.
 
 ## 6 The surfer
 A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.

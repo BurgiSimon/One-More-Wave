@@ -54,7 +54,7 @@ Both play. Rotation: new layout in one frame, touches let go, no pause. Upright,
 | pale | "Pale water is shallow. That is where a wave stands up." | 10 s without a ride, a reef in the picture | second ride |
 | glide | "The backs of the swell are hills. Run down one." | 15 s in open water below 6 m/s, not sitting | 4 s above 9 m/s there |
 | rip | "The dark lane beside the reef runs back out. Let it take you." | 4 s after a ride or later, **sun** already shown or the light held, a rip within 60 m | carried 40 m |
-| fly | "Stand up just as you reach the lip, and you will fly." | first 2 s of a ride, from the fourth on | 0.5 s in the air |
+| fly | "Stand up just as you reach the lip, and you will fly." | first 12 s of a ride, from the fourth on | 0.5 s in the air |
 | spin | "Lean in the air to turn. Stay low to hold the board." | 1 s after that landing | half a turn, or a 0.3 s grab |
 | sand | "See the fire? Ride onto the sand when you are done." (by day "the smoke") | three rides, a beach in the picture within 250 m | first beach |
 | menu | "Need a moment?" + hand | after the second ride | menu opened |

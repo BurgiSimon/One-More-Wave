@@ -11,9 +11,9 @@ const layout = layouts.SEA ?? FIRST, LIMITS = { share: 0.85, gap: 40 }, SEEDS = 
 
 /** Puts her at the beginning of one edge of one reef, just ahead of the curl. */
 function putOn(g, reef, side) {
-  const { world: w, board: b } = g; w.settle(reef.x, reef.z); for (let t = 240; t < 270; t += 0.25) {
+  const { world: w, board: b } = g; w.settle(reef.x, reef.z); for (let t = 240; t < 270 + (reef.deep ? 100 : 0); t += 0.25) { // an outer reef waits for the tall line of a set
     w.sea.t = t; w.sea.breaks.length = 0; w.step(0, null); const q = w.sea.breaks.find((k) => k.reef.id === reef.id && (side > 0 ? k.zetaR : k.zetaL) > 14 && (side > 0 ? k.zetaR : k.zetaL) < 40); if (!q) continue;
-    const cx = side > 0 ? q.xr : q.xl; b.place(cx + side * 11, q.line, -4, 10.5, 0.4, side); g.lens.jump(); return true;
+    const cx = side > 0 ? q.xr : q.xl; const big = Math.max(1, side > 0 ? q.sizeR : q.sizeL); b.place(cx + side * 11 * big, q.line, -4 * big, 10.5, 0.4, side); g.lens.jump(); return true;
   } return false;
 }
 function ride(reef, side, rest, seed) {
