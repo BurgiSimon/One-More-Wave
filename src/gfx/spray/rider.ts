@@ -8,7 +8,7 @@ import { clamp01, lerp, smooth, type Vec3 } from '../../core/math.ts';
 import { noise1 } from '../../core/rng.ts';
 import { CELERITY, spot, type Spot } from '../../sea/sea.ts';
 import { Fan } from './fan.ts';
-import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './thrower.ts';
+import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, STREAK, Tap, type Thrower } from './thrower.ts';
 
 const S = SPRAY, GOLDEN = 0.618034;
 /** 0..1: this place is on the front of a breaking wave. What is thrown there must travel with the wave, or the face runs over it at once. */
@@ -41,13 +41,13 @@ export class RiderSpray {
     for (let i = 0; i < n; i++) {
       const ago = this.rim.ago(i), e = (this.step = (this.step + GOLDEN) % 1), finger = 0.72 + 0.42 * noise1((m.t - ago) * 13, 31) + 0.16 * noise1((m.t - ago) * 37, 32), at = lerp(-0.85, 0.1, r() ** 0.8), out = lerp(S.rail.out[0]!, S.rail.out[1]!, k) * (0.55 + 0.5 * r()) * finger, high = lerp(S.rail.up[0]!, S.rail.up[1]!, k) * (0.08 + 0.92 * e) * finger, keep = lerp(0.62, 0.3, e) * (0.85 + 0.25 * r());
       const px = b.p.x - v.x * ago + q.x * at + right.x * side * 0.24, py = b.p.y - v.y * ago + q.y * at + right.y * side * 0.24 + 0.04, pz = b.p.z - v.z * ago + q.z * at + right.z * side * 0.24;
-      t.drop(px, py, pz, wx + over.x * keep + right.x * side * out + u.x * high * 0.6, wy * 0.6 + over.y * keep * 0.5 + right.y * side * out * 0.6 + (u.y * 0.6 + 0.4) * high, wz + over.z * keep + right.z * side * out + u.z * high * 0.5, lerp(S.rail.size[1]!, S.rail.size[0]!, e) * lerp(0.7, 1.2, k) * (0.7 + 0.6 * r()), e < 0.3 ? CLUSTER : r() < 0.93 ? SPRINKLE : SINGLE, lerp(0.35, 0.9, e), 1, Math.min(b.p.y - 0.15, -0.35), ago);
+      t.drop(px, py, pz, wx + over.x * keep + right.x * side * out + u.x * high * 0.6, wy * 0.6 + over.y * keep * 0.5 + right.y * side * out * 0.6 + (u.y * 0.6 + 0.4) * high, wz + over.z * keep + right.z * side * out + u.z * high * 0.5, lerp(S.rail.size[1]!, S.rail.size[0]!, e) * lerp(0.7, 1.2, k) * (0.7 + 0.6 * r()), r() < 0.93 ? STREAK : SINGLE, lerp(0.35, 0.9, e), 1, Math.min(b.p.y - 0.15, -0.35), ago);
     }
-    n = this.haze.pour(S.rail.mist * k * k * much, dt);
-    for (let i = 0; i < n; i++) { const ago = this.haze.ago(i), up = lerp(1, 3.6, k); t.puff(b.p.x - v.x * ago - q.x * 1.3 + right.x * side * 0.8, b.p.y - v.y * ago + 0.4, b.p.z - v.z * ago - q.z * 1.3 + right.z * side * 0.8, wx + over.x * 0.35 + right.x * side * 2.5 * k, up, wz + over.z * 0.35 + right.z * side * 2.5 * k, 0.25 + 0.4 * k + 0.2 * r(), 0.6, 0.75, 0.6 + 0.4 * r(), 0.7, b.p.y - 0.3, ago); }
+    n = this.haze.pour(S.rail.mist * k * much, dt); // it stands on the track behind her and thins as it rises
+    for (let i = 0; i < n; i++) { const ago = this.haze.ago(i), up = lerp(0.4, 1, k) * (0.6 + 0.8 * r()); t.puff(b.p.x - v.x * ago - q.x * 1.5 + right.x * side * 0.4, b.p.y - v.y * ago - q.y * 1.5 + 0.15, b.p.z - v.z * ago - q.z * 1.5 + right.z * side * 0.4, wx + over.x * 0.2 + right.x * side * 1.4 * k, wy * 0.6 + up, wz + over.z * 0.2 + right.z * side * 1.4 * k, 0.14 + 0.12 * k + 0.12 * r(), 0.7, 1, 0.22 + 0.18 * r(), 0.7, b.p.y - 0.5, ago); }
     // a fast board always lifts a little water at its nose and leaves some behind
     n = this.wake.pour(S.wake.rate * smooth(S.wake.from, 13, b.speed) * much, dt);
-    for (let i = 0; i < n; i++) { const ago = this.wake.ago(i), s = r() < 0.5 ? 1 : -1, tail = r() < 0.6 ? -0.8 : 0.45; t.drop(b.p.x - v.x * ago + q.x * tail + right.x * s * 0.22, b.p.y - v.y * ago + q.y * tail + 0.03, b.p.z - v.z * ago + q.z * tail + right.z * s * 0.22, wx + over.x * 0.45 + right.x * s * (0.8 + r()), wy * 0.6 + 0.7 + 1.1 * r(), wz + over.z * 0.45 + right.z * s * (0.8 + r()), 0.04 + 0.06 * r(), SPRINKLE, 0.65, 0.9, b.p.y - 0.4, ago); }
+    for (let i = 0; i < n; i++) { const ago = this.wake.ago(i), s = r() < 0.5 ? 1 : -1, tail = r() < 0.6 ? -0.8 : 0.45; t.drop(b.p.x - v.x * ago + q.x * tail + right.x * s * 0.22, b.p.y - v.y * ago + q.y * tail + 0.03, b.p.z - v.z * ago + q.z * tail + right.z * s * 0.22, wx + over.x * 0.45 + right.x * s * (0.8 + r()), wy * 0.6 + 0.7 + 1.1 * r(), wz + over.z * 0.45 + right.z * s * (0.8 + r()), 0.04 + 0.06 * r(), STREAK, 0.65, 0.9, b.p.y - 0.4, ago); }
   }
 
   /** Riding through broken water, or sliding along on top of it. */
@@ -58,14 +58,14 @@ export class RiderSpray {
 
   /** Water runs off the tail for a moment after she leaves the wave. */
   private drip(m: Moment, dt: number, much: number): void {
-    const b = m.board, t = this.t, r = t.rnd, v = b.v, n = this.trail.pour(150 * clamp01(this.wet / 0.4) * much, dt); for (let i = 0; i < n; i++) { const ago = this.trail.ago(i); t.drop(b.p.x - v.x * ago - b.nose.x * 0.8, b.p.y - v.y * ago, b.p.z - v.z * ago - b.nose.z * 0.8, v.x * 0.7 + t.around(), v.y * 0.75 - r(), v.z * 0.7 + t.around(), 0.05 + 0.1 * r(), r() < 0.6 ? SPRINKLE : CLUSTER, 0.7, 0.8, -0.4, ago); }
+    const b = m.board, t = this.t, r = t.rnd, v = b.v, n = this.trail.pour(150 * clamp01(this.wet / 0.4) * much, dt); for (let i = 0; i < n; i++) { const ago = this.trail.ago(i); t.drop(b.p.x - v.x * ago - b.nose.x * 0.8, b.p.y - v.y * ago, b.p.z - v.z * ago - b.nose.z * 0.8, v.x * 0.7 + t.around(), v.y * 0.75 - r(), v.z * 0.7 + t.around(), 0.05 + 0.1 * r(), r() < 0.6 ? STREAK : CLUSTER, 0.7, 0.8, -0.4, ago); }
   }
 
   /** The drops of the burst off the top: up, over the crest, and back with the wind. */
   private offLip(m: Moment, dt: number, much: number): void {
     const b = m.board, t = this.t, r = t.rnd, { nose: q, v } = b, k = this.hard, side = b.railSide, right = this.right, n = this.burst.pour((S.lip.drops / S.lip.seconds) * k * much, dt), push = b.side; // the wave runs to `side`; the fan opens the other way too
     for (let i = 0; i < n; i++) { const ago = this.burst.ago(i), e = (this.step = (this.step + GOLDEN) % 1), a = lerp(-1, 1, r()), finger = 0.75 + 0.4 * noise1(a * 5 + this.left * 9, 33), high = lerp(S.lip.up[0]!, S.lip.up[1]!, k) * (0.08 + 0.92 * e) * finger;
-      t.drop(b.p.x - v.x * ago - q.x * 0.6 + a * 0.35, b.p.y - v.y * ago + 0.05, b.p.z - v.z * ago - q.z * 0.6 + right.z * side * 0.2, v.x * 0.35 + push * a * 2.2 * finger, high, -4.5 + 3.6 * e * k + right.z * side * 1.5, lerp(0.3, 0.2, e) * (0.7 + 0.6 * r()), r() < 0.3 ? CLUSTER : r() < 0.93 ? SPRINKLE : SINGLE, lerp(0.4, 0.95, e), 1, Math.max(0, b.p.y - 3), ago); }
+      t.drop(b.p.x - v.x * ago - q.x * 0.6 + a * 0.35, b.p.y - v.y * ago + 0.05, b.p.z - v.z * ago - q.z * 0.6 + right.z * side * 0.2, v.x * 0.35 + push * a * 2.2 * finger, high, -4.5 + 3.6 * e * k + right.z * side * 1.5, lerp(0.3, 0.2, e) * (0.7 + 0.6 * r()), r() < 0.93 ? STREAK : SINGLE, lerp(0.4, 0.95, e), 1, Math.max(0, b.p.y - 3), ago); }
   }
 
   /** Under water she is wrapped in bubbles; they rise until she does. */
@@ -75,7 +75,7 @@ export class RiderSpray {
   }
 
   private event(m: Moment, e: RideEvent, v: number, much: number): void {
-    if (e === 'offLip') { this.left = S.lip.seconds; this.hard = clamp01((v - 4) / 9); this.fan.lip(this.hard); this.mist(m, S.lip.mist * this.hard * much, 1.5, 3.6 * this.hard); }
+    if (e === 'offLip') { this.left = S.lip.seconds; this.hard = clamp01((v - 4) / 9); this.fan.lip(this.hard); this.mist(m, S.lip.mist * this.hard * much, 0.7, 3.6 * this.hard); }
     else if (e === 'launch' || e === 'pop') this.wet = 0.45;
     else if (e === 'land') { const k = clamp01(v / 9); this.crown(m, Math.min(S.land.most, S.land.drops * v) * much, lerp(1.2, 6.4, k), lerp(1.4, 4.4, k)); this.mist(m, S.land.mist * k * much, 1.4, 1.2 + 1.6 * k); }
     else if (e === 'fall') { this.bubbles = 160; this.crown(m, S.fall.drops * much, S.fall.up[1]!, 3.6); this.mist(m, S.fall.mist * much, 1.8, 2.6); }
@@ -85,10 +85,10 @@ export class RiderSpray {
   /** A ring of water thrown out and up around her. */
   private crown(m: Moment, count: number, up: number, out: number): void {
     const b = m.board, t = this.t, r = t.rnd, v = b.v, soft = b.mode === 'under' ? 0.35 : 0.55, n = Math.round(count), vz = lerp(v.z * soft, -CELERITY - 1.2, onFace(b.r, b.o.st)); for (let i = 0; i < n; i++) {
-      const a = ((i + r()) / n) * 6.283, e = r(), finger = 0.7 + 0.45 * noise1(a * 2.2 + b.p.x, 35), c = Math.cos(a), s = Math.sin(a), x = b.nose.x * c * 0.9 + this.right.x * s * 0.35, z = b.nose.z * c * 0.9 + this.right.z * s * 0.35; t.drop(b.p.x + x, b.p.y + 0.04, b.p.z + z, v.x * soft + (this.right.x * s * 1.25 + b.nose.x * c * 0.5) * out * finger, up * (0.12 + 0.88 * e) * finger, vz + (this.right.z * s * 1.25 + b.nose.z * c * 0.5) * out * finger, lerp(0.34, 0.1, e) * (0.7 + 0.6 * r()), e < 0.45 ? SHEET : e < 0.75 ? CLUSTER : r() < 0.85 ? SPRINKLE : SINGLE, lerp(0.25, 0.8, e), 1, b.p.y - 0.4, 0); }
+      const a = ((i + r()) / n) * 6.283, e = r(), finger = 0.7 + 0.45 * noise1(a * 2.2 + b.p.x, 35), c = Math.cos(a), s = Math.sin(a), x = b.nose.x * c * 0.9 + this.right.x * s * 0.35, z = b.nose.z * c * 0.9 + this.right.z * s * 0.35; t.drop(b.p.x + x, b.p.y + 0.04, b.p.z + z, v.x * soft + (this.right.x * s * 1.25 + b.nose.x * c * 0.5) * out * finger, up * (0.12 + 0.88 * e) * finger, vz + (this.right.z * s * 1.25 + b.nose.z * c * 0.5) * out * finger, lerp(0.34, 0.1, e) * (0.7 + 0.6 * r()), e < 0.45 ? SHEET : e < 0.75 ? CLUSTER : r() < 0.85 ? STREAK : SINGLE, lerp(0.25, 0.8, e), 1, b.p.y - 0.4, 0); }
   }
   private mist(m: Moment, count: number, size: number, up: number): void {
-    const b = m.board, t = this.t, r = t.rnd, n = Math.round(count), vz = lerp(b.v.z * 0.45, -CELERITY - 1, onFace(b.r, b.o.st)); for (let i = 0; i < n; i++) t.puff(b.p.x + t.around(), b.p.y + 0.2 + 0.4 * r(), b.p.z + t.around() * 0.6 - 0.4, b.v.x * 0.35 + t.around() * 1.4, up * (0.4 + 0.8 * r()), vz + t.around(), size * (0.35 + 0.35 * r()), 0.9, 0.8, 0.8 + 0.6 * r(), 0.7, b.p.y - 0.4, 0);
+    const b = m.board, t = this.t, r = t.rnd, n = Math.round(count), vz = lerp(b.v.z * 0.45, -CELERITY - 1, onFace(b.r, b.o.st)); for (let i = 0; i < n; i++) t.puff(b.p.x + t.around(), b.p.y + 0.2 + 0.4 * r(), b.p.z + t.around() * 0.6 - 0.4, b.v.x * 0.35 + t.around() * 1.4, up * (0.4 + 0.8 * r()), vz + t.around(), size * (0.35 + 0.35 * r()), 0.9, 0.8, (0.8 + 0.6 * r()) * Math.min(1, size / 1.4), 0.7, b.p.y - 0.4, 0);
   }
 
   /** What animals and buoys throw up. Who throws it also leaves the foam on the water (`m.mark`). */

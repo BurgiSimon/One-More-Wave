@@ -1,6 +1,6 @@
-// Two small pictures, worked out once at the start: clusters of soft drops, and
-// the combed threads that veils, fans and mist are torn from. Nothing in them has
-// a hard edge: water in the air is many small things out of focus.
+// Two small pictures, worked out once at the start: clusters of drops, and
+// the combed threads that veils, fans and mist are torn from. Their edges fall off
+// slowly; how crisp a drop or a thread stands in the picture is cut by who draws it.
 
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, RGFormat } from 'three';
 import { TAU } from '../../core/math.ts';
@@ -12,7 +12,7 @@ const SIDE = ACROSS * CELL;
 /** Pixels per side of the picture of threads; it repeats. */
 export const WEAVE = 256;
 
-/** Four rows: torn water, haze and drops together, loose clusters, fine sprinkles, single drops. They fly toward +x. Two bytes a pixel: how thick, and how bright that drop is. */
+/** Four rows: torn water, haze and drops together, loose clusters, fine sprinkles (half of them streaks), single drops. They fly toward +x. Two bytes a pixel: how thick, and how bright that drop is. */
 export function shapes(seed = 5): Uint8Array {
   const thick = new Float32Array(SIDE * SIDE), tone = new Float32Array(SIDE * SIDE), r = makeRng(seed);
   const drop = (cx: number, cy: number, x: number, y: number, long: number, wide: number, turn: number, much: number, light: number): void => { // x, y, long, wide in halves of a cell
@@ -26,7 +26,8 @@ export function shapes(seed = 5): Uint8Array {
     for (let i = 0; i < 6; i++) drop(cx, 0, between(r, -0.35, 0.3), between(r, -0.35, 0.35), between(r, 0.16, 0.34), between(r, 0.09, 0.17), between(r, -0.4, 0.4), between(r, 0.07, 0.20), r()); // a haze too fine to see its drops, and the drops in it
     for (let i = 0; i < 46; i++) { const a = r() * TAU, d = r() ** 0.8 * 0.86, big = r() ** 5; drop(cx, 0, Math.cos(a) * d, Math.sin(a) * d * 0.85, 0.034 + 0.035 * big, 0.026 + 0.024 * big, between(r, -0.3, 0.3), between(r, 0.25, 1), r()); }
     for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r() ** 0.7 * 0.84, big = r() ** 4; drop(cx, 1, Math.cos(a) * d, Math.sin(a) * d * 0.9, 0.038 + 0.045 * big, 0.028 + 0.028 * big, between(r, -0.3, 0.3), between(r, 0.3, 1), r()); }
-    for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r() ** 0.6 * 0.86, big = r() ** 4; drop(cx, 2, Math.cos(a) * d, Math.sin(a) * d, 0.033 + 0.036 * big, 0.025 + 0.022 * big, between(r, -0.25, 0.25), between(r, 0.3, 1), r()); }
+    if (cx < ACROSS / 2) for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r() ** 0.6 * 0.86, big = r() ** 4; drop(cx, 2, Math.cos(a) * d, Math.sin(a) * d, 0.033 + 0.036 * big, 0.025 + 0.022 * big, between(r, -0.25, 0.25), between(r, 0.3, 1), r()); }
+    else for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r() ** 0.6 * 0.78, big = r() ** 2.5; drop(cx, 2, Math.cos(a) * d, Math.sin(a) * d, 0.06 + 0.16 * big, 0.028 + 0.035 * big, between(r, -0.15, 0.15), between(r, 0.5, 1), r()); } // few, some big and most small, drawn out along their way: what her rail throws
     drop(cx, 3, 0.1, 0, 0.30, 0.22, 0, 1, 1); for (let i = 0; i < cx; i++) drop(cx, 3, between(r, -0.8, -0.35), between(r, -0.2, 0.2), 0.1, 0.07, 0, between(r, 0.5, 0.9), r());
   }
   const out = new Uint8Array(SIDE * SIDE * 2); for (let i = 0; i < thick.length; i++) { out[i * 2] = thick[i]! * 255; out[i * 2 + 1] = tone[i]! * 255; } return out;

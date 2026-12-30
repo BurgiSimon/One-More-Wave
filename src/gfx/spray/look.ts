@@ -1,8 +1,8 @@
 // How water in the air looks. Art bible, section 5: white, warm where the light
 // meets it and cool in its own shade; it glows when the light stands behind it,
 // because small drops throw light forward; at night it carries a little of the
-// glow of the water it came from. Nothing has a hard edge, nothing is a flat
-// piece, and nothing is big in the picture: what comes close to the eye fades.
+// glow of the water it came from. What she throws is crisp, mist alone is soft;
+// nothing is a flat piece or big in the picture: what comes close to the eye fades.
 
 import { SKY_READ } from '../chunks.ts';
 import { ACROSS } from './shapes.ts';
@@ -14,7 +14,10 @@ vec3 brightSpray(float back) { return mix(uFoamTint, uKey.rgb * min(uKey.a, 1.15
 vec3 darkSpray(float back) { return mix(mix(uFoamShade, uHaze, .30), uKey.rgb, .30 * back * (1. - uNight)) * mix(1., .74, uNight); }
 uniform vec3 uHer[3]; // the tail of her board, her body, the nose
 /** She is always seen: how much is left of water that flies between the eye and her or her board. */
-float clearOfHer(vec3 toEye) { float most = 0.; for (int i = 0; i < 3; i++) { vec3 h = uHer[i] - uEye; float far = length(h), on = dot(-toEye, h / far), wide = i == 1 ? 1.2 : .8; most = max(most, smoothstep(wide, wide * .5, length(-toEye - h / far * on)) * smoothstep(far + .3, far - .3, on)); } return 1. - .84 * most; }
+float clearOfHer(vec3 toEye) {
+  float far = length(toEye); vec3 r = -toEye / far, h = uHer[1] - uEye, a = uHer[0] - uEye, b = uHer[2] - uEye; float dh = dot(h, r), da = dot(a, r), db = dot(b, r); a -= r * da; b -= r * db; vec3 s = b - a; float t = clamp(-dot(a, s) / max(dot(s, s), 1e-4), 0., 1.), deck = mix(da, db, t);
+  return (1. - .84 * smoothstep(1.2, .6, length(h - r * dh)) * smoothstep(dh + .3, dh - .3, far)) * (1. - smoothstep(.62, .36, length(a + s * t)) * smoothstep(deck + .4, deck - .1, far)); // nothing at all on the deck, from tail to nose
+}
 `;
 
 /** Where it is after its flight so far; the same sums as `Pool.where`. */
@@ -38,9 +41,9 @@ void main() {
   vec3 run = v - uPan; vec2 dir = vec2(dot(run, right), dot(run, up)); float fast = length(dir); dir = fast > .05 ? dir / fast : vec2(0., 1.); float longer = 1. + min(fast * .075, .95), thinner = 1. / sqrt(longer);
   float seed = aKind.w * 64., turn = (fract(seed * 7.3) - .5) * mix(1.4, .16, smoothstep(1., 5., fast)); dir = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir;
   vec2 q = position.xy; vec3 at = p + (right * dir.x + up * dir.y) * q.x * size * longer + (up * dir.x - right * dir.y) * q.y * size * thinner; gl_Position = projectionMatrix * viewMatrix * vec4(at + V * size * .5, 1.);
-  float row = torn < .3 ? 0. : torn < .6 ? 1. : torn < .9 ? 2. : 3.; q.y *= fract(seed * 3.7) < .5 ? -1. : 1.; vUv = (vec2(floor(fract(seed) * ${ACROSS}.), row) + .5 + q * .49) / ${ACROSS}.;
+  float row = torn < .3 ? 0. : torn < .6 ? 1. : torn < .9 ? 2. : 3., streak = step(.8, torn) * step(torn, .9), cell = row == 2. ? floor(fract(seed) * ${ACROSS / 2}.) + streak * ${ACROSS / 2}. : floor(fract(seed) * ${ACROSS}.); q.y *= fract(seed * 3.7) < .5 ? -1. : 1.; vUv = (vec2(cell, row) + .5 + q * .49) / ${ACROSS}.;
   // the smallest drops go first; seen from far away they are one soft haze
-  vCut = vec4(mix(.02, .55, f * f) * step(torn, .9), mix(.95, .70, smoothstep(3., 16., px)), alpha, 0.);
+  vCut = vec4(mix(.02, .55, f * f) * step(torn, .9), mix(.95, .70, smoothstep(3., 16., px)) * mix(1., .5, streak), alpha, 0.);
   float back = before(-V), lit = clamp(.30 + .55 * aMore.x + clamp((p.y - aMore.w) * .08, 0., .2), 0., 1.); vec3 bright = brightSpray(back) * (1. + .35 * back * step(.6, torn)), dark = darkSpray(back);
   vLight = airy(mix(dark, bright, lit), toEye, 900.); vShade = airy(mix(dark, bright, lit * .45), toEye, 900.);
   float bio = aMore.y * uGlow * exp(-age * .9); vGlow = vec3(.06, .36, .72) * bio;
@@ -62,7 +65,7 @@ void main() {
   vec3 run = v - uPan; vec2 dir = vec2(dot(run, right), dot(run, up)); float fast = length(dir); dir = fast > .05 ? dir / fast : vec2(1., 0.); float turn = (fract(aKind.w * 91.7) - .5) * .8; dir = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir; float longer = 1.25 + min(fast * .15, 1.5); vec2 q = position.xy;
   vec3 at = p + (right * dir.x + up * dir.y) * q.x * size * longer + (up * dir.x - right * dir.y) * q.y * size / sqrt(longer); gl_Position = projectionMatrix * viewMatrix * vec4(at + V * size * .9, 1.);
   float seed = aKind.w * 37.; vQ = q; vMist = vec4(fract(seed * 1.3), fract(seed * 2.9), f, alpha); vec2 sun = vec2(dot(uKeyDir, right), dot(uKeyDir, up)); sun /= max(length(sun), .3); vEdge = vec4(dot(sun, dir), dot(sun, vec2(-dir.y, dir.x)), at.y - aMore.w, size * .6 + .15);
-  vec3 bright = brightSpray(back), dark = darkSpray(back); float lit = clamp(aMore.x, 0., 1.);
+  vec3 bright = brightSpray(back), dark = mix(darkSpray(back), uFoamShade * mix(1., .74, uNight), .7); float lit = clamp(aMore.x, 0., 1.); // its shade is blue: haze and gold over teal are sand
   vLight = airy(mix(dark, bright, .45 + .55 * lit), toEye, 900.); vShade = airy(mix(dark, bright, .20 + .45 * lit), toEye, 900.); vGlow = vec3(.01, .10, .25) * aMore.y * uGlow * exp(-age * .9);
 }`;
 export const MIST_FRAGMENT = /* glsl */ `

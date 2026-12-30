@@ -21,12 +21,12 @@ export class Foam {
       vec2 p = vUv + uShift; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) { outColor = vec4(0.); return; }
       vec4 c = texture(uWas, p), m = (texture(uWas, p + vec2(uPx, 0.)) + texture(uWas, p - vec2(uPx, 0.)) + texture(uWas, p + vec2(0., uPx)) + texture(uWas, p - vec2(0., uPx))) * .25;
       float r = min(mix(c.r, m.r, sat(uDt * .35)), 1.15); r = max(0., r * exp(-uDt * mix(.085, .16, smoothstep(.9, .2, r))) - uDt * .012);
-      outColor = vec4(r, max(0., mix(c.g, m.g, sat(uDt * 1.2)) * exp(-uDt * .16) - uDt * .004), max(0., min(mix(c.b, m.b, sat(uDt * .8)), 1.1) * exp(-uDt * .55) - uDt * .01), 1.); }`, { uWas: { value: null }, uShift: { value: new Vector2() }, uDt: { value: 0 }, uPx: { value: 1 / size } });
+      outColor = vec4(r, max(0., mix(c.g, m.g, sat(uDt * 1.2)) * exp(-uDt * .16) - uDt * .004), max(0., min(mix(c.b, m.b, sat(uDt * .8)), 1.1) * exp(-uDt * .55) - uDt * .01), min(c.a, 1.) * exp(-uDt * .1)); }`, { uWas: { value: null }, uShift: { value: new Vector2() }, uDt: { value: 0 }, uPx: { value: 1 / size } });
     // the broken wave paints what it passes over
     const white: Uniforms = { ...water.nearU, uAt: this.at };
     const paint = s.material(WAVE + /* glsl */ `uniform vec4 uAt; out vec4 vW; out vec2 vR; void main() { int c = int(position.x); float s = position.y; Line l = line(c); vec4 p = lift(l, s, aU.y); float zr = l.c + s * (l.b + l.a * s);
         vW = vec4(p.w, l.amp, l.phase, l.hollow); vR = vec2(l.x, zr) + uOrigin; vec2 q = (vec2(l.x, zr) - uAt.xy) / uAt.z * 2.; gl_Position = vec4(q, 0., 1.); }`,
-      /* glsl */ `in vec4 vW; in vec2 vR; void main() { float w = vW.x * smoothstep(.12, .5, vW.y) * smoothstep(4.15, 4.8, vW.z + (1. - vW.w) * .9); if (w < .02) discard; float n = noise(vR * .55) * .6 + noise(vR * 1.9 + uT) * .4; float f = w * mix(.70, 1.05, n); outColor = vec4(f, w * .95, w * .55, 1.); }`,
+      /* glsl */ `in vec4 vW; in vec2 vR; void main() { float w = vW.x * smoothstep(.12, .5, vW.y) * smoothstep(4.15, 4.8, vW.z + (1. - vW.w) * .9); if (w < .02) discard; float n = noise(vR * .55) * .6 + noise(vR * 1.9 + uT) * .4; float f = w * mix(.70, 1.05, n); outColor = vec4(f, w * .95, w * .55, 0.); }`,
       white, { depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, side: 2 });
     const m = new Mesh(water.near.coarse, paint); m.frustumCulled = false; this.wave = new Scene(); this.wave.add(m);
     // everything else draws soft spots and strokes
@@ -34,7 +34,7 @@ export class Foam {
     const attr = (n: number): InstancedBufferAttribute => { const t = new InstancedBufferAttribute(new Float32Array(MOST * n), n); t.setUsage(DynamicDrawUsage); return t; }; this.shape = attr(4); this.kind = attr(4); this.turn = attr(2);
     this.geo.setAttribute('aShape', this.shape); this.geo.setAttribute('aKind', this.kind); this.geo.setAttribute('aTurn', this.turn);
     const spot = s.material(/* glsl */ `uniform vec4 uAt; in vec4 aShape, aKind; in vec2 aTurn; out vec2 vQ; out vec4 vK; out vec2 vR; void main() { vQ = position.xy; vK = aKind; vec2 p = position.xy * aShape.zw; p = vec2(p.x * aTurn.x - p.y * aTurn.y, p.x * aTurn.y + p.y * aTurn.x) + aShape.xy; vR = p + uOrigin; gl_Position = vec4((p - uAt.xy) / uAt.z * 2., 0., 1.); }`,
-      /* glsl */ `in vec2 vQ; in vec4 vK; in vec2 vR; void main() { float e = vK.w > .5 ? (1. - smoothstep(.10, 1., abs(vQ.y))) * (1. - smoothstep(.8, 1., abs(vQ.x))) : 1. - smoothstep(.25, 1., length(vQ)); float n = noise(vR * 2.7) * .6 + noise(vR * 6.3) * .4; outColor = vec4(vK.rgb * e * mix(.55, 1.2, n), 1.); }`,
+      /* glsl */ `in vec2 vQ; in vec4 vK; in vec2 vR; void main() { float e = vK.w > .5 ? (1. - smoothstep(.10, 1., abs(vQ.y))) * (1. - smoothstep(.8, 1., abs(vQ.x))) : 1. - smoothstep(.25, 1., length(vQ)); float n = noise(vR * 2.7) * .6 + noise(vR * 6.3) * .4; outColor = vec4(vK.rgb * mix(.55, 1.2, n), step(.5, vK.w)) * e; }`,
       { uAt: this.at }, { depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, side: 2 });
     const mm = new Mesh(this.geo, spot); mm.frustumCulled = false; this.marks = new Scene(); this.marks.add(mm);
   }
@@ -42,12 +42,12 @@ export class Foam {
   mark(x: number, z: number, along: number, wide: number, angle: number, foam: number, milk: number, glow: number, stroke = false): void {
     if (this.count >= MOST) return; const i = this.count++; this.shape.setXYZW(i, x, z, along, wide); this.kind.setXYZW(i, foam, milk, glow, stroke ? 1 : 0); this.turn.setXY(i, Math.cos(angle), Math.sin(angle));
   }
-  /** Lets the picture age by `dt` and paints what is new. (x, z) is the middle, (ox, oz) the origin, both in world metres. */
-  update(r: WebGLRenderer, dt: number, x: number, z: number, ox: number, oz: number): void {
+  /** Lets the picture age by `dt` and paints what is new. (x, z) is the middle, (ox, oz) the origin, both in world metres; rides: 0..1, she stands on a board that runs. */
+  update(r: WebGLRenderer, dt: number, x: number, z: number, ox: number, oz: number, rides = 0): void {
     const px = this.metres / this.size, mx = Math.round(x / px) * px, mz = Math.round(z / px) * px, first = Number.isNaN(this.mx), f = this.fade.uniforms;
     f.uWas!.value = this.a.texture; (f.uShift!.value as Vector2).set(first ? 9 : (mx - this.mx) / this.metres, first ? 9 : (mz - this.mz) / this.metres); f.uDt!.value = dt; pass(r, this.fade, this.b); this.mx = mx; this.mz = mz; [this.a, this.b] = [this.b, this.a];
     for (let i = 0; i < this.count; i++) this.shape.setXY(i, this.shape.getX(i) - ox, this.shape.getY(i) - oz);
-    this.at.value.set(mx - ox, mz - oz, this.metres, 0); (this.water.u.uFoamAt!.value as Vector4).copy(this.at.value); this.water.u.uFoam!.value = null;
+    this.at.value.set(mx - ox, mz - oz, this.metres, rides); (this.water.u.uFoamAt!.value as Vector4).copy(this.at.value); this.water.u.uFoam!.value = null;
     const auto = r.autoClear; r.autoClear = false; r.setRenderTarget(this.a); r.render(this.wave, this.cam);
     if (this.count) { this.geo.instanceCount = this.count; for (const t of [this.shape, this.kind, this.turn]) t.needsUpdate = true; r.render(this.marks, this.cam); }
     r.autoClear = auto; this.count = 0; this.water.u.uFoam!.value = this.a.texture;

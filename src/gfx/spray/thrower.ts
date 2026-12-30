@@ -17,8 +17,8 @@ export class Tap {
   ago(i: number): number { return (this.left + this.n - 1 - i) / this.rate; }
 }
 
-/** How torn a drop starts: a sheet that breaks up, a loose cluster, a fine sprinkle, one big drop. */
-export const SHEET = 0.1, CLUSTER = 0.45, SPRINKLE = 0.75, SINGLE = 0.95;
+/** How torn a drop starts: a sheet that breaks up, a loose cluster, a fine sprinkle, a few streaks, one big drop. */
+export const SHEET = 0.1, CLUSTER = 0.45, SPRINKLE = 0.75, STREAK = 0.85, SINGLE = 0.95;
 
 export class Thrower {
   readonly drops: Pool; readonly mist: Pool; readonly rnd: Rng; ox = 0; oz = 0; private readonly o = toss();

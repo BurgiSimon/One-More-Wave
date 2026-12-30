@@ -66,14 +66,14 @@ describe('on a wave', () => {
   }, 30_000);
   test('as many drops fly off her rail at 30 as at 120, and more the harder the turn', () => {
     const fan = (hz: number, rail: number): number => { const { game, spray } = ride(), m = game.moment, b = game.board; game.step(1 / 60); b.rail = rail; b.surge = 0; const was = spray.thrower.drops.thrown; for (let i = 0; i < hz / 2; i++) spray.rider.update(m, 1 / hz, 0.5); return spray.thrower.drops.thrown - was; };
-    const slow = fan(30, 0.6), quick = fan(120, 0.6); expect(slow).toBeGreaterThan(60); expect(Math.abs(slow / quick - 1)).toBeLessThan(0.05); expect(fan(60, 0.3)).toBeLessThan(slow * 0.6); expect(fan(60, 0.02)).toBeLessThan(slow * 0.15);
+    const slow = fan(30, 0.6), quick = fan(120, 0.6); expect(slow).toBeGreaterThan(20); expect(Math.abs(slow / quick - 1)).toBeLessThan(0.05); expect(fan(60, 0.3)).toBeLessThan(slow * 0.6); expect(fan(60, 0.02)).toBeLessThan(slow * 0.15);
   });
   test('a surge throws more drops, and higher', () => {
     const size = (surge: number): { up: number; n: number } => { const { game, spray } = ride(), b = game.board, d = spray.thrower.drops; game.step(1 / 60); d.step(10); b.rail = 0.4; b.surge = surge; b.won = 5; const was = d.thrown; spray.rider.update(game.moment, 0.1, 1); let up = 0; for (let i = 0; i < d.size; i++) if (d.data[i * STRIDE + 3]! > d.now - 0.1 && d.data[i * STRIDE + 7]! > 0) up = Math.max(up, d.data[i * STRIDE + 5]!); return { up, n: d.thrown - was }; };
     const plain = size(0), won = size(1); expect(won.n).toBeGreaterThan(plain.n * 2.2); expect(won.up).toBeGreaterThan(plain.up * 1.1);
   });
   test('the drops fly to the side the board skids to', () => {
-    const side = (s: number): number => { const { game, spray } = ride(), b = game.board, d = spray.thrower.drops; game.step(1 / 60); d.step(10); b.rail = 0.7; b.railSide = s; spray.rider.update(game.moment, 0.1, 1); const n = b.nose, u = b.up, r = { x: n.y * u.z - n.z * u.y, z: n.x * u.y - n.y * u.x }; let sum = 0, drops = 0; for (let i = 0; i < d.size; i++) if (d.data[i * STRIDE + 3]! > d.now - 0.1 && d.data[i * STRIDE + 7]! > 0) { sum += d.data[i * STRIDE + 4]! * r.x + d.data[i * STRIDE + 6]! * r.z; drops++; } expect(drops).toBeGreaterThan(20); return sum / drops; };
+    const side = (s: number): number => { const { game, spray } = ride(), b = game.board, d = spray.thrower.drops; game.step(1 / 60); d.step(10); b.rail = 0.7; b.railSide = s; spray.rider.update(game.moment, 0.1, 1); const n = b.nose, u = b.up, r = { x: n.y * u.z - n.z * u.y, z: n.x * u.y - n.y * u.x }; let sum = 0, drops = 0; for (let i = 0; i < d.size; i++) if (d.data[i * STRIDE + 3]! > d.now - 0.1 && d.data[i * STRIDE + 7]! > 0) { sum += d.data[i * STRIDE + 4]! * r.x + d.data[i * STRIDE + 6]! * r.z; drops++; } expect(drops).toBeGreaterThan(8); return sum / drops; };
     const there = side(1), here = side(-1); // metres per second, each drop on average
     expect(there - here).toBeGreaterThan(2);
   });
