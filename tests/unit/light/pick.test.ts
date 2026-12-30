@@ -1,4 +1,4 @@
-// Picking an hour in the menu: the whole picture turns over, nothing flashes. design/gdd/clock-and-light.md, rule 9.
+// Setting another hour, for tests and tools: the whole picture turns over, nothing flashes. design/gdd/clock-and-light.md, rule 8.
 import { expect, test } from 'vitest';
 import clock from '../../../data/clock.json' with { type: 'json' };
 import { Game } from '../../../src/game/game.ts';

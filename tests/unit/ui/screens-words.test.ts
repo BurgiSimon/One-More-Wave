@@ -5,7 +5,7 @@ import { silent } from '../../../src/ui/menu.ts';
 import { hoursLine as printed } from '../../../src/print/hours.ts';
 
 describe('the word of the hour', () => {
-  test('every stop of the Light row says its own word', () => { HOURS.forEach(({ hour }, i) => expect(stopOf(hour)).toBe(i)); });
+  test('the hour that stands for a word has that word', () => { HOURS.forEach(({ hour }, i) => expect(stopOf(hour)).toBe(i)); });
   test('it goes round midnight', () => { for (const h of [20.5, 23.9, 0, 4.9, 24, 26]) expect(HOURS[stopOf(h)]!.word).toBe('Night'); expect(HOURS[stopOf(5)]!.word).toBe('Dawn'); expect(HOURS[stopOf(18.2)]!.word).toBe('Sunset'); });
   test('the shelf says what stands on the print', () => { for (let a = 0; a < 24; a += 0.5) for (let b = 0; b < 24; b += 0.7) expect(hoursLine(a, b)).toBe(printed(a, b)); });
 });

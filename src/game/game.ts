@@ -38,7 +38,7 @@ export class Game {
   }
   /** She is not on the water (she sits on the sand): the sea goes on without her. */ asleep = false;
   /** How fast time runs, 0..1: comes up softly after a pause. */ private pace = 1; private turn: { f: number; sec: number } | null = null;
-  /** Another hour, chosen in the menu: the old light blends into the new. */
+  /** Another hour, for tests and tools only (clock-and-light.md, rule 8): the old light blends into the new. */
   pickHour(hour: number): void { if (hour === this.clock.hour) return; this.light.keep(); this.turn = { f: 0, sec: this.lens.calm ? 0.5 : 1.2 }; this.clock.hour = hour; }
   /** True while the picture changes although the sea stands still. */ get turning(): boolean { return this.turn !== null; }
   private shine(dt: number): void { const l = this.light, t = this.turn; l.bearing = this.clock.bearing; l.drift = this.clock.drift; if (t) { t.f += dt / t.sec; if (t.f >= 1) this.turn = null; } if (this.turn) l.turn(this.clock.hour, this.turn.f); else l.at(this.clock.hour); }
@@ -46,7 +46,7 @@ export class Game {
   step(dt: number): void {
     dt = dt > 0 ? Math.min(dt, 0.1) : 1e-4; /* a first frame can last no time at all, and nothing can be divided by that */ const { board: b, world: w, moment: m, flow } = this; m.dt = dt; flow.step(dt);
     if (flow.still) { this.pace = 0; if (this.turn) this.shine(dt); for (const p of this.parts) if (p.always) p.update(m); return; }
-    this.pace = Math.min(1, this.pace + dt / 0.6); dt *= this.pace * this.pace * (3 - 2 * this.pace); dt = Math.max(dt, 1e-6); m.dt = dt; const n = Math.max(1, Math.ceil(dt * 119)), h = dt / n; w.settle(b.p.x, b.p.z);
+    this.pace = Math.min(1, this.pace + dt / 0.6); dt *= this.pace * this.pace * (3 - 2 * this.pace); dt = Math.max(dt, 1e-6); m.dt = dt; const n = Math.max(1, Math.ceil(dt * 119)), h = dt / n; w.settle(b.p.x, b.p.z); b.rests = !this.ghostly && flow.playing; b.carried = this.clock.carried; b.lowStays = this.settings.now.low === 'press'; // the ghost never sits down
     if (this.asleep) for (let i = 0; i < n; i++) w.step(h, null); else { if (this.ghostly) this.ghost.think(b, w, this.hands, dt); for (let i = 0; i < n; i++) b.step(h, this.hands, () => w.step(h, b)); }
     this.t += dt; for (const { e, v } of this.events) if (e === 'land') this.lens.nod(v);
     this.lens.update(dt, b, w.sea); if (!this.asleep && flow.stage !== 'title') this.clock.update(dt, b, this.discOut()); this.shine(dt);

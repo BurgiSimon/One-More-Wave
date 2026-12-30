@@ -9,7 +9,7 @@ Every one is on by default or found under "Comfort" or "Sound", and kept in `omw
 
 | # | feature | what is built | tested by |
 |---|---|---|---|
-| 1 | Reduced motion | "Lens: Calm", preset from `prefers-reduced-motion`. No roll of the horizon, no change of field of view, no drops on the lens, lens turns at 40 degrees a second at most, looks to the sky become 0.5 s dissolves, words only fade | 60 s bot ride: roll 0, field of view constant, fastest lens turn 40 degrees a second or less; no CSS transform moves |
+| 1 | Reduced motion | "Lens: Calm", preset from `prefers-reduced-motion`. No roll of the horizon, one field of view (44° lying, 62° upright), no drops on the lens, lens turns at 40 degrees a second at most, looks to the sky become 0.5 s dissolves, words only fade | 60 s bot ride: roll 0, field of view constant, fastest lens turn 40 degrees a second or less; no CSS transform moves |
 | 2 | No flashing | Never more than 3 flashes in a second over a quarter of the picture. Lighthouse beam 8 s a turn or slower; fire flickers 12% at most; no lightning | 20 s at 60 frames of tube, fall, night wake, lighthouse, fire on a 32 x 18 grid: count pairs of opposite luminance changes of 0.1 or more where the darker is under 0.8 |
 | 3 | Contrast over any sky | Shade and ink rule in `interaction-patterns.md`. Sentences 4.5:1, names from 24 px 3:1, focus ring and button edge 3:1 | screenshots of each pattern at 24 hours of the light, over sky, foam and dark water: words against the brightest and darkest 5% behind them |
 | 4 | One hand | Left hand: A D S. Right hand: arrows. Mouse alone. One thumb: drag and pull down. Pad: either half | five scripted runs, each with one half only: steer, tube, air, menu, beach, print |
@@ -31,10 +31,10 @@ Every one is on by default or found under "Comfort" or "Sound", and kept in `omw
 ## Sounds that carry news
 | sound | what it tells | seen as well | caption |
 |---|---|---|---|
-| bell buoy | a reef is near | the buoy, 3 m tall, rocking | "Bell to the left" |
+| bell buoy | a rip comes out here, a reef is beside it | the buoy, 2.4 m tall, rocking | "Bell to the left" |
 | wave breaking outside the picture, within 150 m | a ride is there | spray over the back of the line | "A wave breaks behind you" |
-| gulls or pelicans | reef or fish | birds over the spot | "Birds ahead" |
-| whale | look | blow, 6 m | "Whale to the right" |
+| terns or pelicans | reef or fish | birds over the spot | "Birds ahead" |
+| whale | look | blow, 5 m | "Whale to the right" |
 | dolphins | company | fins | "Dolphins to the left" |
 | lip about to throw | get low | the lip glows and feathers | "The lip is throwing" |
 | fire | a beach | smoke by day, light by night | "A fire ahead" |

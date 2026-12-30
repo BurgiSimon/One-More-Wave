@@ -7,12 +7,12 @@ import { SEA } from '../../../src/world/layout.ts';
 import { SEED, stage } from './stage.ts';
 
 describe('the bell', () => {
-  const s = stage(), b = SEA.buoys[0]!, lean: number[] = [], up: number[] = [], [least, most] = data.buoys.between as [number, number]; s.stand(b.x + 20, b.z); s.run(120, () => { const a = s.places.bells[0]!.at; lean.push(Math.hypot(a.leanX, a.leanZ)); up.push(a.y); }, 30);
-  test('speaks again and again, never sooner than four seconds', () => { expect(s.bells.length).toBeGreaterThan(8); s.bells.forEach((q, k) => { if (k) expect(q.t - s.bells[k - 1]!.t).toBeGreaterThanOrEqual(least - 0.05); }); const mean = (s.bells.at(-1)!.t - s.bells[0]!.t) / (s.bells.length - 1); expect(mean).toBeLessThan(most * 1.6); });
-  test('has its own note and stands where the design says', () => { for (const q of s.bells) { expect(q.note).toBe(b.note); expect(Math.hypot(q.x - b.x, q.z - b.z)).toBeLessThan(1); expect(q.strength).toBeGreaterThan(0); expect(q.strength).toBeLessThanOrEqual(1); } });
+  const s = stage(), b = SEA.buoys[0]!, lean: number[] = [], up: number[] = [], [least, most] = data.buoys.between as [number, number]; s.stand(b.x + 20, b.z); const hers = () => s.bells.filter((q) => Math.hypot(q.x - b.x, q.z - b.z) < 30); s.run(120, () => { const a = s.places.bells[0]!.at; lean.push(Math.hypot(a.leanX, a.leanZ)); up.push(a.y); }, 30);
+  test('speaks again and again, never sooner than four seconds', () => { const all = hers(); expect(all.length).toBeGreaterThan(8); all.forEach((q, k) => { if (k) expect(q.t - all[k - 1]!.t).toBeGreaterThanOrEqual(least - 0.05); }); const mean = (all.at(-1)!.t - all[0]!.t) / (all.length - 1); expect(mean).toBeLessThan(most * 1.6); });
+  test('has its own note and stands where the design says', () => { for (const q of hers()) { expect(q.note).toBe(b.note); expect(Math.hypot(q.x - b.x, q.z - b.z)).toBeLessThan(1); expect(q.strength).toBeGreaterThan(0); expect(q.strength).toBeLessThanOrEqual(1); } });
   test('leans 15 degrees and sways, but never falls over', () => { const deg = lean.map((q) => (q * 180) / Math.PI), mean = deg.reduce((p, q) => p + q, 0) / deg.length; expect(mean).toBeGreaterThan(10); expect(mean).toBeLessThan(22); expect(Math.max(...deg)).toBeLessThan(49); expect(Math.max(...deg) - Math.min(...deg)).toBeGreaterThan(6); });
   test('goes up and down with the swell', () => { expect(Math.max(...up) - Math.min(...up)).toBeGreaterThan(0.8); });
-  test('is not heard far away', () => { const n = s.bells.length; s.stand(b.x + 900, b.z); s.run(12, undefined, 20); expect(s.bells.length).toBe(n); });
+  test('is not heard far away', () => { const n = hers().length; s.stand(b.x + 900, b.z); s.run(12, undefined, 20); expect(hers().length).toBe(n); });
 });
 
 test('a long pause and the slowest picture do no harm', () => { const s = stage(), b = SEA.buoys[0]!; s.stand(b.x + 12, b.z); s.run(20, () => { const a = s.places.bells[0]!.at; expect(Number.isFinite(a.y + a.leanX + a.leanZ)).toBe(true); expect(Math.abs(a.y)).toBeLessThan(6); }, 10); });

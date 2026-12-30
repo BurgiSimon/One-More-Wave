@@ -163,7 +163,19 @@ function bake(): Float32Array {
  * How many metres of water one metre of the drawn wave takes. A breaking wave is the same shape whatever its size, so a
  * small one is narrower as well as lower; swell that does not break only gets lower.
  */
-export const grown = (amp: number, phase: number): number => 1 + (Math.max(amp, 0.35) - 1) * smooth(1, 2.1, phase) * (1 - smooth(4.6, 5.8, phase));
+export function grown(amp: number, phase: number): number {
+  const breaks = smooth(1, 2.1, phase) * (1 - smooth(4.6, 5.8, phase)), o = Math.max(amp - 1, 0);
+  return 1 + (Math.max(amp, 0.35) - 1) * breaks + ((o * o) / (o + 0.5)) * (1 - breaks); // over 1 all of it widens, broken or not: 20 m of face need 60 m of foot
+}
+/** Behind this place a giant's back is steeper than a small wave's: two lines of swell are only 104 m apart. */
+export const CROWN = 12;
+/** The place on the table of the water resting `m` metres behind the crest, for a wave `g` times as wide. */
+export function onTable(m: number, g: number): number {
+  const t = m - CROWN * g; if (t <= 0 || g <= 1) return m / g;
+  return CROWN + t / g + (1 / (1 + (g - 1) / 6) - 1 / g) * ((t * t) / (t + 1.5 * g));
+}
+/** How many metres more than half a line a wave of this size takes, before and behind its crest. */
+export const FRONT = 8, BACK = 10.6, MOST = 4.15;
 
 /** Reads the table: `out` gets dz, dy, whiteness for a wave of amplitude 1. */
 export function readProfile(u: number, phase: number, hollow: number, out: Float64Array): void {

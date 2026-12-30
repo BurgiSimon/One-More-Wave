@@ -10,6 +10,8 @@
 :root[data-lens='calm'] { --travel: 0px; }
 :root[data-stage='play'][data-over='none'] canvas { cursor: none; }
 
+canvas.was { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity .8s ease-in-out; }
+canvas.was[data-gone] { opacity: 0; }
 .ui { position: fixed; inset: 0; overflow: hidden; overflow: clip; z-index: 3; pointer-events: none; font: 400 var(--u) / 1.35 Figtree, ui-rounded, 'Segoe UI', system-ui, sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
 .ui p, .ui h1, .ui h2 { margin: 0; font-weight: 400; font-size: inherit; }
@@ -42,18 +44,40 @@
 .ui .mark[aria-expanded='true'] path { stroke: none; opacity: 0; transform: rotate(24deg); } .ui .mark[aria-expanded='true'] .cross { opacity: 1; transform: none; }
 :root[data-lens='calm'] .mark path { transform: none; }
 
-/* title */
-.ui .title { position: absolute; left: max(var(--left) + 16px, 4.5vw, 50vw - 78.45vh); bottom: calc(var(--bottom) + max(24px, 9vh)); max-width: calc(100vw - 32px); display: grid; justify-items: start; gap: .15em; opacity: 0; transition: opacity .4s; }
-@media (max-aspect-ratio: 9/10) { .ui .title { left: 8vw; } }
+/* title: a board lies on the water below the name; she never rides on that side (src/ui/title.ts) */
+.ui .title { position: absolute; left: max(var(--left) + 16px, 4.2vw, 50vw - 78.9vh); bottom: calc(var(--bottom) + max(16px, 6.4vh)); max-width: calc(100vw - 32px); display: grid; justify-items: start; gap: 10px; opacity: 0; transition: opacity .4s; }
+.ui .title[data-side='right'] { left: auto; right: max(var(--right) + 16px, 4.2vw, 50vw - 78.9vh); justify-items: end; }
 .ui .title[data-open] { opacity: 1; transition-duration: .8s; }
+.ui .title[data-away] { opacity: 0; transition-duration: .4s; }
 :root[data-over='menu'] .title, :root[data-over='menu'] .print { opacity: 0; transition: opacity var(--out); }
-/* over moving glitter: always as strong as white water asks for, all the way behind the words */
-.ui .title::before, .ui .deeds .save::before { content: ''; position: absolute; inset: calc(-1.7 * var(--u)) calc(-2.6 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ink); filter: blur(calc(1.15 * var(--u))); opacity: .23; }
-.ui .title, .ui .deeds .save { text-shadow: 0 0 .12em var(--ink), 0 0 .12em var(--ink), 0 0 .3em var(--ink), 0 0 .3em var(--ink), 0 0 .7em var(--ink), 0 0 .7em var(--ink); } /* the halo of words.css, always full: these lines lie over glitter */
-.ui .title > * { position: relative; text-shadow: inherit; }
-.ui .title .ride { padding: 0 .2em; margin: 0 -.2em; border-radius: .7em; font-weight: 600; pointer-events: none; }
-.ui .title .small { font-size: max(.85em, 14px); }
+.ui .title .ride { --tail: min(2.1 * var(--u), 8vw); --nose: min(3.1 * var(--u), 11vw); min-width: min(14.5 * var(--u), 82vw); min-height: max(3.3 * var(--u), 56px); padding: 0; display: grid; color: var(--ink); font: 400 min(1.16em, 5.9vw) / 1.15 'Young Serif', Georgia, serif; letter-spacing: -.005em; white-space: nowrap; border-radius: 40% 60% 60% 40% / 50%; transform: rotate(-2deg); transition: transform var(--in) var(--ease); }
+.ui .title .afloat { position: relative; padding: 0 var(--nose) .14em var(--tail); display: grid; place-content: center; animation: bob 5.4s ease-in-out infinite alternate; } /* the board bobs, the target under the thumb does not */
+.ui .title .afloat .words { position: relative; }
+.ui .title .board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ui .title .deck { fill: var(--paper); stroke: rgb(11 36 48 / .5); stroke-width: 1.5px; vector-effect: non-scaling-stroke; paint-order: stroke; }
+.ui .title .rail { fill: #e3cfae; }
+.ui .title .pin { fill: none; stroke: rgb(11 36 48 / .34); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+/* what the board does to the water: a shadow, longer than wide */
+.ui .title .ride::before { content: ''; position: absolute; inset: 42% -1.5% -20% 1.5%; border-radius: 50%; background: var(--ink); filter: blur(calc(.42 * var(--u))); opacity: .5; }
+.ui .title[data-side='right'] .ride { transform: rotate(2deg); --way: -1; }
+.ui .title[data-side='right'] .afloat { padding: 0 var(--tail) .14em var(--nose); }
+.ui .title[data-side='right'] .board { transform: scaleX(-1); }
+@keyframes bob { from { translate: 0 1.5px; rotate: calc(var(--way, 1) * -.7deg); } to { translate: 0 -1.5px; rotate: calc(var(--way, 1) * .7deg); } }
+@media (hover: hover) { .ui .title .ride:hover { transform: rotate(calc(var(--way, 1) * -3.2deg)) scale(1.035); } }
+.ui .title .ride:active { transform: rotate(calc(var(--way, 1) * -1deg)) scale(.97); transition-duration: 80ms; }
+:root[data-lens='calm'] .title .ride { transform: none; }
+:root[data-lens='calm'] .title .afloat { animation: none; }
+:root[data-over]:not([data-over='none']) .title .afloat { animation-play-state: paused; }
+/* the small line lies over moving glitter: always as strong as white water asks for */
+.ui .title .small { position: relative; isolation: isolate; padding-inline: var(--u); font-size: max(.85em, 14px); }
 .ui .title .small:empty { display: none; }
+.ui .title .small:has(button) { margin-top: 12px; } /* a thumb needs 8 px between the two, however the board tilts */
+.ui .title .small::before, .ui .deeds .save::before { content: ''; position: absolute; z-index: -1; inset: calc(-.5 * var(--u)) calc(-.6 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ink); filter: blur(calc(1.15 * var(--u))); opacity: .23; }
+.ui .title .small, .ui .deeds .save { text-shadow: 0 0 .12em var(--ink), 0 0 .12em var(--ink), 0 0 .3em var(--ink), 0 0 .3em var(--ink), 0 0 .7em var(--ink), 0 0 .7em var(--ink); } /* the halo of words.css, always full */
+@media (max-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { left: 16px; right: 16px; bottom: calc(var(--bottom) + max(16px, 4vh)); justify-items: center; } .ui .title .small, .ui .title .small button { text-align: center; } }
+/* where there is room the small line lies beside the board: below it stands the sun's path, all glitter */
+@media (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { display: flex; align-items: center; gap: 4px; } .ui .title[data-side='right'] { flex-direction: row-reverse; } .ui .title .small:has(button) { margin-top: 0; } }
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { bottom: calc(var(--bottom) + 16px); } }
 
 /* hidden tab */
 .ui .breath { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5em; text-align: center; background: rgb(11 36 48 / .58); visibility: hidden; opacity: 0; transition: opacity var(--out), visibility 0s var(--out); }
@@ -96,7 +120,6 @@
 .ui .line { position: absolute; inset: 22px 0 auto; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--paper) calc(var(--at) * 100%), rgb(255 246 230 / .4) 0); }
 .ui .thumb { position: absolute; top: 10px; left: calc(var(--at) * 100%); width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 3px rgb(11 36 48 / .5); }
 .ui .level { text-align: right; }
-.ui .light .line { inset: 17px calc(-100% / 14) auto; height: 14px; border-radius: 0; background: var(--sky); }
 
 /* thumbs need room between two targets */
 @media (pointer: coarse) { .ui .group { gap: 8px; } .ui .values { gap: 8px; } .ui .value { padding: 0 .4em; } .ui .choices { row-gap: 8px; } }

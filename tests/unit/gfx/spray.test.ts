@@ -8,9 +8,14 @@ import type { Moment, Splash } from '../../../src/game/moment.ts';
 import type { RideEvent } from '../../../src/ride/board.ts';
 import { Shared } from '../../../src/gfx/shared.ts';
 import { Spray } from '../../../src/gfx/spray.ts';
+import { COLUMNS, Fan, RATE } from '../../../src/gfx/spray/fan.ts';
 import { airTime, along, GRAVITY, Pool, STRIDE, toss } from '../../../src/gfx/spray/pool.ts';
 import { MIST_VERTEX } from '../../../src/gfx/spray/look.ts';
 import { SPRAY, Tap, Thrower } from '../../../src/gfx/spray/thrower.ts';
+import { taken, topOf, Veil } from '../../../src/gfx/spray/veil.ts';
+import { landed } from '../../../src/gfx/spray/wave.ts';
+import { LANDED } from '../../../src/gfx/water.ts';
+import { smooth } from '../../../src/core/math.ts';
 
 /** A game on its first wave, with spray; `also` runs each picture before the spray sees the moment. */
 function ride(size = 1, also: (m: Moment) => void = () => {}, seed = 11): { game: Game; spray: Spray; run: (seconds: number, hz: number) => void } {
@@ -59,15 +64,15 @@ describe('on a wave', () => {
     const seen = [30, 120].map((hz) => { const { spray, run } = ride(1, (m) => { m.events.length = 0; m.seat = { x: m.board.p.x, y: 0, z: m.board.p.z, yaw: 0, board: null }; }); run(3, hz); return both(spray).map((p) => p.thrown); });
     for (const i of [0, 1]) { expect(seen[0]![i]).toBeGreaterThan(60); expect(Math.abs(seen[0]![i]! / seen[1]![i]! - 1)).toBeLessThan(0.08); }
   }, 30_000);
-  test('the fan off her rail is as thick at 30 as at 120, and grows with the turn', () => {
+  test('as many drops fly off her rail at 30 as at 120, and more the harder the turn', () => {
     const fan = (hz: number, rail: number): number => { const { game, spray } = ride(), m = game.moment, b = game.board; game.step(1 / 60); b.rail = rail; b.surge = 0; const was = spray.thrower.drops.thrown; for (let i = 0; i < hz / 2; i++) spray.rider.update(m, 1 / hz, 0.5); return spray.thrower.drops.thrown - was; };
     const slow = fan(30, 0.6), quick = fan(120, 0.6); expect(slow).toBeGreaterThan(60); expect(Math.abs(slow / quick - 1)).toBeLessThan(0.05); expect(fan(60, 0.3)).toBeLessThan(slow * 0.6); expect(fan(60, 0.02)).toBeLessThan(slow * 0.15);
   });
-  test('a surge makes the fan bigger', () => {
+  test('a surge throws more drops, and higher', () => {
     const size = (surge: number): { up: number; n: number } => { const { game, spray } = ride(), b = game.board, d = spray.thrower.drops; game.step(1 / 60); d.step(10); b.rail = 0.4; b.surge = surge; b.won = 5; const was = d.thrown; spray.rider.update(game.moment, 0.1, 1); let up = 0; for (let i = 0; i < d.size; i++) if (d.data[i * STRIDE + 3]! > d.now - 0.1 && d.data[i * STRIDE + 7]! > 0) up = Math.max(up, d.data[i * STRIDE + 5]!); return { up, n: d.thrown - was }; };
     const plain = size(0), won = size(1); expect(won.n).toBeGreaterThan(plain.n * 2.2); expect(won.up).toBeGreaterThan(plain.up * 1.1);
   });
-  test('the fan flies to the side the board skids to', () => {
+  test('the drops fly to the side the board skids to', () => {
     const side = (s: number): number => { const { game, spray } = ride(), b = game.board, d = spray.thrower.drops; game.step(1 / 60); d.step(10); b.rail = 0.7; b.railSide = s; spray.rider.update(game.moment, 0.1, 1); const n = b.nose, u = b.up, r = { x: n.y * u.z - n.z * u.y, z: n.x * u.y - n.y * u.x }; let sum = 0, drops = 0; for (let i = 0; i < d.size; i++) if (d.data[i * STRIDE + 3]! > d.now - 0.1 && d.data[i * STRIDE + 7]! > 0) { sum += d.data[i * STRIDE + 4]! * r.x + d.data[i * STRIDE + 6]! * r.z; drops++; } expect(drops).toBeGreaterThan(20); return sum / drops; };
     const there = side(1), here = side(-1); // metres per second, each drop on average
     expect(there - here).toBeGreaterThan(2);
@@ -75,7 +80,8 @@ describe('on a wave', () => {
   test('half a minute with every event, with splashes all around and with uneven pictures: no place too many, no broken number', () => {
     const all: RideEvent[] = ['offLip', 'launch', 'land', 'fall', 'hat', 'up', 'duck']; let k = 0, marks = 0; const splash = (m: Moment): Splash => ({ x: m.board.p.x + (k % 40) - 20, y: 0, z: m.board.p.z + (k % 17), size: 0.3 + (k % 5), up: 2 + (k % 6), mist: (k % 3) / 2 });
     const { game, spray } = ride(1, (m) => { k++; if (k % 11 === 0) m.events.push({ e: all[k % all.length]!, v: (k % 13) }); if (k % 5 === 0) m.splashes.push(splash(m)); }); game.moment.mark = () => { marks++; };
-    const steps = [1 / 60, 0.1, 1 / 144, 0.034, 1 / 60, 0.0001]; for (let t = 0, i = 0; t < 30; i++) { const dt = steps[i % steps.length]!; game.step(dt); t += dt; for (const p of both(spray)) { expect(p.alive).toBeLessThanOrEqual(p.size); expect(p.geometry.instanceCount).toBeLessThanOrEqual(p.size); } }
+    const steps = [1 / 60, 0.1, 1 / 144, 0.034, 1 / 60, 0.0001]; for (let t = 0, i = 0; t < 30; i++) { const dt = steps[i % steps.length]!; game.step(dt); t += dt; for (const p of both(spray)) { expect(p.alive).toBeLessThanOrEqual(p.size); expect(p.geometry.instanceCount).toBeLessThanOrEqual(p.size); } expect(spray.rider.fan.most).toBeLessThan(2.5); }
+    expect(spray.rider.fan.data.every(Number.isFinite)).toBe(true); for (const v of [spray.veil.near, spray.veil.far]) expect(v.data.every(Number.isFinite)).toBe(true);
     const o = { x: 0, y: 0, z: 0 }; expect(marks).toBe(0); /* who throws it leaves the foam, not the spray */ for (const p of both(spray)) { expect(finite(p)).toBe(true); for (let i = 0; i < p.size; i++) if (p.where(i, 0.3, 4.2, o)) { expect(Math.abs(o.y)).toBeLessThan(40); expect(Math.hypot(o.x, o.z)).toBeLessThan(900); } }
   }, 60_000);
   test('a splash on the face of a breaking wave travels with it, one on flat water stays', () => {
@@ -98,11 +104,67 @@ describe('on a wave', () => {
   });
 });
 
+describe('the fan off her rail', () => {
+  const C = 16; /* numbers in a column */ interface Column { x: number; y: number; z: number; born: number; much: number; high: number; ax: number; az: number }
+  /** The columns in the air, the newest first. */
+  const columns = (f: Fan): Column[] => { const out: Column[] = []; for (let c = 1; c < COLUMNS; c++) { const d = f.data, a = c * C; if (f.now - d[a + 3]! < SPRAY.fan.life) out.push({ x: d[a]!, y: d[a + 1]!, z: d[a + 2]!, born: d[a + 3]!, much: d[a + 7]!, high: d[a + 5]! + d[a + 9]!, ax: d[a + 8]!, az: d[a + 10]! }); } return out; };
+  /** Her fan after a turn of `seconds` that bites `rail`; `then` may throw the lip. */
+  const turn = (rail: number, hz = 60, seconds = 0.5, then: (f: Fan) => void = () => {}): Fan => { const { game, spray } = ride(), b = game.board; game.step(1 / 60); b.rail = rail; b.surge = 0; then(spray.rider.fan); for (let i = 0; i < Math.round(hz * seconds); i++) spray.rider.update(game.moment, 1 / hz, 1); return spray.rider.fan; };
+  const best = (f: Fan, of: (c: Column) => number): number => Math.max(...columns(f).map(of));
+
+  test('holds enough columns for as long as water hangs', () => expect(COLUMNS).toBeGreaterThan(RATE * SPRAY.fan.life));
+  test('is the same sheet at 30 and at 120 pictures a second', () => {
+    const [a, b] = [turn(0.7, 30), turn(0.7, 120)], wet = (f: Fan): number => columns(f).filter((c) => c.much > 0.05).length; expect(wet(a!)).toBeGreaterThan(10); expect(Math.abs(wet(a!) - wet(b!))).toBeLessThanOrEqual(3); expect(best(a!, (c) => c.much) / best(b!, (c) => c.much)).toBeCloseTo(1, 1);
+  }, 30_000);
+  test('is thicker, higher and wider the harder the turn; a board that runs straight throws none', () => {
+    const f = [0.02, 0.35, 0.6, 0.95].map((k) => turn(k)), still = columns(f[0]!)[0]!; expect(f[0]!.most).toBeLessThan(0.02); // how wide: beside what the water does when she runs straight
+    for (const of of [(c: Column) => c.much, (c: Column) => c.high, (c: Column) => Math.hypot(c.ax - still.ax, c.az - still.az)]) for (const i of [2, 3]) expect(best(f[i]!, of)).toBeGreaterThan(best(f[i - 1]!, of) * 1.1);
+  }, 30_000);
+  test('goes up highest off the lip', () => { expect(best(turn(0.5, 60, 0.3, (f) => f.lip(1)), (c) => c.high)).toBeGreaterThan(best(turn(1, 60, 0.3), (c) => c.high) * 1.1); }, 30_000);
+  test('what has left the rail never changes again, so nothing in it jumps', () => {
+    const { game, spray, run } = ride(), f = spray.rider.fan; run(0.5, 60); const was = new Map<number, number[]>(); for (let c = 1; c < COLUMNS; c++) was.set(f.data[c * C + 3]!, [...f.data.subarray(c * C, c * C + C)]); run(0.3, 60); let same = 0; const jumped = game.moment.ox; for (let c = 1; c < COLUMNS; c++) { const old = was.get(f.data[c * C + 3]!); if (old && old[3]! > 0) { same++; expect([...f.data.subarray(c * C, c * C + C)]).toEqual(old); } } expect(same).toBeGreaterThan(5); expect(game.moment.ox).toBe(jumped);
+  }, 30_000);
+  test('a jump of the origin moves nothing in the world, and the clock turns back unnoticed', () => {
+    const f = turn(0.8), a = columns(f); f.shift(64, -64); columns(f).forEach((c, i) => { expect(c.x + 64).toBeCloseTo(a[i]!.x, 3); expect(c.z - 64).toBeCloseTo(a[i]!.z, 3); });
+    const { game, spray } = ride(), g = spray.rider.fan, b = game.board; game.step(1 / 60); g.now = 127.9; for (let i = 0; i < 30; i++) { b.rail = 0.8; spray.rider.update(game.moment, 1 / 60, 1); } expect(g.now).toBeLessThan(1); const ages = columns(g).map((c) => g.now - c.born); expect(ages.length).toBeGreaterThan(15); for (let i = 1; i < 15; i++) { expect(ages[i]! - ages[i - 1]!).toBeGreaterThan(0); expect(ages[i]! - ages[i - 1]!).toBeLessThan(2 / RATE); }
+  }, 30_000);
+  test('when she changes rails no water hangs between the two', () => {
+    const { game, spray } = ride(), f = spray.rider.fan, b = game.board; game.step(1 / 60); b.rail = 0.8; b.railSide = 1; for (let i = 0; i < 20; i++) spray.rider.update(game.moment, 1 / 60, 1); b.railSide = -1; for (let i = 0; i < 10; i++) spray.rider.update(game.moment, 1 / 60, 1);
+    const all = columns(f), dry = all.findIndex((c) => c.much === 0); expect(dry).toBeGreaterThan(3); expect(all[1]!.much).toBeGreaterThan(0.1); expect(all[dry + 2]!.much).toBeGreaterThan(0.1);
+  }, 30_000);
+});
+
+describe('the veil off the crest', () => {
+  const V = SPRAY.veil, Q = 20; /* numbers in a piece */
+  test('is thickest at the curl and is gone at both ends', () => {
+    expect(taken(0)).toBe(1); expect(taken(V.ahead[1]!)).toBe(0); expect(taken(V.behind[1]!)).toBe(0); let long = 0; for (let d = V.behind[1]!; d < V.ahead[1]!; d += 0.5) { if (taken(d) > 0.3) long += 0.5; expect(Math.abs(taken(d + 0.5) - taken(d))).toBeLessThan(0.06); } expect(long).toBeGreaterThan(40); expect(long).toBeLessThan(70);
+  });
+  test('stands on the top of the wave without a step', () => { for (const hollow of [0, 0.5, 1]) for (let p = 0; p < 6.9; p += 0.05) expect(Math.abs(topOf(p + 0.05, hollow) - topOf(p, hollow))).toBeLessThan(0.75); });
+  test.each([[300, 600, 300], [1200, 900, 400]])('from (%d, %d) on: enough places, whole strips, soft ends, no fold', (x, z, r) => {
+    const game = new Game(FIRST, 7), veil = new Veil(); expect(game.startOnWave(x, z, r)).toBe(true); let k = 0, seen = 0;
+    game.parts.push({ update: (m) => { if (k++ % 20) return; veil.update(m, 1); for (const s of [veil.near, veil.far]) { expect(s.n).toBeLessThan(s.most); const d = s.data; for (let i = 0; i < s.n; i++) {
+      const a = i * Q, joined = i > 0 && d[a] === d[a - Q + 4] && d[a + 2] === d[a - Q + 6], ends = i + 1 === s.n || d[a + 4] !== d[a + Q]; seen++; for (const o of [10, 11]) expect(d[a + o]).toBeLessThanOrEqual(V.high[1]! * 1.2);
+      if (joined) { expect(d[a + 3]).toBe(d[a - Q + 7]); expect(d[a + 16]! * d[a - Q + 16]! + d[a + 17]! * d[a - Q + 17]!).toBeGreaterThan(0.7); } else if (s === veil.near) expect(d[a + 3]).toBeLessThan(0.12); if (ends && s === veil.near) expect(d[a + 7]).toBeLessThan(0.12);
+    } } } }); for (let i = 0; i < 60 * 12; i++) game.step(1 / 60); expect(seen).toBeGreaterThan(1500);
+  }, 60_000);
+  test('its pieces stand still along the sea while the curl runs on', () => { const { spray, run, game } = ride(), n = spray.veil.near; run(1, 60); const cells = (): Set<string> => new Set(Array.from({ length: n.n }, (_, i) => n.data[i * Q + 8]!.toFixed(2))); const a = cells(), at = game.board.o.st.brk!.xr; run(0.1, 60); const b = cells(); expect(game.board.o.st.brk!.xr).not.toBe(at); expect([...b].filter((c) => a.has(c)).length).toBeGreaterThan(b.size * 0.9); }, 30_000);
+  test('the calm lens sees a thinner one', () => { const most = (lens: 'calm' | 'near'): number => { const { game, spray, run } = ride(); if (lens === 'calm') game.settings.now.lens = 'calm'; run(0.5, 60); let top = 0; for (let i = 0; i < spray.veil.near.n; i++) top = Math.max(top, spray.veil.near.data[i * Q + 3]!); return top; }; expect(most('calm')).toBeLessThan(most('near') * 0.85); }, 30_000);
+});
+
 describe('limits of the art bible', () => {
   test('at most 3000 drops and 300 puffs', () => { const t = new Thrower(1, 1); expect(t.drops.size).toBeLessThanOrEqual(3000); expect(t.mist.size).toBeLessThanOrEqual(300); });
   test('no puff hides more than 25 percent', () => {
     const { spray, run } = ride(1, (m) => m.splashes.push({ x: m.board.p.x + 5, y: 0, z: m.board.p.z, size: 3, up: 9, mist: 1 })); run(1, 60); const d = spray.thrower.mist.data; let most = 0; for (let i = 14; i < d.length; i += STRIDE) most = Math.max(most, d[i]!); expect(most).toBeGreaterThan(0.05); expect(most).toBeLessThanOrEqual(0.25 + 1e-6);
     const gain = /alpha = aMore\.z \* mix\(([\d.]+), ([\d.]+), back\)/.exec(MIST_VERTEX)!; expect(Number(gain[1])).toBeLessThanOrEqual(1); expect(Number(gain[2])).toBeLessThanOrEqual(1); // the picture never adds to it
   });
-  test('two layers, no more', () => { const s = new Spray(new Shared()); expect(s.group.children).toHaveLength(2); });
+  test('five layers, no more, and at most 19500 triangles in all: two veils, mist, her fan, drops', () => {
+    const s = new Spray(new Shared()), v = SPRAY.veil.places; expect(s.group.children).toHaveLength(5); const of = (g: { index: { count: number } | null }): number => g.index!.count / 3;
+    expect(v[0]! * of(s.veil.near.geometry) + v[1]! * of(s.veil.far.geometry) + of(s.rider.fan.geometry) + s.thrower.mist.size * 2 + s.thrower.drops.size * 2).toBeLessThanOrEqual(19500);
+  });
+});
+
+test('the drops know where the picture lets the sheet meet the water: the shader has the same sums', () => {
+  const f = new Function('smoothstep', 'phase', 'hollow', LANDED.slice(LANDED.indexOf('{') + 1, LANDED.lastIndexOf('}'))) as (s: typeof smooth, phase: number, hollow: number) => number; let most = 0;
+  for (let p = 0; p <= 7; p += 0.05) for (let h = 0; h <= 1; h += 0.1) { const v = landed(p, h); expect(f(smooth, p, h)).toBeCloseTo(v, 9); most = Math.max(most, v); }
+  expect(most).toBeGreaterThan(0.9);
 });

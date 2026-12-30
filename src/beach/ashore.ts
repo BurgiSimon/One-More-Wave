@@ -3,10 +3,13 @@
 // Rules 1, 2 and 8 of design/gdd/beach-and-print.md; numbers in data/beach.json.
 
 import data from '../../data/beach.json' with { type: 'json' };
-import { clamp01, lerp, smooth, wrapAngle } from '../core/math.ts';
+import { clamp01, lerp, smooth, wrapAngle, type Vec3 } from '../core/math.ts';
 import type { Game } from '../game/game.ts';
 import type { Moment } from '../game/moment.ts';
 import { Lens } from '../lens/lens.ts';
+import type { Board } from '../ride/board.ts';
+import { shortest } from '../sea/field.ts';
+import type { Beach } from '../world/layout.ts';
 import { Recorder } from '../print/recorder.ts';
 import { lensFor, ripStart, spotFor, type Pose, type Spot } from './spot.ts';
 
@@ -33,14 +36,15 @@ export class Ashore {
   get steering(): boolean { return this.state === 'sea' || (this.state === 'back' && this.t >= L.steer); }
 
   update(m: Moment): void {
-    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); return; } this.t += m.dt;
+    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); else m.board.homeward = false; return; } this.t += m.dt;
     if (this.state === 'slide') this.slide(m); else if (this.state === 'sit' && m.flow.stage === 'play') { this.state = 'back'; this.t = 0; Object.assign(this.from, this.held); this.peak = steep(this.from.fov); this.goal = ripStart(m.world, this.spot!.beach, m.board.p.x, m.board.p.z); }
     if (this.state === 'sit') this.sit(m); else if (this.state === 'back') this.back(m);
   }
 
   /** The last metres to the sand, and the moment it has her. */
   private feel(m: Moment): void {
-    const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.washReach) : null; if (!near) { this.touch = 0; return; }
+    const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.aimReach) : null; b.homeward = near !== null && b.aimed && b.quiet < C.idle && Math.min(headsIn(b.nose, near), headsIn(b.meant, near)) > Math.cos(C.noseIn * RAD); // nobody ends the day but the player
+    if (!near || !b.homeward || offSand(b, near) > C.washReach) { this.touch = 0; if (near && !b.homeward) pass(b, near, m.dt); return; }
     b.x -= Math.cos(near.yaw) * C.washPush * m.dt; b.s -= Math.sin(near.yaw) * C.washPush * m.dt; // the wash carries her in
     this.touch = b.p.y - w.land(b.p.x, b.p.z) < C.sandDepth ? this.touch + m.dt : 0; if (this.touch < C.hold) return;
     const v = Math.hypot(b.v.x, b.v.z), d = m.light.keyDir; this.touch = 0; this.state = 'slide'; this.t = 0; this.asked = this.set = false; this.v0 = Math.min(C.slideMost, v); this.wayX = v > 0.1 ? b.v.x / v : -Math.cos(near.yaw); this.wayZ = v > 0.1 ? b.v.z / v : -Math.sin(near.yaw); this.x0 = b.p.x; this.z0 = b.p.z; const run = this.v0 * C.slideFade; this.groove.x = this.x0 + this.wayX * run; this.groove.z = this.z0 + this.wayZ * run;
@@ -82,3 +86,13 @@ export class Ashore {
 }
 /** So high into the sky that neither she nor the island is left in the picture. */
 const steep = (fov: number): number => Math.min(A.steepest, A.above + fov / 2) * RAD;
+/** 1 for a way straight at the sand, 0 along the shore, -1 out to sea. */
+const headsIn = (way: Vec3, to: Beach): number => -(way.x * Math.cos(to.yaw) + way.z * Math.sin(to.yaw)) / (Math.hypot(way.x, way.z) || 1);
+/** Metres from the water line, straight out. */
+const offSand = (b: Board, by: Beach): number => shortest(b.p.x - by.x) * Math.cos(by.yaw) + shortest(b.p.z - by.z) * Math.sin(by.yaw);
+/** Somebody who only glides by: the wash takes her speed toward the sand, turns her along the shore while nobody leans, and keeps her a few metres out. */
+function pass(b: Board, by: Beach, dt: number): void {
+  const x = Math.cos(by.yaw), z = Math.sin(by.yaw), out = offSand(b, by), near = headsIn(b.nose, by); if (out > C.washReach) return; const over = -(b.u.x * x + b.u.z * z) - Math.max(0, out - C.passOut) * C.passBrake;
+  if (over > 0) { b.u.x += x * over; b.u.z += z * over; } if (out < C.passOut) { b.x += x * C.washPush * dt; b.s += z * C.washPush * dt; }
+  if (near > 0 && Math.abs(b.lean) < 0.08) b.veer((b.nose.x * z - b.nose.z * x > 0 ? 1 : -1) * Math.min(C.passTurn * dt, Math.asin(Math.min(1, near))));
+}

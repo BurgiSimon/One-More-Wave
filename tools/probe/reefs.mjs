@@ -11,16 +11,16 @@ const layout = layouts.SEA ?? FIRST, LIMITS = { share: 0.85, gap: 40 }, SEEDS = 
 
 /** Puts her at the beginning of one edge of one reef, just ahead of the curl. */
 function putOn(g, reef, side) {
-  const { world: w, board: b } = g; w.settle(reef.x, reef.z); for (let t = 240; t < 270; t += 0.25) {
+  const { world: w, board: b } = g; w.settle(reef.x, reef.z); for (let t = 240; t < 370; t += 0.25) { // a whole set and more: a giant waits for the tall line, and its neighbours are silent on some
     w.sea.t = t; w.sea.breaks.length = 0; w.step(0, null); const q = w.sea.breaks.find((k) => k.reef.id === reef.id && (side > 0 ? k.zetaR : k.zetaL) > 14 && (side > 0 ? k.zetaR : k.zetaL) < 40); if (!q) continue;
-    const cx = side > 0 ? q.xr : q.xl; b.place(cx + side * 11, q.line, -4, 10.5, 0.4, side); g.lens.jump(); return true;
+    const cx = side > 0 ? q.xr : q.xl; const big = Math.max(1, side > 0 ? q.sizeR : q.sizeL); b.place(cx + side * 11 * big, q.line, -4 * big, 10.5, 0.4, side); g.lens.jump(); return true;
   } return false;
 }
 function ride(reef, side, rest, seed) {
   const g = new Game(layout, seed), b = g.board, o = { name: reef.name ?? String(reef.id), side, ride: 0, tube: 0, falls: 0, gap: 0, rides: 0, end: '', stuck: false }; g.flow.go('watch'); if (!putOn(g, reef, side)) return { ...o, end: 'no wave' };
-  b.on = (e, v) => { g.events.push({ e, v }); if (e === 'fall') o.falls++; }; let first = true, alone = 0, still = 0;
+  b.on = (e, v) => { g.events.push({ e, v }); if (e === 'fall') o.falls++; }; let first = true, alone = 0, still = 0, off = 0; // up to 1.5 s without being carried still is the same ride: out over the lip and back
   for (let i = 0; i < 100 * 60; i++) { g.step(1 / 60); if (!Number.isFinite(b.p.x + b.p.y + b.p.z)) return { ...o, end: 'lost in numbers' };
-    if (first) { if (g.clock.carried || i < 60) { o.ride = i / 60; if (b.cover > 0.5) o.tube += 1 / 60; } else { first = false; o.end = b.mode === 'under' ? 'fell' : 'rode out'; o.at = i; } }
+    if (first) { off = g.clock.carried || b.mode === 'under' ? 0 : off + 1; if (b.mode !== 'under' && (g.clock.carried || off < 90 || i < 120)) { o.ride = (i - off) / 60; if (b.cover > 0.5) o.tube += 1 / 60; } else { first = false; o.end = b.mode === 'under' ? 'fell' : 'rode out'; o.at = i; } }
     else { if (i > o.at + rest * 60) break; if (g.clock.carried) { if (alone > 0) o.rides++; o.gap = Math.max(o.gap, alone); alone = 0; } else alone += 1 / 60; still = b.speed < 1 ? still + 1 : 0; if (still > 600) o.stuck = true; }
   } o.gap = Math.max(o.gap, alone); return o;
 }

@@ -41,6 +41,8 @@ export interface Reef {
   readonly size: number;
   /** The edge a rider going toward +x follows, and the one toward -x. A point has only one. */
   readonly right: Edge | null; readonly left: Edge | null;
+  /** An outer reef lies deep: only a line of swell this much taller than the middle one breaks on it. */ readonly deep?: number;
+  /** How much the line decides how big the wave is here: 0 always the same (shallow), 1 as tall as the line. */ readonly swing?: number;
 }
 
 /** How shallow the reef lies at a spot on the ground: 0 deep .. 1 just under the surface. */

@@ -38,7 +38,7 @@ Listener: her head, facing with the lens; offsets wrap with the sea. pan = .85·
 |fizzOld 6.1|160/s, .9–6kHz, τ1.5–9|
 |bubbles 3.1|60/s, 180–900Hz rising 40%, τ15–60|
 
-- **Curl roar:** two emitters, the nearest born curl on either side of her, swapped over .4s. ref 9, gain 7 + 20·log10(power·(size/.85)^1.5); hollow crossfades Roll→Throw. Channels at pan ±w: .7 within 4m, .1 from 60m.
+- **Curl roar:** two emitters, the nearest born curl on either side of her, swapped over .4s. ref 9, gain 7 + 20·log10(power·(size/.85)^1.5) up to size 1.2, from there only ·(size/1.2)^.6: a giant is 6 dB louder than the biggest ordinary wave and sounds deeper, rate (size/.85)^-.3, but never becomes a wall of noise; hollow crossfades Roll→Throw. Channels at pan ±w: .7 within 4m, .1 from 60m.
 - **Lip thump** (hollow > .4, Poisson 1.3s): sine 62→42Hz τ120 + brown LP500 τ180 + pink BP900/1 τ90; gain 3, delayed d/343s.
 - **Lip about to throw** (hollow ≥ .6): for 1.6s, pink BP300→950/1.2 from the lip, -12→0, roar dips 4; cut in 50ms, thump.
 - **Far surf:** -12 + 10·log10(1 + 4Σ power·size/(1+(d/120)²)) over breaks without emitter, maximum -5; -6 more with a curl within 200m.
@@ -82,18 +82,16 @@ All but bass and kick HP160. Room: 1.9s noise reverb, LP 5900→700 as it fades,
 
 **Harmony:** melody and bells use D E F♯ A B; over chords with C♯, E replaces D. **Bass D and D6/9 exist only on the sand.**
 
-|part, hours*|chart, one chord a bar|open chord|pluck, drums, pad LP|
+|part, hours|chart, one chord a bar|open chord|pluck, drums, pad LP|
 |---|---|---|---|
-|dawn 5–7.5, G|Cmaj9×2 G/B×2 Am11×2 Em9×2|A7sus4|P1 – 1600|
+|dawn 4.5–7.5, G|Cmaj9×2 G/B×2 Am11×2 Em9×2|A7sus4|P1 – 1600|
 |morning –11, D|Gmaj9 D/F♯ Em9 A9sus4 Gmaj9 D/F♯ Bm11 A13sus4|A9sus4|P2 B1 2600|
 |noon –14, A|A6/9×2 Gmaj7/A×2 F♯m7 Bm11 E9sus4×2|E9sus4|P1 B1 3000|
-|afternoon –17, Bm|Bm9 Gmaj9 D/F♯ A/C♯ Bm9 Em11 Gmaj7/A A9|Gmaj7/A|P2 B2 2400|
+|afternoon –16.5, Bm|Bm9 Gmaj9 D/F♯ A/C♯ Bm9 Em11 Gmaj7/A A9|Gmaj7/A|P2 B2 2400|
 |gold –19, D|Gmaj9×2 F♯m7×2 Em9×2 A13sus4 A9 Gmaj9 D/F♯ Em9 F♯m7 Bm9 Bm11 Gmaj9 A13sus4|A13sus4|P3 B2 2200|
 |dusk –20.5, Em|Em9×2 Cmaj7♯11×2 Bm11 G/B Am11 E9sus4|E9sus4|P3 B1 1700|
-|night –5, G lydian|Gmaj7♯11×2 Bm11×2 Em9×2 D/F♯×2 Gmaj9×2 Cmaj7♯11×2 Em11×2 Asus2,4×2|Asus2,4|P1 – 1300|
+|night –4.5, G lydian|Gmaj7♯11×2 Bm11×2 Em9×2 D/F♯×2 Gmaj9×2 Cmaj7♯11×2 Em11×2 Asus2,4×2|Asus2,4|P1 – 1300|
 |sand|D6/9×2 Gmaj7/D×2 D6/9×2 Bm11 A13sus4||P1 – 2000|
-
-*The light document's hours win.
 
 Voicings (bass, v1–v4): Gmaj9=`G2-A3-B3-D4-F♯4`, Gmaj7♯11=`G2-B3-C♯4-F♯4-A4`, G/B=`B2-G3-D4-G4-B4`, Gmaj7/A=`A2-G3-B3-D4-F♯4`, D/F♯=`F♯2-A3-D4-E4-A4`, F♯m7=`F♯2-A3-C♯4-E4-A4`, Em9=`E2-G3-B3-D4-F♯4`, Em11=`E2-G3-A3-D4-F♯4`, Bm9=`B2-A3-C♯4-D4-F♯4`, Bm11=`B2-A3-D4-E4-F♯4`, Am11=`A2-G3-C4-D4-E4`, Cmaj9=`C3-G3-B3-D4-E4`, Cmaj7♯11=`C3-G3-B3-E4-F♯4`, A9=`A2-G3-B3-C♯4-E4`, A/C♯=`C♯3-A3-B3-E4-A4`, A6/9=`A2-B3-C♯4-E4-F♯4`, E9sus4=`E2-A3-B3-D4-F♯4`, A7sus4=`A2-G3-D4-E4-A4`, A9sus4=`A2-G3-B3-D4-E4`, A13sus4=`A2-G3-D4-F♯4-B4`, Asus2,4=`A2-A3-B3-D4-E4`, D6/9=`D2-A3-B3-E4-F♯4`, Gmaj7/D=`D2-B3-D4-F♯4-G4`.
 
@@ -115,7 +113,7 @@ Voicings (bass, v1–v4): Gmaj9=`G2-A3-B3-D4-F♯4`, Gmaj7♯11=`G2-B3-C♯4-F�
 |sound|recipe|gain, ref, rule|
 |---|---|---|
 |bell buoy|one pitch each of D5 E5 F♯5 A5 B5; partials .5 1 1.5 2 2.76 4.07, levels .4 1 .35 .4 .2 .1, T60 6 4.5 3 2.2 1.1 .5s|-4, 60m; each crest strikes at 0, ~1.1, ~2.9s, 4 softer each|
-|gull|4 harmonics 1100→1650→1250Hz, 350ms, ×3–5|-10, 20m; by day, every 25–50s|
+|tern|4 harmonics 1100→1650→1250Hz, 350ms, ×3–5|-10, 20m; 6 to 18.5, every 25–50s|
 |dolphin|breath, white BP2500/.7, 280ms|-8, 15m|
 |whale|breath 1.4s pink LP900; night song, sine + octave gliding between A3 D4 E4 B4|-8, song -16, 40m|
 |fire|brown LP300, flutter 7Hz + 7 pops/s, τ1–6, .8–6kHz|-5, 8m|

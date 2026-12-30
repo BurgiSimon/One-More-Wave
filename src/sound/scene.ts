@@ -23,8 +23,8 @@ export function hear(ear: Ear, x: number, y: number, z: number, ref: number, o: 
   const dx = shortest(x - ear.x), dz = shortest(z - ear.z), d = Math.hypot(dx, y - ear.y, dz), flat = Math.hypot(dx, dz) + 1.2, side = (dx * Math.sin(ear.yaw) - dz * Math.cos(ear.yaw)) / flat, ahead = (dx * Math.cos(ear.yaw) + dz * Math.sin(ear.yaw)) / flat;
   o.d = d; o.pan = S.pan * side; o.gain = 1 / (1 + d / ref); o.lp = Math.max(S.lpFar, S.lpNear / (1 + d / S.lpRef)) * lerp(1, S.behind, smooth(0.15, -0.5, ahead)); return o;
 }
-/** Loudness of a curl right beside her, dB. */
-export const curlDb = (power: number, size: number): number => S.curl.gain + toDb(power * (size / S.curl.size) ** S.curl.sizePower);
+/** Loudness of a curl right beside her, dB. Above `tall` it grows slowly: a giant is deep and wide, not a wall of noise that leaves no room for the rest. */
+export const curlDb = (power: number, size: number): number => { const usual = Math.min(size, S.curl.tall); return S.curl.gain + toDb(power * (usual / S.curl.size) ** S.curl.sizePower * (size / usual) ** S.curl.giantPower); };
 /** Two channels that lie `w` apart, near wide and far narrow. */
 export const spread = (d: number): number => lerp(S.curl.wide[0]!, S.curl.wide[1]!, smooth(S.curl.wideAt[0]!, S.curl.wideAt[1]!, d));
 /** The hum that says when to stand up. L is the load above rest, 0..1: the pitch climbs, the beating slows and locks. */
@@ -100,7 +100,7 @@ export class Scene {
     // each keeps its own voice when the two change rank
     const first = b.brk === one && b.side === oneSide && one ? b : a, other = first === a ? b : a; this.follow(first, one, oneSide, dt); this.follow(other, two, twoSide, dt); let loud = 0; this.dip = damp(this.dip, this.heave > 0 ? db(S.heave.dip) : 1, 8, dt);
     for (const c of [a, b]) {
-      if (!c.brk) { c.gain = 0; c.d = 999; continue; } const q = c.brk, right = c.side > 0, x = right ? q.xr : q.xl, z = sea.crestZ(q.line, x) - 5, o = hear(e, x, 1.2 * q.size, z, S.curl.ref, this.at), power = right ? q.powerR : q.powerL, hers = q === m.board.o.st.brk && c.side === m.board.side && c.d < 40;
+      if (!c.brk) { c.gain = 0; c.d = 999; continue; } const q = c.brk, right = c.side > 0, g = Math.max(1, q.size), x = right ? q.xr : q.xl, z = sea.crestZ(q.line, x) - 5 * g, o = hear(e, x, 1.2 * q.size, z, S.curl.ref, this.at), power = right ? q.powerR : q.powerL, hers = q === m.board.o.st.brk && c.side === m.board.side && c.d < 40 * g;
       c.d = o.d; c.pan = o.pan; c.lp = o.lp; c.wide = spread(o.d); c.hollow = right ? q.hollowR : q.hollowL; c.rate = (q.size / S.curl.size) ** -S.live.deep * (1 + S.live.rate[0]! * noise1(this.t * S.live.rate[1]! + 50 * c.side, 4)); c.gain = db(curlDb(power, q.size) + S.live.curl[0]! * noise1(this.t * S.live.curl[1]! + 9 * c.side, c === a ? 1 : 2)) * o.gain * c.level * (hers ? this.dip : db(S.tube.rest * this.tube)); loud = Math.max(loud, c.gain); if (c === first && !home) this.lip(dt, c, z, o.d);
     }
     return loud;
@@ -110,8 +110,8 @@ export class Scene {
   private lip(dt: number, c: Curl, z: number, d: number): void {
     const q = c.brk!, right = c.side > 0, edge = right ? q.reef.right! : q.reef.left!, zeta = right ? q.zetaR : q.zetaL, x = right ? q.xr : q.xl, soon = edge.hollow(zeta + S.heave.ahead * CELERITY), now = c.hollow; this.nextThump -= dt;
     if (this.heave > 0) { this.heave -= dt; if (this.heave <= 0) { this.from('thump', S.thump.gain + 1, S.curl.ref * 2, x, 1, z, 0, 0.96, false); this.nextThump = 0.7; } }
-    else if (d < S.heave.within && soon >= S.heave.hollow && now < S.heave.hollow && zeta + S.heave.ahead * CELERITY < edge.run - 40 && this.heaveOf !== q) { this.heave = S.heave.ahead; this.heaveOf = q; this.from('heave', S.heave.gain, S.curl.ref * 2, x, 3, z, 0, 1, false); } if (this.heaveOf === q && now >= S.heave.hollow) this.heaveOf = null;
-    if (this.nextThump < 0) { this.nextThump = 0.25 - Math.log(1 - this.rnd() * 0.98) * (S.thump.every - 0.25); if (now > S.thump.hollow && this.heave <= 0) this.from('thump', S.thump.gain + toDb(clamp(q.size, 0.5, 1.3)) - 5 * this.rnd(), S.curl.ref, x + 6 * (this.rnd() - 0.5), 1, z, 0, this.bendOf(), false); }
+    else if (d < S.heave.within * Math.max(1, q.size) && soon >= S.heave.hollow && now < S.heave.hollow && zeta + S.heave.ahead * CELERITY < edge.run - 40 && this.heaveOf !== q) { this.heave = S.heave.ahead; this.heaveOf = q; this.from('heave', S.heave.gain, S.curl.ref * 2, x, 3, z, 0, 1, false); } if (this.heaveOf === q && now >= S.heave.hollow) this.heaveOf = null;
+    if (this.nextThump < 0) { this.nextThump = 0.25 - Math.log(1 - this.rnd() * 0.98) * (S.thump.every - 0.25); if (now > S.thump.hollow && this.heave <= 0) this.from('thump', S.thump.gain + toDb(clamp(q.size, S.thump.sizes[0]!, S.thump.sizes[1]!)) - 5 * this.rnd(), S.curl.ref, x + 6 * (this.rnd() - 0.5), 1, z, 0, this.bendOf() * Math.max(1, q.size) ** -S.live.deep, false); }
   }
   /** How white the water is here and six metres around, one spot after the other. */
   private foam(m: Moment): void { const k = this.corner = (this.corner + 1) % 5, b = m.board, a = (k * Math.PI) / 2, r = k === 4 ? 0 : S.foamAt; this.whites[k] = k === 4 ? b.o.white : m.sea.point(b.o.x + r * Math.cos(a), b.o.z + r * Math.sin(a), this.p); let w = 0; for (const v of this.whites) w += v / 5; this.white = damp(this.white, w, 9, 1 / S.rate); }
@@ -125,7 +125,7 @@ export class Scene {
   standF = 220;
   private board(e: string, v: number, m: Moment): void {
     const b = m.board, side = this.mix.railPan;
-    if (e === 'surge') { const L = Math.max(this.top, clamp01(v / 4)); if (L >= B.stand.from) { this.standF = hum(L).f; this.shot('stand', B.stand.gain + B.stand.more * L, side, 0, this.bendOf()); this.shot('string', B.stand.gain + B.stand.more * L); } }
+    if (e === 'surge') { const L = Math.max(this.top, clamp01(v / 4)); if (L >= B.stand.from) { this.standF = hum(L).f; const far = m.clock.carried ? 0 : B.stand.open; this.shot('stand', B.stand.gain + far + B.stand.more * L, side, 0, this.bendOf()); this.shot('string', B.stand.gain + far + B.stand.more * L); } }
     else if (e === 'launch' || e === 'pop') { const g = e === 'pop' ? -5 : 0; this.shot('launch', B.launch.gain + g, side, 0, this.bendOf()); for (let i = 0; i < B.launch.drips; i++) this.shot('lap', B.launch.gain + B.launch.drip + g - 1.5 * i, 1.4 * (this.rnd() - 0.5), 0.12 + 0.09 * i + 0.08 * this.rnd(), 1.8 + 0.5 * this.rnd()); }
     else if (e === 'land') { const i = clamp01(v / B.land.full), q = 1 - smooth(0.17, 1, this.drops), g = B.land.gain + B.land.more * i; this.drops = 0; this.shot('body', g, 0, 0, this.bendOf()); this.shot('slap', g + B.land.slap * (1 - q) - 3, side, 0, this.bendOf()); this.shot('spray', g + B.land.spray * q - 6, -side, 0.02, this.bendOf()); }
     else if (e === 'offLip') { const g = -9 + 5 * smooth(6, 14, v); this.shot('slap', g, side, 0, 1.1 * this.bendOf()); this.shot('spray', g, side, 0.03, 1.1 * this.bendOf()); }

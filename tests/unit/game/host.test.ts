@@ -7,6 +7,7 @@ import type { RideLine } from '../../../src/print/print.ts';
 import type { Hands } from '../../../src/ride/board.ts';
 import { SIZE } from '../../../src/sea/field.ts';
 import { FIRST } from '../../../src/world/first.ts';
+import { SEA } from '../../../src/world/layout.ts';
 
 const LAST: Evening = { hour: 19.3, bearing: -1.2, x: 1000, z: 300, rides: [{ way: 1, n: 2, data: 'AAAA' }] };
 class Book implements Diary { steering = true; list: readonly RideLine[] = []; get rides(): number { return this.list.length; } keep(): readonly RideLine[] { return this.list; } restore(rides: readonly RideLine[]): void { this.list = rides; } }
@@ -35,4 +36,10 @@ describe('the host', () => {
   });
   test('a ride is written down at its end, also while the light is held', () => { const { game, host, book } = make(); game.settings.set('hold', true); game.flow.go('play'); book.list = LAST.rides; host.after(1 / 60); expect(recall()?.rides).toHaveLength(1); });
   test('hold and calm reach the clock and the lens at once', () => { const { game } = make(); game.settings.set('hold', true); game.settings.set('lens', 'calm'); expect([game.clock.hold, game.clock.calm, game.lens.calm]).toEqual([true, true, true]); });
+  test('the first title rides its wave again and again: whenever a press comes in two minutes, she stands on a breaking face', () => {
+    const game = new Game(SEA, 7), host = new Host(game, new Book()); let again = 0; host.onAgain = () => { again++; }; host.begin(null, SEA.start); const low: string[] = [];
+    for (let i = 0; i < 120 * 60; i++) { host.drive(1 / 60, right); game.step(1 / 60); host.after(1 / 60); if (i % 60 === 0 && !(game.board.mode === 'ride' && game.board.o.st.amp >= 0.35)) low.push(`${i / 60}: ${game.board.mode} ${game.board.o.st.amp.toFixed(2)}`); }
+    expect(low).toEqual([]); expect(again).toBe(4); game.flow.go('play'); for (let i = 0; i < 40; i++) host.after(1); expect(again).toBe(4); expect(game.ghost.mood).toBeGreaterThan(0.3);
+  });
+  test('a later visit and "Just watch" are never thrown back', () => { const { game, host } = make(LAST); let again = 0; host.onAgain = () => { again++; }; for (let i = 0; i < 40; i++) host.after(1); expect(again).toBe(0); expect(game.flow.stage).toBe('title'); const o = make(); o.host.onAgain = () => { again++; }; o.game.flow.go('watch'); for (let i = 0; i < 40; i++) o.host.after(1); expect(again).toBe(0); });
 });

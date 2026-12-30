@@ -5,25 +5,33 @@
 ## 1 Mood and the one rule
 A long-lens surf photograph remembered as a silkscreen poster. **Big shapes melt into each other; only broken water, the board's rail and the surfer have edges.**
 
-- White = broken water. Vermilion `#F2432A` = surfer, setting sun. Pale green = shallow. Nothing else.
+- White = broken water. Vermilion `#F2432A` = surfer, and the sun on the print. Pale green = shallow. Nothing else.
 - Every frame: a warm side, a cool side, a dark trough (10 to 25%), no black.
 
 ## 2 Camera and composition
-Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above flat water. Yaw toward the wave. x y: shares of the picture from top left, sun at 10°.
+Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above flat water. Yaw toward the wave. x y: shares of the picture from top left, sun at 10°, measured on the ghost's rides. The lens itself: `data/lens.json`; this table follows it.
 
 | state | vertical fov | eye | yaw, pitch | surfer height; feet | horizon | sun |
 |---|---|---|---|---|---|---|
-| riding right (+x) | 40° | 7, 3.2, 2.4 | 7°, -1° | 23%; .74 .56 | .48 | .20 .22 |
+| riding right (+x) | 57° | 5.4, 3.7, 2.7 | 9°, -4° | 22%; .74 .67 | .44 | .28 .26 |
+| near the curl: from `d` 5.7, full at 3.5 | 60° | 3.6, 5.4, 2 | 24°, 0° | 24%; .80 .70 | .50 | .12 .31 |
 | riding left | mirror: x = 1 - x | | | | | |
-| tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .57 | .50 | .38 .37 |
-| gliding | 44° | 10, 1, 4.6 | 4°, -8° | 18%; .52 .78 | .33 | .27 .10 |
-| air | 46° | 8, 4, 4.2 | 4°, 5° | 16%; .77 .40 | .64 | .29 .43 |
-| title | 38° | 15, 10, 2.8 | 12°, 4° | 11%; .83 .68 | .60 | .105 .34 |
-| beach | 36° | 9 m from the fire, 1.5 up | to the disc | 22%, seated; .60 .78 | .40 | .30 .13 |
-| upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 14%; .68 .53 | .45 | .14 .30 |
-| upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .74 .53 | .48 | .32 .39 |
+| tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .60 | .50 | .38 .37 |
+| gliding | 44° | 10, 1, 4.6 | 4°, -8° | 19%; .52 .86 | .33 | .27 .10 |
+| pushing, from 9 m/s, full at 12.5 | 54° | 7.2, 1, 3.3 | 4°, -7° | 21%; .53 .83 | .36 | .25 .12 |
+| on a giant | 64° | 15, 11, 4.5 | 14°, 11° | 7 to 12%, never less | .68 | .30 .55 |
+| tube of a giant | 70° | 9, 2.5, 2.6 | 5°, 7° | 9%; .60 .70 | .60 | .36 .48 |
+| air | 46° | 8, 4, 4.2 | 4°, 5° | 15%; .75 .80, higher in a big air | .60 | .29 .39 |
+| title | 38° | 14.5, 10.7, 2.8 | 16°, 4° | 12%; .79 .74 | .60 | .21 .36 |
+| beach | 32° | 6.5 m behind her, 1.15 up | along the shore to the disc | 25%, seated; .30 .82 | .42 | .75 or .15 across |
+| square title | 47° | 13.5, 7.2, 5.8 | 13°, 0° | | | |
+| upright title | 78° | 11.5, 4.3, 7 | 10°, -4° | | | |
+| upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 17%; .73 .62 | .46 | .15 .30 |
+| upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .80 .55 | .48 | .31 .36 |
+| upright glide | 60° | 10, .6, 4.8 | 2°, -8° | 13%; .52 .77 | .38 | outside |
 
-- On a face the eye stays 1.5 m ahead of the curl or 9 m beachward.
+- Title between the formats: blended from .46 to 1 and from 1 to 1.6 to 1. Upright the eye stands high, so she rides under the letters. The title's picture does not turn with the wave: it stands 9° toward the light, so the sun stays in the O.
+- On a face the eye stays 1.5 m ahead of the curl, or steps out to 5.4 m beachward. Calm lens: one field of view, 44° lying, 62° upright; the eye steps nearer or further instead.
 - Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her, as fast as `clock-and-light.md`, rule 6, allows.
 
 ## 3 Shapes
@@ -44,12 +52,14 @@ sRGB as on screen, `#` left out. Sun, moon: degrees.
 | 12 | noon | 1059BC | 5CAEEA | DCF0F2 | A6D8F0 | FFFDF2 | FFF8E4 | 1.5 | 6FA4DE | 043468 | 0798BE | 4CEFD4 | 55DCCB | FFFEF8 | 9CBDE8 | C4E4EE | 64 | -45 | 0 | 0 |
 | 15 | late afternoon | 1F63B4 | 8FBDDC | FFE9BE | C2D6E2 | FFF6D8 | FFE6B0 | 1.3 | 7E9CCB | 073A5E | 0C94A2 | 5CE6C0 | 72D2BC | FFF8E6 | A4B6D8 | DDE2D4 | 36 | -30 | 0 | 0 |
 | 17 | gold | 3E6CB4 | E9B793 | FFB040 | AFA2C6 | FFF2CC | FFC274 | 1.15 | 7C78B4 | 0B2C46 | 0B8088 | 48DCB0 | 5FB8A4 | FFE9C4 | A38FB8 | F6BC7E | 10 | -18 | 0 | 0 |
-| 18.4 | sunset | 3A4A94 | D07C82 | FF8242 | 8468A6 | FF4B2B | FF8A4C | .8 | 6C5C9C | 17213F | 1B6278 | 56C8AE | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
-| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 111C3C | 21567A | 6CB2C0 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
+| 18.4 | sunset | 3A4A94 | D07C82 | FF8242 | 8468A6 | FF9248 | FF8A4C | .8 | 6C5C9C | 17213F | 1B6278 | FFB56B | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
+| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 111C3C | 21567A | E79A94 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
 | 20.2 | dusk | 131C4C | 3F4685 | B9708A | 34407A | FFD9A8 | C7B8F0 | .38 | 3C4484 | 0B1836 | 1B4770 | 62A8C4 | 3F6C8C | CBC5E6 | 5D649C | 6C5F90 | -10 | 5 | .5 | .6 |
 | 22 | moonrise | 080F2C | 1B3468 | 6A78A8 | 1D2450 | FFEFC9 | C4D2FF | .42 | 22336B | 05152F | 0F4264 | 38A8B4 | 22657C | C8D6F2 | 506799 | 3A5080 | -28 | 11 | .9 | .9 |
 
-**Blend** in OKLab, linear in hours. The disc from 17 to 18.4 holds for 60% of the way, then passes through `#FFC83D`; from 5.8 to 7.5 the reverse.
+The lip turns from green to amber between 17 and 18.4; this is the clock she sees while riding.
+
+**Blend** in OKLab, linear in hours. The disc from 17 to 18.4 holds for 60% of the way, then passes through `#FFC83D`; from 5.8 to 7.5 the reverse. Two more way points, half way, because the straight blend goes through grey: mid 15 to 17 `#C9B9D4`, lip 19.2 to 20.2 `#B59CC9`. The setting disc is amber: at `#FF4B2B` it vanished in the sky beside it.
 
 **Tone curve**, per linear channel: `x < .8 ? x : .8 + .2*tanh((x-.8)/.2)`; table channels above `E7` go through its inverse at load, x at most .99. Bloom: threshold 1, strength .12, radius 3% of the height. Grain 1.2%, 12 changes a second.
 
@@ -58,7 +68,7 @@ sRGB as on screen, `#` left out. Sun, moon: degrees.
 w   = exp(-(a/42°)²)
 m   = mix(mix(mid, zenith, .5), mid, w)
 sky = mix(mix(opposite, near, w), m, S(0, 1, pow(e/13°, .8)))
-sky = mix(sky, zenith, S(9°, 50°, e)) + L*(.16*exp(-r/9°) + .35*exp(-r/2.6°))
+sky = mix(sky, zenith, S(9°, 50°, e)) + L*(.14*exp(-r/24°) + .16*exp(-r/9°) + .35*exp(-r/2.6°))
 ```
 Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 
@@ -66,59 +76,67 @@ Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 
 **Solids** = albedo * (.7*ambient + L*t); t = 0 / .35 / .75, steps at N·L 0 and .4, .08 soft. Haze `1 - exp(-pow(dist/900, 1.3))`, at most .88.
 
-**Clouds** move only with the clock. Day: 3 to 5 towers 3 to 11° up, foam colours, undersides `#FFE0C2`. Gold to dusk: bars 2 to 9° up, 30% cover, lit below by `near`.
+**Clouds** move only with the clock. High ice: a few torn tufts, each bent its own way, at most 42% solid at gold, 30% at noon, 5% at night; never rays that run to one point. Day: 3 to 5 towers 3 to 11° up, foam colours, undersides `#FFE0C2`. Gold to dusk: bars 2 to 9° up, 30% cover, lit below by `near`.
 
 **Noon owns:** the reef through the water, light nets, her sharp shadow on the ground, cloud shadows 200 m wide at deep * .85.
 
 ## 5 The water
-h = height on the face, 0 to 1; the thrown sheet is 1. n = noise, 0 to 1, in resting places. phase: `src/sea/profile.ts`.
+As drawn by `src/gfx/water.ts`. h = height on the wall, 0 to 1. d = metres from the curl. t = how thin, 0 deep to 1 a thrown sheet. p = how strongly the light stands behind it. far = S(14, 150, metres from the eye).
 
-- **Body** `c = mix(deep, face, S(.08,.62, h+.12*(n-.5)))`, then `mix(c, lip, .85*thin)`; `thin = S(.66,1, h+.1*(n-.5)) * S(.5,2, phase) * mix(.55, 1, S(-.2,.7, dot(viewDir, toLight)))`. Open swell: thin 0, tops 25% toward face.
-- **Glow**: the wall is lit from inside, `mix(c, (face*1.55 + lip*.1) * drawn, .8*glow)`; `glow` rises over `S(.16,.60, h)`, full within 5 m of the curl, a third of it 46 m down the line, 62% to 100% by how much the eye looks into the light, gone when the light is under .15. The foot stays `deep`.
-- **Long lines**: ripples 16 m across and 85 m along the swell, normal .62, only on a standing wave, h 0 to .9, gone past 200 m. The wave bends them up its wall: they show its shape. The small ripples rest there (x .42, .22).
-- **Bands** 6 to 10 m, ±12% brightness. **Flow lines**: noise .9 m along, 14 m up the face, warped .6 m, sheared .25 m toward the curl per metre up. ±21% brightness, 3° of normal. Never white; gone above h .85 and past 45 m.
-- **Ripples**: two moving normal layers, 3.1 m at slope .05, .8 m at .08, stretched 3:1 up the face.
-- **Lip line** varies ±.25 m over 9 m, ±.08 over 2.3; feathers in 2 to 4 places first.
-- **Falling lip**: .35 m thick at the root, .04 at the edge, colour lip * 1.4 when backlit; its last .2 m splits into fingers .6 to 1.4 m apart.
-- **Tube**: ceiling glows lip colour; the mouth mirrors as 3 to 5 warm crescents along the wall; behind her deep * .8.
-- **Reflection**: `.02 + .98*(1-N·V)^5`, at most .85; times .75 below h .5, .25 above h .8. Sky formula at max(2°, e) + 6°.
-- **Glints**: lozenges 4:1 along the swell, .35 m, doubling per doubling of distance past 20 m, within 5° of the mirrored light, value L*4. Path half-width 1.2° at the horizon, 5° near, 35% covered. On the face they fade from h .36 to .70 and are half as big; at night 30% as bright.
-- **Shallow**: `mix(c, shallow*ground, exp(-depth/2.2))`; coral patches 3 to 8 m at .55, sand 1, edges soft over 8 to 20 m. Light nets above sun 20°: .9 m cells, +35%, times exp(-depth/3). On a face it shows up to h .3. Reads as pale from 250 m.
+- **Body and glow** are one function; the foot stays dark, thin water lights up. Times .62 where the wave hides the sky.
+```
+t = S(.02,.86,h) * mix(1, .62, S(18,110,d))              open water: .05 to .15, +.20 per metre of height
+p = (.34 + .34*to² + .50*to^8) * mix(1, .62, night)      to = max(dot(-V, toLight), 0)
+c = mix(deep*.55, deep, S(0,.22,t));  c = mix(c, face, S(.14,.66,t))
+c = mix(c, lip*(.62 + .62p), S(.42,1.02,t)*(.38 + .55p)) + L*lip*.20*p*S(.74,1.08,t)
+```
+- **Two surfaces**: the sun sees every ripple, the mirror only what the eye can follow. If the mirror gets the fine lines too, the water looks combed.
+- **Flutes**: lines the climbing water draws up the wall, 6.4 to .4 m apart; those under 1.5 m are torn into pieces of about 3 m. Finer copies at a third (within 50 m) and an eighth (within 18 m). Slope for the sun .56, .30, .22. The mirror sees only the broad ones, 1.8 to 4 m apart, at .54, half that on the foot and before it; the copies at .05 and 0, up to .18 and .12 near the crest close by; 45% of it all round her. In patches of 6 m from .45 to 1.25; 30% of it past 140 m; gone 20 m before the crest; t varies ±.06 with them. Broad and few, they show how the wall curves; never white, never hair.
+- **Ripples**: tiles of 32, 11, 4 and 1.2 m, turned 0, 31, -30 and 16° against each other (at right angles they look woven), slope .26, .26, .22, .16; the last three only within 50, 50, 18 m. The mirror gets .48, .34, .36, .36 of them, on the wall 70% of that. Slopes are never cut off: cut, they are hard bands. Times .55 to 1.25 by gusts 50 m wide, .40 on the wall.
+- **Lip line** varies ±.25 m over 9 m, ±.08 over 2.3; feathers in 2 to 4 places first. From phase .4 to 2.7 the crest leans out toward the beach by .55 to .9 m * amp (drawn only: the board rides the sea's own shape, so it stands back where she is up on the crest): a band of light water about 1 m deep in lip colour, face colour at its lower edge, amber where it meets the sky, and a soft shadow on the face below it.
+- **Falling lip**: a clear lens of light in its last .7 m, amber only there, a dark line behind it that shows how thick it is; the edge splits into fingers up to .45 m, .6 to 1.4 m apart, with an uneven fringe of foam .1 to 1.3 m deep. Where it is thrown far enough (phase 2.5 to 4.3) it is drawn down to the water, also where the sea's own shape ends above it, and white water jumps up against it there, .5 to 3 m high, with a mound of foam at its foot and a haze over both.
+- **Tube**: deep * .8 at the back and at the root of the lip, face colour between, glowing lip colour only near the thrown edge and before the light; threads of the throw, thick and thin, wind into the depth; the mouth is a smooth almond and mirrors as 3 to 5 warm crescents along the wall. Seen from inside, drops and a low haze jump up where the sheet lands. The lens goes in through the falling sheet: the sheet tears open in a ragged hole of 2.6 to 5 m round the eye, so that she is never hidden, and closes within .7 s once she is covered.
+- **Reflection** `(.02 + .98*(1 - N·V)^e) * mix(1, .80, max(far, wall))`, e = 4.6 on the wall, 3.1 on flat water, which so changes softly from sky to depth. Mirrors the sky formula, lifted by .10 to .15 so that near water takes the deeper colour above the horizon, 40% tinted with mid, less far off. In the tube only where the mouth or the sky is really in view.
+- **Glints**: small facets that throw the light at the eye, 60% light, 40% disc, value at most 3.4 L near, 1.4 L far; far away they join into one path, half-width about 1° at the horizon, 5° near. On the wall half as rough; at night half as bright; none in shade.
+- **Shallow**: `mix(c, shallow*ground, .85*min(1, 1.7*exp(-depth*(.16 + .16/max(V.y,.22)))))`; ground = sand 1, coral patches of 8 m .66. Depth 1.1 m on a reef, 11 off it. Under a low sun, and at night, 30% of it. Light nets, full above sun 30°, gone under 12°, times exp(-depth/3). On the wall it shows up to h .25. Reads as pale from 250 m.
 - **Rip**: deep * .85, ripples * .3, strings of foam.
 
 | foam | age | look |
 |---|---|---|
-| fresh | 0 to 1.5 s | solid, 4 cm bumps, scalloped edge, two tones |
-| lace | to 12 s | cell network, holes .25 growing to 1.2 m, strands 8 to 3 cm |
+| fresh | 0 to 1.5 s | solid, two soft tones, smeared along the ride, torn edge |
+| lace | to 12 s | holes open, .05 to 1.5 m side by side, long and each turned its own way; then torn threads, then lone flecks. Never a net of like cells: no edges of a cell pattern in foam, nor in its shade or glow |
 | milk | to 25 s | under the surface, 35% toward mix(face, foam lit, .5), 1.5 m soft |
 
-A strand stretched past 3:1 breaks into beads. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
+On the wall old foam is drawn out four to one up the climb: short, pointed, broken threads in a few places, never a ribbon. How much foam is left moves one threshold through one picture, so all stages flow into each other; the edge dissolves over .3 m or more. Above h .75 foam has only 1.2:1 against the lip: darken a 6 cm rim round it by 30%.
 
-**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: drops 2 to 5 px stretched along flight; mist at most 25% opaque, 1.6 times brighter before the light, blown 2 to 4 m back off the lip.
+**White water**: lumps 1.6, .5, .15 m; crowns lit, hollows shade, foot dark. **Spray**: five layers: two veils, mist, her fan, drops. **Veil**: torn fine streaks off 40 to 70 m of standing crest, highest near the curl (1.6 to 3.8 m, gusts a fifth more), leaning back out to sea; the sky shows through, top and ends fade, no straight edge; thinner in the calm lens. **Her fan**: soft tufts off the rail that hang, catch the light and fall in 1.3 s; thicker, higher and wider the harder the turn, highest off the lip; thin where it passes before her. **Drops**: 2 to 5 px, stretched along flight; near the eye they hardly grow, then fade. **Mist**: torn, at most 25% opaque, never a round puff. All of it is brighter before the light. Nothing flat, nothing big near the eye.
 
-**Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.6 s; white foam dims 60%. Curl line at half.
+**Bioluminescence** in disturbed water: `#B9F1FF` core, `#2FB4FF` body, `#1466C8` edge, times bio, half-life 1.2 s: a rim round the foam and few sparks where it was stirred just now. The foam itself is a pale moonlit blue grey, tint times .40, .48, .58, never the brightest thing in the picture. Curl line at half.
 
 ## 6 The surfer
 A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.
 
-- Straw hat `#E8BC62`, brim .46 m, ink band. Cream shirt `#F7F0E2`, 1.35 times her width, elbow sleeves, fluttering hem. Loose shorts `#F2432A`. Braid .45 m, .25 s late.
+- Straw hat `#E8BC62`, brim .46 m, ink band. Cream shirt `#F7F0E2`, 1.35 times her width, elbow sleeves, fluttering hem. Loose shorts `#F2432A`. Braid .45 m, on her back, swings behind her, never over the hat.
 - Skin/hair, drawn once and kept: `F0C09A`/`B5793C`, `D99A6C`/`5A3420`, `B0724A`/`2A1B18`, `7F4B30`/`1B1413`, `54301F`/`15100F`.
 
-**Outline at 90 px.** Shorts and water share one lightness all day (1.0 to 1.4:1): shirt, hat and rim carry the shape. Air between arms, trunk and knees, 8 cm or more. Rim toward the light 1.5 px, value max(L, .5). Backlit shirt +.35 L. Her light never below .70 in its brightest channel.
+**Outline at 90 px.** Shorts and water share one lightness all day (1.0 to 1.4:1): shirt, hat and rim carry the shape. Air between arms, trunk and knees, 8 cm or more. Rim toward the light 1.5 px, value max(L, .5). Backlit shirt +.35 L. Her light never below .70 in its brightest channel; wet skin mirrors some of the sky, so dark skin never turns black against the sun.
 
 **Poses** (height, 1 = standing), blended in .18 to .35 s:
-1. Trim .88: knees soft, front hand low.
-2. Low .58: chest on thigh, back arm out.
-3. Bottom turn .55: leans 50°, hand on the water.
-4. Stand up 1: hips forward, arms rise.
-5. Climb .8: eyes on the lip.
-6. Off the lip .7: trunk twisted 70°.
-7. Cutback .65: looks back, arms wide.
-8. Tube .5: front arm to the light, back hand on the wall.
-9. Air .6: one hand on the rail, other high.
-10. Landing .45, up in .5 s.
-11. Glide .95: one hand on the hat.
+1. Trim .79: knees at 90 to 105°, hips low over the wave side rail, front hand low ahead, back elbow up, arm loose behind. Never both arms straight out. Faster is lower: .62 from 10.5 to 16 m/s.
+2. Low .5: chest on thigh, back arm out.
+3. Bottom turn .5: leans 50°, hand on the water, other arm high.
+4. Stand up .93: hips forward, arms rise.
+5. Climb .69: eyes on the lip.
+6. Off the lip .62: trunk twisted 70°.
+7. Cutback .56: looks back, arms wide.
+8. Tube .48: front arm low to the light, back hand on the wall.
+9. Air .56: one hand on the rail, other high.
+10. Landing .42, up in .5 s.
+11. Glide .88: one hand on the hat.
 12. After a fall: rises under the floating hat.
+13. Astride .52, between the waves: hips on the back half, legs left and right in the water to the shin, tail sunk, nose out. Back round, hands on her thighs, eyes on the sea, a glance along the horizon every 8 to 14 s. Down and up in .6 s through a crouch, hands on the deck. A wave over her: she bends to the board, no more.
+
+The board lies in the water, not on it: within 5° of the face, wave rail 3 to 4 cm under at the back foot, tail 3 cm under, nose 4 cm clear. Streaky white water where rail and tail cut. On broken water she rides over the lumps.
 
 | board | size m | deck | underside |
 |---|---|---|---|
@@ -129,19 +147,20 @@ A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.
 ## 7 Places
 Rock `#8E7B6E`, basalt `#5B5D66`, green `#5E7F4A`, sand `#F0DDB8`. Known by outline at 40 px; no detail under 1/25 of its height.
 
-- **Islands** 18 to 60 m high, 4 to 6 times as wide, peak at a third, one steep side.
-- **Arch** 26 m, opening 14 x 11, one foot twice the other. **Stacks** 22, 13, 6 m, leaning 6° together.
+- **Islands**: Gull Island 60 m high, 248 wide; Long Head 44 high, 296 wide; Palm Cay low, 13 high, 148 wide. The two high ones: peak at a third, one steep side.
+- **Arch** 24 m, opening 14 x 11, one foot twice the other. **Stacks** 22, 13, 6 m, leaning 6° together.
 - **Lighthouse** 19 m, cream, one ink band, lamp `#FFD98A` when stars > .1, 9 s a turn.
 - **Palms** in 3 or 5, 9 to 13 m, bent, 9 fronds. **Huts** 2 to 4, stilts, steep grass roofs, windows `#FFB85C` after sunset.
 - **Buoy** 2.4 m cage, `#E0A03A`, leans 15°. **Boats** 6 to 9 m, one cream sail.
-- **Pelicans** 2.3 m, lines of 5 to 9, 1 m over the lip. **Whales** 13 m: back, 5 m blow, 4 m fluke.
+- **Pelicans** 2.3 m, lines of 5 to 9, 1 m over the lip. **Whales** 13 m: back, 5 m blow, 4 m fluke; drawn up to 2.1 times larger far away.
+- **Terns** 8 over each of the 3 nearest reefs, 5.5 to 12 m up, pale grey, ink cap and wing tips, never white; drawn up to 3.6 times larger far away. **Dolphins** 2 to 5, dark back, pale belly, riding along 24 to 42 s.
 
 ## 8 Lettering and screens
-`@fontsource/young-serif` 400: name, places, print. `@fontsource/figtree` 400, 600: the rest. Ink `#0B2430`, paper `#FFF6E6`; sizes: `../ux/interaction-patterns.md`.
+`@fontsource/young-serif` 400: places, print, the words on the board. The name has its own letters. `@fontsource/figtree` 400, 600: the rest. Ink `#0B2430`, paper `#FFF6E6`; sizes: `../ux/interaction-patterns.md`.
 
-**The name** stands on the water, "One More" / "Wave". Size .218 of the picture's height, tracking -.015 em, lines .83 em apart, lower baseline on the horizon. Text starts .42 em left of the disc: **at gold and moonrise the light stands inside the O**. Ink; paper when stars > .3. Reflection 35%. No full stop. Upright: three lines.
+**The name** stands on the water, "One More" / "Wave", in nine letters of its own (`LETTERS` in `src/ui/name.ts`): thick and thin like a brush, a leaning O, a W that curls over the a. Size .20 of the picture's height, lines .80 em apart, lower baseline on the horizon; it gives way to .75 of that. **At gold the light stands inside the O**, middle .384 em from the left and .364 em up. It ends 5.5% of the width before her and changes sides when she does: never a letter before or behind her. Ink; paper when stars > .3. Reflection 35%. No full stop. Upright: the same two lines over 95% of the width.
 
-**The print**: paper `#F4E9D6`, 70 x 50 cm, on wet sand. Margin 7%. Sky of the last hour in three flat bands, disc at its height. Each ride one swell line, first on top, 1.2% thick, in its hour's `near` (stars > .3: `lip`); 2.2 times thicker in the tube, broken in the air. Inks multiply at 85%, .3% out of register. Below: place, hours.
+**The print**: a silkscreen poster, 1800 x 2400, paper `#F4E9D6`, shown over the beach scene. Sky of the last hour in three flat bands, disc at its height, each ride a paper-cut swell. Inks multiply at 85%, .3% out of register. Shapes, colours, widths and words: `../gdd/beach-and-print.md`, rule 6.
 
 ## 9 Never
 White streaks on the face, ruled lip, clipped white blobs, drops or flare on the lens, photo textures, red boards or buttons, wide-set capitals, emoji.
@@ -150,7 +169,7 @@ White streaks on the face, ruled lip, clipped white blobs, drops or flare on the
 |---|---|
 | title: empty turquoise slab, a full stop fighting the sun | curl enters at the right; one sun, in the O |
 | tube: half of it flat navy with scratches | the mouth's light runs round the wall to her |
-| gold: ruled diagonal lip, torn-paper glints | uneven feathering lip, one path of lozenges |
+| gold: ruled diagonal lip, torn-paper glints | uneven feathering lip, one path of glints |
 | night: neon ribbon on formless black | moonlit lip, lace and dying sparks |
 | noon: two flat blues, a pasted cloud | reef, nets, shadow, cream horizon |
 | sea: milky, places are specks | dark trough; islands fill 10% on arrival |

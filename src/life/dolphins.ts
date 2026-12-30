@@ -20,14 +20,17 @@ interface Swimmer {
   /** Resting place on the water, and pace over it. */ x: number; z: number; vx: number; vz: number;
   /** Metres under the surface, and how fast that grows. */ deep: number; sink: number;
   /** World place and velocity while in the air; how far a leap has carried it from its water. */ readonly p: Vec3; readonly v: Vec3; ax: number; az: number;
-  /** Seconds into a breath, until the next one, until the leap it was called to. */ breath: number; rest: number; cue: number; track: number; /** Room is given downward (-1) in the water, upward (1) in the air; it glides from one to the other. */ give: number; up: number; wasX: number; wasY: number; wasZ: number; readonly own: number;
+  /** Seconds into a breath, until the next one, until the leap it was called to. */ breath: number; rest: number; cue: number; track: number; /** Room is given downward (-1) in the water, upward (1) in the air; it glides from one to the other. */ give: number; up: number; wasX: number; wasY: number; wasZ: number; readonly own: number; /** It has a place in the picture already. */ shown: boolean;
   /** Which way is out of the water where it swims: softened, and straight up when it is deep. */ readonly n: Vec3;
 }
+
+/** Moves p to (x, y, z), but no further than `most` metres at once. */
+function reach(p: Vec3, x: number, y: number, z: number, most: number): void { const dx = x - p.x, dy = y - p.y, dz = z - p.z, l = Math.hypot(dx, dy, dz), k = l > most ? most / l : 1; p.x += dx * k; p.y += dy * k; p.z += dz * k; }
 
 export class Dolphins implements Kind {
   readonly pod: Swimmer[]; mode: 'off' | 'along' | 'away' = 'off'; count = 0;
   private wait = N.first; private time = 0; private stay = 0; private slow = 0; private leap = 0; /** 0 in the open, 1 on a wave. */ private wall = 0; private readonly rng: Rng; private readonly o = spot(); private readonly at: Vec3 = { x: 0, y: 0, z: 0 };
-  constructor(rng: Rng) { this.rng = rng; this.pod = Array.from({ length: MOST }, () => ({ pose: pose(), doing: 'off' as Doing, x: 0, z: 0, vx: 0, vz: 0, deep: 4, sink: 0, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, ax: 0, az: 0, breath: -1, rest: 0, cue: 99, track: 0, give: -1, up: 0, wasX: 0, wasY: 0, wasZ: 0, own: rng(), n: { x: 0, y: 1, z: 0 } })); }
+  constructor(rng: Rng) { this.rng = rng; this.pod = Array.from({ length: MOST }, () => ({ pose: pose(), doing: 'off' as Doing, x: 0, z: 0, vx: 0, vz: 0, deep: 4, sink: 0, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, ax: 0, az: 0, shown: false, breath: -1, rest: 0, cue: 99, track: 0, give: -1, up: 0, wasX: 0, wasY: 0, wasZ: 0, own: rng(), n: { x: 0, y: 1, z: 0 } })); }
   call(): void { this.wait = 0; }
   forget(): void { this.wait = this.mode === 'off' ? Math.min(this.wait, N.first) : N.first; this.mode = 'off'; for (const d of this.pod) { d.doing = 'off'; d.pose.size = 0; } }
 
@@ -47,7 +50,7 @@ export class Dolphins implements Kind {
   private come(m: Moment, s: Senses): boolean {
     const { rng } = this, c = Math.cos(s.way), n = Math.sin(s.way), wave = s.riding > 0, side = wave ? s.side : 1; this.count = Math.round(range(rng, N.pod)); if (m.world.land(s.x + c * 90, s.z + n * 90) > -4) return false;
     for (let i = 0; i < this.count; i++) { const d = this.pod[i]!, back = between(rng, 26, 38), out = wave ? side * between(rng, 9, 16) : (OPEN[i]![1] > 0 ? 1 : -1) * between(rng, 10, 18); // on a wave: from the back of it
-      d.x = s.x - c * back - n * out; d.z = s.z - n * back + c * out; d.vx = s.vx * 1.3; d.vz = s.vz * 1.3; d.deep = 4.2 + i * 0.3; d.sink = 0; d.doing = 'swim'; d.breath = -1; d.rest = between(rng, 1.5, 4); d.cue = 99; d.give = -1; d.ax = d.az = 0; d.pose.size = 1; d.pose.yaw = s.way; d.pose.pitch = d.pose.roll = d.pose.fold = d.pose.lift = 0; d.wasX = NaN; d.n.x = d.n.z = 0; d.n.y = 1; }
+      d.x = s.x - c * back - n * out; d.z = s.z - n * back + c * out; d.vx = s.vx * 1.3; d.vz = s.vz * 1.3; d.deep = 4.2 + i * 0.3; d.sink = 0; d.doing = 'swim'; d.breath = -1; d.rest = between(rng, 1.5, 4); d.cue = 99; d.give = -1; d.ax = d.az = 0; d.pose.size = 1; d.pose.yaw = s.way; d.pose.pitch = d.pose.roll = d.pose.fold = d.pose.lift = 0; d.wasX = NaN; d.shown = false; d.n.x = d.n.z = 0; d.n.y = 1; }
     this.mode = 'along'; this.time = this.slow = 0; this.wall = wave ? 1 : 0; this.stay = range(rng, N.stay); this.leap = between(rng, 5, 8); return true;
   }
 
@@ -59,7 +62,7 @@ export class Dolphins implements Kind {
       if (wall) { const [ahead, up] = WALL[i]!, x = s.x + s.side * (ahead + 1.6 * sway), k = s.line, sh = sea.shape(x, k, s.shape), at = up + 0.7 * Math.sin(m.t * 0.7 + d.own * 20); tx = x; tz = sh.c + at * (sh.b + sh.a * at); wz = -7 - ((sh.sx / sh.sz) || 0) * s.vx; }
       else { const [ahead, aside] = OPEN[i]!, a = ahead + 1.8 * sway, b = aside + Math.sin(m.t * 0.5 + d.own * 17); tx = s.x + c * a - n * b; tz = s.z + n * a + c * b; }
       if (going) { const out = OPEN[i]![1] > 0 ? 1 : -1, a = s.way + (s.riding > 0 ? s.side : out) * clamp((this.time - this.stay) * 0.35, 0, 1.2) ; wx = Math.cos(a) * 11; wz = Math.sin(a) * 11; tx = d.x; tz = d.z; }
-      wx += clamp((tx - d.x) * 0.55, -6, 6); wz += clamp((tz - d.z) * (wall ? 1.1 : 0.55), -7, 7); const hx = d.x - s.x, hz = d.z - s.z, her = Math.hypot(hx, hz); if (her < 6) { const k = (6 - her) * 1.6 / (her || 1); wx += hx * k; wz += hz * k; } // never through her
+      wx += clamp((tx - d.x) * 0.55, -6, 6); wz += clamp((tz - d.z) * (wall ? 1.1 : 0.55), -7, 7); const soon = N.foresee, hx = d.x - s.x + (d.vx - s.vx) * soon, hz = d.z - s.z + (d.vz - s.vz) * soon, her = Math.hypot(hx, hz); if (her < 6) { const k = (6 - her) * N.shy / (her || 1); wx += hx * k; wz += hz * k; } // never through her
       const v = Math.hypot(wx, wz), k = v > N.fastest ? N.fastest / v : 1, ease = 1 - Math.exp(-(wall ? 3.2 : 1.8) * dt); d.vx += (wx * k - d.vx) * ease; d.vz += (wz * k - d.vz) * ease;
     }
     d.x += d.vx * dt; d.z += d.vz * dt; const line = sea.lineOf(d.x, d.z), at = sea.behind(d.z, sea.shape(d.x, line, s.shape)); sea.at(d.x, line, at, o); const fast = Math.hypot(d.vx, d.vz), whole = Math.max(4, fast);
@@ -75,9 +78,10 @@ export class Dolphins implements Kind {
         d.sink = damp(d.sink, clamp((goal - d.deep) * 3.4, -2.6, going ? 1.3 : 1.8), 7, dt);
       }
       d.deep += d.sink * dt; const e = Math.exp(-3 * dt); d.ax *= e; d.az *= e;
-      const p = d.p, vx = dt > 0 && !Number.isNaN(d.wasX) ? (o.p.x - d.wasX) / dt : d.vx, vy = dt > 0 && !Number.isNaN(d.wasX) ? (o.p.y - d.wasY) / dt : 0, vz = dt > 0 && !Number.isNaN(d.wasX) ? (o.p.z - d.wasZ) / dt : d.vz; d.wasX = o.p.x; d.wasY = o.p.y; d.wasZ = o.p.z;
+      const p = d.p, fresh = Number.isNaN(d.wasX), vx = dt > 0 && !Number.isNaN(d.wasX) ? (o.p.x - d.wasX) / dt : d.vx, vy = dt > 0 && !Number.isNaN(d.wasX) ? (o.p.y - d.wasY) / dt : 0, vz = dt > 0 && !Number.isNaN(d.wasX) ? (o.p.z - d.wasZ) / dt : d.vz; d.wasX = o.p.x; d.wasY = o.p.y; d.wasZ = o.p.z;
       const u = d.n, flat = smooth(1.2, 3, d.deep), ny = Math.max(0.2, o.n.y); u.x = damp(u.x, o.n.x * (1 - flat), 9, dt); u.y = damp(u.y, lerp(ny, 1, flat), 9, dt); u.z = damp(u.z, o.n.z * (1 - flat), 9, dt); const ul = Math.hypot(u.x, u.y, u.z) || 1;
-      p.x = o.p.x - (u.x / ul) * d.deep + d.ax; p.y = o.p.y - (u.y / ul) * d.deep; p.z = o.p.z - (u.z / ul) * d.deep + d.az; d.v.x = damp(d.v.x, vx, 12, dt); d.v.y = damp(d.v.y, vy, 12, dt); d.v.z = damp(d.v.z, vz, 12, dt);
+      // where the water folds over, it takes the longer way
+      reach(p, o.p.x - (u.x / ul) * d.deep + d.ax, o.p.y - (u.y / ul) * d.deep, o.p.z - (u.z / ul) * d.deep + d.az, fresh ? Infinity : N.jolt * dt); d.v.x = damp(d.v.x, vx, 12, dt); d.v.y = damp(d.v.y, vy, 12, dt); d.v.z = damp(d.v.z, vz, 12, dt);
       if (d.doing === 'rise' && d.deep < -0.05) { d.doing = 'air'; d.v.x += o.n.x * d.up * 0.5; d.v.y = Math.max(0, d.v.y * 0.6) + d.up; d.v.z += o.n.z * d.up * 0.25; s.splash(o.p.x, o.p.y, o.p.z, d.x, d.z, 0.55, 2, d.vx * 0.3, d.vz * 0.3); }
       // which way it points: along its way over the bent water, nose toward where depth changes
       const { ex, es } = o, dx = ex.x * d.vx + es.x * d.vz * 0.75, dy = ex.y * d.vx + es.y * d.vz * 0.75, dz = ex.z * d.vx + es.z * d.vz * 0.75, l = Math.hypot(dx, dy, dz) || 1, yaw = Math.atan2(dz, dx), pitch = Math.asin(clamp(dy / l, -0.95, 0.95)) - Math.atan2(d.sink, whole) * 0.9, turn = wrapAngle(yaw - g.yaw);
@@ -86,7 +90,7 @@ export class Dolphins implements Kind {
       if (going && (d.deep > 4 || (this.time - this.stay > 6 && !s.seen(p.x, p.y, p.z, 2)))) { d.doing = 'off'; g.size = 0; return; }
     }
     // the water beside it, so the picture knows what is under and what is over
-    const a = this.at; a.x = d.p.x; a.y = d.p.y; a.z = d.p.z; d.give = approach(d.give, d.doing === 'air' ? 1 : -1, 4 * dt); s.apart(a, N.fromHer, N.fromLens, d.give); g.x = a.x; g.y = a.y; g.z = a.z; const ny = Math.max(0.25, o.n.y); g.nx = o.n.x; g.nz = o.n.z; g.over = o.p.y - a.y - ((a.x - o.p.x) * o.n.x + (a.z - o.p.z) * o.n.z) / ny; g.through = d.doing === 'air' ? 0.35 : clamp(d.deep * 5 + 1.2, 0.35, 9);
+    const a = this.at; a.x = d.p.x; a.y = d.p.y; a.z = d.p.z; d.give = approach(d.give, d.doing === 'air' || a.y > m.board.p.y + 1.6 ? 1 : -1, 4 * dt); /* in a lip over her head it gives way upward */ s.apart(a, N.fromHer, N.fromLens, d.give); reach(g, a.x, a.y, a.z, d.shown ? N.jolt * dt : Infinity); d.shown = true; const ny = Math.max(0.25, o.n.y); g.nx = o.n.x; g.nz = o.n.z; g.over = o.p.y - a.y - ((a.x - o.p.x) * o.n.x + (a.z - o.p.z) * o.n.z) / ny; g.through = d.doing === 'air' ? 0.35 : clamp(d.deep * 5 + 1.2, 0.35, 9);
   }
 
   /** Free flight, back arched, and in again nose first. */

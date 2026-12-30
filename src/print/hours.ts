@@ -12,7 +12,7 @@ const light = (c: Rgb): number => { const f = (v: number): number => { v /= 255;
 /** Contrast of two colours, 1..21. */
 export const contrast = (a: Rgb, b: Rgb): number => { const p = light(a), q = light(b); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
 
-export const PAPER = rgb('#F4E9D6'), INK = rgb('#0B2430'), VERMILION = rgb('#E8452A'), DEEP = rgb('#0D5F63');
+export const PAPER = rgb('#F4E9D6'), INK = rgb('#0B2430'), VERMILION = rgb('#F2432A'), DEEP = rgb('#0D5F63');
 const INKS: readonly (readonly [number, Rgb])[] = [[5, rgb('#1F3F78')], [6.5, rgb('#B4506E')], [8.5, rgb('#2E7F86')], [12, rgb('#1C6CA3')], [15.5, rgb('#1E7D6E')], [17.2, rgb('#B0660F')], [18.4, rgb('#CF3F22')], [19.4, rgb('#74478A')], [21, rgb('#1F3F78')]];
 /** The colour a ride at this hour is printed in. */
 export function inkAt(hour: number): Rgb { if (hour <= 5 || hour >= 21) return INKS[0]![1]; let i = 0; while (INKS[i + 1]![0] < hour) i++; const [h0, a] = INKS[i]!, [h1, b] = INKS[i + 1]!; return mix(a, b, (hour - h0) / (h1 - h0)); }

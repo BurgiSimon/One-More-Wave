@@ -3,7 +3,7 @@
 > Status: Approved (autonomous). Paces were run for whole days of 35 s rides, the bearing for full changes of side. Colours: `../art/art-bible.md`, section 4.
 
 ## Overview
-The hour is one number that moves only while a breaking wave carries her. Sun, moon, stars, colours, clouds, lamps, animals and music key all read it. No other clock exists: not the wall clock, not play time.
+The hour is one number that moves only while a breaking wave carries her. Sun, moon, stars, colours, clouds, lamps, animals and music all read it. No other clock exists: not the wall clock, not play time.
 
 ## Player Fantasy
 Evening waits for me; I spend it one wave at a time.
@@ -19,7 +19,7 @@ Each wave lets me go in a light I have not seen.
 | the motion | ground speed toward the beach, mean of 0.5 s, 3.5 m/s or more; once carried, up to 2.5 s without it (a turn off the top goes out to sea for a moment) |
 | or | in the air from such a wave, or while carried |
 
-Tube, floater and cutback count. Open swell, deep foam, rips, sand and falls do not.
+Tube, floater and cutback count. Open swell, deep foam, rips, sand, falls and sitting (`riding.md`, rule 14) do not.
 
 **2. Carried** is what others count as a ride: on after 0.5 s of pulled, off after 1.5 s without it, off at once by a fall or sand. It works the same with the light held.
 
@@ -37,11 +37,11 @@ The first evening begins at 17:09. Rides of 35 s end at 17:35, 18:01, 18:26, 18:
 
 **5. One bearing.** Sun and moon stand at the same bearing `b`, degrees from straight toward the beach, + toward +x. Its rest is `b = 76 m`: `m` = +1 on a curl that runs to +x, -1 to -x. So the disc is 14° off the line she rides, on the beach side: in the open mouth of the tube both ways, at heights up to 8° from the lens 4.2 m behind her, higher when she sits near the mouth. Above that the light comes through the ceiling.
 
-**6. Choosing the side.** `m` is read once a ride, 1 s after pulled begins, from the curl she is with, not from her nose; a cutback changes nothing. If `m` is new, `b` swings through 0 (over the beach, never over the open sea), only as fast as `E` allows (Formula 2): 14°/s with the disc outside the picture, 3°/s inside. A full change: disc slides in at the picture's edge after 12 s, at rest after 16 s. A ride too short leaves it where it got to.
+**6. Choosing the side.** `m` is read once a ride, 1 s after pulled begins, from the curl she is with, not from her nose; a cutback changes nothing. If `m` is new, `b` swings through 0 (over the beach, never over the open sea), only as fast as `E` allows (Formula 2): 14°/s with the disc outside the picture, 4°/s inside. A full change: disc slides in at the picture's edge after 11 s, at rest after 17 s. A ride too short leaves it where it got to.
 
-**7. Hold this light** (menu, Off or On). On: `E` sinks to 0 and stays. Hour and bearing both stand. Carried still works. Off: the next pull goes on from there.
+**7. Hold this light** (menu, Off or On) is the only control over the light. On: `E` sinks to 0 and stays. Hour and bearing both stand. Carried still works. Off: the next pull goes on from there.
 
-**8. Choosing an hour.** Menu row "Light", under "Hold this light", a slider of eight words: Dawn 6, Morning 8.5, Noon 12, Afternoon 15, Gold 17.15, Sunset 18.3, Dusk 19.4, Night 22.5. It shows the word of the hour now. Choosing blends old light into new in 1.2 s, behind the open panel; discs fade out and in, they do not travel. Bearing and hold stay.
+**8.** Cut: choosing an hour in the menu. A light that is free there is none to ride for. Only tests and tools set the hour (`pickHour`); the old light blends into the new in 1.2 s, in the calm lens in 0.5 s.
 
 **9. What answers the hour**
 
@@ -55,20 +55,21 @@ The first evening begins at 17:09. Rides of 35 s end at 17:35, 18:01, 18:26, 18:
 | fires | always; smoke column by day, sun above 6 |
 | pelicans | 5.5 to 19.2, then asleep on the stacks |
 | terns | 6 to 18.5 |
-| whales | 5 to 8 and 16.5 to 20.5; at night only the breath is heard |
-| music key | from 4.5 C, 5.8 G, 7.5 D, 11 A, 14 D, 16.5 G, 18.2 C, 19 F, 20.5 B flat, 1.5 F |
+| whales | 5 to 8 and 16.5 to 20.5; when stars are above .3 heard, not seen: a breath every 55 to 120 s, a song every 60 to 130 s |
+| dolphins | all hours, 2 to 5 of them, every 70 to 130 s |
+| music part | from 4.5 dawn, 7.5 morning, 11 noon, 14 afternoon, 16.5 gold, 19 dusk, 20.5 night (charts: sound bible, section 5) |
 
-Animals that leave finish their flight; none appears or goes in the picture. The key changes only at `E` = 0, on the next bar line; neighbours differ by one note.
+Animals that leave finish their flight; none appears or goes in the picture. A new part begins in open water on the next bar line, during a ride after a group of four bars whose last is Em9 (sound bible, "New part").
 
 **10. Whose light.** Title: ghost rides, `E` is 0, light of the saved hour. "Just watch": the ghost moves the light by the same rules. Sand and print: nothing changes, "One more wave" goes on from the same hour.
 
 **11. Keeping.** Hour and `b` in `omw.day`: every 10 s while `E` > 0, when `E` reaches 0, when the tab hides. Hold in `omw.settings`. First visit: 17.15 (17:09; the sun then stands inside the O of the title), `b` = 76.
 
-**12. Calm** (Comfort "Lens", preset by `prefers-reduced-motion`): `E` 3 s in, 4 s out; swing 8 and 2°/s, a full change 26 s; clouds 2° an hour; stars do not twinkle; rule 8 takes 0.5 s.
+**12. Calm** (Comfort "Lens", preset by `prefers-reduced-motion`): `E` 3 s in, 4 s out; swing 8 and 2°/s, a full change 26 s; clouds 2° an hour; stars do not twinkle.
 
 ## Formulas
 1. `e += dt / 2` while pulled and not held, else `e -= dt / 3`, kept in 0..1. `E = e² (3 - 2e)`. `hour += pace(hour) / 60 * E * dt`, modulo 24, `dt` at most 0.1. A ride of T seconds spends about T + 0.5. At 17.5: 0.73 min/s, 26 minutes and 2.5° of sun, one disc, per ride.
-2. `out` = degrees from the disc to the picture's nearest edge, 0 inside. `rate = min(mix(3, 14, S(0, 10, out)), 0.8 * |76 m - b| + 0.3)`; `b` moves to `76 m` by `rate * E * dt`.
+2. `out` = degrees from the disc to the picture's nearest edge, 0 inside. `rate = min(mix(4, 14, S(0, 10, out)), 0.8 * |76 m - b| + 0.3)`; `b` moves to `76 m` by `rate * E * dt`.
 3. Direction to the light at height `h`: `(sin b cos h, sin h, -cos b cos h)`.
 
 ## Edge Cases
@@ -90,7 +91,7 @@ Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), l
 | `easeIn`, `easeOut` | 2, 3 s | 1 to 3, 2 to 5 | softness of start and stop |
 | `offLine` | 14° | 8 to 20 | disc in the tube's mouth |
 | `swingOut` | 14°/s | 8 to 18 | how soon the sun is there |
-| `swingIn` | 3°/s | 1.5 to 4 | how visibly it slides |
+| `swingIn` | 4°/s | 1.5 to 4 | how visibly it slides |
 | `aheadMax` | 34 m | 25 to 45 | when the shoulder still counts |
 | `climb` | 2.5 s | 1.5 to 3 | how long a turn off the top may last without stopping the sun |
 
@@ -99,9 +100,9 @@ Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), l
 2. Ten minutes of sitting, gliding, pumping open swell, foam, rip and beach: hour, bearing and clouds are bit for bit the same.
 3. Each of the first two rides lowers the disc by 2.2° or more.
 4. No sky colour steps by more than 1/255 a frame at 60 fps; the light turns 14°/s at most.
-5. After a change of side the disc enters the picture 10 to 13 s after pulled begins and rests within 17 s.
+5. After a change of side the disc enters the picture 10 to 14 s after pulled begins and rests within 18 s (measured: 16:9 11.2 and 16.8, 19.5:9 10.8 and 17.8, upright 13.4 and 14.0).
 6. Gold, reef size 0.9 or more, covered at `d` -4.5: disc visible in the mouth on a right and on a left.
 7. Hold on: hour still within 3 s, through 5 more rides. `carried` unchanged by it.
 8. Reload at any moment: at most 10 s of light lost; bearing kept.
-9. Menu hour: finished in 1.2 s, no disc travels.
+9. Cut with rule 8.
 10. Nobody can make `E` > 0 without a breaking wave: random hands on a sea without reefs, 20 min, `E` = 0.

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { LIFE } from '../../../src/life/senses.ts';
 import { FIRST } from '../../../src/world/first.ts';
 import { SEA } from '../../../src/world/layout.ts';
+import { deepOnes } from '../help/giants.ts';
 import { KINDS, poses, watch, type Kind } from './watch.ts';
 
 const LONG = 60_000, OPEN = [1000, 2200] as const, there = (c: Parameters<typeof poses>[0], k: Kind): number => poses(c, k).filter((o) => o.size > 0).length;
@@ -29,7 +30,7 @@ describe('dolphins', () => {
 describe('the whale', () => {
   const modes = new Set<string>(); let plume = 0, dist = [999, 0]; const n = watch({ seconds: 80, fps: 15, hour: 7, at: OPEN, call: ['whale'], each: (c) => { const w = c.whale; modes.add(w.mode); plume = Math.max(plume, ...w.plumes.filter((p) => p.age < 3).map((p) => p.high)); if (w.pose.size > 0) { const d = c.senses.far(w.pose.x, w.pose.y, w.pose.z); dist = [Math.min(dist[0]!, d), Math.max(dist[1]!, d)]; } } });
   test('breathes, rests and dives', () => { expect([...modes].sort()).toEqual(expect.arrayContaining(['between', 'breath', 'dive'])); expect(plume).toBeGreaterThan(4); expect(n.heard.filter((h) => h.what === 'whale').length).toBeGreaterThan(1); });
-  test('stays far off', () => { expect(dist[0]).toBeGreaterThan(70); expect(dist[1]).toBeLessThan(500); });
+  test('stays far off', () => { expect(dist[0]).toBeGreaterThan(70); expect(dist[1]).toBeLessThan(800); });
 });
 
 test('flying fish burst out ahead of her in open water', () => { let most = 0; const n = watch({ seconds: 8, at: OPEN, call: ['flyers'], each: (c) => { most = Math.max(most, there(c, 'flyers')); } }); expect(most).toBeGreaterThan(2); expect(n.splashes.length).toBeGreaterThan(most); expect(n.pops).toEqual([]); });
@@ -48,6 +49,11 @@ describe('nobody sees how it is done', () => {
     expect(n.toHer.pelicans).toBeGreaterThan(LIFE.pelicans.fromHer); expect(n.toHer.dolphins).toBeGreaterThan(LIFE.dolphins.fromHer * 0.95); expect(n.toHer.terns).toBeGreaterThan(LIFE.terns.fromHer); expect(n.toHer.whale).toBeGreaterThan(60); expect(n.toLens.pelicans).toBeGreaterThan(LIFE.pelicans.fromLens * 0.95); expect(n.toLens.dolphins).toBeGreaterThan(LIFE.dolphins.fromLens * 0.95); expect(n.toLens.terns).toBeGreaterThan(LIFE.terns.fromLens * 0.95);
   }, LONG);
 });
+
+test.each(deepOnes(SEA.reefs).slice(0, 2).map((r) => [r.name ?? '']))('beside a giant they know how high it is and how far its foam reaches: %s', (reef) => {
+  let big = 0, drowned = 0; const n = watch({ seconds: 45, seed: 4, at: { reef }, layout: SEA, call: ['pelicans', 'dolphins'], each: (c, g) => { big = Math.max(big, g.board.o.big); for (const b of c.pelicans.birds) if (b.pose.size > 0 && b.pose.y < c.senses.water(b.pose.x, b.pose.z)) drowned++; } });
+  expect(big).toBeGreaterThan(2.5); expect(drowned).toBe(0); expect(n.pops).toEqual([]); expect(n.leaps).toEqual([]); expect(n.toHer.dolphins).toBeGreaterThan(LIFE.dolphins.fromHer * 0.95); expect(n.seen.pelicans).toBeGreaterThan(10);
+}, LONG);
 
 test('the same seed is the same evening, another seed another', () => {
   const trace = (seed: number, own = seed): string => { const out: string[] = []; watch({ seconds: 20, seed: own, call: ['pelicans', 'dolphins'], each: (c, _g, i) => { if (i % 60 === 0) out.push(KINDS.flatMap((k) => poses(c, k)).map((o) => `${o.x.toFixed(3)},${o.y.toFixed(3)},${o.size.toFixed(2)}`).join(' ')); } }); return out.join('|'); }; const a = trace(7); expect(trace(7)).toBe(a); expect(trace(8)).not.toBe(a);

@@ -10,7 +10,7 @@ import type { Settings } from '../game/settings.ts';
 import { shortest } from '../sea/field.ts';
 import type { Named } from '../world/layout.ts';
 import type { World } from '../world/world.ts';
-import { Hints, inPicture, throwsSoon, whereIs, Witness, type HandId, type HintId } from './hints.ts';
+import { Hints, hushed, inPicture, throwsSoon, whereIs, Witness, type HandId, type HintId } from './hints.ts';
 import { shadeFor, toneFor, type Behind, type Tone } from './shade.ts';
 import './words.css';
 
@@ -110,7 +110,7 @@ export class Words implements Part {
     const v = this.hints.step(w, this.hear, s.hints, this.named === null); if (still) return;
     this.hint.say(w.playing && v ? v.words : null, v?.hand ? this.o.handLine(v.hand) : '', dt, this.captions.words !== ''); if (v) this.shadeFor(this.hint, dt);
     // a place says its name when nobody else speaks, and not before the title is gone
-    const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !m.clock.pulled && w.mode === 'ride', this.size) : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
+    const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !hushed(w) && !m.clock.pulled && w.mode === 'ride', this.size) : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
     if (n) { if (fresh) { const b = this.place.el.getBoundingClientRect(); this.size.w = b.width / innerWidth; this.size.h = b.height / innerHeight; const tone: Tone = toneFor(bright(n.x - this.size.w / 2, n.y - this.size.h / 2, this.size.w, this.size.h)); this.place.el.dataset.tone = tone; } this.place.el.style.translate = `calc(${(n.x * 100).toFixed(2)}vw - 50%) calc(${(n.y * 100).toFixed(2)}vh - 50%)`; if (this.place.el.dataset.tone === 'shade') this.shadeFor(this.place, dt, fresh); else this.place.under(0, dt, true); }
     const c = s.captions && (w.playing || m.flow.stage === 'watch') ? this.captions.step(m) : ''; this.caption.say(c || null, '', dt); if (c) this.shadeFor(this.caption, dt);
   }

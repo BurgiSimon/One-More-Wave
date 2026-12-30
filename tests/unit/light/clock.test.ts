@@ -7,9 +7,9 @@ import { Board } from '../../../src/ride/board.ts';
 import { onWave, trial } from '../../helpers/ride.ts';
 
 /** A board that is being carried, without a sea. */
-const carriedBoard = (side = 1): Board => { const b = trial([]).board; b.mode = 'ride'; b.o.st.amp = 1; b.o.st.d = 8; b.o.st.side = side; b.side = side; b.s = -4; b.v.z = -7; b.foam = 0; return b; };
+const carriedBoard = (side = 1): Board => { const b = trial([]).board; b.mode = 'ride'; b.o.st.amp = 1; b.o.st.d = b.o.st.near = 8; b.o.st.side = side; b.side = side; b.s = b.o.r = -4; b.v.z = -7; b.foam = 0; return b; };
 const ride = (c: DayClock, b: Board, sec: number, out = 0): void => { for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, out); };
-const rest = (c: DayClock, b: Board, sec: number): void => { const s = b.s; b.s = -40; for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, 0); b.s = s; };
+const rest = (c: DayClock, b: Board, sec: number): void => { const s = b.s; b.s = b.o.r = -40; for (let i = 0; i < sec * 60; i++) c.update(1 / 60, b, 0); b.s = b.o.r = s; };
 
 describe('the hour', () => {
   test('seven rides go from gold to dark, about eighteen make a day', () => {
@@ -36,4 +36,7 @@ test('the sun comes round to the way she rides, slowly inside the picture', () =
 test('no colour jumps', () => {
   const l = new Light(); const seen = (h: number): number[] => { l.at(h); return Object.values(l.c).flatMap((c) => [c.r, c.g, c.b]); }; let was = seen(0), most = 0;
   for (let i = 1; i <= 24 * 60 * 4; i++) { const h = (i / 240) % 24, now = seen(h); now.forEach((v, k) => { most = Math.max(most, Math.abs(v - was[k]!)); }); was = now; } expect(most).toBeLessThan(0.03); expect(paceAt(17.5)).toBeGreaterThan(0.6); expect(paceAt(17.5)).toBeLessThan(0.85);
+});
+test.each([['mid', 15, 17], ['lip', 19.2, 20.2]] as const)('%s never goes through grey from %f to %f', (key, from, to) => {
+  const l = new Light(), hsl = { h: 0, s: 0, l: 0 }; for (let h = from; h <= to; h += 0.05) { l.at(h).c[key].getHSL(hsl); expect(hsl.s, `at ${h.toFixed(2)}`).toBeGreaterThan(0.12); }
 });

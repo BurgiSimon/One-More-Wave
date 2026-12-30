@@ -68,7 +68,7 @@ function paintRide(c: Ctx, s: RideShapes): void {
 
 function words(c: Ctx, day: DayPrint): void {
   c.fillStyle = css(INK); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `100px ${SERIF}`; c.fillText(day.place, EDGE, 2200, INNER); c.font = `64px ${SERIF}`; c.fillText(hoursLine(day.from, day.to), EDGE, 2300);
-  c.font = `48px ${SERIF}`; c.textAlign = 'right'; c.fillText('One More Wave', PRINT_W - EDGE - 16, 2300); c.fillStyle = css(VERMILION); disc(c, PRINT_W - EDGE - 6, 2294, 6); c.fill();
+  c.font = `48px ${SERIF}`; c.textAlign = 'right'; c.fillText('One More Wave', PRINT_W - EDGE, 2300);
 }
 
 const TILE = 360; let tile: HTMLCanvasElement | OffscreenCanvas | null = null;

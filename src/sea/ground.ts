@@ -22,7 +22,7 @@ export class Ground {
     this.reefs = reefs; this.islands = islands;
     this.held = new Field(CELLS, (x, z) => {
       let h = 0;
-      for (const r of reefs) {
+      for (const r of reefs) { if (r.deep) continue; // it lies beside a reef that holds the swell already
         const zeta = -shortest(z - r.z), dx = shortest(x - r.x), run = Math.max(r.right?.run ?? 0, r.left?.run ?? 0);
         if (zeta < -160 || zeta > run + 620 || Math.abs(dx) > 520) continue;
         // it slows down over the reef, and the crest straightens again behind it
@@ -51,7 +51,7 @@ export class Ground {
   shallow(x: number, z: number): number {
     let v = 0;
     // the reef lies where the curl passes: a line that runs ahead out there breaks nearer to the beach
-    const late = this.held.read(x, z); this.reefs.forEach((r, i) => { const dx = shortest(x - r.x), h = this.hold[i]!, dz = shortest(z - r.z) + h.late - late; if (Math.abs(dx) < h.wide && dz < 60 && dz > -h.long) v = Math.max(v, shallowness(r, r.x + dx, r.z + dz)); });
+    const late = this.held.read(x, z); this.reefs.forEach((r, i) => { const dx = shortest(x - r.x), h = this.hold[i]!, dz = shortest(z - r.z) + h.late - late; if (Math.abs(dx) < h.wide && dz < 60 && dz > -h.long) v = Math.max(v, shallowness(r, r.x + dx, r.z + dz) * (r.deep ? 0.45 : 1)); });
     for (const i of this.islands) { const d = i.away(x, z); if (d < 60) v = Math.max(v, 1 - smooth(4, 60, d)); }
     return v;
   }

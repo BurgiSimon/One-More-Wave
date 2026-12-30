@@ -1,7 +1,7 @@
 // Her whole body from moment to moment: how the board lies on the water, how she
 // balances on it, the pose, the braid, the hem of the shirt, the fall and the hat.
 // No drawing here: everything is numbers, metres from the board's place.
-// Rules: art bible, section 6; riding rules 3, 4, 5, 9 and 10; beach rule 3.
+// Sitting between the waves: astride.ts. Rules: art bible, section 6; riding rules 3, 4, 5, 9, 10 and 14; beach rule 3.
 
 import data from '../../data/surfer.json' with { type: 'json' };
 import { clamp, clamp01, damp, lerp, smooth, type Vec3 } from '../core/math.ts';
@@ -9,17 +9,18 @@ import { noise1 } from '../core/rng.ts';
 import type { Seat } from '../game/moment.ts';
 import type { Board, RideEvent } from '../ride/board.ts';
 import type { Sea } from '../sea/sea.ts';
+import { Astride } from './astride.ts';
 import { BOARDS, deck, halfWidth } from './boards.ts';
 import { boil } from '../sea/boil.ts';
 import { B, BRAIDS, REST, TALL } from './bones.ts';
 import { Mind, type PoseName } from './mind.ts';
-import { bones, solve, stance, W, type Stance } from './solve.ts';
+import { bones, KNEE, solve, stance, W, type Stance } from './solve.ts';
 import { about, between, fromAxes, mul, quat, turnVec, type Quat } from './turn.ts';
 
 /** What she needs to know of a moment. */
 export interface Now { readonly dt: number; readonly t: number; readonly board: Board; readonly sea: Sea; readonly events: readonly { e: RideEvent; v: number }[]; readonly seat: Seat | null; readonly calm: boolean; /** Height of the ground at a place, for sitting. */ land(x: number, z: number): number }
 
-const RAD = Math.PI / 180, { balance: BAL, braid: BRAID, cloth: CLOTH, fall: FALL } = data, LINK = 0.1125;
+const RAD = Math.PI / 180, { balance: BAL, float: FLOAT, braid: BRAID, cloth: CLOTH, fall: FALL } = data, LINK = 0.1125;
 const v = (x = 0, y = 0, z = 0): Vec3 => ({ x, y, z });
 const set = (o: Vec3, a: Vec3): Vec3 => { o.x = a.x; o.y = a.y; o.z = a.z; return o; };
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -37,7 +38,7 @@ export const GRID = 5;
 const STEP = { x: 1.15, z: 0.95 };
 
 export class Rider {
-  readonly bones = bones(); readonly mind = new Mind(); readonly stand: Stance = stance();
+  readonly bones = bones(); readonly mind = new Mind(); readonly astride = new Astride(); readonly stand: Stance = stance();
   /** The board's place in the world: everything else is measured from here. */ readonly place = v();
   /** The board: its deck's middle, its axes. */ readonly deck = v(); readonly nose = v(1); readonly up = v(0, 1); readonly right = v(0, 0, 1);
   /** The net of water points, x y z each. */ readonly water = new Float32Array(GRID * GRID * 3);
@@ -46,7 +47,7 @@ export class Rider {
   /** She sits on the sand. */ seated = false;
   /** Only for looking at one pose: holds it. */ hold: PoseName | null = null;
   private readonly tall = v(0, 1); private readonly felt = v(0, 9.81); private readonly was = v(); private readonly wasPlace = v(NaN); private roll = 0; private pitch = 0; private dive = 0; private readonly sprung = v(); private readonly wasChest = v(); private readonly chestV = v(); private fresh = true;
-  private readonly braid = Array.from({ length: BRAIDS + 1 }, () => v()); private readonly braidWas = Array.from({ length: BRAIDS + 1 }, () => v()); private readonly hat = v(); private readonly hatTurn = quat(); private glance = 0; private glanceAt = 0; private nextGlance = 6;
+  private readonly braid = Array.from({ length: BRAIDS + 1 }, () => v()); private readonly braidWas = Array.from({ length: BRAIDS + 1 }, () => v()); private readonly hat = v(); private readonly hatTurn = quat(); private readonly along = v(); private glance = 0; private glanceAt = 0; private nextGlance = 6;
   private gusts = 0; /** Metres the foam stands up under her. */ private lump = 0; private readonly gc = v(); private readonly gr = v(); private readonly N = v(); private readonly F = v(); private readonly R = v(); private readonly a = v(); private readonly b = v(); private readonly c = v(); private readonly qa = quat(); private readonly qb = quat();
   /** Forgets how it was moving. */
   jump(): void { this.fresh = true; }
@@ -61,23 +62,25 @@ export class Rider {
     set(N, b.up); set(F, b.nose); unit(flatten(F, N)); if (Math.abs(b.revert) > 1e-3) turnVec(F, about(this.qa, N.x, N.y, N.z, b.revert), F); cross(R, F, N);
     // what she feels: how the board is pushed, and her weight
     const sharp = 1 - Math.exp(-7 * dt), cap = (x: number): number => clamp(x, -30, 30); this.felt.x += (cap((b.v.x - this.was.x) / dt) - this.felt.x) * sharp; this.felt.y += (cap((b.v.y - this.was.y) / dt) + 9.81 - this.felt.y) * sharp; this.felt.z += (cap((b.v.z - this.was.z) / dt) - this.felt.z) * sharp; set(this.was, b.v);
-    const air = b.mode === 'air', under = b.mode === 'under', want = this.b; if (air) set(want, N); else if (under) set(want, SKY); else add(set(want, this.felt), N, BAL.trust + 6 * b.foam + 8 * smooth(0, 0.3, b.cover)); if (!air && !under) add(want, SKY, BAL.upright); add(want, R, 9.81 * Math.sin(BAL.leadBank * RAD) * b.lean); unit(want);
+    const air = b.mode === 'air', under = b.mode === 'under', want = this.b, sat = this.hold ? +(this.hold === 'astride') : b.sitting; this.astride.update(sat, dt, m.t, -this.height(), Math.acos(clamp(N.y, -1, 1)) / RAD, m.calm, snap); if (air) set(want, N); else if (under) set(want, SKY); else add(set(want, this.felt), N, BAL.trust + 6 * b.foam + 8 * smooth(0, 0.3, b.cover)); if (!air && !under) add(want, SKY, BAL.upright + data.astride.upright * sat); add(want, R, 9.81 * Math.sin(BAL.leadBank * RAD) * b.lean); unit(want);
+    if (!air && !under) unit(add(want, F, -dot(want, F) * (1 - BAL.along))); // she goes with the board down the wave: hanging back stalls it
     const off = Math.acos(clamp(dot(want, N), -1, 1)), most = BAL.most * RAD; if (off > most) { flatten(want, N); unit(want); want.x = N.x * Math.cos(most) + want.x * Math.sin(most); want.y = N.y * Math.cos(most) + want.y * Math.sin(most); want.z = N.z * Math.cos(most) + want.z * Math.sin(most); }
     const k = snap ? 1 : 1 - Math.exp(-BAL.follow * dt); tall.x += (want.x - tall.x) * k; tall.y += (want.y - tall.y) * k; tall.z += (want.z - tall.z) * k; unit(tall);
     // the board tips with her onto its rail, and its nose stays out of the water that rises before it
-    const shape = BOARDS[b.kind], lean = Math.atan2(dot(tall, R), dot(tall, N)), tip = clamp(lean * BAL.bank + b.lean * BAL.steer * RAD, -BAL.bankMost * RAD, BAL.bankMost * RAD) * (air ? 0.4 : 1), ahead = this.bend(F, shape.long * 0.46), behind = this.bend(F, -shape.long * 0.42);
-    const lift = air || under ? 0 : clamp((ahead - behind) * 0.5 / (shape.long * 0.44), -0.12, 0.3) + (0.045 + 0.14 * mind.much.land - 0.02 * clamp(b.speed / 12, 0, 1) - 0.05 * b.low * (1 - b.cover)); this.roll = snap ? tip : damp(this.roll, tip, 14, dt); this.pitch = snap ? lift : damp(this.pitch, lift, 10, dt);
+    const shape = BOARDS[b.kind], lean = Math.atan2(dot(tall, R), dot(tall, N)), tip = clamp(lean * (BAL.bank + BAL.bankTurn * Math.abs(b.lean)) + b.lean * BAL.steer * RAD, -BAL.bankMost * RAD, BAL.bankMost * RAD) * (air ? 0.4 : 1), ahead = this.bend(F, shape.long * 0.46), behind = this.bend(F, -shape.long * 0.42);
+    const lift = air || under ? 0 : clamp((ahead - behind) * 0.5 / (shape.long * 0.44), -0.12, 0.3) + (FLOAT.nose + 0.14 * mind.much.land - 0.02 * clamp(b.speed / 12, 0, 1) - 0.05 * b.low * (1 - b.cover)) + (sat ? data.astride.nose * smooth(0.2, 1, sat) + this.astride.pitch : 0); this.roll = snap ? tip : damp(this.roll, tip + this.astride.roll, 14, dt); this.pitch = snap ? lift : damp(this.pitch, lift, 10, dt);
     const { nose, up, right, deck: d } = this; set(nose, F); set(right, R); set(up, N); turnVec(up, about(this.qa, F.x, F.y, F.z, this.roll), up); turnVec(right, this.qa, right); turnVec(nose, about(this.qa, right.x, right.y, right.z, this.pitch), nose); turnVec(up, this.qa, up);
-    this.touch = air ? smooth(0.5, 0, b.airTime > 0.05 ? this.height() : 0) : 1; const rise = shape.thick * 0.68 + Math.abs(Math.sin(this.roll)) * shape.wide * 0.07 + (air ? 0 : this.lump) + (air || under ? 0 : Math.max(0, (ahead + behind) * 0.2) + Math.max(0, lift - 0.015) * shape.long * 0.4); this.dive = snap ? rise : damp(this.dive, rise, 10, dt); d.x = N.x * this.dive; d.y = N.y * this.dive; d.z = N.z * this.dive;
+    this.touch = air ? smooth(0.5, 0, b.airTime > 0.05 ? this.height() : 0) : 1; const rise = shape.thick * FLOAT.deck + Math.abs(Math.sin(this.roll)) * shape.wide * FLOAT.rail + (air ? 0 : this.lump) + (air || under ? 0 : Math.max(0, (ahead + behind) * 0.2) + Math.max(0, lift - 0.015) * shape.long * FLOAT.tail), afloat = sat ? lerp(rise, this.astride.rise(shape, this.pitch), smooth(0.2, 1, sat)) : rise; this.dive = snap ? afloat : damp(this.dive, afloat, 10, dt); d.x = N.x * this.dive; d.y = N.y * this.dive; d.z = N.z * this.dive;
     // a flip turns board and body round the middle of both
     if (Math.abs(b.flip) > 1e-3) { const c = add(set(this.c, d), up, 0.55), q = about(this.qa, right.x, right.y, right.z, b.flip); spun(d, q, c); turnVec(nose, q, nose); turnVec(up, q, up); turnVec(s.tall, q, tall); } else set(s.tall, tall);
-    set(s.nose, nose); set(s.up, up); set(s.right, right); set(s.at, d); for (let i = 0; i < 2; i++) { const f = s.feet[i]!, o = data.feet.board[i] as [number, number, number]; f.x = o[0]; f.z = o[1]; f.turn = o[2]; f.y = deck(shape, f.x + Math.sin(f.turn * RAD) * 0.08, f.z + Math.cos(f.turn * RAD) * 0.08); } if (under) this.sink(b, m.t);
-    this.things(b); if (this.hold) mind.only(this.hold); else mind.update(dt, b, m.t, m.calm); solve(this.bones, mind.pose, s);
+    set(s.nose, nose); set(s.up, up); set(s.right, right); set(s.at, d); for (let i = 0; i < 2; i++) { const f = s.feet[i]!, o = data.feet.board[i] as [number, number, number]; f.x = o[0]; f.z = o[1]; f.turn = o[2]; f.y = deck(shape, f.x + Math.sin(f.turn * RAD) * 0.08, f.z + Math.cos(f.turn * RAD) * 0.08); f.free = 0; f.knee = KNEE; } s.sat = 0; if (sat) this.astride.place(s, shape, m.t); if (under) this.sink(b, m.t);
+    this.things(b); if (this.hold) mind.only(this.hold); else mind.update(dt, b, m.t, m.calm);
+    solve(this.bones, sat ? this.astride.over(mind.pose, m.t, dt, Math.atan2(s.right.z, s.nose.z) / RAD, this.glances(m.t), m.calm, snap) : mind.pose, s);
     this.hats(b, dt, m.t, snap); this.blow(b, dt, moved, m.calm, snap); this.fresh = false;
   }
   /** Reads the water around her. */
   private net(m: Now): void {
-    const { water: w, place: p } = this, o = m.board.o, n = o.n, much = smooth(0, 0.5, o.st.amp) * Math.min(1, o.st.amp); let i = 0; for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { const x = o.x + (c - 2) * STEP.x, z = o.z + (r - 2) * STEP.z, white = m.sea.point(x, z, this.c) * much, up = white > 0.01 ? white * boil(x, z, m.sea.t) : 0; if (i === (GRID * GRID - 1) / 2 * 3) this.lump = up; w[i++] = this.c.x - p.x + n.x * up; w[i++] = this.c.y - p.y + n.y * up; w[i++] = this.c.z - p.z + n.z * up; }
+    const { water: w, place: p } = this, o = m.board.o, n = o.n, much = smooth(0, 0.5, o.st.amp) * Math.min(1, o.st.amp); let i = 0; for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { const x = o.x + (c - 2) * STEP.x, z = o.z + (r - 2) * STEP.z, white = m.sea.point(x, z, this.c) * much, up = white > 0.01 ? white * boil(x, z, m.sea.t) : 0; if (i === (GRID * GRID - 1) / 2 * 3) { this.lump = up; const e = m.board.nose, l = BOARDS[m.board.kind].long * 0.36; if (white > 0.01) this.lump = Math.max(up, 0.65 * white * Math.max(boil(x + e.x * l, z + e.z * l, m.sea.t), boil(x - e.x * l, z - e.z * l, m.sea.t))) + FLOAT.foam * m.board.foam; /* she rides over the lumps, not through them */ } w[i++] = this.c.x - p.x + n.x * up; w[i++] = this.c.y - p.y + n.y * up; w[i++] = this.c.z - p.z + n.z * up; }
   }
   /** How high she is over the water, metres. */
   private height(): number { return -this.water[(GRID * GRID - 1) / 2 * 3 + 1]!; }
@@ -123,19 +126,19 @@ export class Rider {
     const w = this.a, to = 1 - Math.exp(-(3 + 11 * smooth(FALL.hat, FALL.hat + 0.35, u)) * dt); w.x = lerp(this.hat.x, p.x * near, to); w.z = lerp(this.hat.z, p.z * near, to); const y = this.afloat(w.x, w.z) + bob; w.y = u < 0.5 ? lerp(this.hat.y, y, 1 - Math.exp(-7 * dt)) : y; set(this.hat, w);
     const flat = about(this.qb, 0, 1, 0, u * 1.1); mul(flat, about(this.qa, 1, 0, 0, 0.1 * Math.sin(t * 2.6) + 1.5 * smooth(FALL.hat, 0.4, u)), flat); between(this.hatTurn, this.hatTurn, flat, 1 - Math.exp(-6 * dt)); p.x = lerp(p.x, w.x, away); p.y = lerp(p.y, w.y, away); p.z = lerp(p.z, w.z, away); between(q, q, this.hatTurn, away);
   }
-  /** Braid and hems: they come after her. */
+  /** Braid and hems: they come after her. The braid swings in her own place, where a push of the board is felt as weight. */
   private blow(b: Board, dt: number, moved: Vec3, calm: boolean, snap: boolean): void {
     const { bones: o, braid, braidWas, wind, hem, a, c } = this, wet = b.mode === 'under', head = o.q[B.head]!, root = turnVec(a, head, NAPE); add(root, o.p[B.head]!, 1); const V = this.seated ? 0 : 1;
-    const k = snap ? 1 : 1 - Math.exp(-5 * dt); wind.x += (-b.v.x * V - wind.x) * k; wind.y += (-b.v.y * 0.5 * V - wind.y) * k; wind.z += (-b.v.z * V - wind.z) * k;
-    if (snap) for (let i = 0; i <= BRAIDS; i++) { const q = braid[i]!; set(q, root); add(q, SKY, -LINK * i); set(braidWas[i]!, q); } else for (let i = 0; i <= BRAIDS; i++) { add(braid[i]!, moved, -1); add(braidWas[i]!, moved, -1); }
-    const steps = Math.max(1, Math.ceil(dt * 90)), h = dt / steps, g = wet ? 0.5 : BRAID.gravity, chest = o.p[B.chest]!, pel = o.p[B.pelvis]!, neck = o.p[B.neck]!, back = turnVec(this.b, o.q[B.chest]!, REAR); const from = set(c, braid[0]!), gust = calm ? 0.15 : 0.35;
+    const k = snap ? 1 : 1 - Math.exp(-5 * dt); const air = b.mode === 'air', way = air ? 1 : b.speed; wind.x += (-(air ? b.v.x : b.nose.x * way) * V - wind.x) * k; wind.y += (-b.v.y * 0.5 * V - wind.y) * k; wind.z += (-(air ? b.v.z : b.nose.z * way) * V - wind.z) * k; // the air of her own way over the water: that of the running wave would blow everything to its far side, where nobody sees it
+    if (snap) for (let i = 0; i <= BRAIDS; i++) { const q = braid[i]!; set(q, root); add(q, SKY, -LINK * i); set(braidWas[i]!, q); }
+    const steps = Math.max(1, Math.ceil(dt * 90)), h = dt / steps, G = BRAID.gravity / 9.81, felt = this.felt, light = V && !wet, gx = light ? -felt.x * G : 0, gy = light ? -felt.y * G : wet ? -0.5 : -BRAID.gravity, gz = light ? -felt.z * G : 0, chest = o.p[B.chest]!, pel = o.p[B.pelvis]!, neck = o.p[B.neck]!, back = turnVec(this.b, o.q[B.chest]!, REAR); const from = set(c, braid[0]!), gust = calm ? 0.15 : 0.35, down = this.along; down.x = 0; down.y = -1; down.z = 0; turnVec(down, o.q[B.chest]!, down); const hold = wet ? 0 : BRAID.hold;
     for (let n = 1; n <= steps; n++) {
       const f = n / steps, r = braid[0]!; r.x = lerp(from.x, root.x, f); r.y = lerp(from.y, root.y, f); r.z = lerp(from.z, root.z, f); set(braidWas[0]!, r); this.gusts += h;
-      for (let i = 1; i <= BRAIDS; i++) { const p = braid[i]!, w = braidWas[i]!, still = Math.exp(-(wet ? 5 : BRAID.calm) * h), x = (p.x - w.x) * still, y = (p.y - w.y) * still, z = (p.z - w.z) * still, blowing = BRAID.drag * (wet ? 0 : 1) * (1 + gust * Math.sin(this.gusts * 7.3 + i * 0.9)); set(w, p); p.x += x + wind.x * blowing * h * h; p.y += y + (wind.y * blowing - g) * h * h; p.z += z + wind.z * blowing * h * h; }
+      for (let i = 1; i <= BRAIDS; i++) { const p = braid[i]!, w = braidWas[i]!, still = Math.exp(-(wet ? 5 : BRAID.calm) * h), x = (p.x - w.x) * still, y = (p.y - w.y) * still, z = (p.z - w.z) * still, blowing = BRAID.drag * (wet ? 0 : 1) * (1 + gust * Math.sin(this.gusts * 7.3 + i * 0.9)); set(w, p); const lie = 0.05 + LINK * i * 0.97; /* its own weight on the cloth keeps it on her back, softly */ p.x += x + (wind.x * blowing + gx + (neck.x + down.x * lie + back.x * 0.15 - p.x) * hold) * h * h; p.y += y + (wind.y * blowing + gy + (neck.y + down.y * lie + back.y * 0.15 - p.y) * hold) * h * h; p.z += z + (wind.z * blowing + gz + (neck.z + down.z * lie + back.z * 0.15 - p.z) * hold) * h * h; }
       for (let it = 0; it < 4; it++) for (let i = 1; i <= BRAIDS; i++) {
-        const p = braid[i]!, w = braid[i - 1]!; let x = p.x - w.x, y = p.y - w.y, z = p.z - w.z; const l = Math.hypot(x, y, z) || 1, e = (l - LINK) / l; if (i === 1) { p.x -= x * e; p.y -= y * e; p.z -= z * e; } else { p.x -= x * e * 0.6; p.y -= y * e * 0.6; p.z -= z * e * 0.6; w.x += x * e * 0.4; w.y += y * e * 0.4; w.z += z * e * 0.4; }
+        const p = braid[i]!, w0 = braidWas[i]!, w = braid[i - 1]!; let x = p.x - w.x, y = p.y - w.y, z = p.z - w.z; const l = Math.hypot(x, y, z) || 1, e = (l - LINK) / l; if (i === 1) { p.x -= x * e; p.y -= y * e; p.z -= z * e; } else { p.x -= x * e * 0.6; p.y -= y * e * 0.6; p.z -= z * e * 0.6; w.x += x * e * 0.4; w.y += y * e * 0.4; w.z += z * e * 0.4; }
         // it lies on her back, not in it
-        const lowEnd = pel, ax = neck.x - lowEnd.x, ay = neck.y - lowEnd.y, az = neck.z - lowEnd.z, t = clamp01(((p.x - lowEnd.x) * ax + (p.y - lowEnd.y) * ay + (p.z - lowEnd.z) * az) / (ax * ax + ay * ay + az * az)); x = p.x - lowEnd.x - ax * t; y = p.y - lowEnd.y - ay * t; z = p.z - lowEnd.z - az * t; const thick = BRAID.back * smooth(1.12, 0.8, t) + 0.045, d = x * back.x + y * back.y + z * back.z; if (d < thick && Math.hypot(x, y, z) < thick + 0.06) add(p, back, (thick - d) * 0.7);
+        const lowEnd = pel, ax = neck.x - lowEnd.x, ay = neck.y - lowEnd.y, az = neck.z - lowEnd.z, t = clamp01(((p.x - lowEnd.x) * ax + (p.y - lowEnd.y) * ay + (p.z - lowEnd.z) * az) / (ax * ax + ay * ay + az * az)); x = p.x - lowEnd.x - ax * t; y = p.y - lowEnd.y - ay * t; z = p.z - lowEnd.z - az * t; const thick = BRAID.back * smooth(1.12, 0.8, t) + 0.045, d = x * back.x + y * back.y + z * back.z, beside = Math.sqrt(Math.max(0, x * x + y * y + z * z - d * d)), out = Math.min(BRAID.most, Math.max(0, thick - d) * BRAID.push) * smooth(0.24, 0.14, beside); add(p, back, out); add(w0, back, out); // laid there, not thrown off
       }
     }
     const { gc: d, gr: f, N: side } = this; for (let i = 0; i < BRAIDS; i++) { const p = braid[i]!, n = braid[i + 1]!; d.x = p.x - n.x; d.y = p.y - n.y; d.z = p.z - n.z; unit(d); unit(flatten(turnVec(f, head, AHEAD), d)); fromAxes(o.q[B.braid + i]!, cross(side, d, f), d, f); set(o.p[B.braid + i]!, p); }
@@ -150,11 +153,13 @@ export class Rider {
     const snap = !this.seated || this.fresh, { stand: s, mind, place, bones: o } = this, dt = Math.max(m.dt, 1e-4); this.seated = true; place.x = at.x; place.y = at.y; place.z = at.z; if (snap) { mind.still(); mind.only('seat'); } this.touch = 0;
     const front = this.F; front.x = Math.cos(at.yaw); front.y = 0; front.z = Math.sin(at.yaw); set(s.right, front); set(s.up, SKY); cross(s.nose, SKY, front); set(s.tall, SKY); s.at.x = s.at.y = s.at.z = 0; for (let i = 0; i < 2; i++) { const f = s.feet[i]!, q = data.feet.sand[i] as [number, number, number]; f.x = q[0]; f.z = q[1]; f.turn = q[2]; f.y = clamp(this.ground(m, at, s.nose, front, f.x, f.z), -0.12, 0.12); }
     let i = 0; for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { const x = (c - 2) * 1.2, z = (r - 2) * 1.2; this.water[i++] = x; this.water[i++] = this.ground(m, at, EAST, AHEAD, x, z); this.water[i++] = z; }
-    // a glance along the beach every 8 to 14 seconds, held for two or three
-    if (m.t > this.nextGlance || this.nextGlance > m.t + 20) { this.glanceAt = m.t; this.nextGlance = m.t + 11 + 3 * noise1(m.t * 3.1, 21); this.glance = (noise1(m.t * 5.3, 22) > 0 ? 1 : -1) * (38 + 14 * noise1(m.t, 23)); } const g = this.glance * smooth(0, 0.9, m.t - this.glanceAt) * smooth(3.4, 2.4, m.t - this.glanceAt);
-    mind.only('seat'); const p = mind.pose, breath = Math.sin((m.t * Math.PI * 2) / 4); p[W.gaze]! += g + 3 * noise1(m.t * 0.4, 24); p[W.look]! += 1.5 * noise1(m.t * 0.3, 25); p[W.bend]! -= 1.6 * breath; p[W.twist]! -= g * 0.12; p[W.fy]! += 0.006 * breath; p[W.by]! += 0.006 * breath; solve(o, p, s);
+    const g = this.glances(m.t); mind.only('seat'); const p = mind.pose, breath = Math.sin((m.t * Math.PI * 2) / 4); p[W.gaze]! += g + 3 * noise1(m.t * 0.4, 24); p[W.look]! += 1.5 * noise1(m.t * 0.3, 25); p[W.bend]! -= 1.6 * breath; p[W.twist]! -= g * 0.12; p[W.fy]! += 0.006 * breath; p[W.by]! += 0.006 * breath; solve(o, p, s);
     if (at.board) { const { yaw, lean, x, y, z } = at.board, d = this.deck; this.up.x = Math.cos(yaw); this.up.y = 0; this.up.z = Math.sin(yaw); set(this.nose, SKY); turnVec(this.nose, about(this.qa, this.up.x, 0, this.up.z, lean), this.nose); cross(this.right, this.nose, this.up); const half = BOARDS[m.board.kind].long / 2 - 0.26; d.x = x - at.x + this.nose.x * half; d.y = y - at.y + this.nose.y * half; d.z = z - at.z + this.nose.z * half; }
     this.blow(m.board, dt, NONE, true, snap); this.fresh = false; this.wasPlace.x = NaN;
+  }
+  /** Degrees she looks aside: a glance along the beach or the horizon every 8 to 14 seconds, held for two or three. */
+  private glances(t: number): number {
+    if (t > this.nextGlance || this.nextGlance > t + 20) { this.glanceAt = t; this.nextGlance = t + 11 + 3 * noise1(t * 3.1, 21); this.glance = (noise1(t * 5.3, 22) > 0 ? 1 : -1) * (38 + 14 * noise1(t, 23)); } return this.glance * smooth(0, 0.9, t - this.glanceAt) * smooth(3.4, 2.4, t - this.glanceAt);
   }
   private ground(m: Now, at: Seat, X: Vec3, Z: Vec3, x: number, z: number): number { const h = m.land(at.x + X.x * x + Z.x * z, at.z + X.z * x + Z.z * z) - m.land(at.x, at.z); return Math.abs(h) < 1 ? h : 0; }
 }

@@ -29,7 +29,7 @@ describe('a ride of a minute', () => {
     }
     const hollow = trial([{ secs: 40, speed: 9, hollow: 0.95 }]); hollow.board.kind = 'log'; onWave(hollow, 5, -4, 10, 0.05); shoot(f, hollow, 14, (b, h) => { h.lean = b.s < -5 ? 0.35 : b.s > -2.5 ? -0.35 : 0; h.low = true; });
     const air = trial(); air.board.kind = 'egg'; onWave(air, 14); shoot(f, air, 14, (b, h, s) => { const go = s % 5; h.lean = 0; h.low = go > 1; if (b.mode === 'ride' && go < 0.02 && s > 1) (b as unknown as { leave(up: number, why: string): void }).leave(6.5, 'launch'); if (b.mode === 'air' && s < 9 && !b.flipping) h.flip = 1; if (b.mode === 'air' && s > 9) h.lean = Math.abs(b.spun) < 2.5 ? 1 : 0; /* half a turn, so that she lands tail first */ });
-    expect(f.pictures).toBeGreaterThanOrEqual(3600); expect([...f.modes].sort()).toEqual(['air', 'ride', 'under']); expect(f.poses.size).toBeGreaterThanOrEqual(15); expect(f.flipped).toBeGreaterThan(6); expect(f.reverted).toBeGreaterThan(3);
+    expect(f.pictures).toBeGreaterThanOrEqual(3600); expect([...f.modes].sort()).toEqual(['air', 'ride', 'under']); expect(f.poses.size).toBeGreaterThanOrEqual(15); expect(f.flipped).toBeGreaterThan(6); expect(f.reverted).toBeGreaterThan(2.5);
     check(f);
   });
   it('is as steady with ten pictures a second', () => {

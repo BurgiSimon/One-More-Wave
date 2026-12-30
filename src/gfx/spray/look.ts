@@ -1,67 +1,75 @@
-// How drops and mist look. Art bible, section 5: broken water is white, warm where
-// the light meets it and cool in its own shade; it is brighter before the light;
-// at night it carries the glow of the water it came from.
+// How water in the air looks. Art bible, section 5: white, warm where the light
+// meets it and cool in its own shade; it glows when the light stands behind it,
+// because small drops throw light forward; at night it carries a little of the
+// glow of the water it came from. Nothing has a hard edge, nothing is a flat
+// piece, and nothing is big in the picture: what comes close to the eye fades.
 
 import { SKY_READ } from '../chunks.ts';
 import { ACROSS } from './shapes.ts';
+
+/** What the light makes of drops. `back` 0..1: the eye looks into the light. */
+export const SPRAY_LIGHT = SKY_READ + /* glsl */ `
+float before(vec3 d) { float c = max(dot(d, uKeyDir), 0.); return .45 * c * c + .55 * pow(c, 9.); }
+vec3 brightSpray(float back) { return mix(uFoamTint, uKey.rgb * min(uKey.a, 1.15), .42 * back) * mix(1., 1.42, back) * mix(1., .70, uNight); }
+vec3 darkSpray(float back) { return mix(mix(uFoamShade, uHaze, .30), uKey.rgb, .30 * back * (1. - uNight)) * mix(1., .74, uNight); }
+uniform vec3 uHer[3]; // the tail of her board, her body, the nose
+/** She is always seen: how much is left of water that flies between the eye and her or her board. */
+float clearOfHer(vec3 toEye) { float most = 0.; for (int i = 0; i < 3; i++) { vec3 h = uHer[i] - uEye; float far = length(h), on = dot(-toEye, h / far), wide = i == 1 ? 1.2 : .8; most = max(most, smoothstep(wide, wide * .5, length(-toEye - h / far * on)) * smoothstep(far + .3, far - .3, on)); } return 1. - .84 * most; }
+`;
 
 /** Where it is after its flight so far; the same sums as `Pool.where`. */
 const FLIGHT = /* glsl */ `
 in vec4 aBorn, aFly, aKind, aMore; uniform float uNow, uPixel; uniform vec2 uWind; uniform vec3 uPan; uniform vec2 uNearFade;
 vec3 flight(float age, out vec3 v) { float k = aKind.y, e = exp(-k * age); vec3 end = vec3(uWind.x, 0., uWind.y) * step(0., aKind.z) - vec3(0., aKind.z, 0.); v = end + (aFly.xyz - end) * e; return aBorn.xyz + end * age + (aFly.xyz - end) * (1. - e) / k; }
-/** 0..1: how much the eye looks into the light. */
-float before(vec3 d) { return smoothstep(.1, .98, dot(d, uKeyDir)); }
 `;
 const NOWHERE = 'gl_Position = vec4(2., 2., 2., 1.); return;';
 
-export const DROP_VERTEX = SKY_READ + FLIGHT + /* glsl */ `
-out vec2 vUv, vSun; out vec4 vCut; out vec3 vLight, vShade, vGlow;
+export const DROP_VERTEX = SPRAY_LIGHT + FLIGHT + /* glsl */ `
+out vec2 vUv; out vec4 vCut; out vec3 vLight, vShade, vGlow;
 void main() {
-  float age = uNow - aBorn.w, life = aFly.w; vUv = vSun = vec2(0.); vCut = vec4(0.); vLight = vShade = vGlow = vec3(0.); if (age < 0. || age >= life) { ${NOWHERE} }
+  float age = uNow - aBorn.w, life = aFly.w; vUv = vec2(0.); vCut = vec4(0.); vLight = vShade = vGlow = vec3(0.); if (age < 0. || age >= life) { ${NOWHERE} }
   vec3 v, p = flight(age, v), right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-  vec3 toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist; float torn = aMore.z, f = age / life;
-  // it opens as it flies, and tears while it opens
-  float size = aKind.x * mix(.62, 1.25, 1. - exp(-age * 3.2)), px = size * uPixel / dist, alpha = smoothstep(0., .035, age) * smoothstep(1., .80, f) * smoothstep(uNearFade.x, uNearFade.y, dist);
-  alpha *= clamp(px / 1.6, .12, 1.); size *= max(1., 1.6 / px); if (alpha <= .004) { ${NOWHERE} }
-  vec3 run = v - uPan; vec2 dir = vec2(dot(run, right), dot(run, up)); float fast = length(dir); dir = fast > .05 ? dir / fast : vec2(0., 1.); float longer = 1. + min(fast * .085, 1.1), thinner = 1. / sqrt(longer);
-  vec2 sun = vec2(dot(uKeyDir, right), dot(uKeyDir, up)); float seed = aKind.w * 64., turn = (fract(seed * 7.3) - .5) * mix(1.6, .25, smoothstep(1., 6., fast)); dir = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir;
-  vec2 q = position.xy; vec3 at = p + (right * dir.x + up * dir.y) * q.x * size * longer + (up * dir.x - right * dir.y) * q.y * size * thinner;
-  gl_Position = projectionMatrix * viewMatrix * vec4(at + V * size * .5, 1.);
-  float row = torn < .3 ? 0. : torn < .6 ? 1. : torn < .9 ? 2. : 3.; q.y *= fract(seed * 3.7) < .5 ? -1. : 1.; vUv = (vec2(floor(fract(seed) * ${ACROSS}.), row) + .5 + q * .5) / ${ACROSS}.;
-  vSun = vec2(dot(sun, dir), dot(sun, vec2(-dir.y, dir.x)) * (fract(seed * 3.7) < .5 ? -1. : 1.)) / max(length(sun), .35) * .016; vCut = vec4(mix(.20, .62, smoothstep(0., .85, age * (.6 + .8 * fract(seed * 1.9)))) - .1 * step(.9, torn), .07 + .30 * smoothstep(26., 5., px), alpha, smoothstep(7., 22., px));
-  // the side toward the light is bright, the foot of the cloud and whole lumps of it lie in shade
-  float back = before(-V), toward = dot(vec2(dot(at - p, right), dot(at - p, up)) / max(size, 1e-3), sun), lumps = noise(vec2(p.x + uOrigin.x + p.z * .6, p.y * 1.3 - uT * .8) * 1.15 + 5.) - .5;
-  float lit = clamp(aMore.x + clamp((p.y - aMore.w) * .11, 0., .25) + .15 * toward + .62 * lumps + .24 * (fract(seed * 5.1) - .5), 0., 1.);
-  vec3 bright = mix(uFoamTint, uKey.rgb * min(uKey.a, 1.2), .30 * back) * (1. + .14 * back), dark = mix(uFoamShade, uLip, .05 + .13 * back * (1. - uNight)); float dim = mix(1., .72, uNight);
-  vLight = airy(mix(dark, bright, smoothstep(.12, .62, lit)) * dim, toEye, 900.); vShade = airy(mix(dark, bright, smoothstep(.45, 1.1, lit)) * dim, toEye, 900.);
-  float bio = aMore.y * uGlow * exp(-age * .43); vGlow = vec3(.10, .52, 1.) * bio;
+  vec3 toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist; float torn = aMore.z, f = age / life, open = 1. - exp(-age * 3.4);
+  // a cluster opens as it flies: its drops draw apart and stay as small as they are
+  float size = aKind.x * mix(.45, 1.35, open), seen = size / dist;
+  // near the eye a tear hardly grows any more: its drops would turn into flakes. A share of the picture, so the same on every screen
+  size = dist * (seen < .016 ? seen : .016 + (seen - .016) * .22); float px = size * uPixel / dist, alpha = smoothstep(0., .04, age) * smoothstep(1., .72, f) * smoothstep(uNearFade.x, uNearFade.y, dist) * smoothstep(.12, .055, aKind.x / dist) * clearOfHer(toEye);
+  alpha *= clamp(px / 2.2, .10, 1.); size *= max(1., 2.2 / px); if (alpha <= .004) { ${NOWHERE} }
+  vec3 run = v - uPan; vec2 dir = vec2(dot(run, right), dot(run, up)); float fast = length(dir); dir = fast > .05 ? dir / fast : vec2(0., 1.); float longer = 1. + min(fast * .075, .95), thinner = 1. / sqrt(longer);
+  float seed = aKind.w * 64., turn = (fract(seed * 7.3) - .5) * mix(1.4, .16, smoothstep(1., 5., fast)); dir = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir;
+  vec2 q = position.xy; vec3 at = p + (right * dir.x + up * dir.y) * q.x * size * longer + (up * dir.x - right * dir.y) * q.y * size * thinner; gl_Position = projectionMatrix * viewMatrix * vec4(at + V * size * .5, 1.);
+  float row = torn < .3 ? 0. : torn < .6 ? 1. : torn < .9 ? 2. : 3.; q.y *= fract(seed * 3.7) < .5 ? -1. : 1.; vUv = (vec2(floor(fract(seed) * ${ACROSS}.), row) + .5 + q * .49) / ${ACROSS}.;
+  // the smallest drops go first; seen from far away they are one soft haze
+  vCut = vec4(mix(.02, .55, f * f) * step(torn, .9), mix(.95, .70, smoothstep(3., 16., px)), alpha, 0.);
+  float back = before(-V), lit = clamp(.30 + .55 * aMore.x + clamp((p.y - aMore.w) * .08, 0., .2), 0., 1.); vec3 bright = brightSpray(back) * (1. + .35 * back * step(.6, torn)), dark = darkSpray(back);
+  vLight = airy(mix(dark, bright, lit), toEye, 900.); vShade = airy(mix(dark, bright, lit * .45), toEye, 900.);
+  float bio = aMore.y * uGlow * exp(-age * .9); vGlow = vec3(.06, .36, .72) * bio;
 }`;
 export const DROP_FRAGMENT = /* glsl */ `
-uniform sampler2D uShapes; in vec2 vUv, vSun; in vec4 vCut; in vec3 vLight, vShade, vGlow;
+uniform sampler2D uShapes; in vec2 vUv; in vec4 vCut; in vec3 vLight, vShade, vGlow;
 void main() {
-  float thick = texture(uShapes, vUv).r, a = smoothstep(max(.03, vCut.x - vCut.y), vCut.x + vCut.y, thick) * vCut.z; if (a < .004) discard;
-  // each piece is bright toward the light and holds its own shade on the other side
-  float slope = thick - texture(uShapes, vUv + vSun).r; vec3 c = mix(vLight, vShade, smoothstep(.10, -.16, slope) * vCut.w); c = c * (1. - .30 * min(vGlow.b, 1.)) + vGlow * (.30 + .75 * thick) + vec3(.25, .30, .16) * vGlow.b * smoothstep(.55, .95, thick);
-  outColor = vec4(c, a);
+  vec2 t = texture(uShapes, vUv).rg; float a = smoothstep(vCut.x, vCut.x + vCut.y, t.r) * vCut.z; if (a < .004) discard;
+  outColor = vec4(mix(vShade, vLight, smoothstep(.12, .75, t.g + .25 * t.r)) + vGlow * (.35 + .65 * t.r), a);
 }`;
 
-export const MIST_VERTEX = SKY_READ + FLIGHT + /* glsl */ `
-out vec2 vQ; out vec4 vMist; out vec3 vLight, vShade, vGlow; out vec4 vEdge; 
+export const MIST_VERTEX = SPRAY_LIGHT + FLIGHT + /* glsl */ `
+out vec2 vQ; out vec4 vMist, vEdge; out vec3 vLight, vShade, vGlow;
 void main() {
   float age = uNow - aBorn.w, life = aFly.w; vQ = vec2(0.); vMist = vEdge = vec4(0.); vLight = vShade = vGlow = vec3(0.); if (age < 0. || age >= life) { ${NOWHERE} }
   vec3 v, p = flight(age, v), right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist;
   // a puff that fills a good part of the picture is a stain, not mist: it fades by how big it stands there
-  float f = age / life, size = aKind.x * mix(.55, 1.75, 1. - exp(-2.2 * f)), back = before(-V), alpha = aMore.z * mix(.82, 1., back) * smoothstep(0., .12, f) * smoothstep(1., .30, f) * smoothstep(uNearFade.x, uNearFade.y * 2.2, dist - size * .3) * smoothstep(2.6, 7.5, dist / size); if (alpha <= .003) { ${NOWHERE} }
-  vec3 run = v - uPan; vec2 dir = vec2(dot(run, right), dot(run, up)); float fast = length(dir); dir = fast > .05 ? dir / fast : vec2(1., 0.); float turn = (fract(aKind.w * 91.7) - .5) * 1.1; dir = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir; float longer = 1. + min(fast * .13, 1.5); vec2 q = position.xy;
+  float f = age / life, size = aKind.x * mix(.6, 1.9, 1. - exp(-2.4 * f)), back = before(-V), alpha = aMore.z * mix(.80, 1., back) * smoothstep(0., .14, f) * smoothstep(1., .25, f) * smoothstep(uNearFade.x, uNearFade.y * 2., dist - size * .4) * smoothstep(3., 9., dist / size) * clearOfHer(toEye); if (alpha <= .003) { ${NOWHERE} }
+  vec3 run = v - uPan; vec2 dir = vec2(dot(run, right), dot(run, up)); float fast = length(dir); dir = fast > .05 ? dir / fast : vec2(1., 0.); float turn = (fract(aKind.w * 91.7) - .5) * .8; dir = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir; float longer = 1.25 + min(fast * .15, 1.5); vec2 q = position.xy;
   vec3 at = p + (right * dir.x + up * dir.y) * q.x * size * longer + (up * dir.x - right * dir.y) * q.y * size / sqrt(longer); gl_Position = projectionMatrix * viewMatrix * vec4(at + V * size * .9, 1.);
-  float seed = aKind.w * 37.; vQ = q; vMist = vec4(fract(seed * 1.3), fract(seed * 2.9), age * .10, alpha); vec2 sun = vec2(dot(uKeyDir, right), dot(uKeyDir, up)); sun /= max(length(sun), .3); vEdge = vec4(dot(sun, dir), dot(sun, vec2(-dir.y, dir.x)), at.y - aMore.w, size * .55 + .12);
-  vec3 bright = mix(uFoamTint, uKey.rgb * min(uKey.a, 1.2), .35 * back) * mix(1., 1.4, back) * mix(1., .72, uNight), dark = mix(uFoamShade, uHaze, .35) * mix(1., .8, uNight); float lit = clamp(aMore.x, 0., 1.);
-  vLight = airy(mix(dark, bright, .4 + .6 * lit), toEye, 900.); vShade = airy(mix(dark, bright, .25 + .45 * lit), toEye, 900.); vGlow = vec3(.02, .22, .55) * aMore.y * uGlow * exp(-age * .43);
+  float seed = aKind.w * 37.; vQ = q; vMist = vec4(fract(seed * 1.3), fract(seed * 2.9), f, alpha); vec2 sun = vec2(dot(uKeyDir, right), dot(uKeyDir, up)); sun /= max(length(sun), .3); vEdge = vec4(dot(sun, dir), dot(sun, vec2(-dir.y, dir.x)), at.y - aMore.w, size * .6 + .15);
+  vec3 bright = brightSpray(back), dark = darkSpray(back); float lit = clamp(aMore.x, 0., 1.);
+  vLight = airy(mix(dark, bright, .45 + .55 * lit), toEye, 900.); vShade = airy(mix(dark, bright, .20 + .45 * lit), toEye, 900.); vGlow = vec3(.01, .10, .25) * aMore.y * uGlow * exp(-age * .9);
 }`;
 export const MIST_FRAGMENT = /* glsl */ `
-uniform sampler2D uClouds; in vec2 vQ; in vec4 vMist; in vec3 vLight, vShade, vGlow; in vec4 vEdge;
+uniform sampler2D uWeave; in vec2 vQ; in vec4 vMist, vEdge; in vec3 vLight, vShade, vGlow;
 void main() {
-  float r = length(vQ); if (r > 1.) discard; vec2 uv = vQ * .21 + vMist.xy + vec2(-vMist.z, 0.); vec2 n = texture(uClouds, uv).rg, m = texture(uClouds, uv + vEdge.xy * .05).rg; float body = n.r * .7 + n.g * .3, there = m.r * .7 + m.g * .3;
-  float a = smoothstep(.0, .75, (1. - r * r) * 1.15 - .35 + (body - .5) * 1.7) * (1. - r * r); a *= vMist.w * smoothstep(0., vEdge.w, vEdge.z); if (a < .002) discard;
-  float lit = clamp(.5 + dot(vQ, vEdge.xy) * .45 + (body - there) * 2.6, 0., 1.); outColor = vec4(mix(vShade, vLight, lit) + vGlow, a);
+  float r2 = dot(vQ, vQ); if (r2 > 1.) discard; // threads run along the flight; the cloud eats the rim away long before the circle ends
+  vec4 c = texture(uWeave, vQ * .16 + vMist.xy + vec2(-.05 * vMist.z, 0.)), t = texture(uWeave, vec2(vQ.y * .30, vQ.x * .13 - .06 * vMist.z) + vMist.yx); float body = c.b * .62 + t.g * .38;
+  float env = 1. - r2, a = smoothstep(.30 + .22 * vMist.z, 1.05, env * .72 + (body - .5) * 1.5 + .12) * env * (.72 + .5 * t.r); a *= vMist.w * smoothstep(0., vEdge.w, vEdge.z); if (a < .002) discard;
+  float lit = clamp(.45 + dot(vQ, vEdge.xy) * .4 + (body - .5) * 1.1, 0., 1.); outColor = vec4(mix(vShade, vLight, lit) + vGlow, min(a, vMist.w));
 }`;
