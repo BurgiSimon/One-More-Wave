@@ -72,7 +72,7 @@ export class Lens {
   /** The water below (x, z); the lip over the eye does not count. */
   /** The falling lip stands between the eye and the beach. */
   private behindLip(sea: Sea, line: number): boolean { const { eye: e, o } = this; sea.atLip(e.x, line, o); const { st } = o; return st.hollow > 0.3 && st.phase > 1.6 && st.phase < 4.6 && st.amp > 0.35 && e.z > o.p.z && o.p.y < e.y + 1.4 && e.z < o.sh.c + 1.5; }
-  private water(sea: Sea, x: number, z: number): number { const o = this.o, h = sea.heightAt(x, z, o), st = o.st; if (st.hollow > 0.25 && st.phase > 1.5 && st.phase < 4.75 && st.amp > 0.4 && o.s > -1 && z < o.sh.c + 1.5) return Math.min(h, 0.4); return h; }
+  private water(sea: Sea, x: number, z: number): number { const o = this.o, h = sea.heightAt(x, z, o), st = o.st; if (st.hollow > 0.25 && st.phase > 1.35 && st.phase < 4.75 && st.amp > 0.4 && o.s > (st.phase < 1.5 ? 6 : -1) && z < o.sh.c + 1.5) return Math.min(h, 0.4); return h; }
   private readonly o = spot();
   /** A point well ahead in the middle of the picture. */
   aim(): Vec3 { const c = Math.cos(this.pitch); return { x: this.eye.x + Math.cos(this.yaw) * c * 10, y: this.eye.y + Math.sin(this.pitch) * 10, z: this.eye.z + Math.sin(this.yaw) * c * 10 }; }

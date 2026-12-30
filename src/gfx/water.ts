@@ -137,7 +137,7 @@ void main() {
   if (mask > .002) {
     vec2 p = rest; float t = uT * .8; vec3 bump = vec3(noise(p * 1.9 + t) - .5, 0., noise(p * 1.9 + 40. - t) - .5) * 1.5 + vec3(noise(p * 6.1 - t) - .5, 0., noise(p * 6.1 + 71.) - .5) * .7 * nearer; vec3 fn = normalize(N + bump * mix(.35, 1., boil));
     float lump = noise(p * 1.9 + t) * .5 + noise(p * 4.7 - t) * .3 + f2.g * .3, dl = sat(dot(fn, uKeyDir) * .5 + .5) * mix(.45, 1., max(shade, lee * .7)); float crown = mix(1., smoothstep(.0, .5, h + lump * .5 - .1), boil);
-    vec3 fc = mix(uFoamShade, uFoamTint, smoothstep(.40, .98, dl * .62 + lump * .72 - .10) * crown); fc = mix(fc, uFoamTint * 1.04, .3 * to * max(boil, feather)); fc *= mix(1., .80, uNight);
+    vec3 fc = mix(uFoamShade, uFoamTint, smoothstep(.40, .98, dl * .62 + lump * .72 - .10) * crown); fc = mix(fc, uFoamTint * 1.04, .3 * to * max(boil, feather)); fc *= mix(vec3(1.), vec3(.50, .60, .74), uNight);
     c = mix(c, fc, mask * mix(.86, 1., boil));
   }
   // --- at night the water answers whoever stirs it

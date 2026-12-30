@@ -24,7 +24,7 @@ export class View {
       vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
       void main() { vec2 uv = vUv; if (uUnder > .01) uv += uUnder * .006 * vec2(sin(uv.y * 17. + uT * 2.1), cos(uv.x * 13. + uT * 1.7));
         vec3 c = texture(uTex, uv).rgb, b = texture(uSoft, uv).rgb; c += b * .12; vec2 q = (vUv - .5) * vec2(min(uSize.x / uSize.y, 1.9) * .62, 1.); float v = smoothstep(.35, 1.05, length(q) * 1.45);
-        c = mix(c, c * mix(vec3(.55, .60, .78), vec3(.9), .25), v * uVignette); c = srgb(tone(max(c, 0.))); c = mix(c, vec3(0.), uFade);
+        c = mix(c, c * mix(vec3(.55, .60, .78), vec3(.9), .25), v * uVignette); c = srgb(tone(max(c, 0.))); float grey = dot(c, vec3(.3, .55, .15)); c = max(mix(vec3(grey), c, 1.07), 0.); c = mix(c, c * c * (3. - 2. * c), .16); /* a little more body: a soft S, a touch of colour */ c = mix(c, vec3(0.), uFade);
         c += (hash(gl_FragCoord.xy + floor(uT * 12.) * 7.31) - .5) * .012; outColor = vec4(c, 1.); }`, { uTex: { value: null }, uSoft: { value: null }, uUnder: this.look.under, uVignette: this.look.vignette, uFade: this.look.fade, uSize: { value: new Vector2() } });
   }
   /** The last picture before the soft light, for whoever wants to know how bright a place is. */ get frame(): Texture | null { return this.target?.texture ?? null; }
