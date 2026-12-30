@@ -1,0 +1,37 @@
+// Hands that ride by themselves: behind the title, for "Just watch", and to test
+// every place in the sea. Relaxed on purpose: it trims, turns, takes the tube
+// when there is one, and swims on to the next wave.
+
+import { clamp, wrapAngle } from '../core/math.ts';
+import type { World } from '../world/world.ts';
+import type { Board, Hands } from './board.ts';
+
+type Plan = 'trim' | 'down' | 'bottom' | 'up' | 'cut' | 'back' | 'tube' | 'go';
+
+export class Ghost {
+  plan: Plan = 'go'; /** 0 only trims, 1 turns all the time. */ mood = 0.6; private left = 0; private look = 0; private goal: { x: number; z: number } | null = null; private turns = 0; private air = 0;
+  private readonly rnd: () => number; constructor(rnd: () => number) { this.rnd = rnd; }
+  think(b: Board, w: World, h: Hands, dt: number): void {
+    h.follow = 7; this.left -= dt; const st = b.o.st, face = b.mode === 'ride' && st.amp > 0.35 && b.s > -17 && b.s < 5 && b.foam < 0.5 && st.d < 60, way = Math.cos(Math.atan2(b.nose.z, b.nose.x)) >= 0 ? 1 : -1, to = b.side; // leaning `to` turns toward the wave while she rides with it
+    if (b.mode === 'air') { h.low = b.airLeft < 0.45 && b.airTime > 0.3; if (this.air === 0) this.air = this.rnd() < 0.35 ? (this.rnd() < 0.5 ? 1 : -1) : 0.001; h.lean = Math.abs(this.air) > 0.5 && b.airLeft > 0.25 ? this.air : 0; this.plan = 'trim'; this.left = 0.8; return; } this.air = 0;
+    if (b.mode === 'under') { h.lean = 0; h.low = false; this.plan = 'go'; return; }
+    if (b.mode === 'ride' && st.amp > 0.35 && st.d > -3 && st.d < 45 && b.s >= 2 && b.s < 13 && this.plan !== 'go') { h.low = false; h.lean = b.dive < 1.15 ? -to : 0; return; } // over the crest: turn back down the face
+    if (b.mode === 'ride' && st.amp > 0.35 && st.d < 1.5 && st.d > -13 && b.s > -15 && b.s < 5 && st.hollow < 0.5) { // the curl is at her heels: no turns, run for the shoulder
+      this.plan = 'trim'; this.left = 1.2; h.low = false; h.lean = way !== to ? to : clamp((b.dive - 0.3) * 1.6, -0.8, 0.8) * to; return;
+    }
+    if (!face) { this.travel(b, w, h, dt); return; }
+    if (this.plan === 'go') { this.plan = 'trim'; this.left = 1.5; }
+    const hollow = st.hollow > 0.6 && st.phase > 0.4 && st.d < 13 && st.d > -13; // a tube is coming: be low and still
+    if (hollow && this.plan !== 'tube' && this.plan !== 'cut' && this.plan !== 'back') { this.plan = 'tube'; this.left = 9 + this.rnd() * 4; } if (this.plan === 'tube') { const wrong = way !== to || b.dive > 0.95; h.lean = wrong ? to : 0; h.low = !wrong && this.left > 0 && st.hollow > 0.5; if (st.hollow < 0.45 || this.left < -2.5) { this.plan = 'trim'; this.left = 1; } return; }
+    if (this.plan === 'trim') { h.lean = 0; h.low = false; if (way !== to) h.lean = to; if (this.left < 0) { if (st.d < 4.5) this.left = 0.3; /* first some room, then a turn */ else if (st.d > 19 && b.s > -6) { this.plan = 'cut'; this.left = 1.7; } else if (this.rnd() < this.mood || this.turns < 1) { this.plan = 'down'; this.left = 1.6; } else this.left = 1.5 + this.rnd() * 2; } return; }
+    if (this.plan === 'down') { h.lean = to * (b.dive < 1 ? -0.7 : 0); h.low = b.s < -4; if (b.s < -6.2 || this.left < 0) { this.plan = 'bottom'; this.left = 1.8; } return; }
+    if (this.plan === 'bottom') { h.lean = to * 0.95; h.low = true; if (b.dive < 0.1 || this.left < 0) { this.plan = 'up'; this.left = 1.1; } return; }
+    if (this.plan === 'up') { h.low = false; const high = this.turns % 3 === 2 && st.d > 6; const over = b.s + b.climbing * (0.34 + 0.12 * clamp(-b.dive * 2, 0, 1)); h.lean = high ? to * 0.3 : over > -2 ? -to : to * (b.dive > -0.45 ? 0.35 : 0); if (this.left < 0 || (b.s > -1.5 && b.dive > 0.35)) { this.plan = 'trim'; this.turns++; this.left = 0.5 + this.rnd() * 2.2; } return; }
+    if (this.plan === 'cut') { h.low = true; h.lean = -to; if ((way !== to && b.dive < 0.5) || this.left < 0) { this.plan = 'back'; this.left = 2; } return; }
+    if (this.plan === 'back') { h.low = this.left > 1.2; h.lean = to; if ((way === to && b.dive < 0.4) || this.left < 0) { this.plan = 'trim'; this.left = 1.4; } }
+  }
+  private travel(b: Board, w: World, h: Hands, dt: number): void {
+    this.plan = 'go'; this.look -= dt; if (this.look < 0) { this.look = 0.5; const m = w.meet(b.p.x, b.p.z); this.goal = m; }
+    h.low = false; if (!this.goal) { h.lean = 0; return; } const want = Math.atan2(this.goal.z - b.p.z, this.goal.x - b.p.x), e = wrapAngle(want - Math.atan2(b.nose.z, b.nose.x)); h.lean = Math.abs(e) < 0.08 ? 0 : clamp(e * 1.4, -0.8, 0.8);
+  }
+}

@@ -1,0 +1,68 @@
+// The day ends on the sand: design/gdd/beach-and-print.md, rules 1, 2 and 8, criteria 1, 2, 9.
+import { beforeEach, describe, expect, test } from 'vitest';
+import { Ashore } from '../../../src/beach/ashore.ts';
+import { wrapAngle } from '../../../src/core/math.ts';
+import { keepIn } from '../../../src/core/store.ts';
+import { Game } from '../../../src/game/game.ts';
+import { SIZE, shortest } from '../../../src/sea/field.ts';
+import { FIRST } from '../../../src/world/first.ts';
+import { SEA, type Beach, type Layout } from '../../../src/world/layout.ts';
+
+const NOW = new Date(2026, 11, 30, 20, 0), RAD = Math.PI / 180, SAND = FIRST.beaches[0]!;
+beforeEach(() => { const box = new Map<string, string>(); keepIn({ getItem: (k) => box.get(k) ?? null, setItem: (k, v) => { box.set(k, v); }, removeItem: (k) => { box.delete(k); } }); });
+interface Out { game: Game; ashore: Ashore; step(sec: number, each?: () => void, dt?: number): void }
+/** A game in which she stands at (x, z) and rides with `speed` along `heading`; hour and lens as asked. */
+function near(x: number, z: number, heading: number, speed: number, o: { hour?: number; calm?: boolean; layout?: Layout; aspect?: number } = {}): Out {
+  const game = new Game(o.layout ?? FIRST), ashore = new Ashore(game, () => NOW); game.ghostly = false; game.clock.hour = o.hour ?? 17.5; if (o.calm) game.settings.set('lens', 'calm'); game.lens.aspect = o.aspect ?? 16 / 9; game.flow.go('play'); game.start(x, z, heading); game.board.u = { x: Math.cos(heading) * speed, y: 0, z: Math.sin(heading) * speed }; game.parts.push(ashore);
+  return { game, ashore, step(sec, each, dt = 1 / 60) { for (let t = 0; t < sec - 1e-6; t += dt) { game.step(dt); each?.(); } } };
+}
+/** Steers for the sand until it has her; returns the seconds it took, or -1. */
+const land = (o: Out, most = 60, to: Beach = SAND): number => { for (let t = 0; t < most; t += 1 / 60) { const { board: b, hands } = o.game; hands.lean = Math.max(-1, Math.min(1, 1.5 * wrapAngle(Math.atan2(shortest(to.z - 6 * Math.sin(to.yaw) - b.p.z), shortest(to.x - 6 * Math.cos(to.yaw) - b.p.x)) - Math.atan2(b.nose.z, b.nose.x)))); o.step(1 / 60); if (o.ashore.state !== 'sea') return t; } return -1; };
+/** Where something lies in the picture: shares from the top left; null behind the eye. */
+function seen(g: Game, x: number, y: number, z: number): { x: number; y: number } | null { const l = g.lens, dx = x - l.eye.x, dy = y - l.eye.y, dz = z - l.eye.z, f = { x: Math.cos(l.yaw) * Math.cos(l.pitch), y: Math.sin(l.pitch), z: Math.sin(l.yaw) * Math.cos(l.pitch) }, deep = dx * f.x + dy * f.y + dz * f.z; if (deep < 0.1) return null; const right = -dx * Math.sin(l.yaw) + dz * Math.cos(l.yaw), up = -dx * Math.cos(l.yaw) * Math.sin(l.pitch) + dy * Math.cos(l.pitch) - dz * Math.sin(l.yaw) * Math.sin(l.pitch), h = 2 * Math.tan((l.fov * RAD) / 2); return { x: 0.5 + right / deep / h / l.aspect, y: 0.5 - up / deep / h }; }
+const inside = (p: { x: number; y: number } | null, by = 0): boolean => !!p && p.x > -by && p.x < 1 + by && p.y > -by && p.y < 1 + by;
+
+describe('going in', () => {
+  const ways = [-150, -120, -90, -60, -30, 0, 30, 60]; // from straight out to along the shore on both sides
+  test.each(ways.flatMap((a) => [3, 12].map((v) => [a, v] as const)))('from %d degrees at %d m/s she sits 3.1 s after the sand has her', (deg, v) => {
+    const a = -Math.PI / 2 + ((deg + 45) * 0.7) * RAD, far = 34, x = SAND.x + Math.cos(a) * far * 0.6, z = SAND.z + Math.sin(a) * far, o = near(x, z, Math.atan2(SAND.z + 6 - z, SAND.x - x), v), t = land(o); expect(t).toBeGreaterThan(0); expect(o.game.flow.stage).toBe('beach'); const b = o.game.board; expect(b.p.y - o.game.world.land(b.p.x, b.p.z)).toBeLessThan(0.6); o.step(3.1); expect(o.ashore.state).toBe('sit'); expect(o.game.moment.seat).not.toBeNull(); const q = o.game.moment.seat!, w = o.game.world; expect(w.land(q.x, q.z)).toBeGreaterThan(0.35); const at = seen(o.game, q.x, q.y + 0.6, q.z); expect(at!.x).toBeGreaterThan(0.28); expect(at!.x).toBeLessThan(0.4); expect(inside(at)).toBe(true);
+  });
+  test('ten steps a second do the same', () => { const o = near(900, 890, Math.PI / 2, 8); for (let i = 0; i < 300 && o.ashore.state === 'sea'; i++) o.game.step(0.1); expect(o.ashore.state).toBe('slide'); o.step(3.2, undefined, 0.1); expect(o.ashore.state).toBe('sit'); });
+  test('over the seam of the repeating sea', () => { const o = near(900 + SIZE, 890 - SIZE, Math.PI / 2, 8); expect(land(o)).toBeGreaterThan(0); o.step(3.1); const q = o.game.moment.seat!; expect(Math.abs(q.x - 900 - SIZE)).toBeLessThan(5); expect(Math.abs(q.z - SAND.z + SIZE)).toBeLessThan(16); });
+  test('never away from the sand of a beach', () => { const o = near(985, 960, Math.PI / 2, 6); o.step(12); expect(o.ashore.state).toBe('sea'); const p = near(900, 1090, -Math.PI / 2, 8); p.step(14); expect(p.ashore.state).toBe('sea'); });
+  test('only the player ends a day', () => { const o = near(900, 890, Math.PI / 2, 8); o.game.flow.go('watch'); expect(o.game.flow.stage).toBe('watch'); expect(land(o, 20)).toBe(-1); });
+});
+
+describe.each(SEA.beaches)('$name', (sand) => {
+  test.each([-70, -25, 25, 70])('takes her from %d degrees off straight in, and sends her out again', (deg) => {
+    const a = sand.yaw + deg * RAD, x = sand.x + 34 * Math.cos(a), z = sand.z + 34 * Math.sin(a), o = near(x, z, a + Math.PI, 7, { layout: SEA }), { game } = o; expect(land(o, 60, sand)).toBeGreaterThan(0); o.step(3.1); expect(o.ashore.state).toBe('sit'); expect(game.world.land(game.moment.seat!.x, game.moment.seat!.z)).toBeGreaterThan(0.35);
+    o.ashore.hurry(); o.step(0.1); game.flow.go('play'); o.step(1.5); const b = game.board, rock = { d: 99, x: 0, z: 0 }, d = Math.hypot(shortest(b.p.x - sand.x), shortest(b.p.z - sand.z)); game.world.rock(b.p.x, b.p.z, rock); expect(o.ashore.state).toBe('sea'); expect(d).toBeGreaterThan(60); expect(d).toBeLessThan(130); expect(rock.d).toBeGreaterThan(8); expect(b.mode).not.toBe('under'); // off Long Sand a swell may lift her
+  });
+});
+
+describe('the look into the sky', () => {
+  test.each([[17.5, 16 / 9], [17.5, 9 / 16], [23, 16 / 9], [12, 4 / 3], [6.5, 16 / 9], [7, 21 / 9]])('hides the change at %d h, aspect %d', (hour, aspect) => {
+    const o = near(900, 890, Math.PI / 2, 9, { hour, aspect }); land(o); let was = o.ashore.set, changes = 0; const { game, ashore } = o;
+    const clear = (): void => { const b = game.board, s = ashore.spot!; for (const [px, py, pz] of [[b.p.x, b.p.y + 1.8, b.p.z], [s.seat.x, s.seat.y + 1.1, s.seat.z], [s.board.x, s.board.y + 2.2, s.board.z], [s.fire.x, s.fire.y + 1.2, s.fire.z], [game.world.layout.islands[0]!.x, 26, 1000]] as const) expect(inside(seen(game, px, py, pz), 0.02)).toBe(false); };
+    o.step(7, () => { if (ashore.t > 1.35 && ashore.t < 1.68) clear(); if (ashore.set !== was) { was = ashore.set; changes++; clear(); } }); expect(changes).toBe(1);
+  });
+  test('moves without a jump', () => { const o = near(900, 890, Math.PI / 2, 9); let l = { yaw: o.game.lens.yaw, pitch: o.game.lens.pitch, on: false }, worst = 0; land(o); o.step(7, () => { const n = o.game.lens; if (l.on) worst = Math.max(worst, Math.abs(wrapAngle(n.yaw - l.yaw)), Math.abs(n.pitch - l.pitch)); l = { yaw: n.yaw, pitch: n.pitch, on: true }; }); expect((worst / RAD) * 60).toBeLessThan(110); });
+  test('calm: a dissolve and nothing that moves', () => { const o = near(900, 890, Math.PI / 2, 9, { calm: true }); land(o); let dark = 0, yaws = new Set<number>(); o.step(6, () => { dark = Math.max(dark, o.ashore.fade); yaws.add(Math.round(o.game.lens.yaw * 1e4)); }); expect(dark).toBeGreaterThan(0.95); expect(o.ashore.fade).toBe(0); expect(yaws.size).toBe(2); });
+});
+
+describe('the evening', () => {
+  test('the print comes at 7.6 s by itself', () => { const o = near(900, 890, Math.PI / 2, 9); land(o); o.step(7.4); expect(o.game.flow.stage).toBe('beach'); o.step(0.4); expect(o.game.flow.stage).toBe('print'); });
+  test('or at a press, once she sits', () => { const o = near(900, 890, Math.PI / 2, 9); land(o); o.ashore.hurry(); o.step(2); o.ashore.hurry(); o.step(1); expect(o.game.flow.stage).toBe('beach'); o.step(0.2); expect(o.game.flow.stage).toBe('print'); });
+  test('a press in the moment of landing is still steering', () => { const o = near(900, 890, Math.PI / 2, 9); land(o); o.step(0.3); o.ashore.hurry(); o.step(4); expect(o.game.flow.stage).toBe('beach'); });
+  test('waits while the menu is open', () => { const o = near(900, 890, Math.PI / 2, 9); land(o); o.step(4); o.game.flow.cover('menu'); const t = o.ashore.t; o.step(10); expect(o.ashore.t).toBe(t); o.game.flow.cover('none'); o.step(4.2); expect(o.game.flow.stage).toBe('print'); });
+  test('without a ride there is no print to show', () => { const o = near(900, 890, Math.PI / 2, 9); land(o); expect(o.game.moment.day).toBeNull(); });
+  test('the sea goes on and the hour stands', () => { const o = near(900, 890, Math.PI / 2, 9); land(o); const t = o.game.world.sea.t, h = o.game.clock.hour; o.step(6); expect(o.game.world.sea.t - t).toBeGreaterThan(5.5); expect(o.game.clock.hour).toBe(h); });
+});
+
+describe('one more wave', () => {
+  const back = (calm = false, hour = 17.5): Out => { const o = near(900, 890, Math.PI / 2, 9, { calm, hour }); land(o); o.step(8); expect(o.game.flow.stage).toBe('print'); o.game.flow.go('play'); return o; };
+  test('she is in the rip, 60 to 120 m off, heading out, and steers after 0.9 s', () => { const o = back(), b = o.game.board, h = o.game.clock.hour; o.step(0.85); expect(o.ashore.steering).toBe(false); expect(o.game.moment.seat).toBeNull(); const d = Math.hypot(shortest(b.p.x - SAND.x), shortest(b.p.z - SAND.z)); expect(d).toBeGreaterThan(55); expect(d).toBeLessThan(125); expect(b.v.z).toBeGreaterThan(4); o.game.hands.lean = 1; const n = b.nose.z; o.step(0.03); expect(Math.abs(b.nose.z - n)).toBeLessThan(0.02); o.step(1); expect(o.ashore.state).toBe('sea'); expect(o.ashore.steering).toBe(true); expect(Math.abs(b.nose.z)).toBeLessThan(0.95); expect(Math.abs(wrapAngle(o.game.clock.hour - h))).toBeLessThan(0.05); });
+  test.each([false, true])('the lens is handed over without a jump (calm: %s)', (calm) => { const o = back(calm), l = o.game.lens; let last = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 0 }, far = 0, turn = 0, state = ''; o.step(4, () => { const same = state === 'sea' || (o.ashore.state === 'sea' && state === 'back'); if (same) { far = Math.max(far, Math.hypot(l.eye.x - last.x, l.eye.y - last.y, l.eye.z - last.z)); turn = Math.max(turn, Math.abs(wrapAngle(l.yaw - last.yaw)), Math.abs(l.pitch - last.pitch)); } last = { ...l.eye, yaw: l.yaw, pitch: l.pitch, fov: l.fov }; state = o.ashore.state; }); expect(state).toBe('sea'); expect(l.held).toBeNull(); expect(far).toBeLessThan(0.35); expect(turn).toBeLessThan(1.5 * RAD); });
+  test('neither beach nor she is in the picture when the place changes', () => { const o = back(); let was = true; o.step(2, () => { if (was && !o.ashore.set) { const b = o.game.board; expect(inside(seen(o.game, b.p.x, b.p.y + 1.8, b.p.z), 0.02)).toBe(false); } was = o.ashore.set; }); expect(was).toBe(false); });
+  test('and a second evening follows the first', () => { const o = back(); o.step(3); const { game } = o; game.start(900, 890, Math.PI / 2, game.world.sea.t); expect(land(o)).toBeGreaterThan(0); o.step(3.2); expect(o.ashore.state).toBe('sit'); });
+});

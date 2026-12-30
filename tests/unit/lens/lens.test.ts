@@ -1,0 +1,26 @@
+// The eye on a minute of the ghost's ride: accessibility-requirements.md row 1, art bible section 2.
+import { beforeAll, describe, expect, test } from 'vitest';
+import { wrapAngle } from '../../../src/core/math.ts';
+import { Game } from '../../../src/game/game.ts';
+import { spot } from '../../../src/sea/sea.ts';
+import { SEA } from '../../../src/world/layout.ts';
+
+const DEG = 180 / Math.PI;
+interface Ride { turn: number; low: number; high: number; lost: number; wet: number }
+/** One minute with a calm or a lively lens. */
+function ride(calm: boolean, aspect: number): Ride {
+  const g = new Game(SEA, 7), l = g.lens, at = spot(), o: Ride = { turn: 0, low: 1e9, high: 0, lost: 0, wet: 0 }; l.calm = g.clock.calm = calm; l.aspect = aspect; g.flow.go('watch'); g.startOnWave(SEA.start.x, SEA.start.z, 240, 1); let yaw = 0;
+  for (let i = 0; i < 3600; i++) {
+    g.step(1 / 60); const b = g.board, dx = b.p.x - l.eye.x, dy = b.p.y + 0.8 - l.eye.y, dz = b.p.z - l.eye.z, half = Math.tan(l.fov / DEG / 2);
+    if (i > 5) { o.turn = Math.max(o.turn, Math.abs(wrapAngle(l.yaw - yaw)) * DEG * 60); o.low = Math.min(o.low, l.fov); o.high = Math.max(o.high, l.fov); } yaw = l.yaw;
+    if (Math.abs(wrapAngle(Math.atan2(dz, dx) - l.yaw)) > Math.atan(half * aspect) || Math.abs(Math.atan2(dy, Math.hypot(dx, dz)) - l.pitch) > Math.atan(half)) o.lost++;
+    const h = g.world.sea.heightAt(l.eye.x, l.eye.z, at), roof = at.st.hollow > 0.25 && at.st.phase > 1.5 && at.st.phase < 4.75 && l.eye.z < at.sh.c + 1.5; if (l.under < 0.1 && !roof && l.eye.y < h) o.wet++; // under the lip the highest water is the roof
+  }
+  return o;
+}
+describe.each([['lying', 16 / 9], ['upright', 9 / 19.5]] as const)('the eye, screen %s', (_name, aspect) => {
+  let calm: Ride, lively: Ride; beforeAll(() => { calm = ride(true, aspect); lively = ride(false, aspect); }, 60_000);
+  test('calm: at most 40 degrees a second, and one field of view', () => { expect(calm.turn).toBeLessThanOrEqual(40.5); expect(calm.high - calm.low).toBeLessThan(0.01); });
+  test('lively: never a whip', () => { expect(lively.turn).toBeLessThan(100); });
+  test('she stays in the picture and the eye above the water', () => { for (const o of [calm, lively]) { expect(o.lost).toBeLessThan(36); expect(o.wet).toBe(0); } });
+});

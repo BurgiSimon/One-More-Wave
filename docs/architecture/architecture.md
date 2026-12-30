@@ -1,0 +1,50 @@
+# Architecture
+
+> Version 1.0 · Status: Approved (autonomous). Decisions: `adr-0001` to `adr-0007` beside this file. Rules in one page: `control-manifest.md`.
+
+## Layers
+```
+Foundation  src/core  math, seeded noise, storage          src/light  the hour and its colours
+Core        src/sea   surface, breaks, ground              src/ride   board, ghost      src/world  the place as a whole
+            src/gfx   water, foam, sky, picture            src/lens   the eye           src/game   one step after the other, stages, settings
+Feature     src/surfer   src/places   src/life   src/gfx/spray.ts   src/beach
+Presentation  src/sound   src/input   src/ui
+```
+A layer uses only layers above it in this list. Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound` runs in Node without a browser, and is tested there.
+
+## One step
+`Game.step(dt)`: hands or ghost -> board and sea at 120 Hz or finer -> lens -> clock -> light -> every part in this order: beach, places, life, surfer, spray, sound, screens, picture. A part implements `update(m: Moment)` (`src/game/moment.ts`), reads whatever it needs from `m`, and writes only to:
+
+| | who writes | who reads |
+|---|---|---|
+| `m.heard` | places, life | sound, captions |
+| `m.splashes` (whoever throws one also leaves its foam with `m.mark`) | places, life, surfer | spray |
+| `m.mark(...)` | anyone who stirs the water | foam map |
+| `m.seat`, `m.lens.held` | beach | surfer, lens |
+| `m.flow`, `m.settings` | screens, beach | everyone |
+
+Parts never import each other. What one needs from another goes through the moment.
+
+## World and picture
+- 1 unit = 1 m, y up, water at rest y 0. The swell comes from +z and runs to -z at 7 m/s: **the beach side is -z**. Riding along a wave with yaw 0 (toward +x) the wave stands on the right hand, the beach on the left.
+- The sea repeats every 2496 m in x and z (`SIZE`, `shortest()` in `src/sea/field.ts`). Things that stand somewhere are drawn at the copy nearest to her: `x = m.board.p.x + shortest(thing.x - m.board.p.x)`.
+- Drawn places are relative to the origin: `x - m.ox`, `z - m.oz`. The origin jumps by whole 64 m, so everything is placed anew each picture, and patterns fixed to the world use `uOrigin`.
+- A point on the water: `m.sea.at(x, line, s, out)` for a drop at rest, `m.sea.heightAt(x, z)` for what floats at a world place.
+- Colours are linear in shaders (`new Color('#..')` converts). Materials come from `shared.material(vertex, fragment, uniforms, options)`; `src/gfx/chunks.ts` (`COMMON`) gives noise, the light uniforms and `sat`. Light on solids, the same everywhere: soft two-step light, `uAmbient`, `uKeyDir`, `uKey` (rgb, a = strength), haze by distance toward the sky at the horizon.
+- The order in the picture: water and solids write depth, then the sky dome, then see-through things (spray, smoke, glow) without writing depth.
+
+## Budgets
+| | laptop, integrated graphics | three year old phone |
+|---|---|---|
+| a picture | 16 ms | 16 ms at a lower resolution |
+| simulation and parts (CPU) | 3 ms | 6 ms |
+| of that surfer / places / life / spray / sound / screens | .5 / .3 / .3 / .5 / .3 / .1 ms | twice that |
+| draw calls | 90 | 70 |
+| triangles without water | 60,000 | 40,000 |
+| start to first picture | 1.5 s | 3 s |
+| the whole page, compressed | 700 KB | |
+
+Nothing allocates in every step in the hot paths: keep scratch objects.
+
+## Looking at one part
+`dev/stage.ts` gives a small stage: `dev/<part>.html` and `dev/<part>.ts`, opened at `http://localhost:5199/dev/<part>.html`. `node tools/shots.mjs` and `node tools/film.mjs` take pictures of it (`--url=http://localhost:5199/dev/<part>.html`). Sound is rendered offline with `tools/listen.mjs`.

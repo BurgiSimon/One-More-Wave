@@ -1,0 +1,120 @@
+{
+  "$about": "How the game sounds. Meaning of every block: design/audio/sound-bible.md, the section named in brackets. Gains are dB, times are seconds unless they say ms. Every baked sound is brought to -23 LUFS by `factors`, which `node tools/listen.mjs --factors` measures: run it after changing a recipe.",
+
+  "mix": {
+    "$about": "[2, 7] Master and buses. volume: what the sliders give at 100. The compressor's own make-up is taken back by `makeup`. menu: while the menu stands over the sea.",
+    "volume": 3.9, "highpass": 28, "threshold": -6, "ratio": 20, "attack": 0.002, "release": 0.15, "makeup": -3.4, "straight": 0.7, "ceiling": 0.84,
+    "sea": -0.3, "music": -0.6, "ui": 0, "wake": 0.35, "nodes": [180, 130], "voices": [40, 24], "sliderTau": 0.02, "hush": 0.15,
+    "menu": { "seaLp": 600, "sea": -10, "music": -6, "in": 0.24, "out": 0.6 }, "press": -8, "sample": 2, "sampleMs": 250, "ladder": -1
+  },
+  "sea": {
+    "$about": "[3] Where and how loud. ref: metres at which a sound has lost 6 dB. curl: gain, how far apart its two sides stand near and far (`wide`), seconds to swap. All `Tau` in seconds.",
+    "tau": 0.06, "rate": 30, "pan": 0.85, "lpFar": 700, "lpNear": 14000, "lpRef": 22, "behind": 0.6,
+    "curl": { "ref": 9, "gain": 5.8, "size": 0.85, "sizePower": 1.5, "wide": [0.7, 0.1], "wideAt": [4, 60], "swap": 0.4, "stay": 0.8 },
+    "far": { "gain": -12, "most": -5, "ref": 120, "nearCurl": 200, "nearDip": -6 }, "face": { "gain": [-19, -11], "tilt": [0.05, 0.75], "pan": 0.35 },
+    "fresh": -7.5, "old": [-14, -12], "foamAt": 6, "wind": { "gain": -26, "perMs": 1.36, "most": -5, "f": 260, "fPerMs": 38, "base": 420, "pan": 0.33 },
+    "lap": { "gain": -12, "every": 2.2, "stops": 9 }, "breath": { "gain": -12, "lp": 300, "reach": 11 }, "lull": { "below": -36, "after": 6, "lap": 3, "breath": 2 },
+    "thump": { "gain": 3, "every": 1.3, "hollow": 0.4 }, "heave": { "gain": 0, "ahead": 1.6, "hollow": 0.6, "dip": -4, "within": 90 },
+    "tube": { "close": 0.3, "open": 0.06, "rest": -12, "lp": [16000, 2500], "ring": [[185, 6, 8], [330, 7, 6], [494, 8, 5]], "shelf": [5000, -6], "wall": -11, "wallLp": 1400, "echo": -8, "spit": 0, "spitAfter": 1 },
+    "under": { "until": 1.5, "lp": [16000, 420], "in": 0.06, "out": 0.3, "bubbles": [-6, -20], "bubblesFor": 2.5, "musicLp": 500, "music": -6 }, "bassDip": -6, "speed": 343,
+    "$live": "a loop must not be learnt by heart: its loudness [dB, changes a second] and its speed [share, changes a second] wander while it plays; `deep`: how much slower a bigger wave turns",
+    "live": { "curl": [2, 0.7], "far": [1.5, 0.3], "rate": [0.04, 0.07], "deep": 0.3 }
+  },
+  "board": {
+    "$about": "[4] The board. rail: gain at full push and 11 m/s. hum: base Hz, semitones it climbs with the load, beating at no load (Hz), gain at no load and what a full load adds.",
+    "rail": { "gain": 3, "power": 1.2, "speed": 11, "least": 0.1, "grain": [0.25, 0.5], "rate": [0.8, 0.035], "pan": 0.25, "off": 0.04 },
+    "hum": { "f": 220, "climb": 7, "beat": 7, "partials": [0.05, 0.015, 0.006], "lp": 900, "gain": -17, "more": 14, "from": 0.1, "tau": 0.04, "missed": -8, "missedLp": 400, "falling": 0.3 },
+    "stand": { "gain": -10, "more": 8, "from": 0.25 }, "launch": { "gain": -4, "drips": 6, "drip": -6 }, "air": { "sea": -5, "wind": 3, "tau": 0.1 },
+    "land": { "gain": -8, "more": 10, "full": 7, "slap": 4, "spray": 4 }, "fall": 2, "sand": 0
+  },
+  "world": {
+    "$about": "[6] Animals, bells, fire, shore: gain and ref. strikes: seconds of the three strikes of a bell, `softer` dB each.",
+    "bell": { "gain": -4, "ref": 60, "strikes": [0, 1.1, 2.9], "softer": -4 }, "gull": { "gain": -10, "ref": 20, "calls": [3, 5], "gap": [0.34, 0.6] }, "dolphin": { "gain": -8, "ref": 15 }, "whale": { "gain": -8, "ref": 40 }, "whaleSong": { "gain": -16, "ref": 40 }, "splash": { "gain": -6, "ref": 20 },
+    "fire": { "gain": -5, "ref": 8, "from": 5, "within": 160 }, "shore": { "gain": -6, "ref": 12, "within": 90 }
+  },
+  "music": {
+    "$about": "[5] One line of swell is 16 beats. bend: how much the beat may give way to meet the crest. human: spread of time (ms), loudness (dB) and pitch (cents). late: a note later than this is dropped.",
+    "beats": 16, "bend": 0.015, "stillAfter": 8, "offbeat": 0.56, "look": 0.3, "every": 60, "late": 0.03, "nearest": 0.15,
+    "human": { "nylon": 9, "keys": 7, "bass": 5, "bassLate": 8, "lead": 7, "drums": 4, "level": 1.5, "cents": 2, "roll": 16, "openRoll": 45 },
+    "gains": { "nylon": -4, "keys": -7, "pad": -11, "lead": -9, "bass": -1.5, "tap": -7, "kick": -9, "swirl": -16 }, "pans": { "nylon": -0.25, "keys": 0.25, "tap": 0.1, "swirl": -0.15 },
+    "highpass": 160, "send": -13, "drift": -3, "tube": -3, "homeGain": 1, "tubeLp": 1800, "kickDip": -3, "vibrato": [5, 6],
+    "keysAgain": -5, "bassAgain": -4, "drumsFrom": 2, "leadFrom": 4, "brightFrom": 8, "driftCharts": 3, "pauseBars": 8,
+    "ladder": ["A4", "B4", "D5", "E5", "F#5", "A5", "B5"], "below": ["D4", "E4", "F#4"], "firstRung": 3,
+    "beats1": { "kick": [0], "tap": [4], "swirl": [2, 6] }, "beats2": { "kick": [0, 5], "tap": [2, 6], "swirl": [2, 6] },
+    "parts": [
+      { "name": "dawn", "from": 4.5, "chart": "Cmaj9 Cmaj9 G/B G/B Am11 Am11 Em9 Em9", "open": "A7sus4", "pluck": "1..3..5.", "drums": 0, "lp": 1600 },
+      { "name": "morning", "from": 7.5, "chart": "Gmaj9 D/F# Em9 A9sus4 Gmaj9 D/F# Bm11 A13sus4", "open": "A9sus4", "pluck": "1.35.4.3", "drums": 1, "lp": 2600 },
+      { "name": "noon", "from": 11, "chart": "A6/9 A6/9 Gmaj7/A Gmaj7/A F#m7 Bm11 E9sus4 E9sus4", "open": "E9sus4", "pluck": "1..3..5.", "drums": 1, "lp": 3000 },
+      { "name": "afternoon", "from": 14, "chart": "Bm9 Gmaj9 D/F# A/C# Bm9 Em11 Gmaj7/A A9", "open": "Gmaj7/A", "pluck": "1.35.4.3", "drums": 2, "lp": 2400 },
+      { "name": "gold", "from": 16.5, "chart": "Gmaj9 Gmaj9 F#m7 F#m7 Em9 Em9 A13sus4 A9 Gmaj9 D/F# Em9 F#m7 Bm9 Bm11 Gmaj9 A13sus4", "open": "A13sus4", "pluck": "1.345.43", "drums": 2, "lp": 2200 },
+      { "name": "dusk", "from": 19, "chart": "Em9 Em9 Cmaj7#11 Cmaj7#11 Bm11 G/B Am11 E9sus4", "open": "E9sus4", "pluck": "1.345.43", "drums": 1, "lp": 1700 },
+      { "name": "night", "from": 20.5, "chart": "Gmaj7#11 Gmaj7#11 Bm11 Bm11 Em9 Em9 D/F# D/F# Gmaj9 Gmaj9 Cmaj7#11 Cmaj7#11 Em11 Em11 Asus2,4 Asus2,4", "open": "Asus2,4", "pluck": "1..3..5.", "drums": 0, "lp": 1300 }
+    ],
+    "home": { "name": "sand", "from": 0, "chart": "D6/9 D6/9 Gmaj7/D Gmaj7/D D6/9 D6/9 Bm11 A13sus4", "open": "A13sus4", "pluck": "1..3..5.", "drums": 0, "lp": 2000 },
+    "pivot": "Em9", "homeward": "A13sus4",
+    "chords": {
+      "Gmaj9": "G2 A3 B3 D4 F#4", "Gmaj7#11": "G2 B3 C#4 F#4 A4", "G/B": "B2 G3 D4 G4 B4", "Gmaj7/A": "A2 G3 B3 D4 F#4", "D/F#": "F#2 A3 D4 E4 A4", "F#m7": "F#2 A3 C#4 E4 A4", "Em9": "E2 G3 B3 D4 F#4", "Em11": "E2 G3 A3 D4 F#4",
+      "Bm9": "B2 A3 C#4 D4 F#4", "Bm11": "B2 A3 D4 E4 F#4", "Am11": "A2 G3 C4 D4 E4", "Cmaj9": "C3 G3 B3 D4 E4", "Cmaj7#11": "C3 G3 B3 E4 F#4", "A9": "A2 G3 B3 C#4 E4", "A/C#": "C#3 A3 B3 E4 A4", "A6/9": "A2 B3 C#4 E4 F#4", "E9sus4": "E2 A3 B3 D4 F#4",
+      "A7sus4": "A2 G3 D4 E4 A4", "A9sus4": "A2 G3 B3 D4 E4", "A13sus4": "A2 G3 D4 F#4 B4", "Asus2,4": "A2 A3 B3 D4 E4", "D6/9": "D2 A3 B3 E4 F#4", "Gmaj7/D": "D2 B3 D4 F#4 G4"
+    }
+  },
+
+  "loops": {
+    "$about": "[3] Endless sounds. layers: noise `of` a colour, `through` filters [shape, Hz, Q], `wander` and `tumble` [dB, new values a second], `same`: how much both ears hear the same. shower: drops a second. rate, small: samples a second on a laptop and on a phone.",
+    "roarRoll": { "secs": 9.7, "rate": 48000, "small": 32000, "seed": 1011, "layers": [
+      { "of": "brown", "gain": 1, "through": [["hp", 70], ["hp", 70], ["lp", 240]], "wander": [1.2, 1.1], "tumble": [2.4, 6.5], "same": 0.7 },
+      { "of": "pink", "gain": 0.9, "through": [["bp", 560, 0.55]], "wander": [1, 1.3], "tumble": [2.2, 5], "same": 0.35 },
+      { "of": "white", "gain": 0.05, "through": [["hp", 3200], ["lp", 9000]], "wander": [1.2, 2], "tumble": [3, 7], "same": 0.15 }] },
+    "roarThrow": { "secs": 7.9, "rate": 48000, "small": 32000, "seed": 12, "layers": [
+      { "of": "brown", "gain": 1.25, "through": [["hp", 70], ["hp", 70], ["lp", 300]], "wander": [1.2, 1.7], "tumble": [2.8, 9], "same": 0.7 },
+      { "of": "pink", "gain": 1.05, "through": [["bp", 1050, 0.55]], "wander": [1, 2], "tumble": [2.5, 8], "same": 0.35 },
+      { "of": "white", "gain": 0.1, "through": [["hp", 3200], ["lp", 9000]], "wander": [1.2, 3], "tumble": [3, 11], "same": 0.15 }] },
+    "far": { "secs": 11.3, "rate": 24000, "small": 16000, "seed": 1013, "layers": [{ "of": "brown", "gain": 1, "through": [["hp", 70], ["hp", 70], ["lp", 420]], "wander": [2, 0.5], "same": 0.3 }] },
+    "face": { "secs": 6.7, "rate": 48000, "small": 32000, "seed": 14, "layers": [{ "of": "pink", "gain": 1, "through": [["hp", 1400], ["bp", 2600, 0.4]], "wander": [1, 3], "same": 0.3 }] },
+    "wind": { "secs": 8.3, "rate": 24000, "small": 16000, "seed": 2015, "layers": [{ "of": "pink", "gain": 1, "through": [["bp", 420, 0.6]], "wander": [2, 0.7], "same": 0.3 }] },
+    "rail": { "secs": 5.3, "rate": 48000, "small": 32000, "seed": 16, "layers": [{ "of": "white", "gain": 1, "through": [["hp", 900], ["bp", 3100, 0.5]], "wander": [1, 5], "same": 0.5 }] },
+    "grain": { "secs": 4.7, "rate": 48000, "small": 32000, "seed": 6017, "grit": { "per": 150, "ms": 8, "f": [1600, 5000], "q": 7, "sigma": 4 } },
+    "fizzFresh": { "secs": 4.3, "rate": 48000, "small": 32000, "seed": 18, "shower": { "per": 1400, "f": [1400, 8000], "tau": [1.2, 4], "sigma": 5, "tilt": 0.7 } },
+    "fizzOld": { "secs": 6.1, "rate": 24000, "small": 24000, "seed": 3019, "shower": { "per": 160, "f": [900, 6000], "tau": [1.5, 9], "sigma": 5 } },
+    "bubbles": { "secs": 3.1, "rate": 16000, "small": 16000, "seed": 6020, "shower": { "per": 60, "f": [180, 900], "tau": [15, 60], "sigma": 5, "rise": 0.4 } },
+    "fire": { "secs": 6.3, "rate": 32000, "small": 24000, "mono": true, "seed": 4021, "layers": [{ "of": "brown", "gain": 1, "through": [["hp", 60], ["lp", 300]], "wander": [2, 1], "tumble": [2.5, 7] }], "pops": { "per": 7, "f": [800, 6000], "tau": [1, 6], "sigma": 6 } }
+  },
+
+  "shots": {
+    "$about": "[3, 4, 6, 7] Short sounds, `many` of each so that none is heard twice running, `spread` semitones apart. parts: `of` sine or a noise, `f` Hz from, to in `slide` ms; `up`, `hold`, `tau` ms to swell, stay and die; `wait` ms later; `from` dB at the start of the slide.",
+    "lap": { "many": 8, "spread": 0.9, "secs": 0.4, "rate": 24000, "seed": 40, "parts": [{ "of": "sine", "gain": 0.6, "f": [350, 620], "slide": 90, "up": 6, "tau": 34 }, { "of": "pink", "gain": 0.5, "f": [800], "q": 1, "up": 4, "tau": 60 }] },
+    "thump": { "many": 4, "spread": 0.7, "secs": 1.1, "rate": 24000, "seed": 50, "parts": [{ "of": "sine", "gain": 0.9, "f": [62, 42], "slide": 160, "up": 6, "tau": 120 }, { "of": "brown", "gain": 1.2, "f": [500], "shape": "lp", "up": 8, "tau": 180 }, { "of": "pink", "gain": 0.8, "f": [900], "q": 1, "up": 5, "tau": 90 }] },
+    "heave": { "many": 2, "spread": 1, "secs": 1.66, "rate": 24000, "seed": 60, "parts": [{ "of": "pink", "gain": 1, "f": [300, 950], "q": 1.2, "slide": 1600, "from": -12, "up": 120, "hold": 1480, "tau": 14 }] },
+    "stand": { "many": 3, "spread": 1, "secs": 0.36, "rate": 32000, "seed": 70, "parts": [{ "of": "pink", "gain": 1, "f": [500, 2400], "q": 1, "slide": 220, "up": 40, "hold": 110, "tau": 45 }] },
+    "launch": { "many": 3, "spread": 1, "secs": 0.36, "rate": 32000, "seed": 80, "parts": [{ "of": "pink", "gain": 1, "f": [700, 2600], "q": 1, "slide": 180, "up": 20, "hold": 90, "tau": 50 }] },
+    "body": { "many": 2, "spread": 1.5, "secs": 0.3, "rate": 24000, "seed": 90, "parts": [{ "of": "sine", "gain": 1, "f": [110, 70], "slide": 70, "up": 3, "tau": 45 }] },
+    "slap": { "many": 4, "spread": 1.2, "secs": 0.45, "rate": 32000, "seed": 100, "parts": [{ "of": "pink", "gain": 1, "f": [1500], "q": 0.7, "up": 2, "tau": 60 }] },
+    "spray": { "many": 3, "spread": 1, "secs": 1.4, "rate": 32000, "seed": 110, "parts": [{ "of": "white", "gain": 1, "f": [2500], "shape": "hp", "up": 25, "tau": 300 }] },
+    "plunge": { "many": 2, "spread": 2, "secs": 1.6, "rate": 24000, "seed": 120, "parts": [{ "of": "white", "gain": 1, "f": [3000], "shape": "lp", "up": 8, "tau": 350 }] },
+    "spit": { "many": 2, "spread": 2, "secs": 1.3, "rate": 32000, "seed": 130, "parts": [{ "of": "white", "gain": 1, "f": [3500], "q": 0.6, "up": 30, "tau": 250 }] },
+    "hiss": { "many": 1, "spread": 0, "secs": 2.6, "rate": 32000, "seed": 135, "parts": [{ "of": "white", "gain": 1, "f": [2600, 1500], "slide": 1200, "q": 0.6, "up": 40, "hold": 250, "tau": 480 }, { "of": "brown", "gain": 0.8, "f": [260], "shape": "lp", "up": 30, "tau": 380 }] },
+    "press": { "many": 2, "spread": 0.6, "secs": 0.16, "rate": 32000, "seed": 140, "parts": [{ "of": "sine", "gain": 1, "f": [420], "up": 1, "tau": 18 }, { "of": "sine", "gain": 0.5, "f": [1130], "up": 1, "tau": 8 }] },
+    "gull": { "many": 4, "spread": 1.2, "secs": 0.42, "rate": 24000, "seed": 150, "parts": [{ "of": "sine", "gain": 1, "f": [1100, 1650], "slide": 110, "up": 30, "hold": 60, "tau": 26, "harmonics": [1, 0.5, 0.16, 0.05] }, { "of": "sine", "gain": 0.9, "f": [1650, 1250], "slide": 210, "wait": 105, "up": 26, "hold": 130, "tau": 45, "harmonics": [1, 0.6, 0.18, 0.06] }] },
+    "breath": { "many": 3, "spread": 2, "secs": 0.6, "rate": 32000, "seed": 160, "parts": [{ "of": "white", "gain": 1, "f": [2500, 1700], "slide": 280, "q": 0.7, "up": 30, "hold": 130, "tau": 60 }] },
+    "blow": { "many": 2, "spread": 2, "secs": 2.2, "rate": 24000, "seed": 170, "parts": [{ "of": "pink", "gain": 1, "f": [900, 500], "slide": 1400, "shape": "lp", "up": 60, "hold": 700, "tau": 330 }] },
+    "shore": { "many": 2, "spread": 2, "secs": 6.4, "rate": 16000, "seed": 180, "parts": [{ "of": "pink", "gain": 1, "f": [900, 400], "slide": 6000, "q": 0.5, "up": 2000, "tau": 1300 }] },
+    "tap": { "many": 4, "spread": 0.8, "secs": 0.3, "rate": 32000, "seed": 190, "parts": [{ "of": "white", "gain": 0.8, "f": [2600], "q": 1.2, "up": 1, "tau": 28 }, { "of": "sine", "gain": 0.32, "f": [195], "up": 2, "tau": 35 }] },
+    "kick": { "many": 1, "spread": 0, "secs": 0.5, "rate": 24000, "seed": 200, "parts": [{ "of": "sine", "gain": 1, "f": [92, 72], "slide": 60, "up": 4, "tau": 70 }] },
+    "swirl": { "many": 4, "spread": 0.7, "secs": 1.7, "rate": 32000, "seed": 210, "parts": [{ "of": "white", "gain": 1, "f": [3400, 4600], "slide": 800, "q": 0.6, "up": 760, "hold": 60, "tau": 230 }] }
+  },
+  "bells": { "$about": "[6] Two are struck, the player bends them to five notes.", "midi": [76, 82], "secs": 5, "rate": 24000, "partials": [0.5, 1, 1.5, 2, 2.76, 4.07], "levels": [0.4, 1, 0.35, 0.4, 0.2, 0.1], "t60": [6, 4.5, 3, 2.2, 1.1, 0.5], "notes": [74, 76, 78, 81, 83] },
+  "songs": { "$about": "[6] What the whale sings at night: note numbers.", "secs": 6.5, "rate": 12000, "notes": [[57, 62, 64, 59], [64, 71, 64, 57], [59, 64, 62, 57]] },
+
+  "band": {
+    "$about": "[5] One buffer every `every` semitones from lowest to highest note number; `phone` replaces what a phone does with less.",
+    "nylon": { "from": 52, "to": 85, "every": 3, "secs": 2.4, "rate": 32000, "phone": { "every": 4, "to": 84, "rate": 24000 } }, "keys": { "from": 55, "to": 73, "every": 3, "secs": 3, "rate": 24000, "phone": { "every": 4, "to": 71 } },
+    "pad": { "from": 55, "to": 82, "every": 3, "secs": 4, "rate": 24000, "cents": [6, 8], "outer": 0.5, "phone": { "every": 4, "to": 83, "rate": 16000 } }, "bass": { "from": 38, "to": 50, "every": 3, "secs": 2.6, "rate": 16000 },
+    "$room": "only `piece` of the room's echo is baked; it goes round through a low pass `lp` for the rest, `join` seconds overlap",
+    "room": { "secs": 1.9, "small": 1, "piece": 0.25, "join": 0.012, "lp": 2600, "from": 5900, "to": 700, "rate": 48000 }, "cave": { "secs": 0.35, "from": 7000, "to": 1200, "rate": 48000 }
+  },
+
+  "factors": {
+    "large": {"roarRoll": -12.96, "far": -6.52, "face": -13.83, "wind": -12.25, "rail": -19.33, "roarThrow": -15.5, "grain": -3.64, "nylon.52": -10.19, "nylon.55": -11.61, "nylon.58": -11.25, "nylon.61": -9.65, "nylon.64": -11.34, "nylon.67": -9.77, "nylon.70": -8.64, "nylon.73": -8, "nylon.76": -7.87, "nylon.79": -5.03, "nylon.82": -4.73, "nylon.85": 1.81, "pad.55": -26.55, "pad.58": -27.19, "pad.61": -27.62, "pad.64": -28.45, "pad.67": -30.15, "pad.70": -31.41, "pad.73": -30.8, "pad.76": -28.3, "pad.79": -27.1, "pad.82": -28.6, "press.0": -6.58, "press.1": -6.6, "thump.0": -9.66, "thump.1": -11.4, "thump.2": -11.4, "thump.3": -11.29, "slap.0": -1.29, "slap.1": -1.17, "slap.2": -1.94, "slap.3": -1.94, "stand.0": -6.27, "stand.1": -6.08, "stand.2": -6.64, "heave.0": -7.66, "heave.1": -7.97, "lap.0": -4.89, "lap.1": -4.62, "lap.2": -5.21, "lap.3": -4.92, "lap.4": -5.15, "lap.5": -4.73, "lap.6": -4.75, "lap.7": -5, "body.0": -8.65, "body.1": -8.84, "launch.0": -6.06, "launch.1": -5.73, "launch.2": -6.32, "spray.0": -19.48, "spray.1": -19.38, "spray.2": -19.41, "plunge.0": -12.57, "plunge.1": -13.34, "keys.55": -17.17, "keys.58": -17.25, "keys.61": -17.31, "keys.64": -17.38, "keys.67": -17.48, "keys.70": -17.63, "keys.73": -17.85, "bass.38": -18.46, "bass.41": -18.93, "bass.44": -19.29, "bass.47": -19.56, "bass.50": -19.76, "kick.0": -10.21, "tap.0": -2.11, "tap.1": -2.08, "tap.2": -2.35, "tap.3": -2.22, "swirl.0": -18.95, "swirl.1": -19.15, "swirl.2": -19.2, "swirl.3": -19.29, "fizzOld": 7.56, "fizzFresh": 2.24, "bubbles": 6.26, "spit.0": -14.81, "spit.1": -14.94, "nylonBright.52": -14.38, "nylonBright.55": -15.67, "nylonBright.58": -12.12, "nylonBright.61": -12.69, "nylonBright.64": -12.73, "nylonBright.67": -11.91, "nylonBright.70": -11.56, "nylonBright.73": -4.87, "nylonBright.76": -7.3, "nylonBright.79": -5.76, "nylonBright.82": -7.67, "nylonBright.85": -6.94, "fire": -9.91, "hiss.0": -18.12, "gull.0": -23.06, "gull.1": -23.23, "gull.2": -23.49, "gull.3": -23.64, "breath.0": -13.38, "breath.1": -13.85, "breath.2": -14.46, "blow.0": -13.1, "blow.1": -12.88, "shore.0": -11.31, "shore.1": -11.74, "bell.76": -21.7, "bell.82": -22.21, "song.0": -21.63, "song.1": -21.78, "song.2": -21.63},
+    "small": {"roarRoll": -12.55, "far": -4.91, "face": -13.57, "wind": -12.17, "rail": -20.39, "roarThrow": -15.18, "grain": -4.86, "nylon.52": -11.06, "nylon.56": -10.95, "nylon.60": -8.52, "nylon.64": -12.73, "nylon.68": -9.6, "nylon.72": -6.95, "nylon.76": -6.91, "nylon.80": -7.11, "nylon.84": -1.64, "pad.55": -26.59, "pad.59": -27.39, "pad.63": -28.1, "pad.67": -30.19, "pad.71": -31.51, "pad.75": -29.27, "pad.79": -27.13, "pad.83": -29.37, "keys.59": -17.27, "keys.63": -17.36, "keys.71": -17.69, "fizzFresh": 2.18, "fire": -8.76}
+  }
+}

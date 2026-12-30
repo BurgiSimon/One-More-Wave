@@ -1,0 +1,24 @@
+// Bells and boats: they ride the real swell, the bell speaks now and then, and no boat lies where somebody rides.
+import { describe, expect, test } from 'vitest';
+import data from '../../../data/places.json' with { type: 'json' };
+import { along, courses, free } from '../../../src/places/sites.ts';
+import { SEA } from '../../../src/world/layout.ts';
+import { SEED, stage } from './stage.ts';
+
+describe('the bell', () => {
+  const s = stage(), b = SEA.buoys[0]!, lean: number[] = [], up: number[] = [], [least, most] = data.buoys.between as [number, number]; s.stand(b.x + 20, b.z); s.run(120, () => { const a = s.places.bells[0]!.at; lean.push(Math.hypot(a.leanX, a.leanZ)); up.push(a.y); }, 30);
+  test('speaks again and again, never sooner than four seconds', () => { expect(s.bells.length).toBeGreaterThan(8); s.bells.forEach((q, k) => { if (k) expect(q.t - s.bells[k - 1]!.t).toBeGreaterThanOrEqual(least - 0.05); }); const mean = (s.bells.at(-1)!.t - s.bells[0]!.t) / (s.bells.length - 1); expect(mean).toBeLessThan(most * 1.6); });
+  test('has its own note and stands where the design says', () => { for (const q of s.bells) { expect(q.note).toBe(b.note); expect(Math.hypot(q.x - b.x, q.z - b.z)).toBeLessThan(1); expect(q.strength).toBeGreaterThan(0); expect(q.strength).toBeLessThanOrEqual(1); } });
+  test('leans 15 degrees and sways, but never falls over', () => { const deg = lean.map((q) => (q * 180) / Math.PI), mean = deg.reduce((p, q) => p + q, 0) / deg.length; expect(mean).toBeGreaterThan(10); expect(mean).toBeLessThan(22); expect(Math.max(...deg)).toBeLessThan(49); expect(Math.max(...deg) - Math.min(...deg)).toBeGreaterThan(6); });
+  test('goes up and down with the swell', () => { expect(Math.max(...up) - Math.min(...up)).toBeGreaterThan(0.8); });
+  test('is not heard far away', () => { const n = s.bells.length; s.stand(b.x + 900, b.z); s.run(12, undefined, 20); expect(s.bells.length).toBe(n); });
+});
+
+test('a long pause and the slowest picture do no harm', () => { const s = stage(), b = SEA.buoys[0]!; s.stand(b.x + 12, b.z); s.run(20, () => { const a = s.places.bells[0]!.at; expect(Number.isFinite(a.y + a.leanX + a.leanZ)).toBe(true); expect(Math.abs(a.y)).toBeLessThan(6); }, 10); });
+
+describe('boats', () => {
+  const all = courses(SEA, SEED), o = { x: 0, z: 0, yaw: 0 }; test('are there: one off each beach, and some under sail', () => { expect(all.filter((c) => !c.pace).length).toBe(SEA.beaches.length); expect(all.filter((c) => c.pace).length).toBeGreaterThanOrEqual(1); });
+  test('never come near a wave that is ridden, a rock, a rip or a bell', () => { for (const seed of [1, 7, 23]) for (const c of courses(SEA, seed)) for (let t = 0; t < 900; t += 4) { along(c, t, o); expect(free(SEA, o.x, o.z)).toBeGreaterThan(12); } });
+  test('draw slowly past, their bows ahead', () => { for (const c of all.filter((q) => q.pace)) for (let t = 0; t < 600; t += 50) { along(c, t, o); const { x, z, yaw } = o; along(c, t + 1, o); const v = Math.hypot(o.x - x, o.z - z); expect(v).toBeGreaterThan(0.6); expect(v).toBeLessThan(3); expect(Math.cos(Math.atan2(o.z - z, o.x - x) - yaw)).toBeGreaterThan(0.99); } });
+  test('the same seed gives the same sea', () => { expect(courses(SEA, SEED)).toEqual(all); });
+});

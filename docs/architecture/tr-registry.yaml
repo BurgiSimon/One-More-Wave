@@ -1,0 +1,155 @@
+# Technical Requirement ID Registry
+#
+# PURPOSE: Persistent, stable IDs for every GDD technical requirement.
+# Prevents TR-ID renumbering across /architecture-review runs, which would
+# break story references.
+#
+# RULES:
+#   - IDs are PERMANENT. Never renumber, never delete (use status: deprecated).
+#   - Add new entries only at the END of each system's list.
+#   - When a GDD requirement is reworded (same intent): update `requirement`
+#     text and add a `revised` date. The ID stays the same.
+#   - When a requirement is removed from the GDD: set status: deprecated.
+#   - When a requirement is split or replaced: set
+#     status: "superseded-by: TR-[system]-NNN" with the new TR-ID(s), quoted:
+#     unquoted, the second colon makes the file invalid YAML.
+#
+# WRITTEN BY: /architecture-review (appends new entries, never overwrites)
+# READ BY:    /create-stories (embed IDs in stories)
+#             /dev-story (current requirement text before implementing)
+#             /story-done (look up current requirement text at review time)
+#             /story-readiness (validate TR-ID exists and is active)
+#             /create-epics (trace requirements to ADR coverage)
+#             /test-helpers (map requirements to tested systems)
+#             /adopt (brownfield audit: is the registry there)
+#             /create-architecture (reuses registered IDs in its baseline)
+#
+# ID FORMAT: TR-[system]-[NNN]
+#   [system] = a short lowercase slug for the system. It is an alias: the
+#   system's key (system_overrides and the like) is its GDD filename stem
+#   NNN = three-digit zero-padded sequence per system, starting at 001
+#
+# STATUS VALUES: active | deprecated | "superseded-by: TR-[system]-NNN"
+#
+# LAYOUT: the one shape .claude/scripts/registry.sh reads. requirements: holds
+#   a block list, or [] while it is empty. Each entry starts "- id: TR-..." with
+#   the dash at column 0, as in the examples (or 2, the same for every entry);
+#   its fields sit two columns past the dash. Quote a value that holds ": ". A
+#   line in any other shape is reported as unsupported layout, with its number.
+
+version: 1
+last_updated: "2026-12-30"
+
+requirements:
+- id: TR-riding-001
+  system: riding
+  gdd: design/gdd/riding.md
+  requirement: "The board rides the very surface that is drawn: position, speed and tilt come from the water under it, tube included"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-riding-002
+  system: riding
+  gdd: design/gdd/riding.md
+  requirement: "Two hands only: lean and low; the same rules on keys, mouse, touch and pad"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-riding-003
+  system: riding
+  gdd: design/gdd/riding.md
+  requirement: "Speed comes from height and from pumping; hands off she trims and never falls on an open face"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-sea-001
+  system: sea-and-places
+  gdd: design/gdd/sea-and-places.md
+  requirement: "A wave breaks where swell meets a reef and its curls run along the reef edges at the speed the sections give"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-sea-002
+  system: sea-and-places
+  gdd: design/gdd/sea-and-places.md
+  requirement: "The lip throws, lands and closes a tube that can be ridden, with no jump in the surface between two pictures"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-sea-003
+  system: sea-and-places
+  gdd: design/gdd/sea-and-places.md
+  requirement: "The sea has no edge: it joins up with itself, and nothing gives the seam away"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-sea-004
+  system: sea-and-places
+  gdd: design/gdd/sea-and-places.md
+  requirement: "Islands stop the swell and leave quiet water behind them; reefs hold it back and bend it"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-sea-005
+  system: sea-and-places
+  gdd: design/gdd/sea-and-places.md
+  requirement: "Wherever she is let go, the next breaking wave is found within the time the document gives"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-clock-001
+  system: clock-and-light
+  gdd: design/gdd/clock-and-light.md
+  requirement: "The hour moves only while a breaking wave carries her, and everything that answers the hour reads the one clock"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-clock-002
+  system: clock-and-light
+  gdd: design/gdd/clock-and-light.md
+  requirement: "Light of any hour is a blend of the table of hours, without steps, midnight included"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-clock-003
+  system: clock-and-light
+  gdd: design/gdd/clock-and-light.md
+  requirement: "Hour, way of the light, place and the rides of the day are kept between visits"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-beach-001
+  system: beach-and-print
+  gdd: design/gdd/beach-and-print.md
+  requirement: "A day ends on sand and becomes a print that can be kept and saved as a picture"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-art-001
+  system: art
+  gdd: design/art/art-bible.md
+  requirement: "Foam tears into lace and drifts with the water; white is broken water only"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-art-002
+  system: art
+  gdd: design/art/art-bible.md
+  requirement: "She stays the clearest thing in the picture at every hour"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-sound-001
+  system: sound
+  gdd: design/audio/sound-bible.md
+  requirement: "All sound is made by code and answers the wave, the board and the hour within a tenth of a second"
+  created: 2026-12-30
+  revised: ""
+  status: active
+- id: TR-ux-001
+  system: screens
+  gdd: design/ux/screens-and-words.md
+  requirement: "Every screen works with keys, pad, touch and a screen reader, upright and lying"
+  created: 2026-12-30
+  revised: ""
+  status: active

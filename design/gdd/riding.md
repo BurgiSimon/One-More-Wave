@@ -1,0 +1,106 @@
+# Riding
+
+> Status: Approved (autonomous). Speeds, load, trim, turns, tube, launches and pops were run as a model on the real `src/sea` surface. Foam, floater, falls, tricks and devices are first guesses.
+
+## Overview
+One board on one moving surface, two inputs: **lean** (-1..1, + turns the board to its own right) and **low** (held or not). Gravity drives; water resists little along the board, much across it, so speed is slope. Standing up is worth the load you stand up into.
+
+## Player Fantasy
+The water and I agree, and it gives back what I put in.
+Hands off it is already lovely; done well, it sings.
+
+## Detailed Rules
+`V` speed over the water, m/s. `s` metres behind the crest, at rest: trough -11, middle -3.5, lip 0.5. `d` metres ahead of the curl. `L` load in g. `S` smoothstep. "To the wave" is up the face.
+
+**1. Step.** 120 Hz, drawn in between. The board owns a resting place. `w` = how the surface there moves; `u = v - w`, laid onto the surface, takes the forces and moves the resting place. She leaves the water only by rules 7, 8, 10.
+
+**2. Hands off** (|lean| < 0.08 for 0.1 s) she keeps a height on any face, higher when the curl is near (Formula 4). On the flat she runs straight.
+
+**3. The load rule.** Low charges in 0.35 s; letting go adds speed (Formula 3). On flat water nothing. Shown at once: body up in 0.16 s, rail spray, a rising note, all scaled by the speed won.
+
+**4. Moves**
+
+| move | hands | result |
+|---|---|---|
+| bottom turn | low, lean to the wave below `s` -6, let go climbing | L 2.4 to 2.8, +2.5 to 5.5 m/s, at the lip 1.4 to 1.7 s after the turn starts |
+| pump | the same, small, every 2 to 3 s | L 1.6 to 2, +1 m/s on average |
+| off the lip | lean away above `s` -2.2, nose up | turn rate x 1.7, spray |
+| cutback | low, lean away | faces the curl in 1.1 s, speed kept; needs `d` 12 |
+| floater | at the lip, `d` < 3, too slow to launch | slides on the broken crest (`s` 2.5) up to 1.4 s, drag x 0.5, drops in as a landing |
+| over the back | climb past `s` 4 elsewhere | the wave leaves without her |
+
+**5. Tube.** Covered: `d` -1 to -14, hollow 0.45 or more, `s` -8 to 1. *Relaxed:* low and still on a breaking face is the stall: drag x 2.4 until covered, then drag trims itself to hold `d` -4.5 while the section stays hollow; standing up lets her out in 1 to 2.5 s. *Skilled:* any lean ends that help; high is fast and out, low is slow and deep. Behind `d` -10.5 the blast pushes 3 m/s²; behind -14.5 it falls in. *The end:* when the hollow part fades below 0.9 of its widest, the same blast breathes her out; low and still is never punished.
+
+**6. Out of place.** *Ahead* (`d` > 14): hands off sinks to slower water and the curl hurries; past 34 it is only a hill. *Foam* (`d` < -14 or whiteness > 0.5, not in a tube): shoved beachward at 4 m/s, `V` 8 at most; hands off it rolls under her within 4 s, leaning to the beach rides it. Never a fall.
+
+**7. Lip launch.** At `s` 0.5, nose 9° up, climbing 6 m/s or more against the wave, not leaning away: 1.0 to 1.7 s of air (Formula 6), down on the face at `s` -4.
+
+**8. Open swell.** Hands off on a front slope `V` 7.5 to 9, 4 to 6.5 along the line; pumped 9.5 to 12, 8 to 9 along: 250 m of deep water in 30 s. Rising over a swell at `V` 7 or more, letting go within 8 m of its top pops her: 0.6 to 1.3 s.
+
+**9. Air.** Lean spins toward `8 * lean` rad/s, following at 7/s. Low grabs, spin x 1.25. Up or Down: one full flip, back or forward, in 0.75 s, only with 0.8 s left; it finishes itself. In the last 0.3 s she turns up to 50° toward nose or tail first.
+**Landing** never fells. `e` degrees off keeps `1 - 0.4 * S(30, 90, e)` of `V`, 15 at most; over 60° halves lean for 0.5 s. Touchdown sets `L* = 1 + 0.28 * impact` for 0.35 s: low, let go, surge.
+
+**10. The soft fall.** Only: falling lip on her head (hollow 0.45 or more, edge within 0.5 m; under the roof only when she climbs into it, `s` above -1.2), tube falling in, rock above 6 m/s. Heading out to sea with low held she ducks any lip, `V` x 0.7.
+
+| s | |
+|---|---|
+| 0 | hands off, body rolls, lens 0.4 m under, green, sound muffled |
+| 1.6, 2.2 | the hat comes up; she rises under it |
+| 3.0 | on the board, `V` 6.5, nose as before but clear of rock; input since 2.6 counts |
+
+**11. Rock, sand, rips.** From 4 m off rock pushes out, up to 12 m/s²; a fall puts her 10 m off. Sand: `beach-and-print.md`. A rip is water moving 3.5 m/s to +z, 24 m wide, 6 m soft edges.
+
+**12. Devices** (keys and thresholds: `../ux/interaction-patterns.md`). Low sinks at 9/s, rises at 14/s.
+
+| | lean target | follows |
+|---|---|---|
+| keys | ±1 | 12/s, back 14/s |
+| mouse | way from rest / 16% of picture width; rest creeps to the hand, 0.6/s, while \|lean\| < 0.25 | 18/s |
+| thumb | (px - 6) / 64; past full the origin follows | 18/s |
+| pad | `x^1.5` past the dead zone | 20/s |
+
+Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Down, S, or stick up/down past 0.6 flips, and Down is not low; touch has no flip. Comfort "Lean": Soft turns x 0.75, Quick x 1.2.
+
+**13. Boards** (turn, drag, spin): Egg 1, 1, 1. Fish 1.12, 1.06, 1.15. Log 0.8, 0.85, 0.7.
+
+## Formulas
+1. **Water.** Along: `dV/dt = gravity along - k V² + surge`, `k = mix(0.009, 0.022, S(0.15, 0.6, amp) * S(-13, -8, s)) * stall`. Sideways speed dies at 10/s, 97% of it returns along the board. Below 5.5: +1.6 m/s².
+2. **Turn.** `rate = lean * min(2.8, g A / max(V, 5))`, `A = mix(1.4, 2.3, low)`, followed at 14/s. Radius `V² / (g A)`: at 12 m/s 10.5 m, low 6.4 m.
+3. **Load.** `L = hypot(water's push out of the surface, its push across the board) / g`, smoothed at 20/s. `L*` = largest in 0.2 s (`amp` < 0.3: 1 s). `won = min(5.5, 3.6 * charge * H * (L* - 1))` over 0.28 s, `H = S(2°, 8°, steepest slope in 0.4 s)`. L* 1.7: 2.5; 2.5: 5.4.
+4. **Trim.** `climb = clamp(s* - s, ±3.5)`, `rate = clamp(0.4 * (climb - ds/dt), ±1)` to the wave. `s* = mix(-2.4, -5.8, S(4, 18, d))`; low -3.6; open swell -1. Zone `s` -16 to 4, and up to 9 over the crest while the nose is no more than 20° over the line and the curl is not past her: hands off never lose a gentle wave over its back (open: -14 to 6, `V` > 6). Nose 20° over to 72° under the line; `V` < 6.5: 46° under or more.
+5. **The curl waits.** `e = d - 8` (stalling or covered: `d + 4.5`). Curl speed x `1 + clamp(0.02 * (e - 6), 0, 0.15)` for `e` > 0, else `1 + clamp(0.03 * (e + 2), -0.15, 0)`.
+   Low, |lean| < 0.25, breaking face: `stall = 1 + 1.4 p`, `p = 1` for `d` > 2, else `clamp((d + 4.5) / 3, -0.65, 1)`; otherwise 1.
+6. **Launch.** `vy = min(7.2, 3.2 + 0.45 * (climbing speed - 6))`, `T = (vy + sqrt(vy² + 2g * 2.2 amp)) / g`; 95% of the speed along stays; across, what reaches the face at `T`. **Pop:** `vy = max(0, vy) + charge * min(5, 1.5 + 10 * (L* - 1))`.
+
+## Edge Cases
+- Two curls meet over her: the foam rule.
+- Low held for ever: a slow, safe rider, no surge.
+- Landing on foam or behind the crest: a normal landing.
+- Frame over 100 ms: 12 steps, the rest dropped.
+- Focus or touch lost: lean 0, low off, no surge.
+
+## Dependencies
+Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; from reefs, hollow sections at 9.5 to 12 m/s. Gives lens, body, foam, sound, clock, print: `V`, heading, `s`, `d`, side, `L`, charge, `rail = clamp01(push across / 2.3 g)`, cover, foam, air time left, spin, flip, grab; events surge, offLip, launch, land, tubeIn, tubeOut, fall, up.
+
+## Tuning Knobs
+| name | value | safe range | what it does |
+|---|---|---|---|
+| `kFace` | 0.022 | 0.018 to 0.026 | speed on the face |
+| `kFlat` | 0.009 | 0.007 to 0.013 | length of a glide |
+| `turnStand`, `turnLow` | 1.4, 2.3 g | 1.1 to 1.7, 1.9 to 2.7 | tightness |
+| `surge` | 3.6 | 2.8 to 4.2 | worth of good timing |
+| `loadMemory` | 0.2 s | 0.12 to 0.3 | forgiveness |
+| `stall` | 2.4 | 1.8 to 2.6 | time to be covered |
+| `kind` | 0.15 | 0.1 to 0.15 | how much the curl waits |
+
+## Acceptance Criteria
+1. No input, curls 8 to 12 m/s, line reaching her at `d` 4 to 35: riding within 3 s, `d` 3 to 18 after 15 s, no fall.
+2. Low and still from `d` 8, curls 9.5 to 12: covered in 3.5 s, then `d` -6 to -3 to the section's end.
+3. Bottom turn bot: lip in 1.2 to 1.8 s, `won` 2.5 or more. On the flat: under 0.1.
+4. Small pumps average 0.7 m/s or more over hands off.
+5. Flat: 12 to 6.5 m/s takes 6 to 9 s and 55 m or more.
+6. Open swell: hands off for 60 s never under 7; pumped 250 m in 35 s.
+7. 500 launches, random lean: all land standing, 0.9 to 1.8 s of air.
+8. Key to first drawn turn 50 ms; 63% of full rate in 170 ms.
+9. Random hands, 10 min: 6 falls or fewer; no hands: none. Fall to steering 3.0 s ± 0.05.
+10. 30, 60, 144 Hz give the same track; board within 2 cm of the drawn water.
