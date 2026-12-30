@@ -41,3 +41,6 @@ test('the rides of a visit go on in the next one', () => {
   const a = new Recorder(), line = { way: 1, n: 3, data: pack([0, 20, 45].map((v, i) => ({ a: v, h: 2, lip: 4, rail: 0.2, hour: 17.5 + i * 0.1, flags: 0 }))) }; a.restore([line, { way: -1, n: 1, data: '' }]);
   expect(a.rides).toBe(1); expect(a.keep().rides).toEqual([line]); expect(a.keep().from).toBeCloseTo(17.5, 1); const day = a.end('Gull Island', new Date(2026, 11, 30))!; expect(day.to).toBeCloseTo(17.7, 1); expect(a.keep()).toEqual({ rides: [], from: null });
 });
+test('a damaged ride of the last visit is left out, the others stay', () => {
+  const a = new Recorder(), good = { way: 1, n: 3, data: pack([0, 20, 45].map((v) => ({ a: v, h: 2, lip: 4, rail: 0.2, hour: 17.5, flags: 0 }))) } as const; a.restore([{ way: 1, n: 3, data: '%%%' }, good, { way: 1, n: 1, data: '' }]); expect(a.keep().rides).toEqual([good]);
+});

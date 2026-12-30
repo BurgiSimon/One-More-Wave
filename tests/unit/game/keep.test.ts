@@ -8,6 +8,7 @@ const E: Evening = { hour: 18.25, bearing: -1.2, x: 400, z: -90, rides: [{ way: 
 describe('the evening between visits', () => {
   let b = box(); beforeEach(() => { b = box(); keepIn(b); });
   test('comes back as it was', () => { expect(recall()).toBeNull(); new Keeper(() => E).now(); expect(recall()).toEqual(E); });
+  test('a page opened for a check leaves it alone', () => { new Keeper(() => E).now(); const k = new Keeper(() => ({ ...E, hour: 3, rides: [] })); k.off = true; k.now(); expect(recall()).toEqual(E); });
   test('is written every ten seconds of moving light, and once when it comes to rest', () => { const k = new Keeper(() => E); for (let i = 0; i < 25 * 60; i++) k.step(1 / 60, 1); expect(b.writes).toBe(2); k.step(1 / 60, 0); expect(b.writes).toBe(3); for (let i = 0; i < 6000; i++) k.step(1 / 60, 0); expect(b.writes).toBe(3); });
   test('nonsense is refused, broken rides are dropped but the hour is kept', () => { expect(evening({ hour: 'late' })).toBeNull(); expect(evening({ ...E, hour: NaN })).toBeNull(); expect(evening({ ...E, rides: [{ way: 1 }] })).toEqual({ ...E, rides: [], from: null }); });
 });

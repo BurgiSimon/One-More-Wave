@@ -4,6 +4,13 @@
 // Vitest reads the test block; Playwright has its own config.
 import { defineConfig } from 'vitest/config';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { readFileSync } from 'node:fs';
+
+/** The licences of everything that ships, at the end of the page: the build strips them from the code. */
+const licences = {
+  name: 'licences',
+  transformIndexHtml: (html: string): string => `${html}\n<!--\nOne More Wave is made with the works below.\n\n${[['three.js', 'node_modules/three'], ['Young Serif', 'node_modules/@fontsource/young-serif'], ['Figtree', 'node_modules/@fontsource/figtree'], ['Claude Code Game Studios (parts of the test hook)', '.claude']].map(([name, at]) => `=== ${name} ===\n${readFileSync(`${at}/LICENSE`, 'utf8').trim().replaceAll('--', '- -')}`).join('\n\n')}\n-->\n`,
+};
 
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works from any folder, itch.io included.
@@ -12,7 +19,7 @@ export default defineConfig(({ mode }) => ({
   // so Vite hashes them and the single file inlines them. A public folder would
   // not be inlined, so there is none.
   publicDir: false,
-  plugins: mode === 'single' ? [viteSingleFile()] : [],
+  plugins: mode === 'single' ? [viteSingleFile(), licences] : [licences],
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.
   optimizeDeps: { entries: ['index.html'] },

@@ -12,7 +12,7 @@ test.beforeEach(({ page }) => { errors.length = 0; page.on('pageerror', (e) => e
 test.afterEach(() => { expect(errors).toEqual([]); });
 
 /** Opens the game with its loop standing still; only `run` moves it. */
-async function open(page: Page, query = 'fresh=1&seed=7'): Promise<void> { await page.goto(`${page0}?manual=1&${query}`); await page.waitForFunction(() => typeof window.game?.step === 'function', null, { timeout: 45_000 }); }
+async function open(page: Page, query = 'fresh=1&seed=7'): Promise<void> { await page.goto(`${page0}?manual=1&keep=1&${query}`); await page.waitForFunction(() => typeof window.game?.step === 'function', null, { timeout: 45_000 }); }
 const run = (page: Page, seconds: number, draw = false): Promise<void> => page.evaluate(([n, d]) => { window.game!.step(n as number, d as boolean); }, [Math.round(seconds * 60), draw]);
 const state = (page: Page): Promise<State> => page.evaluate(() => window.game!.state as State);
 const scene = (page: Page): Promise<string> => page.evaluate(() => window.game!.scene);

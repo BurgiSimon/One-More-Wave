@@ -12,6 +12,7 @@ import { Spray } from './gfx/spray.ts';
 import { audioContext, install, manual, params, seedFrom } from './hook.ts';
 import { Input } from './input/input.ts';
 import { Life } from './life/life.ts';
+import { mod } from './core/math.ts';
 import { load, save } from './core/store.ts';
 import { altText, fileName, paint, png } from './print/paint.ts';
 import { Shelf } from './print/shelf.ts';
@@ -43,7 +44,8 @@ function begin(): void {
   fit(); addEventListener('resize', fit); watchPicture(canvas, screens.el, (there) => { if (there) location.reload(); });
 
   // --- the evening -----------------------------------------------------------------------------------------------------------
-  const last = params.has('fresh') ? null : recall(); host.begin(last, SEA.start); game.clock.hour = num('hour', last?.hour ?? GOLD);
+  const last = params.has('fresh') ? null : recall(); host.keeper.off = !params.has('keep') && ['fresh', 'hour', 'at', 'seed', 'level', 'manual'].some((k) => params.has(k)); // an address made for a check never writes over somebody's evening
+  host.begin(last, SEA.start); const asked = num('hour', NaN); game.clock.hour = Number.isFinite(asked) ? mod(asked, 24) : last?.hour ?? GOLD;
   const sand = SEA.beaches.find((b) => b.name === params.get('at')); if (sand) { game.start(sand.x + 45 * Math.cos(sand.yaw), sand.z + 45 * Math.sin(sand.yaw), sand.yaw + Math.PI); flow.go('play'); } // for checks: just in front of a beach, heading in
   const wake = (): void => sound.start(); for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wake, true); input.onPress(() => { wake(); return false; }); // browsers allow sound only inside a press
   document.addEventListener('visibilitychange', () => { if (document.hidden) host.keeper.now(); }); addEventListener('pagehide', () => host.keeper.now());

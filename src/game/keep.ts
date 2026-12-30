@@ -19,9 +19,10 @@ export const recall = (): Evening | null => load(KEY, VERSION, evening);
 
 /** Writes the evening down while the light moves, when it comes to rest, and when the page may close. */
 export class Keeper {
+  /** Writes nothing: the page was opened for a check, and the player's own evening stays as it was. */ off = false;
   private since = 0; private pull = 0; private readonly tell: () => Evening;
   constructor(tell: () => Evening) { this.tell = tell; }
   /** Every picture: how fast the light moves now. */
   step(dt: number, pull: number): void { const rest = pull === 0 && this.pull > 0; this.pull = pull; if (pull > 0) this.since += dt; if (rest || this.since >= EVERY) this.now(); }
-  now(): void { this.since = 0; save(KEY, VERSION, this.tell()); }
+  now(): void { this.since = 0; if (!this.off) save(KEY, VERSION, this.tell()); }
 }
