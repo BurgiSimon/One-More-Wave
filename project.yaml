@@ -44,7 +44,7 @@ docs:
 
 engine:
   name: "Web"
-  version: "8.3.4"
+  version: "8.3.8"
   language: "TypeScript"
   rendering: "three.js (WebGL)"
   physics: "none"

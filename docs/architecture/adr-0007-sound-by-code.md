@@ -18,7 +18,7 @@ Surf, music and board must answer the moment without sound files. Loops and note
 ## Engine Compatibility
 | Field | Value |
 |-------|-------|
-| **Engine** | Web: Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 |
+| **Engine** | Web: Vite 8.3.8, TypeScript 7.0.2, three.js 0.186.1 |
 | **Domain** | Audio |
 | **Layer** | Presentation |
 | **Knowledge Risk** | LOW |

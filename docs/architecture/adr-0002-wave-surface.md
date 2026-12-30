@@ -18,7 +18,7 @@ Eye, board, foam and mesh must agree on a bent, throwing surface. The surface is
 ## Engine Compatibility
 | Field | Value |
 |-------|-------|
-| **Engine** | Web: Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 |
+| **Engine** | Web: Vite 8.3.8, TypeScript 7.0.2, three.js 0.186.1 |
 | **Domain** | Rendering |
 | **Layer** | Foundation |
 | **Knowledge Risk** | LOW |

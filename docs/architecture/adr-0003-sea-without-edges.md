@@ -18,7 +18,7 @@ An open sea without walls is needed on a machine with little memory. The world i
 ## Engine Compatibility
 | Field | Value |
 |-------|-------|
-| **Engine** | Web: Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 |
+| **Engine** | Web: Vite 8.3.8, TypeScript 7.0.2, three.js 0.186.1 |
 | **Domain** | Core |
 | **Layer** | Foundation |
 | **Knowledge Risk** | LOW |

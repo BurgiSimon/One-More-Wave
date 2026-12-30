@@ -18,7 +18,7 @@ Six people build surfer, places, animals, spray, sound and screens at once. Each
 ## Engine Compatibility
 | Field | Value |
 |-------|-------|
-| **Engine** | Web: Vite 8.3.4, TypeScript 7.0.2, three.js 0.186.1 |
+| **Engine** | Web: Vite 8.3.8, TypeScript 7.0.2, three.js 0.186.1 |
 | **Domain** | Core |
 | **Layer** | Core |
 | **Knowledge Risk** | LOW |

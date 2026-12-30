@@ -144,10 +144,10 @@ are its pins on the day this was written.
 `@docs/engine-reference/web/VERSION.md`:
 
 With a starter, the Engine line also names its library at its pin, for
-example `Web (Vite 8.3.4, TypeScript 7.0.2, Phaser 4.2.1)`.
+example `Web (Vite 8.3.8, TypeScript 7.0.2, Phaser 4.2.1)`.
 
 ```markdown
-- **Engine**: Web (Vite 8.3.4, TypeScript 7.0.2)
+- **Engine**: Web (Vite 8.3.8, TypeScript 7.0.2)
 - **Language**: TypeScript
 - **Build System**: Vite — `npm run build` for `dist/`, `npm run build:single` for one self-contained HTML file
 - **Asset Pipeline**: plain files in `assets/`, imported in the code
@@ -164,7 +164,7 @@ SCREAMING_SNAKE (`STEP`); files kebab-case (`rules.ts`); event handlers
 ```yaml
 engine:
   name: "Web"
-  version: "8.3.4"
+  version: "8.3.8"
   language: "TypeScript"
   rendering: "Canvas 2D"
   physics: "none"

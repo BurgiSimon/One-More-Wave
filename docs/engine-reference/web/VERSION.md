@@ -9,7 +9,7 @@ game actually uses is read from its `package.json`, never from a setting.
 | **Engine** | Web (Vite + TypeScript; Canvas 2D and Web Audio by default) |
 | **`engine.version`** | The bundler's version from `package.json` (Vite for a new project) |
 | **Installed at pin time** | PER PROJECT — the project's lockfile decides; see the Installed-Version Gap Warning |
-| **Project Pinned** | 2026-10-29 |
+| **Project Pinned** | 2026-10-29; Vite moved to 8.3.8 on 2026-12-30 (security advisory GHSA-p4f5-76q4-ffq7, dev server only) |
 | **Last Docs Verified** | 2026-10-29 (every page in this folder) |
 | **LLM Knowledge Cutoff** | May 2025 |
 
@@ -24,7 +24,7 @@ its own lockfile.
 
 | Package | Pinned | Published | First release of this major | Node |
 |---------|--------|-----------|-----------------------------|------|
-| `vite` | 8.3.4 | 2026-10-08 | 8.0.0, 2026-03-12 | `^20.19 \|\| >=22.12` |
+| `vite` | 8.3.8 | 2026-11-11 | 8.0.0, 2026-03-12 | `^20.19 \|\| >=22.12` |
 | `typescript` | 7.0.2 | 2026-07-08 | 7.0.2 (first stable), 2026-07-08 | `>=16.20` |
 | `vitest` | 5.0.5 | 2026-10-15 | 5.0.0, 2026-09-03 | `^22.12 \|\| ^24 \|\| >=26` |
 | `@playwright/test` | 1.64.1 | 2026-10-14 | 1.64.0, 2026-10-07 | `>=20` |
