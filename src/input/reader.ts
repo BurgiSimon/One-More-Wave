@@ -11,14 +11,12 @@ import { keysOf, MENU_KEYS, ordinary } from './keys.ts';
 const N = {
   follow: { keys: 12, mouse: 18, touch: 18, pad: 20 },
   /** A second press of a key this soon after the last is the key's own stutter. */ stutter: 0.04,
-  /** Share of the picture's width for full lean; how fast the rest creeps to the hand, and while leaning less than what. */ mouse: { full: 0.16, creep: 0.6, small: 0.25, /** At the edge of the picture the way gets shorter, down to this share. */ edge: 0.04 },
+  /** Share of the picture's width for full lean; how fast the rest creeps to the hand, and while leaning less than what; seconds without a movement that make a rest. */ mouse: { full: 0.16, creep: 0.6, small: 0.25, settle: 0.15, /** At the edge of the picture the way gets shorter, down to this share. */ edge: 0.04 },
   /** A mouse on the desk counts after this much way in this time. */ wake: { way: 40, time: 0.5 },
   /** Dead middle, way to full lean, pull down to get low, let go, how far the origin stays behind a long pull, and above a thumb that wanders up. */ thumb: { dead: 6, full: 64, pull: 36, free: 24, reach: 48, slack: 10 },
   /** Dead zone, curve, trigger in and out, stick up or down for a flip and ready again, stick as a press. */ pad: { dead: 0.12, curve: 1.5, on: 0.3, off: 0.2, flip: 0.6, ready: 0.4, press: 0.5 },
   /** A held direction in the menu: wait, then steps a second. */ again: { wait: 0.4, rate: 8 },
 } as const;
-/** Comfort "Lean": how much quicker the board turns. The game gives it to `board.quick`. */
-export const QUICK: Record<Choices['lean'], number> = { soft: 0.75, even: 1, quick: 1.2 };
 
 export type Device = 'keys' | 'mouse' | 'touch' | 'pad';
 /** What keys and pads ask of the screens while the hands do not ride. */
@@ -48,7 +46,7 @@ export class Reader {
   /** Everything that is physically down. */ private readonly down = new Set<string>(); private readonly last = new Map<string, number>();
   /** Everything that holds her low now. */ private readonly lows = new Set<string>(); private stays = false;
   /** The device whose lean counts. */ private steer: Device;
-  private readonly mouse = { x: 0, y: 0, rest: 0, width: 1280, from: -9, way: 0, start: 0 };
+  private readonly mouse = { x: 0, y: 0, rest: 0, width: 1280, from: -9, way: 0, start: 0, /** The hand was elsewhere: she goes straight until it has come to rest again. */ away: false, still: 0 };
   private readonly thumb = { id: -1, x: 0, y: 0, ox: 0, oy: 0, pulled: false };
   private pad = 0; private readonly padWas = { low: false, flip: false, lean: false, press: false, back: false, menu: false }; private readonly again = { keys: new Again<Step>((s) => this.onStep(s)), pad: new Again<Step>((s) => this.onStep(s)) };
 
@@ -59,7 +57,7 @@ export class Reader {
     const c = this.choices(), id = `key ${code}`, left = keysOf(c, 'keyLeft').includes(code), right = keysOf(c, 'keyRight').includes(code), low = keysOf(c, 'keyLow').includes(code), upDown = code === 'ArrowUp' || code === 'KeyW' ? 1 : code === 'ArrowDown' || code === 'KeyS' ? -1 : 0, ours = left || right || low || upDown !== 0;
     if (!down) { this.down.delete(id); this.lows.delete(id); this.last.set(code, t); if (code === this.stepKey) { this.stepKey = ''; this.again.keys.hold(null); } return ours; }
     if (repeat) return this.enabled ? ours : code in STEPS; this.used('keys');
-    const stutter = t - (this.last.get(code) ?? -9) < N.stutter, was = this.down.has(id); this.last.set(code, t); this.down.add(id); if (!this.enabled) return this.ask(code);
+    const stutter = t - (this.last.get(code) ?? -9) < N.stutter, was = this.down.has(id); this.last.set(code, t); if (code !== 'CapsLock') this.down.add(id); /* a Mac never says that it was let go */ if (!this.enabled) return this.ask(code);
     if ((MENU_KEYS as readonly string[]).includes(code)) { if (!stutter && !was) this.onMenu(); return true; }
     if (left || right) this.steer = 'keys'; const own = c.keyLow === code, flips = this.airborne && upDown !== 0 && !own && !left && !right;
     if (stutter || was) { if (low) this.lows.add(id); return ours; }
@@ -68,11 +66,11 @@ export class Reader {
   }
   /** The mouse is at (x, y) of a picture `width` wide. */
   move(x: number, y: number, width: number, t: number): void {
-    const m = this.mouse, way = Math.hypot(x - m.x, y - m.y); if (t - m.from > N.wake.time) { m.from = t; m.way = 0; m.start = x; } else m.way += way; m.x = x; m.y = y; m.width = width; if (way > 1) this.idle = 0;
+    const m = this.mouse, way = Math.hypot(x - m.x, y - m.y); if (t - m.from > N.wake.time) { m.from = t; m.way = 0; m.start = x; } else m.way += way; m.x = x; m.y = y; m.width = width; if (way > 1) this.idle = 0; m.still = 0; if (m.away) m.rest = m.start = x;
     if (this.steer === 'mouse' && this.device === 'mouse') return; if (m.way < N.wake.way || this.leanKeys() !== 0 || this.thumb.id >= 0) return; if (this.steer !== 'mouse') { this.steer = 'mouse'; m.rest = m.start; } this.device = 'mouse';
   }
   /** The mouse left the picture: nothing pulls any more. */
-  gone(): void { this.mouse.rest = this.mouse.x; }
+  gone(): void { const m = this.mouse; m.rest = m.x; m.away = true; m.still = -Infinity; }
   /** A mouse button goes down or up. */
   click(button: number, down: boolean, x: number, width: number): void {
     const id = `mouse ${button}`; if (!down) { this.down.delete(id); this.lows.delete(id); return; }
@@ -110,7 +108,7 @@ export class Reader {
     this.airborne = airborne; this.idle += dt; this.quiet = this.down.size ? 0 : this.quiet + dt; this.again.keys.step(dt); if (fallen) this.stays = false; const h = this.hands, m = this.mouse; h.follow = N.follow[this.steer];
     if (!this.enabled) { h.lean = 0; h.low = false; h.flip = 0; return; }
     const lean = this.steer === 'keys' ? this.leanKeys() : this.steer === 'touch' ? this.leanThumb() : this.steer === 'pad' ? this.pad : this.leanMouse(); h.lean = lean;
-    if (Math.abs(lean) < N.mouse.small) m.rest = damp(m.rest, m.x, N.mouse.creep, dt);
+    if (m.away && (m.still += dt) > N.mouse.settle) m.away = false; if (Math.abs(lean) < N.mouse.small) m.rest = damp(m.rest, m.x, N.mouse.creep, dt);
     let held = false; for (const id of this.lows) held ||= !(airborne && (id === 'key ArrowDown' || id === 'key KeyS') && this.choices().keyLow === null); h.low = this.choices().low === 'press' ? this.stays : held;
   }
   /** Everything is let go, whatever the fingers do: they count again from their next press. */
@@ -124,7 +122,7 @@ export class Reader {
   private ask(code: string): boolean { const s = STEPS[code]; if (!s) return false; if (s === 'menu') this.onStep(s); else { this.stepKey = code; this.again.keys.hold(null); this.again.keys.hold(s); } return true; }
   private used(d: Device): void { this.device = d; this.idle = 0; this.quiet = 0; }
   private getLow(id: string): void { this.lows.add(id); this.stays = !this.stays; }
-  private press(): void { if (this.onPress()) this.stand(); }
+  private press(): void { if (!this.onPress()) return; this.stand(); const m = this.mouse; m.rest = m.start = m.x; m.away = false; } // where the hand lies when she begins is the middle
   private leanKeys(): number { const c = this.choices(), is = (job: 'keyLeft' | 'keyRight'): number => (keysOf(c, job).some((k) => this.down.has(`key ${k}`)) ? 1 : 0); return is('keyRight') - is('keyLeft'); }
   private leanMouse(): number { const m = this.mouse, d = m.x - m.rest, room = d > 0 ? m.width - m.rest : m.rest, { full, edge } = N.mouse; return clamp(d / clamp(room, m.width * edge, m.width * full), -1, 1); }
   private leanThumb(): number { const f = this.thumb, d = f.id < 0 ? 0 : f.x - f.ox; return Math.sign(d) * clamp01((Math.abs(d) - N.thumb.dead) / N.thumb.full); }

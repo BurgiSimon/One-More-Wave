@@ -17,14 +17,14 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 | riding left | mirror: x = 1 - x | | | | | |
 | tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .57 | .50 | .38 .37 |
 | gliding | 44° | 10, 1, 4.6 | 4°, -8° | 18%; .52 .78 | .33 | .27 .10 |
-| air | 46° | 8, 4, 4.2 | 4°, 7° | 16%; .77 .40 | .64 | .29 .43 |
+| air | 46° | 8, 4, 4.2 | 4°, 5° | 16%; .77 .40 | .64 | .29 .43 |
 | title | 38° | 15, 10, 2.8 | 12°, 4° | 11%; .83 .68 | .60 | .105 .34 |
 | beach | 36° | 9 m from the fire, 1.5 up | to the disc | 22%, seated; .60 .78 | .40 | .30 .13 |
 | upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 14%; .68 .53 | .45 | .14 .30 |
 | upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .74 .53 | .48 | .32 .39 |
 
 - On a face the eye stays 1.5 m ahead of the curl or 9 m beachward.
-- Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her: 1.2°/s in the picture, 6°/s when 10° outside it.
+- Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her, as fast as `clock-and-light.md`, rule 6, allows.
 
 ## 3 Shapes
 - Long S curves, no straight run over 12 m.

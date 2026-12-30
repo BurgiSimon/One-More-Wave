@@ -1,0 +1,21 @@
+{
+  "$about": "What stands in the sea and is not alive. Sizes and colours: design/art/art-bible.md section 7; hours: design/gdd/clock-and-light.md rule 9. Metres, seconds, degrees. Places beside a beach are [metres along the water, metres inland]; places of an island are in its own metres and turn with its mirror image.",
+  "sight": { "fade": [1040, 1238], "coarse": 560, "sink": 0.55 },
+  "land": { "rays": 106, "rings": 19, "chisel": 0.05, "chiselMost": 1.7, "relief": 0.05, "under": 7 },
+  "ashore": { "sandDown": 0.42, "greenUp": 0.3 },
+  "fire": { "height": 0.5, "aside": 1.2, "smokeTall": 78, "smokeWide": 26, "sunFrom": 2, "sunFull": 8, "sparks": 9, "glow": 1.05, "wander": 0.12 },
+  "light": { "stars": 0.1, "seconds": 2, "turn": 9, "beam": 330, "beamWide": 17, "windows": [-1, -6] },
+  "boats": { "sailing": 3, "speed": 1.7, "clear": 30, "apart": 520, "off": [48, 135], "seen": 1150 },
+  "buoys": { "lean": 15, "swing": 2.3, "calm": 0.2, "tip": 4.5, "between": [4, 9], "heard": 520 },
+  "shore": { "seen": 430, "foam": 150, "splash": 230, "lee": 0.12, "between": 0.55, "marks": 26 },
+  "rips": { "seen": 175, "reach": 130, "flecks": 54, "step": 0.8 },
+  "palms": { "tall": [9, 13], "fronds": 9, "bend": [0.16, 0.42], "apart": 3.4 },
+  "sites": {
+    "green": { "palms": [{ "beach": [-33, 12], "n": 5 }, { "beach": [34, 15], "n": 3 }, { "isle": [66, 2], "n": 3 }], "huts": [{ "beach": [-15, 33] }, { "beach": [-5, 39] }, { "beach": [13, 35] }], "bushes": 64 },
+    "cay": { "palms": [{ "beach": [-30, 13], "n": 5 }, { "beach": [31, 20], "n": 5 }, { "isle": [38, 22], "n": 3 }, { "isle": [-46, -8], "n": 3 }], "huts": [{ "beach": [-14, 34] }, { "beach": [11, 37] }], "bushes": 26 },
+    "head": { "palms": [{ "beach": [-31, 11], "n": 3 }, { "isle": [38, -16], "n": 5 }], "huts": [{ "beach": [-14, 31] }, { "beach": [4, 36] }], "bushes": 52 },
+    "eye": { "palms": [], "huts": [], "bushes": 0 },
+    "sisters": { "palms": [], "huts": [], "bushes": 0 },
+    "lamp": { "palms": [], "huts": [], "bushes": 7 }
+  }
+}

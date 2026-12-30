@@ -1,5 +1,5 @@
 // A small sea and hands that ride it, for tests: nothing random, nothing drawn.
-import { Board, hands, type Hands, type RideEvent } from '../../src/ride/board.ts';
+import { Board, hands, type Around, type Hands, type RideEvent } from '../../src/ride/board.ts';
 import { Breaks } from '../../src/sea/breaks.ts';
 import { Edge, type Reef, type Section } from '../../src/sea/reef.ts';
 import { CELERITY, Sea } from '../../src/sea/sea.ts';
@@ -7,10 +7,10 @@ import { CELERITY, Sea } from '../../src/sea/sea.ts';
 export interface Trial { sea: Sea; breaks: Breaks; reefs: Reef[]; board: Board; hands: Hands; t: number; log: { e: RideEvent; t: number; v: number }[]; run(sec: number, think?: (b: Board, h: Hands, t: number) => void, hz?: number): void }
 
 /** One reef with a curl of one speed that runs to +x (`way` 1) or -x, and a board on it. */
-export function trial(sections: readonly Section[] = [{ secs: 40, speed: 9.5, hollow: 0.2 }], way = 1, size = 0.95, fps = 60): Trial {
+export function trial(sections: readonly Section[] = [{ secs: 40, speed: 9.5, hollow: 0.2 }], way = 1, size = 0.95, fps = 60, around: Partial<Pick<Around, 'rock' | 'rip'>> = {}): Trial {
   const sea = new Sea(7), breaks = new Breaks(sea), edge = (): Edge => new Edge(sections, CELERITY), reefs: Reef[] = sections.length ? [{ id: 1, x: 0, z: 0, size, right: way > 0 ? edge() : null, left: way < 0 ? edge() : null }] : [];
   for (let i = 0; i < 180; i++) { sea.t += 1 / 60; breaks.step(1 / 60, reefs); }
-  const board = new Board({ sea, rock: (_x, _z, o) => { o.d = 99; }, rip: () => {} }), h = hands(), log: Trial['log'] = [];
+  const board = new Board({ sea, rock: (_x, _z, o) => { o.d = 99; }, rip: () => {}, ...around }), h = hands(), log: Trial['log'] = [];
   const me: Trial = { sea, breaks, reefs, board, hands: h, t: 0, log, run(sec, think, hz = fps) {
     const n = Math.round(sec * hz), sub = Math.ceil(120 / hz), dt = 1 / hz / sub;
     for (let i = 0; i < n; i++) { think?.(board, h, me.t); for (let j = 0; j < sub; j++) { const w = board.wants; breaks.ridden = w.riding ? board.o.st.brk : null; breaks.riddenSide = board.side; breaks.riderX = board.x; breaks.comfort = w.comfort; board.step(dt, h, () => { sea.t += dt; breaks.step(dt, reefs); }); me.t += dt; } }

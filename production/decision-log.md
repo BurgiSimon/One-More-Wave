@@ -27,3 +27,8 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 21 | The first picture | as soon as anything can be drawn, or when everything can | the page's own evening stays until every shader is ready, 4 s at most | the first landing on a beach must not stop the picture |
 | 22 | When the first evening starts | 17:30, or 17:09 | 17:09 | the sun stands inside the O of the title, the name is a third larger, and there is one more ride in daylight |
 | 23 | Ink behind words over the sea | a dark oval, or a halo around the letters | a halo, with a third of it as a wide faint shade | the oval was seen as a box on bright water; contrast next to the letters rose from 4.5 to 7 and more |
+| 24 | How fast a ride must render offline | 25 times real time, or 15 | 15 | measured 17 to 20, about 6% of one slow core; more would cost the echo of the room, which one hears |
+| 25 | Places and the visit's seed | shuffled every visit, or always the same | always the same | palms, huts and boats are how one finds the way |
+| 26 | Rock | a push that can be beaten, or a wall | a wall, on the water and in the air; above 6 m/s a fall | a review rode into a cliff and stayed inside |
+| 27 | A turn off the top | stops the sun, or not | the wave keeps her for 2.5 s | the sun stood still in the middle of good rides because a turn goes out to sea for a moment |
+| 28 | Shape of Gull Island and the Sisters | a cone and blocks, or a basalt tower and slender stacks | tower and stacks | they are told apart from afar by their outline |

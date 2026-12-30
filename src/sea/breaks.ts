@@ -1,6 +1,7 @@
 // Starts a wave where a line of swell meets a reef, runs its curls along the
 // edges, and lets it die in the deep water behind.
 
+import ride from '../../data/ride.json' with { type: 'json' };
 import { clamp, damp, smooth } from '../core/math.ts';
 import { hash2 } from '../core/rng.ts';
 import type { Edge, Reef } from './reef.ts';
@@ -9,7 +10,7 @@ import { CELERITY, GAP, type Break, type Sea } from './sea.ts';
 /** Metres of ground: before the tip, after the end of an edge, and until the foam is gone. */
 export const LEAD_IN = 62, FADE = 46, LINGER = 150;
 /** The most a curl changes its pace for the rider. */
-const KIND = 0.15;
+const KIND = ride.kind;
 
 export class Breaks {
   /** The wave somebody is riding, and which of its curls. */
@@ -33,7 +34,7 @@ export class Breaks {
 
   private start(r: Reef, k: number): Break {
     // sets: every wave its own size
-    const b: Break = { reef: r, line: k, xl: r.x, xr: r.x, vl: 0, vr: 0, zetaL: 0, zetaR: 0, powerL: 0, powerR: 0, born: false, set: r.size * (0.86 + 0.26 * hash2(k, r.id, 3)), size: 1, sizeL: 1, sizeR: 1, hollowL: 0, hollowR: 0, leadL: 0, leadR: 0 };
+    const b: Break = { reef: r, line: k, xl: r.x, xr: r.x, vl: 0, vr: 0, zetaL: 0, zetaR: 0, powerL: 0, powerR: 0, born: false, set: r.size * (0.86 + 0.26 * hash2(k, r.id, 3)), size: 1, sizeL: 1, sizeR: 1, hollowL: 0, hollowR: 0, leadL: 0, leadR: 0, last: 1 };
     for (let i = 0; i < 6; i++) this.move(b, 0); // a wave that is already halfway along its reef finds its curl
     return b;
   }
@@ -46,7 +47,7 @@ export class Breaks {
     }
     // how far the line has come since it met the tip. The curl follows this and not the crest where it stands: out on the shoulder the line runs ahead, and the curl would race
     const r = b.reef, run = longest(r), zr = this.sea.travel(r, b.line), zl = zr;
-    b.zetaR = zr; b.zetaL = zl; if (zr > 0) b.born = true;
+    b.last = 1 - smooth(run + FADE, run + FADE + LINGER, zr); b.zetaR = zr; b.zetaL = zl; if (zr > 0) b.born = true;
     b.powerR = power(zr, r.right?.run ?? run); b.powerL = power(zl, r.left?.run ?? run);
     const xr = r.x + (r.right ? r.right.offset(clamp(zr, 0, r.right.run)) + b.leadR : 0), xl = r.x - (r.left ? r.left.offset(clamp(zl, 0, r.left.run)) + b.leadL : 0);
     if (dt > 0) { b.vr = damp(b.vr, Math.max(0, (xr - b.xr) / dt), 6, dt); b.vl = damp(b.vl, Math.max(0, (b.xl - xl) / dt), 6, dt); }

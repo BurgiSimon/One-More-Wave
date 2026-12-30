@@ -45,19 +45,21 @@ export class Sheet {
     this.data = new Float32Array(cols * lines * 3 * 4); this.state = new DataTexture(this.data, cols, lines * 3, RGBAFormat, FloatType); this.state.minFilter = this.state.magFilter = NearestFilter; this.texture = this.state;
   }
   /** Uses every column, or on a slow device every second one. */
-  set thin(on: boolean) { this.geometry.setIndex(on ? this.half : this.whole); }
+  set thin(on: boolean) { this.geometry.setIndex(on ? this.half : this.whole); this.step = on ? 2 : 1; }
+  private step = 1;
   /** Looks up what the lines in `ks` do now, for columns around `mid` (world x). */
   fill(sea: Sea, ks: readonly number[], mid: number, ox: number, oz: number): void {
-    const { cols } = this.d, { data, sh, st, warp, x } = this;
+    const { cols } = this.d, { data, sh, st, warp, x, step } = this, end = cols - 1;
     for (let c = 0; c < cols; c++) x[c] = mid + warp[c]! - ox;
     for (let l = 0; l < ks.length; l++) {
       const k = ks[l]!, a = l * 3 * cols * 4, b = a + cols * 4, e = b + cols * 4;
-      for (let c = 0; c < cols; c++) {
+      for (let c = 0; c < cols; c = c === end ? cols : Math.min(end, c + step)) {
         const wx = mid + warp[c]!, i = c * 4; sea.shape(wx, k, sh); sea.state(wx, k, sh.c, st);
         data[a + i] = x[c]!; data[a + i + 1] = sh.c - oz; data[a + i + 2] = sh.b; data[a + i + 3] = sh.a;
         data[b + i] = st.amp; data[b + i + 1] = st.phase; data[b + i + 2] = st.hollow; data[b + i + 3] = st.base;
         data[e + i] = sh.sx; data[e + i + 1] = sh.sz; data[e + i + 2] = st.d; data[e + i + 3] = st.side;
       }
+      if (step > 1) for (let c = 1; c < end; c += step) for (const row of [a, b, e]) for (let i = 0; i < 4; i++) { const at = row + c * 4 + i; data[at] = row === a && i === 0 ? x[c]! : (data[at - 4]! + data[at + 4]!) / 2; } // only the slopes read these
     }
     this.state.needsUpdate = true; this.geometry.instanceCount = this.coarse.instanceCount = ks.length;
   }

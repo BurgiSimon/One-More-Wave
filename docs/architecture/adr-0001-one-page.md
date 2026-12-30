@@ -35,7 +35,7 @@ The game has to open anywhere with one click and stay small. It is one page buil
 The game is published on GitHub Pages and as one file. Players come from a link, often on a phone.
 
 ## Decision
-Vite + TypeScript, three.js as a thin layer over WebGL 2 (geometry, targets, matrices), our own shaders in GLSL 3. Simulation code uses no browser and no three.js, so Node runs it directly (types that can be erased only, imports with their `.ts` ending).
+Vite + TypeScript, three.js as a thin layer over WebGL 2 (geometry, targets, matrices), our own shaders in GLSL 3. Simulation code uses no browser, and of three.js only `Color` and `Vector3`, so Node runs it directly (types that can be erased only, imports with their `.ts` ending).
 
 ## Alternatives Considered
 - Godot or Unity web export: tens of megabytes, slow start.

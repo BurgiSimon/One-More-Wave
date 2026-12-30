@@ -35,7 +35,7 @@ An open sea without walls is needed on a machine with little memory. The world i
 Players ride in any direction for as long as they like. Far from zero, 32 bit floats shake.
 
 ## Decision
-All ground is stored once in periodic fields (`field.ts`). `World.settle` keeps copies of the reefs near her. Parts draw the nearest copy (`shortest`). The origin is rounded to 64 m, and every pattern in the world repeats in 64 m or a whole fraction of it.
+All ground is stored once in periodic fields (`field.ts`). `World.settle` keeps copies of the reefs near her. Parts draw the nearest copy (`shortest`). The origin is rounded to 64 m, and every texture laid over the world repeats in 64 m or a whole fraction of it (noise worked out in the shader need not). The place kept between visits is brought back to one copy of the sea, so nobody drifts away from it over the months.
 
 ## Alternatives Considered
 - Endless random ground: places cannot be learnt (pillar 2).
@@ -43,7 +43,7 @@ All ground is stored once in periodic fields (`field.ts`). `World.settle` keeps 
 
 ## Consequences
 - Good: no edges, small, every place has a name.
-- Bad: patterns must divide 64 m.
+- Bad: textures must divide 64 m.
 - Neutral: nobody can see that it repeats: the view ends at about 1 km.
 
 ## Validation Criteria

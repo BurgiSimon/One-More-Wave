@@ -12,11 +12,11 @@ import type { Beach } from './layout.ts';
 export interface Hill { readonly x: number; readonly z: number; readonly r: number; readonly ax?: number; readonly az?: number; readonly high: number; readonly peak: readonly [number, number]; readonly cliff: number; readonly soft: number; readonly rough: number }
 export type Look = 'green' | 'cay' | 'head' | 'eye' | 'sisters' | 'lamp';
 export const HILLS: Record<Look, readonly Hill[]> = {
-  green: [{ x: 0, z: 0, r: 124, high: 60, peak: [-0.36, 0.22], cliff: 6, soft: 1.25, rough: 0.07 }, { x: 62, z: -8, r: 62, high: 27, peak: [0.2, 0.1], cliff: 4, soft: 1.1, rough: 0.09 }],
+  green: [{ x: 0, z: 0, r: 124, high: 50, peak: [-0.36, 0.22], cliff: 6, soft: 1.5, rough: 0.07 }, { x: 62, z: -8, r: 62, high: 27, peak: [0.2, 0.1], cliff: 4, soft: 1.1, rough: 0.09 }, { x: -46, z: 27, r: 23, high: 64, peak: [-0.45, 0.2], cliff: 46, soft: 0.75, rough: 0.14 }],
   cay: [{ x: 0, z: 0, r: 74, high: 4.4, peak: [0.05, 0.1], cliff: 0.2, soft: 0.8, rough: 0.06 }, { x: -22, z: 20, r: 40, high: 13, peak: [-0.2, 0.2], cliff: 1.2, soft: 1.2, rough: 0.1 }],
   head: [{ x: 0, z: 0, r: 45, ax: 103, az: -79, high: 44, peak: [0, 0.3], cliff: 9, soft: 0.95, rough: 0.12 }],
   eye: [{ x: -16.5, z: 0, r: 9, high: 24, peak: [0.2, 0], cliff: 15, soft: 0.7, rough: 0.1 }, { x: 12, z: 0, r: 4.8, high: 22, peak: [-0.2, 0], cliff: 14, soft: 0.6, rough: 0.1 }],
-  sisters: [{ x: -21, z: 0, r: 12, high: 22, peak: [0.25, 0.1], cliff: 12, soft: 0.6, rough: 0.12 }, { x: 13, z: 7, r: 9, high: 13, peak: [0.25, 0.1], cliff: 8, soft: 0.6, rough: 0.12 }, { x: 35, z: -7, r: 6, high: 6, peak: [0.25, 0.1], cliff: 4, soft: 0.6, rough: 0.12 }],
+  sisters: [{ x: -21, z: 0, r: 9, high: 22, peak: [0.25, 0.1], cliff: 12, soft: 0.6, rough: 0.12 }, { x: 9, z: 7, r: 6.2, high: 13, peak: [0.25, 0.1], cliff: 8, soft: 0.6, rough: 0.12 }, { x: 28, z: -7, r: 4.2, high: 6, peak: [0.25, 0.1], cliff: 4, soft: 0.6, rough: 0.12 }],
   lamp: [{ x: 0, z: 0, r: 29, high: 9, peak: [-0.15, 0.1], cliff: 4.5, soft: 0.7, rough: 0.14 }],
 };
 

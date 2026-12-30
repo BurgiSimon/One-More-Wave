@@ -1,7 +1,7 @@
 # Story 001: One surface for board and picture
 
 > **Epic**: Water and lens
-> **Status**: In Progress
+> **Status**: In Review
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: L
@@ -11,6 +11,7 @@
 ## Context
 **Design**: Wave surface
 **ADR**: ADR-0002, ADR-0005 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-riding-001, TR-sea-001, TR-sea-002, TR-sea-003
 
 ## Acceptance Criteria
 - [ ] No NaN, no fold outside the throw; `heightAt` within 1 cm; the torus joins without a step

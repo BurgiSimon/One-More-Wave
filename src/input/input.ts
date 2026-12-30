@@ -72,7 +72,8 @@ export class Input {
   change(job: Job, code: string): boolean { if (taken(code, job, this.settings.now)) return false; this.settings.set(job, code); return true; }
 
   private firstPad(): PadState | null {
-    const s = this.padState; for (const p of navigator.getGamepads()) { if (!p?.connected) continue; s.axes.length = Math.min(4, p.axes.length); s.buttons.length = p.buttons.length; for (let i = 0; i < s.axes.length; i++) s.axes[i] = p.axes[i]!; for (let i = 0; i < s.buttons.length; i++) s.buttons[i] = p.buttons[i]!.value; return s; } return null;
+    const s = this.padState, all = navigator.getGamepads().filter((p) => p?.connected), p = all.find((q) => q!.mapping === 'standard') ?? all[0]; if (!p) return null;
+    s.axes.length = Math.min(p.mapping === 'standard' ? 4 : 2, p.axes.length); /* wheels and pedals have axes that rest at one end */ s.buttons.length = p.buttons.length; for (let i = 0; i < s.axes.length; i++) s.axes[i] = p.axes[i]!; for (let i = 0; i < s.buttons.length; i++) s.buttons[i] = p.buttons[i]!.value; return s;
   }
 }
 /** Enter and Space on a button are for that button. */

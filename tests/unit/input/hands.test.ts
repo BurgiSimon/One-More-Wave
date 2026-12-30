@@ -49,6 +49,15 @@ describe('mouse', () => {
   test('the resting point creeps to the hand while it leans little, and stays while it leans much', () => { const r = reader(); r.click(0, true, 500, WIDTH); r.move(530, 0, WIDTH, 1); for (let i = 0; i < 300; i++) see(r); expect(r.hands.lean).toBeLessThan(0.02); r.move(630, 0, WIDTH, 2); see(r); const lean = r.hands.lean; for (let i = 0; i < 300; i++) see(r); expect(r.hands.lean).toBe(lean); });
   test('a hand resting near the edge still reaches most of a full lean', () => { const r = reader(); r.click(0, true, 960, WIDTH); r.move(1000, 0, WIDTH, 1); expect(see(r).lean).toBe(1); });
   test('either button is low; keys held keep the lean', () => { const r = reader(); r.click(2, true, 500, WIDTH); expect(see(r).low).toBe(true); r.click(2, false, 500, WIDTH); expect(see(r).low).toBe(false); r.key('ArrowLeft', true, 1); r.click(0, true, 100, WIDTH); expect(see(r)).toEqual({ lean: -1, low: true }); });
+  test('where the hand lies when she begins is the middle, whatever it did on the title', () => {
+    for (const start of ['click', 'Space'] as const) { const r = reader(); r.onPress = () => true; for (let i = 0; i <= 30; i++) { r.move(100 + i * 18, 300, WIDTH, i / 60); see(r); } for (let i = 0; i < 120; i++) see(r); if (start === 'click') r.click(0, true, 640, WIDTH); else r.key('Space', true, 5); for (let i = 0; i < 300; i++) expect(Math.abs(see(r).lean)).toBeLessThan(0.01); }
+  });
+  test('back from the menu, a print or another window she goes straight until the hand rests, then from there', () => {
+    for (const away of [(r: Reader) => { r.enable(false); r.enable(true); }, (r: Reader) => r.gone(), (r: Reader) => r.release()]) {
+      const r = reader(); r.click(0, true, 500, WIDTH); r.click(0, false, 500, WIDTH); r.move(980, 0, WIDTH, 1); see(r); away(r); for (let i = 0; i < 60; i++) see(r);
+      for (let i = 0; i <= 30; i++) { r.move(980 - 16 * i, 0, WIDTH, 3 + i / 60); expect(see(r).lean).toBeCloseTo(0, 5); } for (let i = 0; i < 20; i++) see(r); r.move(660, 0, WIDTH, 5); expect(see(r).lean).toBeCloseTo(1, 1);
+    }
+  });
   test('leaving the picture lets go of the lean', () => { const r = reader(); r.click(0, true, 500, WIDTH); r.move(700, 0, WIDTH, 1); expect(see(r).lean).toBe(1); r.gone(); expect(see(r).lean).toBe(0); });
 });
 
@@ -73,6 +82,7 @@ describe('pad', () => {
 
 test('arrows step through a menu while held, Escape and P go back, other keys are left alone', () => { const r = reader(), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); expect(r.key('ArrowDown', true, 1)).toBe(true); expect(r.key('ArrowDown', true, 1.4, true)).toBe(true); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); r.key('ArrowDown', false, 2); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); said.length = 0; r.key('Escape', true, 3); r.key('KeyP', true, 4); expect(r.key('KeyA', true, 5)).toBe(false); expect(said).toEqual(['menu', 'menu']); });
 test('a held direction waits 400 ms, then steps 8 times a second', () => { let n = 0; const a = new Again<string>(() => n++); a.hold('right'); expect(n).toBe(1); for (let i = 0; i < 23; i++) a.step(DT); expect(n).toBe(1); for (let i = 23; i < 90; i++) a.step(DT); expect(n).toBe(1 + 9); });
+test('Caps Lock, which a Mac never lets go of, does not count as held', () => { const r = reader(); r.key('CapsLock', true, 1); for (let i = 0; i < 60; i++) see(r); expect(r.quiet).toBeGreaterThan(0.9); });
 test('idle and quiet tell how long nothing was touched', () => { const r = reader(); r.key('ArrowLeft', true, 1); for (let i = 0; i < 60; i++) see(r); expect(r.idle).toBeCloseTo(1, 5); expect(r.quiet).toBe(0); r.key('ArrowLeft', false, 2); for (let i = 0; i < 30; i++) see(r); expect(r.quiet).toBeCloseTo(0.5, 5); });
 
 describe('names of keys', () => {

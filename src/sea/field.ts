@@ -15,7 +15,7 @@ export class Field {
   }
   /** The value at (x, z), any distance from the origin. */
   read(x: number, z: number): number {
-    const { n, v, w, cell } = this; let gx = x / cell, gz = z / cell; gx -= Math.floor(gx / n) * n; gz -= Math.floor(gz / n) * n; let i = gx | 0, j = gz | 0; if (i >= n) i = 0; if (j >= n) j = 0;
+    const { n, v, w, cell } = this; let gx = x / cell, gz = z / cell; gx -= Math.floor(gx / n) * n; gz -= Math.floor(gz / n) * n; let i = gx | 0, j = gz | 0; if (i >= n) i = gx = 0; if (j >= n) j = gz = 0; // a hair under zero wraps to n itself
     const a = gx - i, a1 = 1 - a, w0 = (a1 * a1 * a1) / 6, w3 = (a * a * a) / 6, w1 = (3 * a * a * a - 6 * a * a + 4) / 6, w2 = 1 - w0 - w1 - w3;
     const b = gz - j, b1 = 1 - b, y0 = (b1 * b1 * b1) / 6, y3 = (b * b * b) / 6, y1 = (3 * b * b * b - 6 * b * b + 4) / 6, y2 = 1 - y0 - y1 - y3, p = j * w + i, q = p + w, r = q + w, s = r + w;
     return y0 * (w0 * v[p]! + w1 * v[p + 1]! + w2 * v[p + 2]! + w3 * v[p + 3]!) + y1 * (w0 * v[q]! + w1 * v[q + 1]! + w2 * v[q + 2]! + w3 * v[q + 3]!)

@@ -11,6 +11,7 @@
 ## Context
 **Design**: Screens and words: hints, place names, captions; art bible 8: the name
 **ADR**: ADR-0006 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-ux-001
 
 ## Acceptance Criteria
 - [x] The name stands on the horizon as in art bible 8, the light inside the O at gold, and dissolves when the ride begins

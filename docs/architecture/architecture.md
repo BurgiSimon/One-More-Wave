@@ -6,21 +6,24 @@
 ```
 Foundation  src/core  math, seeded noise, storage          src/light  the hour and its colours
 Core        src/sea   surface, breaks, ground              src/ride   board, ghost      src/world  the place as a whole
+            src/print the rides of a day as lines, paper
             src/gfx   water, foam, sky, picture            src/lens   the eye           src/game   one step after the other, stages, settings
 Feature     src/surfer   src/places   src/life   src/gfx/spray.ts   src/beach
 Presentation  src/sound   src/input   src/ui
+Entry       src/main.ts  joins everything      src/hook.ts  what checks may ask and press
 ```
-A layer uses only layers above it in this list. Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound` runs in Node without a browser, and is tested there.
+A layer uses only its own and those above it in this list (`tests/unit/core/layers.test.ts`). Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound` runs in Node without a browser, and is tested there.
 
 ## One step
-`Game.step(dt)`: hands or ghost -> board and sea at 120 Hz or finer -> lens -> clock -> light -> every part in this order: beach, places, life, surfer, spray, sound, screens, picture. A part implements `update(m: Moment)` (`src/game/moment.ts`), reads whatever it needs from `m`, and writes only to:
+`Game.step(dt)`: hands or ghost -> board and sea at 120 Hz or finer -> lens -> clock -> light -> every part in this order: beach, places, life, surfer, spray, name, sound, screens, words, shade, picture. A part implements `update(m: Moment)` (`src/game/moment.ts`), reads whatever it needs from `m`, and writes only to:
 
 | | who writes | who reads |
 |---|---|---|
 | `m.heard` | places, life | sound, captions |
 | `m.splashes` (whoever throws one also leaves its foam with `m.mark`) | places, life, surfer | spray |
 | `m.mark(...)` | anyone who stirs the water | foam map |
-| `m.seat`, `m.lens.held` | beach | surfer, lens |
+| `m.seat`, `m.lens.held`, `m.day` | beach | surfer, lens, screens |
+| `shared.u.uFire` | beach | everything the fire lights |
 | `m.flow`, `m.settings` | screens, beach | everyone |
 
 Parts never import each other. What one needs from another goes through the moment.
@@ -44,7 +47,9 @@ Parts never import each other. What one needs from another goes through the mome
 | start to first picture | 1.5 s | 3 s |
 | the whole page, compressed | 700 KB | |
 
-Nothing allocates in every step in the hot paths: keep scratch objects.
+Hot paths keep scratch objects: the simulation may leave 200 KB of garbage a picture at most (`node tools/probe/heap.mjs`).
+
+**Speed governor** (`src/gfx/governor.ts`). Seven levels, from full pixels with 4 samples down to fewer pixels, one sample and every second column of the water. It goes down when pictures take longer than 19.4 ms for a while and up again, more slowly, when they stay under 17.6 ms. The level is kept between visits (`omw.picture`); `?level=` sets it for a check. Small devices (touch, or fewer than 4 cores) start with a lighter sea and a foam map of 512.
 
 ## Looking at one part
 `dev/stage.ts` gives a small stage: `dev/<part>.html` and `dev/<part>.ts`, opened at `http://localhost:5199/dev/<part>.html`. `node tools/shots.mjs` and `node tools/film.mjs` take pictures of it (`--url=http://localhost:5199/dev/<part>.html`). Sound is rendered offline with `tools/listen.mjs`.

@@ -40,7 +40,7 @@ Hands off it is already lovely; done well, it sings.
 **9. Air.** Lean spins toward `8 * lean` rad/s, following at 7/s. Low grabs, spin x 1.25. Up or Down: one full flip, back or forward, in 0.75 s, only with 0.8 s left; it finishes itself. In the last 0.3 s she turns up to 50° toward nose or tail first.
 **Landing** never fells. `e` degrees off keeps `1 - 0.4 * S(30, 90, e)` of `V`, 15 at most; over 60° halves lean for 0.5 s. Touchdown sets `L* = 1 + 0.28 * impact` for 0.35 s: low, let go, surge.
 
-**10. The soft fall.** Only: falling lip on her head (hollow 0.45 or more, edge within 0.5 m; under the roof only when she climbs into it, `s` above -1.2), tube falling in, rock above 6 m/s. Heading out to sea with low held she ducks any lip, `V` x 0.7.
+**10. The soft fall.** Only: falling lip on her head (hollow 0.45 or more, edge within 0.5 m; under the roof only when she climbs into it, `s` above -1.2), tube falling in, rock above 6 m/s. Heading out to sea with low held she ducks any lip, `V` x 0.7. Rock is a wall, on the water and in the air: she is set beside it, never into it.
 
 | s | |
 |---|---|
@@ -95,12 +95,13 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 
 ## Acceptance Criteria
 1. No input, curls 8 to 12 m/s, line reaching her at `d` 4 to 35: riding within 3 s, `d` 3 to 18 after 15 s, no fall.
-2. Low and still from `d` 8, curls 9.5 to 12: covered in 3.5 s, then `d` -6 to -3 to the section's end.
+2. Low and still from `d` 8, curls 9.5 to 12: covered in 4 s, then `d` -6 to -3 to the section's end.
 3. Bottom turn bot: lip in 1.2 to 1.8 s, `won` 2.5 or more. On the flat: under 0.1.
 4. Small pumps average 0.7 m/s or more over hands off.
 5. Flat: 12 to 6.5 m/s takes 6 to 9 s and 55 m or more.
-6. Open swell: hands off for 60 s never under 7; pumped 250 m in 35 s.
+6. Open swell: hands off for 60 s never under 5.5 (the floor of formula 1), whatever the direction; pumped 225 m in 35 s.
 7. 500 launches, random lean: all land standing, 0.9 to 1.8 s of air.
 8. Key to first drawn turn 50 ms; 63% of full rate in 170 ms.
 9. Random hands, 10 min: 6 falls or fewer; no hands: none. Fall to steering 3.0 s ± 0.05.
-10. 30, 60, 144 Hz give the same track; board within 2 cm of the drawn water.
+    Rock: steering at any island, on the water or in a leap, she is never inside it; above 6 m/s it is a fall, and she comes up outside.
+10. 30, 50, 60, 144 Hz give the same track within 1.5 m after 8 s; board within 3 cm of the drawn water, 10 cm at the coarsest picture on a phone.

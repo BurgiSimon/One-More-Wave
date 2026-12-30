@@ -28,6 +28,7 @@ export interface Break {
   powerL: number; powerR: number;
   /** It has thrown at least once: there is white water. */
   born: boolean;
+  /** 1, and down to 0 while the last of its foam goes: nothing is taken away while it still lifts the water. */ last: number;
   /** What this wave of the set brings: times the size of the reef. */ set: number;
   /** How big it is at either curl, and the bigger of the two. 1 is a face of about 5 m. */
   sizeL: number; sizeR: number; size: number; hollowL: number; hollowR: number;
@@ -125,17 +126,20 @@ export class Sea {
     const open = this.swellAt(x, z), lee = smooth(0.12, 0.5, open); // an island in the way takes a breaking wave out as well
     o.base = 0.34 * group * open; o.amp = 0; o.phase = 0; o.hollow = 0; o.d = 999; o.side = 1; o.brk = null; o.white = 0; if (lee < 0.01) return o;
     if (k !== this.fewK || this.fewOf !== this.breaks.length) { this.fewK = k; this.fewOf = this.breaks.length; this.few.length = 0; for (const b of this.breaks) if (b.line === k) this.few.push(b); }
+    let sum = 0, phases = 0, hollows = 0, many = 0;
     for (const b of this.few) {
       if (x < b.xl - 190 || x > b.xr + 190) continue;
       const ahead = x - b.xr, before = b.xl - x, d = Math.max(ahead, before), side = ahead > before ? 1 : -1;
       const hollow = side > 0 ? b.hollowR : b.hollowL, power = side > 0 ? b.powerR : b.powerL;
       const reach = d > 0 ? (1 / (1 + (d / 62) ** 2)) * (1 - smooth(110, 185, d)) : 1 - 0.3 * smooth(-20, -110, d);
       // deep in the white water the wave is spent whatever the reef does; near the curl it follows the reef's power
-      const spent = smooth(-16, -34, d), full = phaseAt(d, hollow), amp = lerp(b.sizeL, b.sizeR, smooth(-34, 34, ahead - before)) * lee * reach * smooth(0, 1, power + 0.5 * spent * (b.born ? 1 : 0)) * (1 - 0.9 * smooth(-70, -170, d));
+      const spent = smooth(-16, -34, d), full = phaseAt(d, hollow), amp = lerp(b.sizeL, b.sizeR, smooth(-34, 34, ahead - before)) * lee * reach * smooth(0, 1, power + 0.5 * spent * (b.born ? 1 : 0)) * (1 - 0.9 * smooth(-70, -170, d)) * b.last;
+      const phase = lerp(full * smooth(0, 0.8, power), full, spent), hol = hollow * smooth(0.45, 0.95, power), w = amp ** 4; many++; sum += w; phases += w * phase; hollows += w * hol;
       if (o.brk && amp <= o.amp) { if (power > 0.35 && d < o.d) { o.d = d; o.side = side; } continue; }
-      o.phase = lerp(full * smooth(0, 0.8, power), full, spent); o.hollow = hollow * smooth(0.45, 0.95, power); o.amp = amp;
+      o.phase = phase; o.hollow = hol; o.amp = amp;
       if (power > 0.35 && d < o.d) o.d = d; o.side = side; o.brk = b;
     }
+    if (many > 1 && sum > 1e-12) { o.phase = phases / sum; o.hollow = hollows / sum; } // where an old wave's foam meets a new wave the one turns into the other, without a step
     o.base *= 1 - 0.75 * clamp01(o.amp);
     return o;
   }
@@ -151,7 +155,7 @@ export class Sea {
   }
 
   /** The small uneven life of the water, centimetres. */
-  chop(x: number, z: number): number { let y = 0; for (const [a, kx, kz, w] of CHOP) y += a * Math.sin(x * kx + z * kz + this.t * w); return y; }
+  chop(x: number, z: number): number { let y = 0; for (let i = 0; i < CHOP.length; i++) { const c = CHOP[i]!; y += c[0] * Math.sin(x * c[1] + z * c[2] + this.t * c[3]); } return y; }
 
   /** Everything about the spot of water resting `s` metres behind the crest of line k at x. */
   at(x: number, k: number, s: number, o: Spot): Spot {

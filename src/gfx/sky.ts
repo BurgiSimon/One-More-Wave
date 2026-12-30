@@ -25,6 +25,6 @@ export class Sky {
       }`, {}, { side: BackSide, depthWrite: false, depthTest: true });
     this.mesh = new Mesh(new SphereGeometry(1, 24, 12), big); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50;
   }
-  /** Keeps the small copy up to date; it only changes when the light does. */
-  update(r: WebGLRenderer, hour: number): void { if (++this.age < 6 || Math.abs(hour - this.key) < 1e-4) { if (this.key >= 0) return; } this.age = 0; this.key = hour; pass(r, this.small, this.map); }
+  /** Keeps the small copy up to date: `key` changes when the light does. False while it is still behind. */
+  update(r: WebGLRenderer, key: number): boolean { this.age++; if (Math.abs(key - this.key) < 1e-4) return true; if (this.age < 6) return false; this.age = 0; this.key = key; pass(r, this.small, this.map); return true; }
 }

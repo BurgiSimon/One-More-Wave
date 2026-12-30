@@ -11,6 +11,7 @@
 ## Context
 **Design**: Art bible 7, clock rule 9, sound bible 6
 **ADR**: ADR-0006 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-art-002 (she stays the clearest thing beside them)
 
 ## Acceptance Criteria
 - [x] Pelicans in lines of 5 to 9 gliding 1 m over a standing lip, terns over shallow water, dolphins that ride along, a whale far off with back, blow and fluke

@@ -30,7 +30,7 @@ export class Picture implements Part {
 if (!still) this.trail(m); this.owed += still ? 0 : m.dt; if (!this.draws && ++this.skipped % 6) return; // while nobody looks the water is painted more seldom
     this.water.update(m.sea, b.p.x, b.p.z, m.ox, m.oz); foam.update(r, this.owed, b.p.x, b.p.z, m.ox, m.oz); this.owed = 0; if (!this.draws) return;
     const l = m.lens, a = l.aim(), c = view.camera; c.position.set(l.eye.x - m.ox, l.eye.y, l.eye.z - m.oz); u.uEye.value.copy(c.position); if (c.fov !== l.fov) { c.fov = l.fov; c.updateProjectionMatrix(); } c.lookAt(this.look.set(a.x - m.ox, a.y, a.z - m.oz)); c.updateMatrixWorld(); view.look.under.value = l.under;
-    this.sky.update(r, m.light.hour + m.light.bearing); view.draw();
+    this.stale = !this.sky.update(r, m.light.hour + m.light.bearing + m.light.shown); view.draw();
   }
   /** What the board leaves on the water: a torn strip, wider and whiter the harder the rail bites. */
   private trail(m: Moment): void {

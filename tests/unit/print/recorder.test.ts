@@ -34,13 +34,14 @@ describe('the shelf', () => {
   test('24 days of 24 rides survive a visit unchanged, within the storage', () => { const s = new Shelf(), all = Array.from({ length: 24 }, (_, i) => day(i, 24)); for (const d of all) expect(s.add(d)).toBe(true); expect(new Shelf().days()).toEqual([...all].reverse()); expect(kept.get('omw.shelf')!.length).toBeLessThan(2e6); });
   test('the 25th day pushes the oldest off, and one can be let go', () => { const s = new Shelf(); for (let i = 0; i < 25; i++) s.add(day(i, 1)); expect(s.days()).toHaveLength(24); expect(s.days()[0]!.id).toBe('day-24'); s.remove('day-24'); expect(new Shelf().days()[0]!.id).toBe('day-23'); });
   test('makes room when the browser is full, then goes on from memory', () => { const s = new Shelf(); for (let i = 0; i < 6; i++) s.add(day(i, 1)); room = kept.get('omw.shelf')!.length + 5; expect(s.add(day(9, 1))).toBe(true); expect(s.days()[0]!.id).toBe('day-9'); expect(s.days().length).toBeLessThan(7); expect(s.lasting).toBe(true); room = 10; expect(s.add(day(10, 1))).toBe(false); expect(s.days()[0]!.id).toBe('day-10'); expect(s.lasting).toBe(false); });
+  test('two tabs share one shelf', () => { const a = new Shelf(), b = new Shelf(); a.add(day(1, 1)); b.add(day(2, 1)); b.add(day(3, 1)); a.add(day(4, 1)); const ids = [4, 3, 2, 1].map((i) => day(i, 1).id); expect(a.days().map((d) => d.id)).toEqual(ids); b.remove(ids[1]!); expect(a.days()).toHaveLength(3); });
   test('what makes no sense is left out', () => { const good = day(1, 1); kept.set('omw.shelf', JSON.stringify({ version: 1, value: [good, { id: 'x' }, { ...good, rides: [{ way: 3, data: 'A' }] }, 7] })); expect(new Shelf().days()).toEqual([good]); });
 });
 
 test('the rides of a visit go on in the next one', () => {
   const a = new Recorder(), line = { way: 1, n: 3, data: pack([0, 20, 45].map((v, i) => ({ a: v, h: 2, lip: 4, rail: 0.2, hour: 17.5 + i * 0.1, flags: 0 }))) }; a.restore([line, { way: -1, n: 1, data: '' }]);
-  expect(a.rides).toBe(1); expect(a.keep().rides).toEqual([line]); expect(a.keep().from).toBeCloseTo(17.5, 1); const day = a.end('Gull Island', new Date(2026, 11, 30))!; expect(day.to).toBeCloseTo(17.7, 1); expect(a.keep()).toEqual({ rides: [], from: null });
+  expect(a.rides).toBe(1); expect(a.keep()).toEqual([line]); const day = a.end('Gull Island', new Date(2026, 11, 30))!; expect(day.from).toBeCloseTo(17.5, 1); expect(day.to).toBeCloseTo(17.7, 1); expect(a.keep()).toEqual([]);
 });
 test('a damaged ride of the last visit is left out, the others stay', () => {
-  const a = new Recorder(), good = { way: 1, n: 3, data: pack([0, 20, 45].map((v) => ({ a: v, h: 2, lip: 4, rail: 0.2, hour: 17.5, flags: 0 }))) } as const; a.restore([{ way: 1, n: 3, data: '%%%' }, good, { way: 1, n: 1, data: '' }]); expect(a.keep().rides).toEqual([good]);
+  const a = new Recorder(), good = { way: 1, n: 3, data: pack([0, 20, 45].map((v) => ({ a: v, h: 2, lip: 4, rail: 0.2, hour: 17.5, flags: 0 }))) } as const; a.restore([{ way: 1, n: 3, data: '%%%' }, good, { way: 1, n: 1, data: '' }]); expect(a.keep()).toEqual([good]);
 });

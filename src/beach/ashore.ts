@@ -8,7 +8,6 @@ import type { Game } from '../game/game.ts';
 import type { Moment } from '../game/moment.ts';
 import { Lens } from '../lens/lens.ts';
 import { Recorder } from '../print/recorder.ts';
-import { Board, hands } from '../ride/board.ts';
 import { lensFor, ripStart, spotFor, type Pose, type Spot } from './spot.ts';
 
 const { contact: C, arrive: A, leave: L, calm: Q } = data, RAD = Math.PI / 180;
@@ -24,7 +23,7 @@ export class Ashore {
   /** Where the board comes to rest on the sand. */ readonly groove = { x: 0, z: 0 };
   readonly recorder = new Recorder();
   private readonly game: Game; private readonly now: () => Date; private touch = 0; private asked = false; private v0 = 0; private wayX = 0; private wayZ = 0; private x0 = 0; private z0 = 0; private peak = 0;
-  private readonly from = pose(); private readonly held = pose(); private readonly rest = pose(); private next: Lens | null = null; private goal = { x: 0, z: 0, yaw: 0 }; private readonly nobody = hands();
+  private readonly from = pose(); private readonly held = pose(); private readonly rest = pose(); private next: Lens | null = null; private goal = { x: 0, z: 0, yaw: 0 };
   /** `now` tells the date that stands on the print. */
   constructor(game: Game, now: () => Date = () => new Date()) { this.game = game; this.now = now; }
 
@@ -71,17 +70,15 @@ export class Ashore {
   private back(m: Moment): void {
     const { board: b, lens, sea } = m, t = this.t, calm = m.settings.now.lens === 'calm', f = this.from, change = calm ? Q.out : L.change; this.fade = calm ? (t < change ? t / Q.out : 1 - clamp01((t - change) / Q.in)) : 0;
     if (!this.next && t < change) { this.hold(m, { ...f, pitch: calm ? f.pitch : lerp(f.pitch, this.peak, ease(L.tilt, t)), yaw: calm ? f.yaw : f.yaw + wrapAngle(this.goal.yaw - f.yaw) * ease(L.turn, t) }); return; }
-    const n = (this.next ??= this.launch(m)), down = calm ? 1 : ease(L.down, t), turned = calm ? 1 : ease(L.turn, t); n.aspect = lens.aspect; n.calm = lens.calm; n.update(m.dt, b, sea); if (t >= L.steer) wake(b);
+    const n = (this.next ??= this.launch(m)), down = calm ? 1 : ease(L.down, t), turned = calm ? 1 : ease(L.turn, t); n.aspect = lens.aspect; n.calm = lens.calm; n.update(m.dt, b, sea); if (t >= L.steer) b.deaf = false;
     this.hold(m, { ...n.eye, yaw: f.yaw + wrapAngle(n.yaw - f.yaw) * turned, pitch: lerp(this.peak, n.pitch, down), fov: lerp(f.fov, n.fov, turned) }); if (down < 1 || t < L.steer || this.fade > 0) return;
-    const { eye } = lens; Object.assign(eye, n.eye); Object.assign(lens, n, { eye, held: null }); this.next = null; this.spot = null; this.state = 'sea'; wake(b); // the lens of the game goes on exactly where this one is
+    const { eye } = lens; Object.assign(eye, n.eye); Object.assign(lens, n, { eye, held: null }); this.next = null; this.spot = null; this.state = 'sea'; b.deaf = false; // the lens of the game goes on exactly where this one is
   }
   /** Puts her into the rip, heading out; nobody steers yet. Returns the lens that follows her there. */
   private launch(m: Moment): Lens {
     const { board: b, world: w, sea } = m, p = this.goal, k = sea.lineOf(p.x, p.z); w.settle(p.x, p.z); b.place(p.x, k, sea.behind(p.z, sea.shape(p.x, k, b.o.sh)), L.speed, 0, 1); b.nose.x = Math.cos(p.yaw); b.nose.y = 0; b.nose.z = Math.sin(p.yaw); b.u = { x: b.nose.x * L.speed, y: 0, z: b.nose.z * L.speed };
-    b.step = (h, _want, advance) => { Board.prototype.step.call(b, h, this.nobody, advance); }; this.game.asleep = this.set = false; m.seat = m.day = null; const n = new Lens(); n.calm = m.lens.calm; n.mode = m.lens.mode; n.aspect = m.lens.aspect; n.jump(); return n;
+    b.deaf = true; this.game.asleep = this.set = false; m.seat = m.day = null; const n = new Lens(); n.calm = m.lens.calm; n.mode = m.lens.mode; n.aspect = m.lens.aspect; n.jump(); return n;
   }
 }
 /** So high into the sky that neither she nor the island is left in the picture. */
 const steep = (fov: number): number => Math.min(A.steepest, A.above + fov / 2) * RAD;
-/** The player's hands reach the board again. */
-const wake = (b: Board): void => { delete (b as { step?: Board['step'] }).step; };

@@ -11,6 +11,7 @@
 ## Context
 **Design**: Screens and words; interaction patterns; accessibility
 **ADR**: ADR-0006 · **Rules**: `docs/architecture/control-manifest.md`
+**Requirement**: TR-riding-002, TR-ux-001, TR-clock-003
 
 ## Acceptance Criteria
 - [x] Keys, mouse, touch and pad after the input map and riding rule 12; press or hold; changed keys

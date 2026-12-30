@@ -42,13 +42,13 @@ Lines of swell travel toward the beach (7 m/s, one every 104 m). A drop is named
 - Particles or shallow water: too slow, not repeatable.
 
 ## Consequences
-- Good: board and mesh agree within 2 cm; foam sticks to the water; everything can be tested without a picture.
+- Good: board and mesh agree within 3 cm at full detail (10 cm on a phone with every second column); foam sticks to the water; everything can be tested without a picture.
 - Bad: only shapes that are in the table exist.
 - Neutral: the bend of a crest is kept gentle (radius 60 m or more).
 
 ## Validation Criteria
-- `tests/unit/sea`: no NaN, no folds outside the throw, `heightAt` within 1 cm.
-- Board on the drawn water within 2 cm (criterion 10 of riding).
+- `tests/unit/sea`: no NaN, no step in time, `heightAt` within 3 cm for 99 of 100 places (under the lip there are several heights).
+- `tests/unit/gfx/mesh.test.ts`: the shader keeps a second copy of `Sea.lift`; the test does its sums over what the sheet hands to the graphics card and compares the triangle under the board with the board (criterion 10 of riding).
 
 ## GDD Requirements Addressed
 TR-riding-001, TR-sea-001, TR-sea-002

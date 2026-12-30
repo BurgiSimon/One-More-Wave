@@ -37,11 +37,11 @@ export class Game {
     const f = this.waveNear(x, z, t, side); if (!f) return false; const { world: w, board: b } = this; w.settle(f.cx, w.sea.crestZ(f.line, f.cx)); b.place(f.cx + f.side * 12, f.line, -4, 11, 0.45, f.side); this.lens.jump(); return true;
   }
   /** She is not on the water (she sits on the sand): the sea goes on without her. */ asleep = false;
-  /** How fast time runs, 0..1: comes up softly after a pause. */ private pace = 1; private turn: { from: number; f: number; sec: number } | null = null;
+  /** How fast time runs, 0..1: comes up softly after a pause. */ private pace = 1; private turn: { f: number; sec: number } | null = null;
   /** Another hour, chosen in the menu: the old light blends into the new. */
-  pickHour(hour: number): void { if (hour === this.clock.hour) return; this.turn = { from: this.clock.hour, f: 0, sec: this.lens.calm ? 0.5 : 1.2 }; this.clock.hour = hour; }
+  pickHour(hour: number): void { if (hour === this.clock.hour) return; this.light.keep(); this.turn = { f: 0, sec: this.lens.calm ? 0.5 : 1.2 }; this.clock.hour = hour; }
   /** True while the picture changes although the sea stands still. */ get turning(): boolean { return this.turn !== null; }
-  private shine(dt: number): void { const l = this.light, t = this.turn; l.bearing = this.clock.bearing; l.drift = this.clock.drift; if (t) { t.f += dt / t.sec; if (t.f >= 1) this.turn = null; } if (this.turn) l.turn(this.turn.from, this.clock.hour, this.turn.f); else l.at(this.clock.hour); }
+  private shine(dt: number): void { const l = this.light, t = this.turn; l.bearing = this.clock.bearing; l.drift = this.clock.drift; if (t) { t.f += dt / t.sec; if (t.f >= 1) this.turn = null; } if (this.turn) l.turn(this.clock.hour, this.turn.f); else l.at(this.clock.hour); }
   /** Moves everything by `dt` seconds. */
   step(dt: number): void {
     dt = dt > 0 ? Math.min(dt, 0.1) : 1e-4; /* a first frame can last no time at all, and nothing can be divided by that */ const { board: b, world: w, moment: m, flow } = this; m.dt = dt; flow.step(dt);

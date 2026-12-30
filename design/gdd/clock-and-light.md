@@ -16,8 +16,8 @@ Each wave lets me go in a light I have not seen.
 |---|---|
 | the wave | the line at her place has a break, power 0.35 or more, `amp` 0.35 or more |
 | the place | -15 to 34 m ahead of the curl, `s` -13 to 6 (trough to just behind the lip) |
-| the motion | ground speed toward the beach, mean of 0.5 s, 3.5 m/s or more |
-| or | in the air from such a wave |
+| the motion | ground speed toward the beach, mean of 0.5 s, 3.5 m/s or more; once carried, up to 2.5 s without it (a turn off the top goes out to sea for a moment) |
+| or | in the air from such a wave, or while carried |
 
 Tube, floater and cutback count. Open swell, deep foam, rips, sand and falls do not.
 
@@ -92,6 +92,7 @@ Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), l
 | `swingOut` | 14°/s | 8 to 18 | how soon the sun is there |
 | `swingIn` | 3°/s | 1.5 to 4 | how visibly it slides |
 | `aheadMax` | 34 m | 25 to 45 | when the shoulder still counts |
+| `climb` | 2.5 s | 1.5 to 3 | how long a turn off the top may last without stopping the sun |
 
 ## Acceptance Criteria
 1. Rides of 35 s from 17:09: 18:26 after three, 19:30 after five, 20:24 after six, each ± 5 min; stars 0.5 or more after six. Back at 17:09 after 17 to 19.

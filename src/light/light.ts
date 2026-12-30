@@ -46,7 +46,7 @@ export class Light {
   readonly sunDir = new Vector3(0, 0, -1); readonly moonDir = new Vector3(0, 0, -1);
   /** The one that lights the water now, and how much of the light is the moon's. */
   readonly keyDir = new Vector3(0, 0, -1); night = 0; /** How much of the discs is seen, 0..1. */ shown = 1; /** How far the clouds have moved, degrees. */ drift = 0;
-  private readonly was = Object.fromEntries(COLOURS.map((k) => [k, new Color()])) as Record<ColourName, Color>;
+  private readonly was = { c: Object.fromEntries(COLOURS.map((k) => [k, new Color()])) as Record<ColourName, Color>, n: [1, 0, 0, 0], shown: 1, sunUp: 10, moonUp: -20, sun: new Vector3(), moon: new Vector3(), key: new Vector3() };
 
   /** Sets everything for `hour` (0..24). */
   at(hour: number): this {
@@ -64,11 +64,13 @@ export class Light {
     const dir = (o: Vector3, deg: number): Vector3 => { const up = (deg * Math.PI) / 180, s = this.bearing; return o.set(Math.sin(s) * Math.cos(up), Math.sin(up), -Math.cos(s) * Math.cos(up)); };
     dir(this.sunDir, this.sunUp); dir(this.moonDir, this.moonUp); dir(this.keyDir, Math.max(this.sunUp, this.moonUp, 4)); this.night = smooth(-3, 3, this.moonUp - this.sunUp) * smooth(-2, -6, this.sunUp); return this;
   }
-  /** One light turning into another, `f` from 0 to 1: the discs go out and come back, they do not travel. */
-  turn(from: number, to: number, f: number): this {
-    const e = smooth(0, 1, f); this.at(from); for (const k of COLOURS) this.was[k].copy(this.c[k]); const { power, stars, glow, night, sunUp, moonUp } = this; this.at(to); const a = [power, stars, glow, night]; if (f < 0.5) { this.at(from); this.sunUp = sunUp; this.moonUp = moonUp; }
-    const { sunDir, moonDir, keyDir } = this; const s = sunDir.clone(), m = moonDir.clone(), k0 = keyDir.clone(); this.at(to); const b = [this.power, this.stars, this.glow, this.night]; for (const k of COLOURS) this.c[k].lerpColors(this.was[k], this.c[k], e);
-    this.shown = Math.abs(1 - 2 * f); [this.power, this.stars, this.glow, this.night] = a.map((v, i) => v + (b[i]! - v) * e) as [number, number, number, number]; this.power *= 0.4 + 0.6 * this.shown; sunDir.copy(s); moonDir.copy(m); keyDir.copy(k0); return this;
+  /** Remembers what is on screen now: the next `turn` begins there, also in the middle of another one. */
+  keep(): void { const w = this.was; for (const k of COLOURS) w.c[k].copy(this.c[k]); w.n = [this.power / (0.4 + 0.6 * this.shown), this.stars, this.glow, this.night]; w.shown = this.shown; w.sunUp = this.sunUp; w.moonUp = this.moonUp; w.sun.copy(this.sunDir); w.moon.copy(this.moonDir); w.key.copy(this.keyDir); }
+  /** That light turning into the one of `hour`, `f` from 0 to 1: the discs go out and come back, they do not travel. */
+  turn(hour: number, f: number): this {
+    const w = this.was, e = smooth(0, 1, f); this.at(hour); for (const k of COLOURS) this.c[k].lerpColors(w.c[k], this.c[k], e); this.shown = f < 0.5 ? w.shown * (1 - 2 * f) : 2 * f - 1;
+    [this.power, this.stars, this.glow, this.night] = [this.power, this.stars, this.glow, this.night].map((v, i) => w.n[i]! + (v - w.n[i]!) * e) as [number, number, number, number]; this.power *= 0.4 + 0.6 * this.shown; this.keyDir.lerp(w.key, 1 - e).normalize();
+    if (f < 0.5) { this.sunUp = w.sunUp; this.moonUp = w.moonUp; this.sunDir.copy(w.sun); this.moonDir.copy(w.moon); } return this;
   }
   /** The brightness of the key light in one colour. */
   key(o: Color): Color { return o.copy(this.c.sun).multiplyScalar(this.power); }

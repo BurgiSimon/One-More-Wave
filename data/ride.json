@@ -13,5 +13,8 @@
   "spin": 8, "spinFollow": 7, "grabSpin": 1.25, "flipTime": 0.75,
   "landMax": 15, "floaterTime": 1.4,
   "fallTime": 3, "fallSpeed": 6.5,
+  "rockLeast": 0.3,
+  "kind": 0.15,
+  "lean": { "soft": 0.75, "even": 1, "quick": 1.2 },
   "boards": { "egg": { "turn": 1, "drag": 1, "spin": 1 }, "fish": { "turn": 1.12, "drag": 1.06, "spin": 1.15 }, "log": { "turn": 0.8, "drag": 0.85, "spin": 0.7 } }
 }

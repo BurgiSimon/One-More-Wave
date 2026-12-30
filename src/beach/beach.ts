@@ -27,8 +27,10 @@ export class Beach implements Part {
   /** Steering belongs to the player. */
   get steering(): boolean { return this.ashore.steering; }
 
+  /** How many rides this day has so far. */
+  get rides(): number { return this.ashore.recorder.rides; }
   /** The rides of this day, for the next visit. */
-  keep(): { rides: readonly RideLine[]; from: number | null } { return this.ashore.recorder.keep(); }
+  keep(): readonly RideLine[] { return this.ashore.recorder.keep(); }
   restore(rides: readonly RideLine[]): void { this.ashore.recorder.restore(rides); }
 
   update(m: Moment): void {

@@ -35,7 +35,7 @@ Six people build surfer, places, animals, spray, sound and screens at once. Each
 The old game had grown into one file that knew everything.
 
 ## Decision
-`Moment` (`src/game/moment.ts`) carries the board, sea, light, clock, lens, stage and settings, plus four things parts may write: heard, splashes, marks, seat. The order of parts is fixed in one list.
+`Moment` (`src/game/moment.ts`) carries the board, sea, light, clock, lens, stage and settings, plus the few things parts may write; `architecture.md` lists them. One exception: from the last metres to the sand until she steers again, the beach owns board, lens and sleep (`board.deaf`, `game.asleep`, `lens.held`). The order of parts is fixed in one list.
 
 ## Alternatives Considered
 - Event bus only: state gets lost between events.
@@ -47,6 +47,7 @@ The old game had grown into one file that knew everything.
 - Neutral: rides are recorded by the beach from the moment too.
 
 ## Validation Criteria
+- Every layer uses only what lies below it (same test).
 - No import between feature folders (checked in `tests/unit/core/layers.test.ts`).
 
 ## GDD Requirements Addressed

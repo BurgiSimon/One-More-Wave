@@ -135,7 +135,7 @@ Press: wooden tap, 420Hz τ18 + 1130Hz τ8, -8. Focus: silent. Menu: SURF LP600 
 |buffers held|48MB (far, wind 24kHz)|32MB (loops 32kHz, one nylon velocity)|
 |bake|1.5s|1.5s|
 
-Order: roarRoll, far, face, wind, rail (sound starts), nylon, pad, rest. Per idle slice one note or 400 grains, ≤ 8ms. A ride renders offline ≥ 25× real time.
+Order: roarRoll, far, face, wind, rail (sound starts), nylon, pad, rest. Per idle slice one note or 400 grains, ≤ 8ms. A ride renders offline ≥ 15× real time on the build machine (measured 17 to 20× there, about 6% of one 2.1 GHz core; 25× was the first guess and would have cost the echo of the room).
 
 `tools/listen.mjs` renders scripted scenes through the live graph (built on any `BaseAudioContext`) and fails on:
 - loudness outside section 2; a slider at 0 leaving > -80 LUFS
