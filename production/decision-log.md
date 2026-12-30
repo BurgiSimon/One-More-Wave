@@ -36,3 +36,6 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 30 | Size of a small breaking wave | only lower, or lower and narrower | both | a tube squashed flat is no tube; under 0.4 of full size it throws none |
 | 31 | Her line in the tube with still hands | s -3.6, or -4.7 | -4.7 | on the rounder wall she swung 1.8 m up and down; now 0.1 m |
 | 32 | A slow device | give the pixels back after two steps that brought nothing, or look down to the fifth level | the fifth level | a screen shows whole beats: 32 ms and 20 ms look the same to it, and many would have stayed at 30 pictures a second |
+| 33 | The normal ride beside the old game's picture | keep the darker poster wall, or light it from inside | lit from inside | the old wall glowed and this one did not; side by side the old picture won every hour but the tube |
+| 34 | Hands off near the curl | leave her at 2 to 4 m, or let the curl wait from 8 m on | the curl waits | near the curl the eye must step out to the side and the sun leaves the picture: 19% of the time, now 5%. Slowing for a tube is not waited for |
+| 35 | Opacity of mist | 12%, or 25% | 25% | at 12% nobody saw the plume behind the lip |
