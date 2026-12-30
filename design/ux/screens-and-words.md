@@ -17,7 +17,7 @@
 | **Hidden tab** | last frame, shaded | "Take a breath." and "Any key to go on" · "Touch to go on" · "Any button to go on" | any; that press also steers | sea stops at once, sound fades 0.15 s, all saved; returns like the menu |
 | **WebGL missing** | paper page `#F4E9D6`, ink words | "This sea needs WebGL 2, and this browser has it switched off. Try another browser, or turn on hardware acceleration." · context lost: "The picture went away. One moment." | "Try again" reloads | instead of First start; closes when the context returns |
 
-**Title, first visit.** The ghost rides only Doorstep to the right. When 4 s of that edge are left (25.5 s after the title opens) the picture, not the name, dissolves in 0.8 s back to the start of the ride; a press during it starts there. So a press always finds her on a standing face. Test: press at each second from 0 to 120: `amp` is 0.35 or more every time.
+**Title, first visit.** The ghost rides only Doorstep to the right, calmly: one turn, then a line, no jumps. When 4 s of that edge are left (25.5 s after the title opens) the picture, not the name, dissolves in 0.8 s back to the start of the ride; a press during it starts there. So a press always finds her on a standing face. Test: press at each second from 0 to 120: `amp` is 0.35 or more every time.
 
 **Small title line**, the first that applies:
 1. Sound was off last time: "Sound is off. Press M for sound." · "Sound is off. Touch here for sound." · pad: "Sound is off. The menu turns it on."

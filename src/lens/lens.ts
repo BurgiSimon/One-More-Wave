@@ -35,7 +35,7 @@ export class Lens {
     const snap = this.fresh; this.fresh = false; const go = (from: number, to: number, rate: number): number => (snap ? to : damp(from, to, this.calm ? rate * 0.7 : rate, dt));
     const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.d < 60 && b.s > -22 && b.s < 9 && b.foam < 0.8; this.lost = onWave ? 0 : this.lost + dt;
     this.wave = go(this.wave, onWave || (b.mode === 'air' && this.lost < 2) ? 1 : 0, onWave ? 2.2 : 1.1); this.air = go(this.air, b.mode === 'air' && b.airTime > 0.12 ? 1 : 0, 3.2); this.title = go(this.title, this.mode === 'title' ? 1 : 0, 1.5);
-    const going = b.mode === 'ride' && b.wants.comfort < 0 && st.hollow > 0.35 && st.d < 7, inside = b.mode === 'ride' && !snap && b.s < 9 && this.behindLip(sea, b.line); this.tube = go(this.tube, b.cover > 0.3 || going || inside ? 1 : 0, going || inside || b.cover > 0.3 ? 2.9 : 1.8); // it goes in early, and comes out by the mouth
+    const going = b.mode === 'ride' && b.wants.comfort < 0 && st.hollow > 0.35 && st.d < 7, inside = b.mode === 'ride' && b.sitting < 0.5 && !snap && b.s < 9 && this.behindLip(sea, b.line); this.tube = go(this.tube, b.cover > 0.3 || going || inside ? 1 : 0, going || inside || b.cover > 0.3 ? 2.9 : 1.8); // it goes in early, and comes out by the mouth
     // near the curl there is no room behind her: the eye steps out toward the beach
     const room = b.d - 1.5; this.wide = go(this.wide, onWave && b.mode === 'ride' && room < 4.2 && b.foam < 0.5 && Math.abs(this.swing) < 0.5 ? smooth(4.2, 2, room) : 0, Math.abs(this.swing) < 0.5 ? 2.4 : 5);
     // which way the picture faces

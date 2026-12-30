@@ -11,6 +11,12 @@ const NO_PICTURE = 'This sea needs WebGL 2, and this browser has it switched off
 /** Lets the first page melt into the title: 0.8 s. Nothing happens the second time. */
 export function dissolveFirst(): void { const f = document.getElementById('first'); if (!f || 'gone' in f.dataset) return; f.dataset.gone = ''; setTimeout(() => f.remove(), 900); }
 
+/** Keeps the picture that was just drawn and lets it melt into what comes next: 0.8 s. Only in the same breath as the drawing: a moment later the canvas is empty. */
+export function dissolve(canvas: HTMLCanvasElement): void {
+  const was = document.createElement('canvas'), g = was.getContext('2d'); if (!g || !canvas.width) return; was.width = canvas.width; was.height = canvas.height; g.drawImage(canvas, 0, 0);
+  was.className = 'was'; was.setAttribute('aria-hidden', 'true'); canvas.after(was); requestAnimationFrame(() => requestAnimationFrame(() => { was.dataset.gone = ''; })); setTimeout(() => was.remove(), 1000);
+}
+
 /** Can this browser draw the sea at all? */
 export function canDraw(): boolean { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return g !== null; } catch { return false; } }
 

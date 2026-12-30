@@ -41,6 +41,7 @@ export function throwsSoon(m: Moment, sec: number): boolean {
 /** What the hints need to know of this moment. The questions with () are asked only when a hint wants the answer. */
 export interface Seen {
   dt: number;
+  /** She rests on her board: nobody talks to her. */ sitting: boolean;
   /** Her hands are on the board and time passes. */ playing: boolean; /** Seconds since they first were. */ since: number;
   /** A ride that counts: is one going on, its seconds, how many there were, seconds since the last (or the start). */ riding: boolean; ride: number; rides: number; without: number;
   /** Seconds since a wave last let go of her, however short the ride; -1 for never. */ sinceWave: number; /** On the face of a breaking wave, not too near its curl and not too far. */ standing: boolean;
@@ -60,11 +61,11 @@ function fromPath(path: readonly (readonly [number, number])[], p: Vec3): number
 
 /** Watches the game and keeps in mind what the hints ask about. */
 export class Witness implements Seen {
-  dt = 0; playing = false; since = -1; riding = false; ride = 0; rides = 0; without = 0; sinceWave = -1; standing = false; mode: Seen['mode'] = 'ride'; covered = false; inTube = 0; inAir = 0; sinceFall = -1; sinceFlight = -1; climbed = 0; dropped = 0; low = false; surged = false; slow = 0; fast = 0; carried = 0; spun = 0; held = 0; still = false; night = false; smoke = false; menu = false; sand = false;
+  dt = 0; sitting = false; playing = false; since = -1; riding = false; ride = 0; rides = 0; without = 0; sinceWave = -1; standing = false; mode: Seen['mode'] = 'ride'; covered = false; inTube = 0; inAir = 0; sinceFall = -1; sinceFlight = -1; climbed = 0; dropped = 0; low = false; surged = false; slow = 0; fast = 0; carried = 0; spun = 0; held = 0; still = false; night = false; smoke = false; menu = false; sand = false;
   private m!: Moment; private bottom = 0; private top = 0; private onFace = false; private heavy = 0; private flew = 0; private readonly pull = { x: 0, z: 0 }; private readonly asked = { throwing: -9, reef: -9, rip: -9, beach: -9, next: -9 }; private readonly said = { throwing: false, reef: false, rip: false, beach: false, next: null as Where | null };
   look(m: Moment): this {
     this.m = m; const { board: b, clock: c, flow } = m, dt = m.dt, st = b.o.st; this.dt = dt; this.playing = flow.stage === 'play' && flow.over === 'none'; this.menu = flow.over === 'menu'; this.sand = flow.stage === 'beach'; this.surged = false; if (!this.playing) return this;
-    this.since = this.since < 0 ? 0 : this.since + dt; this.mode = b.mode; this.covered = b.cover > 0.4; this.still = m.settings.now.hold; this.night = m.light.night > 0.5; this.smoke = m.light.sunUp > W.sandDay;
+    this.since = this.since < 0 ? 0 : this.since + dt; this.mode = b.mode; this.sitting = b.sitting > 0; this.covered = b.cover > 0.4; this.still = m.settings.now.hold; this.night = m.light.night > 0.5; this.smoke = m.light.sunUp > W.sandDay;
     if (this.riding && !c.carried && this.ride >= W.rideCounts) { this.rides++; this.without = 0; } this.sinceWave = this.riding && !c.carried ? 0 : this.sinceWave < 0 ? -1 : this.sinceWave + dt; this.riding = c.carried; if (c.carried) this.ride = c.ride; else { this.ride = 0; this.without += dt; }
     this.inTube = this.covered ? this.inTube + dt : 0; if (this.sinceFall >= 0) this.sinceFall += dt; if (this.sinceFlight >= 0) this.sinceFlight += dt;
     if (b.mode === 'air') { this.inAir = b.airTime; this.flew = Math.max(this.flew, b.airTime); this.spun = Math.max(this.spun, Math.abs(b.spun)); this.held = b.grab > 0.5 ? this.held + dt : 0; } else { this.inAir = 0; if (this.flew >= W.flyStay && this.sinceFlight < 0) this.sinceFlight = 0; this.flew = 0; }
@@ -72,7 +73,7 @@ export class Witness implements Seen {
     // up and down the face, counted from the last turning point
     const face = b.mode === 'ride' && st.amp > 0.35 && b.s > -14 && b.s < 4 && st.d < 60; if (!face || !this.onFace) this.bottom = this.top = b.p.y; this.onFace = face; this.standing = face && st.d >= W.leanFrom && st.d <= W.leanTo; this.low = face && b.p.y < -0.4 * st.amp + W.lowThird * 5 * st.amp && b.s < -3;
     if (face) { if (b.p.y - this.bottom > this.climbed) this.climbed = b.p.y - this.bottom; if (this.top - b.p.y > this.dropped) this.dropped = this.top - b.p.y; this.bottom = Math.min(this.bottom, b.p.y); this.top = Math.max(this.top, b.p.y); if (b.p.y - this.bottom > W.leanHeight) this.top = b.p.y; if (this.top - b.p.y > W.leanHeight) this.bottom = b.p.y; }
-    const open = b.mode === 'ride' && st.amp < 0.3 && !c.carried; this.slow = open && !b.sitting && b.speed < W.glideSlow ? this.slow + dt : 0; this.fast = open && b.speed > W.glideFast ? this.fast + dt : 0; this.pull.x = this.pull.z = 0; if (b.mode === 'ride' && !c.carried) { m.world.rip(b.p.x, b.p.z, this.pull); this.carried += Math.hypot(this.pull.x, this.pull.z) * dt; } return this;
+    const open = b.mode === 'ride' && st.amp < 0.3 && !c.carried; this.slow = open && !b.sitting && b.speed < W.glideSlow ? this.slow + dt : 0; this.fast = open && b.speed > W.glideFast ? this.fast + dt : 0; this.pull.x = this.pull.z = 0; if (b.mode === 'ride' && !c.carried && !b.sitting) { m.world.rip(b.p.x, b.p.z, this.pull); this.carried += Math.hypot(this.pull.x, this.pull.z) * dt; } return this;
   }
   /** Answers at most four times a second: some answers cost a walk through the whole sea. */
   private ask<K extends keyof Witness['said']>(k: K, f: () => Witness['said'][K]): Witness['said'][K] { if (this.since - this.asked[k] > 0.25) { this.asked[k] = this.since; this.said[k] = f(); } return this.said[k]; }
@@ -135,7 +136,7 @@ export class Hints {
     const { kept } = this, done = (id: HintId): boolean => kept.done.includes(id), past: Past = { learned: done, spoke: (id) => done(id) || kept.shown[id] !== undefined }; if (s.rides !== kept.rides) { kept.rides = s.rides; this.keep(); }
     for (const [id, row] of TABLE) if (!done(id) && row.done(s)) { kept.done.push(id); this.keep(); if (this.voice?.id === id && !this.learned) { this.learned = true; this.left = Math.min(this.left, Math.max(T.learned, T.least - this.long)); } }
     if (!s.playing) return this.voice; this.t += s.dt;
-    if (this.voice) { this.left -= s.dt; this.long += s.dt; if (this.left <= 0 || !on) this.end(); } else this.rest += s.dt; if (!on || s.since < W.leanAfter) return this.voice;
+    if (this.voice) { this.left -= s.dt; this.long += s.dt; if (this.left <= 0 || !on) this.end(); } else this.rest += s.dt; if (!on || s.sitting || s.since < W.leanAfter) return this.voice;
     const hush = hushed(s), begun = past.spoke('lean');
     for (const [id, row] of TABLE) {
       if (done(id) || (this.voice && (this.voice.id === id || !(row.now || (row.soon && this.long >= T.stand)))) || !(begun || row.early) || this.t - (this.last.get(id) ?? -1e9) < (row.ever ? W.nearAgain : T.again)) continue;

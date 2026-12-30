@@ -10,6 +10,8 @@
 :root[data-lens='calm'] { --travel: 0px; }
 :root[data-stage='play'][data-over='none'] canvas { cursor: none; }
 
+canvas.was { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity .8s ease-in-out; }
+canvas.was[data-gone] { opacity: 0; }
 .ui { position: fixed; inset: 0; overflow: hidden; overflow: clip; z-index: 3; pointer-events: none; font: 400 var(--u) / 1.35 Figtree, ui-rounded, 'Segoe UI', system-ui, sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
 .ui p, .ui h1, .ui h2 { margin: 0; font-weight: 400; font-size: inherit; }

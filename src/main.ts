@@ -18,7 +18,7 @@ import { altText, fileName, paint, png } from './print/paint.ts';
 import { Shelf } from './print/shelf.ts';
 import { Sound } from './sound/sound.ts';
 import { Surfer } from './surfer/surfer.ts';
-import { canDraw, noPicture, watchPicture } from './ui/cover.ts';
+import { canDraw, dissolve, noPicture, watchPicture } from './ui/cover.ts';
 import { Name } from './ui/name.ts';
 import { Screens } from './ui/screens.ts';
 import { Shade } from './ui/shade.ts';
@@ -46,7 +46,7 @@ function begin(): void {
 
   // --- the evening -----------------------------------------------------------------------------------------------------------
   const last = params.has('fresh') ? null : recall(); host.keeper.off = !manual && ['fresh', 'hour', 'at'].some((k) => params.has(k)); // a shared link with these never writes over somebody's evening
-  host.begin(last, SEA.start); const asked = num('hour', NaN); game.clock.hour = Number.isFinite(asked) ? mod(asked, 24) : last?.hour ?? GOLD;
+  host.onAgain = () => dissolve(canvas); host.begin(last, SEA.start); const asked = num('hour', NaN); game.clock.hour = Number.isFinite(asked) ? mod(asked, 24) : last?.hour ?? GOLD;
   const sand = SEA.beaches.find((b) => b.name === params.get('at')); if (sand) { game.start(sand.x + 45 * Math.cos(sand.yaw), sand.z + 45 * Math.sin(sand.yaw), sand.yaw + Math.PI); flow.go('play'); } // for checks: just in front of a beach, heading in
   const wake = (): void => sound.start(); for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wake, true); input.onPress(() => { wake(); return false; }); // browsers allow sound only inside a press
   document.addEventListener('visibilitychange', () => { if (document.hidden) host.keeper.now(); sound.hush(document.hidden || flow.over === 'hidden'); /* also with the menu open */ });

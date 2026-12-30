@@ -106,13 +106,13 @@ export class Reader {
   /** Once a picture, before the board moves. `fallen`: she is under water, and stands up from "Press". */
   update(dt: number, airborne: boolean, fallen = false): void {
     this.airborne = airborne; this.idle += dt; this.quiet = this.down.size ? 0 : this.quiet + dt; this.again.keys.step(dt); if (fallen) this.stays = false; const h = this.hands, m = this.mouse; h.follow = N.follow[this.steer];
-    if (!this.enabled) { h.lean = 0; h.low = false; h.flip = 0; return; }
+    if (!this.enabled) { h.lean = 0; h.low = false; h.flip = 0; h.press = false; return; }
     const lean = this.steer === 'keys' ? this.leanKeys() : this.steer === 'touch' ? this.leanThumb() : this.steer === 'pad' ? this.pad : this.leanMouse(); h.lean = lean;
     if (m.away && (m.still += dt) > N.mouse.settle) m.away = false; if (Math.abs(lean) < N.mouse.small) m.rest = damp(m.rest, m.x, N.mouse.creep, dt);
     let held = false; for (const id of this.lows) held ||= !(airborne && (id === 'key ArrowDown' || id === 'key KeyS') && this.choices().keyLow === null); h.low = this.choices().low === 'press' ? this.stays : held;
   }
   /** Everything is let go, whatever the fingers do: they count again from their next press. */
-  release(): void { this.stepKey = ''; this.again.keys.hold(null); this.lows.clear(); this.down.clear(); this.stays = false; this.thumb.id = -1; this.thumb.pulled = false; this.gone(); this.hands.lean = 0; this.hands.low = false; this.hands.flip = 0; }
+  release(): void { this.stepKey = ''; this.again.keys.hold(null); this.lows.clear(); this.down.clear(); this.stays = false; this.thumb.id = -1; this.thumb.pulled = false; this.gone(); this.hands.lean = 0; this.hands.low = false; this.hands.flip = 0; this.hands.press = false; }
   /** Gives the presses to the ride or to a screen. What is held steers on; its low waits for the next press. */
   enable(on: boolean): void { if (this.enabled === on) return; this.enabled = on; this.stepKey = ''; this.again.keys.hold(null); this.again.pad.hold(null); this.stand(); this.gone(); }
   /** She stands up; what is held low counts from its next press. */
@@ -122,7 +122,7 @@ export class Reader {
   private ask(code: string): boolean { const s = STEPS[code]; if (!s) return false; if (s === 'menu') this.onStep(s); else { this.stepKey = code; this.again.keys.hold(null); this.again.keys.hold(s); } return true; }
   private used(d: Device): void { this.device = d; this.idle = 0; this.quiet = 0; }
   private getLow(id: string): void { this.lows.add(id); this.stays = !this.stays; }
-  private press(): void { if (!this.onPress()) return; this.stand(); const m = this.mouse; m.rest = m.start = m.x; m.away = false; } // where the hand lies when she begins is the middle
+  private press(): void { this.hands.press = true; if (!this.onPress()) return; this.stand(); const m = this.mouse; m.rest = m.start = m.x; m.away = false; } // where the hand lies when she begins is the middle
   private leanKeys(): number { const c = this.choices(), is = (job: 'keyLeft' | 'keyRight'): number => (keysOf(c, job).some((k) => this.down.has(`key ${k}`)) ? 1 : 0); return is('keyRight') - is('keyLeft'); }
   private leanMouse(): number { const m = this.mouse, d = m.x - m.rest, room = d > 0 ? m.width - m.rest : m.rest, { full, edge } = N.mouse; return clamp(d / clamp(room, m.width * edge, m.width * full), -1, 1); }
   private leanThumb(): number { const f = this.thumb, d = f.id < 0 ? 0 : f.x - f.ox; return Math.sign(d) * clamp01((Math.abs(d) - N.thumb.dead) / N.thumb.full); }

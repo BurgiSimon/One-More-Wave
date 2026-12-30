@@ -7,7 +7,7 @@ import { Hints, readingTime, soundHints, type HintId, type Seen, type Where } fr
 const T = data.hintTime, W = data.hintWhen, DT = 0.05;
 const store = (): { kept: Map<string, string> } => { const kept = new Map<string, string>(); keepIn({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }); return { kept }; };
 /** A calm moment on open water in which no hint has anything to say. */
-const calm = (o: Partial<Seen> = {}): Seen => ({ dt: DT, playing: true, since: 60, riding: false, ride: 0, rides: 0, without: 0, sinceWave: -1, standing: false, mode: 'ride', covered: false, inTube: 0, inAir: 0, sinceFall: -1, sinceFlight: -1, climbed: 0, dropped: 0, low: false, surged: false, slow: 0, fast: 0, carried: 0, spun: 0, held: 0, still: false, night: false, smoke: true, menu: false, sand: false, throwing: () => false, reef: () => false, rip: () => false, beach: () => false, next: () => null, ...o });
+const calm = (o: Partial<Seen> = {}): Seen => ({ dt: DT, sitting: false, playing: true, since: 60, riding: false, ride: 0, rides: 0, without: 0, sinceWave: -1, standing: false, mode: 'ride', covered: false, inTube: 0, inAir: 0, sinceFall: -1, sinceFlight: -1, climbed: 0, dropped: 0, low: false, surged: false, slow: 0, fast: 0, carried: 0, spun: 0, held: 0, still: false, night: false, smoke: true, menu: false, sand: false, throwing: () => false, reef: () => false, rip: () => false, beach: () => false, next: () => null, ...o });
 const hand = (): string => 'Left and right arrows, or A and D';
 /** Plays one kind of moment for a while and notes what was said, with its start and length. */
 function play(h: Hints, sec: number, o: Partial<Seen>, on = true, room = true): { id: HintId; from: number; long: number; words: string }[] {
@@ -92,3 +92,5 @@ describe('kept between visits', () => {
   test('broken entries do no harm', () => { expect(soundHints(null)).toBeNull(); expect(soundHints('x')).toBeNull(); expect(soundHints({ done: ['lean', 'nonsense', 4], shown: { glide: 2, sun: 'x', other: 3, tube: 0 }, rides: -4 })).toEqual({ done: ['lean'], shown: { glide: 2, tube: 0 }, rides: 0 }); });
 });
 test('the words keep the house rules: one or two short sentences, at most 14 words, no mark of excitement', () => { for (const h of Object.values(data.hints)) for (const w of Object.values(h).filter((s) => s.includes(' '))) { expect(w.split(' ').length).toBeLessThanOrEqual(14); expect(w).not.toMatch(/!/); } });
+
+test('nobody talks to somebody who sits', () => { const h = only('near'), o: Partial<Seen> = { without: 300, next: () => 'ahead' as Where }; expect(play(h, 30, { ...o, sitting: true })).toEqual([]); expect(play(h, 5, o).map((v) => v.id)).toEqual(['near']); });

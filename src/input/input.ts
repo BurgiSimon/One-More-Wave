@@ -51,7 +51,7 @@ export class Input {
   /** Once a picture, also while the sea stands still: polls the pads, repeats held steps in the menu, lets the resting point of the mouse creep. `fallen`: she is under water. */
   update(dt: number, airborne: boolean, fallen = false): void { this.reader.padNow(this.pads > 0 ? this.firstPad() : null, dt); this.reader.update(dt, airborne, fallen); }
   /** Copies the hands into what the board reads; a flip is given once. */
-  give(to: Hands): void { const h = this.reader.hands; to.lean = h.lean; to.low = h.low; to.follow = h.follow; if (h.flip) { to.flip = h.flip; h.flip = 0; } }
+  give(to: Hands): void { const h = this.reader.hands; to.lean = h.lean; to.low = h.low; to.follow = h.follow; if (h.flip) { to.flip = h.flip; h.flip = 0; } if (h.press) { to.press = true; h.press = false; } }
   /** Any riding press. It already steers; answer true when it closed a screen, then its low waits for the next press. */
   onPress(f: () => boolean | void): () => void { this.presses.add(f); return () => this.presses.delete(f); }
   /** Escape, P, Start or Select while riding. */
