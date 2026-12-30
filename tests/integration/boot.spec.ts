@@ -22,6 +22,13 @@ test('opens on the title: the ghost rides, the light stands still, no errors @bo
   const a = await state(page); await run(page, 3); const b = await state(page); expect(b.ghostly).toBe(true); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(15); expect(b.hour).toBe(17.5);
 });
 
+test('the page runs by itself: the sea moves and the picture is not empty @boot', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 180 }); await page.goto(`${page0}?fresh=1&seed=7`); await page.waitForFunction(() => (window.game?.state as { t: number } | undefined)?.t! > 0.4, null, { timeout: 80_000 });
+  const s = (await state(page)) as unknown as Record<string, unknown>; for (const [k, v] of Object.entries(s)) if (typeof v !== 'string' && typeof v !== 'boolean') expect(JSON.stringify(v), k).not.toContain('null'); // JSON writes null for what is not a number
+  const shot = await page.screenshot({ timeout: 60_000 }), kinds = await page.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d')!; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, seen = new Set<number>(); for (let k = 0; k < d.length; k += 16) seen.add(((d[k]! >> 4) << 8) | ((d[k + 1]! >> 4) << 4) | (d[k + 2]! >> 4)); return seen.size; }, shot.toString('base64'));
+  expect(kinds).toBeGreaterThan(60);
+});
+
 test('a key takes the board, she can be steered, and the sun moves while the wave carries her', async ({ page }) => {
   await open(page); await run(page, 0.5); await page.keyboard.press('ArrowRight'); expect(await scene(page)).toBe('play'); await run(page, 4); const s = await state(page); expect(s.ghostly).toBe(false); expect(s.carried).toBe(true); expect(s.hour).toBeGreaterThan(17.5);
   await page.keyboard.down('ArrowLeft'); await run(page, 0.4); expect((await state(page)).lean).toBeLessThan(-0.5); await page.keyboard.up('ArrowLeft'); await run(page, 0.8); expect(Math.abs((await state(page)).lean)).toBeLessThan(0.1);

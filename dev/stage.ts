@@ -15,7 +15,7 @@ export interface Stage { game: Game; picture: Picture; start(): void }
 export function stage(): Stage {
   let canvas = document.querySelector('canvas'); if (!canvas) { canvas = document.createElement('canvas'); document.body.style.margin = '0'; document.body.append(canvas); }
   const game = new Game(FIRST, num('seed', 7)), picture = new Picture(canvas, game.world.ground, LIGHT), plain = params.get('water') === 'plain'; picture.view.samples = 4; picture.listen(game.moment);
-  if (plain) { picture.water.group.visible = false; const m = new Mesh(new PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), picture.shared.material('void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', 'void main() { outColor = vec4(uDeep, 1.); }')); m.frustumCulled = false; picture.view.scene.add(m); }
+  if (plain) { picture.water.group.visible = false; const m = new Mesh(new PlaneGeometry(4000, 4000, 80, 80).rotateX(-Math.PI / 2), picture.shared.material('void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', 'void main() { outColor = vec4(uDeep, 1.); }')); m.frustumCulled = false; picture.view.scene.add(m); }
   game.clock.hour = num('hour', 17.5); game.flow.go('watch'); game.ghostly = params.get('ghost') !== '0';
   if (params.get('at') === 'sea' || !game.startOnWave(num('x', 300), num('z', 600), num('t', 300))) game.start(num('x', 300), num('z', 600), 0, num('t', 300));
   const eye = params.get('eye')?.split(',').map(Number); if (eye) game.lens.held = { x: eye[0]!, y: eye[1]!, z: eye[2]!, yaw: (eye[3]! * Math.PI) / 180, pitch: (eye[4]! * Math.PI) / 180, fov: eye[5]! };

@@ -1,5 +1,5 @@
-// Playwright runs tests/integration/ against dist-single/index.html, opened from
-// disk: no dev server and no port (npm run test:e2e builds it first).
+// Playwright runs tests/integration/: the finished page against dist-single/index.html,
+// opened from disk (npm run test:e2e builds it first), the screens on a dev server.
 import { defineConfig } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -30,6 +30,8 @@ function bash(): string {
 
 export default defineConfig({
   testDir: 'tests/integration',
+  // tests/integration/screens.spec.ts looks at the screens alone, on their own dev page
+  webServer: { command: 'npx vite --port 5199 --strictPort', url: 'http://localhost:5199/dev/screens.html', reuseExistingServer: true, timeout: 60_000 },
   forbidOnly: !!process.env.CI,
   use: {
     viewport: { width: 1280, height: 720 },

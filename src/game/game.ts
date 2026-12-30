@@ -44,9 +44,9 @@ export class Game {
   private shine(dt: number): void { const l = this.light, t = this.turn; l.bearing = this.clock.bearing; l.drift = this.clock.drift; if (t) { t.f += dt / t.sec; if (t.f >= 1) this.turn = null; } if (this.turn) l.turn(this.turn.from, this.clock.hour, this.turn.f); else l.at(this.clock.hour); }
   /** Moves everything by `dt` seconds. */
   step(dt: number): void {
-    dt = Math.min(dt, 0.1); const { board: b, world: w, moment: m, flow } = this; m.dt = dt; flow.step(dt);
+    dt = dt > 0 ? Math.min(dt, 0.1) : 1e-4; /* a first frame can last no time at all, and nothing can be divided by that */ const { board: b, world: w, moment: m, flow } = this; m.dt = dt; flow.step(dt);
     if (flow.still) { this.pace = 0; if (this.turn) this.shine(dt); for (const p of this.parts) if (p.always) p.update(m); return; }
-    this.pace = Math.min(1, this.pace + dt / 0.6); dt *= this.pace * this.pace * (3 - 2 * this.pace) || 1e-3; m.dt = dt; const n = Math.max(1, Math.ceil(dt * 119)), h = dt / n; w.settle(b.p.x, b.p.z);
+    this.pace = Math.min(1, this.pace + dt / 0.6); dt *= this.pace * this.pace * (3 - 2 * this.pace); dt = Math.max(dt, 1e-6); m.dt = dt; const n = Math.max(1, Math.ceil(dt * 119)), h = dt / n; w.settle(b.p.x, b.p.z);
     if (this.asleep) for (let i = 0; i < n; i++) w.step(h, null); else { if (this.ghostly) this.ghost.think(b, w, this.hands, dt); for (let i = 0; i < n; i++) b.step(h, this.hands, () => w.step(h, b)); }
     this.t += dt; for (const { e, v } of this.events) if (e === 'land') this.lens.nod(v);
     this.lens.update(dt, b, w.sea); if (!this.asleep && flow.stage !== 'title') this.clock.update(dt, b, this.discOut()); this.shine(dt);

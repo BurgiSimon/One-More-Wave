@@ -4,6 +4,7 @@
 // (table "Screens") and design/gdd/clock-and-light.md, rules 10 and 11.
 
 import { clamp01, lerp } from '../core/math.ts';
+import { QUICK } from '../input/reader.ts';
 import { hands, type Hands } from '../ride/board.ts';
 import type { RideLine } from '../print/print.ts';
 import type { Game } from './game.ts';
@@ -19,7 +20,7 @@ export class Host {
   readonly game: Game; readonly keeper: Keeper; private readonly diary: Diary; private take = 1; private readonly mine: Hands = hands();
   constructor(game: Game, diary: Diary) {
     this.game = game; this.diary = diary; this.keeper = new Keeper(() => this.now()); const { flow, lens, clock } = game; game.ghostly = !flow.playing;
-    game.settings.on((s) => { clock.hold = s.hold; clock.calm = lens.calm = s.lens === 'calm'; });
+    game.settings.on((s) => { clock.hold = s.hold; clock.calm = lens.calm = s.lens === 'calm'; game.board.quick = QUICK[s.lean]; game.board.kind = s.board; });
     flow.on((e) => {
       if (e.e === 'over') { if (e.to !== 'none') this.keeper.now(); return; } lens.mode = e.to === 'title' ? 'title' : 'play';
       if (e.to === 'watch' || e.to === 'title') game.ghostly = true; else { this.take = game.ghostly ? 0 : 1; game.ghostly = false; } this.keeper.now();

@@ -16,7 +16,7 @@ Every one is on by default or found under "Comfort" or "Sound", and kept in `omw
 | 5 | Hold becomes a press | "Low: Press": first press gets low, next stands up, also in the air. A fall or the menu stands up | the tube run with no low press longer than 100 ms; low is off after a fall and after the menu |
 | 6 | Key repeat | Play ignores `event.repeat` and a second press of the same key within 40 ms; nothing needs more than 2 presses a second | 10 s of repeats at 30 Hz: low changes once. A bot limited to 2 presses a second does every move |
 | 7 | Changing keys | Lean left, Lean right, Low; "As they were". On a pad every button is low, so nothing needs changing | set J, L, K; ride; hints say the new names; reload keeps them |
-| 8 | Lean strength | "Soft" 0.7, "Even" 1, "Quick" 1.35 times the input | same input, turn rate in that proportion, 5% |
+| 8 | Lean strength | "Soft" 0.75, "Even" 1, "Quick" 1.2 times the input | same input, turn rate in that proportion, 5% |
 | 9 | Screen reader | Menu, title, print and shelf are real HTML with names, roles and values; hints, names and captions are `role="status"`; canvas is `role="img"`, "A surfer on an open sea"; the print's text is "Print of the day: Gull Island, from gold into night." | aria snapshot of each screen; by hand once with NVDA and VoiceOver: start, hold the light, sound, save a print |
 | 10 | Keyboard and pad only | Everything reachable in the listed order, ring always visible, no trap but the open panel | Tab through every screen, compare with the listed order; same with a scripted pad |
 | 11 | Volume split | "All", "Surf", "Music", 0 to 100 in tens; heard volume = value squared; M for all | set each to 0, measure that bus: silent within 0.1 s, the others unchanged |

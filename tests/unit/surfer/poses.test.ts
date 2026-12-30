@@ -4,7 +4,7 @@ import { ShaderMaterial } from 'three';
 import data from '../../../data/surfer.json' with { type: 'json' };
 import { keepIn } from '../../../src/core/store.ts';
 import { BOARDS, deckAt, halfWidth, makeBoard } from '../../../src/surfer/boards.ts';
-import { boil } from '../../../src/surfer/boil.ts';
+import { boil } from '../../../src/sea/boil.ts';
 import { B, TALL } from '../../../src/surfer/bones.ts';
 import { POSES, type PoseName } from '../../../src/surfer/mind.ts';
 import { Rider } from '../../../src/surfer/rider.ts';

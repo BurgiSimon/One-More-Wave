@@ -60,6 +60,7 @@ function deep(name, all, sea, music) {
 }
 try {
   const names = wanted.length ? wanted : ['bake', 'silence', 'open', 'ride', 'tube', 'letgo', 'fall', 'sand', 'night', 'air', 'bearings', 'phone'];
+  if (names.some((n) => n !== 'bake')) await take('air', {}, 'warm'); // cooks
   for (const name of names) {
     if (name === 'bake') { bakeChecks(); continue; }
     if (name === 'silence') { for (const [what, c] of [['all at 0', { all: 0 }], ['surf and music at 0', { surf: 0, music: 0 }], ['muted', { muted: true }]]) { const t = await take('air', c), l = loudness(t.pcm.map((d) => d.subarray(RATE * 0.5)), RATE).moment; check(name, what, l < -120 ? 'silent' : n1(l), '<= -80 LUFS', l <= -80); } continue; }

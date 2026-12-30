@@ -73,6 +73,9 @@ No notice, spinner or "saved" sign appears by itself.
 | key | holds |
 |---|---|
 | `omw.settings` | menu choices, changed keys |
+| `omw.visits` | how often the game was opened, for the small line on the title |
+| `omw.her` | her hair and skin, drawn once |
+| `omw.picture` | how fine the picture is on this machine |
 | `omw.hints` | retired hints, times shown |
 | `omw.day` | hour, position, the day's rides |
 | `omw.shelf` | prints, newest first |

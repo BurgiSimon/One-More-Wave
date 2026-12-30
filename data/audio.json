@@ -36,7 +36,7 @@
     "$about": "[5] One line of swell is 16 beats. bend: how much the beat may give way to meet the crest. human: spread of time (ms), loudness (dB) and pitch (cents). late: a note later than this is dropped.",
     "beats": 16, "bend": 0.015, "stillAfter": 8, "offbeat": 0.56, "look": 0.3, "every": 60, "late": 0.03, "nearest": 0.15,
     "human": { "nylon": 9, "keys": 7, "bass": 5, "bassLate": 8, "lead": 7, "drums": 4, "level": 1.5, "cents": 2, "roll": 16, "openRoll": 45 },
-    "gains": { "nylon": -4, "keys": -7, "pad": -11, "lead": -9, "bass": -3, "tap": -7, "kick": -9, "swirl": -16 }, "pans": { "nylon": -0.25, "keys": 0.25, "tap": 0.1, "swirl": -0.15 },
+    "gains": { "nylon": -4, "keys": -7, "pad": -11, "lead": -9, "bass": -1.5, "tap": -7, "kick": -9, "swirl": -16 }, "pans": { "nylon": -0.25, "keys": 0.25, "tap": 0.1, "swirl": -0.15 },
     "highpass": 160, "send": -13, "drift": -3, "tube": -3, "homeGain": 1, "tubeLp": 1800, "kickDip": -3, "vibrato": [5, 6],
     "keysAgain": -5, "bassAgain": -4, "drumsFrom": 2, "leadFrom": 4, "brightFrom": 8, "driftCharts": 3, "pauseBars": 8,
     "ladder": ["A4", "B4", "D5", "E5", "F#5", "A5", "B5"], "below": ["D4", "E4", "F#4"], "firstRung": 3,

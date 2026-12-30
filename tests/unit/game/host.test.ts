@@ -26,5 +26,10 @@ describe('the host', () => {
   test('nobody steers on the sand, and the way back steers itself', () => { const { game, host, book } = make(); game.flow.go('play'); for (let i = 0; i < 60; i++) host.drive(1 / 60, right); game.flow.go('beach'); game.flow.go('print'); host.drive(1 / 60, right); expect(game.hands.lean).toBe(0); game.flow.go('play'); book.steering = false; host.drive(1 / 60, right); expect(game.hands.lean).toBe(0); book.steering = true; host.drive(1 / 60, right); expect(game.hands.lean).toBe(1); });
   test('"Just watch" gives the board back to the ghost', () => { const { game } = make(); game.flow.go('play'); game.flow.go('watch'); expect(game.ghostly).toBe(true); });
   test('the menu, a hidden tab and a new stage write the evening down', () => { const { game } = make(); expect(recall()).toBeNull(); game.flow.go('play'); expect(recall()?.hour).toBe(17.5); game.clock.hour = 18; game.flow.cover('hidden'); expect(recall()?.hour).toBe(18); });
+  test('board and lean strength reach the board at once', () => { const { game } = make(); game.settings.set('board', 'fish'); game.settings.set('lean', 'soft'); expect([game.board.kind, game.board.quick]).toEqual(['fish', 0.75]); });
+  test('a picture that lasts no time, or runs backwards, harms nothing', () => {
+    const { game, host } = make(); for (const dt of [0, 0, -0.01, 1 / 60, 0, NaN, 5, 1 / 60]) { host.drive(dt, right); game.step(dt); host.after(dt); } const { board: b, lens: l, clock: c } = game;
+    for (const v of [b.p.x, b.p.y, b.p.z, b.v.x, b.speed, b.load, b.rail, b.lean, l.eye.x, l.eye.y, l.eye.z, l.yaw, l.pitch, l.fov, c.hour, game.t]) expect(Number.isFinite(v)).toBe(true);
+  });
   test('hold and calm reach the clock and the lens at once', () => { const { game } = make(); game.settings.set('hold', true); game.settings.set('lens', 'calm'); expect([game.clock.hold, game.clock.calm, game.lens.calm]).toEqual([true, true, true]); });
 });

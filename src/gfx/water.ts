@@ -40,7 +40,7 @@ void main() {
   int c = int(position.x); float s = position.y; Line l = line(c), m0 = line(max(c - 1, 0)), m1 = line(min(c + 1, uCols - 1));
   vec4 p = lift(l, s, aU.y); vec3 es = lift(l, s + ${EPS}, aU.z).xyz - lift(l, s - ${EPS}, aU.x).xyz, ex = lift(m1, s, aU.y).xyz - lift(m0, s, aU.y).xyz;
   vec3 n = normalize(cross(es, ex)); float zr = l.c + s * (l.b + l.a * s); vRest = vec2(l.x, zr);
-  // broken water is lumpy and boils
+  // broken water is lumpy and boils; src/sea/boil.ts has the same in plain numbers
   float w = p.w * smoothstep(.0, .5, l.amp); if (w > .01) { vec2 q = vRest + uOrigin; float t = uT * 1.7; float b = noise(q * .9 + vec2(0., t * .5)) * .6 + noise(q * 2.3 - vec2(t * .7, 0.)) * .32 + noise(q * 5.1 + t) * .16; p.xyz += n * w * (b - .42) * 1.15 * min(l.amp, 1.); }
   vP = p.xyz; vN = n; vS = normalize(es); vW = vec4(aU.y, l.phase, l.hollow, l.amp); vL = vec4(l.d, l.side, s, l.base); vBack = l.back;
   gl_Position = projectionMatrix * viewMatrix * vec4(p.x, p.y, p.z, 1.);

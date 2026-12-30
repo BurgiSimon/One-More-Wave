@@ -50,7 +50,7 @@ async function render(name: string, change: Partial<Choices> = {}, small = false
     if (script.ghost) game.step(dt);
     else {
       const p: Pose = { d: 9, s: -4, v: 11, rail: 0.1, load: 1, low: 0, cover: 0, mode: 'ride', carried: false, stage: 'play', events: [], heard: [], far: false, over: 'none' }; script.pose(t, p);
-      w.settle(b.p.x, b.p.z); w.step(dt, null); if (p.far) { const k = w.sea.lineOf(140, 480); b.place(140, k, w.sea.behind(480, w.sea.shape(140, k, b.o.sh)), p.v, 0, 1); } else b.place(wave.xr + p.d, wave.line, p.s, p.v, 0.2, 1);
+      w.settle(b.p.x, b.p.z); w.step(dt, null); if (p.far) { const [x, z] = name === 'sand' ? [w.layout.beaches[0]!.x, w.layout.beaches[0]!.z + 14] : [140, 480], k = w.sea.lineOf(x, z); b.place(x, k, w.sea.behind(z, w.sea.shape(x, k, b.o.sh)), p.v, 0, 1); } else b.place(wave.xr + p.d, wave.line, p.s, p.v, 0.2, 1);
       b.rail = p.rail; b.load = p.load; b.low = p.low; b.cover = p.cover; b.mode = p.mode; b.under = p.mode === 'under' ? (mode === 'under' ? b.under + dt : 0) : 0; mode = p.mode; if (p.stage !== was) { was = p.stage; game.flow.go(p.stage); } game.clock.carried = p.carried; game.lens.yaw = 0; const e = game.lens.eye; e.x = b.p.x - 7; e.y = 2.4; e.z = b.p.z - 3;
       m.dt = dt; m.t = t; m.events.length = m.heard.length = 0; for (const [e2, v] of p.events) m.events.push({ e: e2, v }); for (const h of p.heard) m.heard.push(name === 'bearings' ? { ...h, x: b.p.x + h.x, z: b.p.z + h.z } : h); for (const q of p.events) take.marks.push({ t, what: q[0] }); sound.update(m);
     }

@@ -10,7 +10,7 @@ import type { Seat } from '../game/moment.ts';
 import type { Board, RideEvent } from '../ride/board.ts';
 import type { Sea } from '../sea/sea.ts';
 import { BOARDS, deck, halfWidth } from './boards.ts';
-import { boil } from './boil.ts';
+import { boil } from '../sea/boil.ts';
 import { B, BRAIDS, REST, TALL } from './bones.ts';
 import { Mind, type PoseName } from './mind.ts';
 import { bones, solve, stance, W, type Stance } from './solve.ts';
