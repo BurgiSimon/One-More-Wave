@@ -42,7 +42,7 @@ export class Breaks {
   private move(b: Break, dt: number): void {
     if (dt > 0 && this.ridden === b) { // the wave being ridden waits a little, or hurries
       const right = this.riddenSide > 0, e = (right ? this.riderX - b.xr : b.xl - this.riderX) - this.comfort;
-      const pull = e > 0 ? clamp((e - 6) * 0.02, 0, KIND) : clamp((e + 2) * 0.03, -KIND, 0);
+      const pull = e > 0 ? clamp((e - 6) * 0.02, 0, KIND) : clamp(e * 0.05, -KIND, 0);
       if (right) b.leadR += pull * b.vr * dt; else b.leadL += pull * b.vl * dt;
     }
     // how far the line has come since it met the tip. The curl follows this and not the crest where it stands: out on the shoulder the line runs ahead, and the curl would race

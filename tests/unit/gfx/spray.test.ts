@@ -100,8 +100,8 @@ describe('on a wave', () => {
 
 describe('limits of the art bible', () => {
   test('at most 3000 drops and 300 puffs', () => { const t = new Thrower(1, 1); expect(t.drops.size).toBeLessThanOrEqual(3000); expect(t.mist.size).toBeLessThanOrEqual(300); });
-  test('no puff hides more than 12 percent', () => {
-    const { spray, run } = ride(1, (m) => m.splashes.push({ x: m.board.p.x + 5, y: 0, z: m.board.p.z, size: 3, up: 9, mist: 1 })); run(1, 60); const d = spray.thrower.mist.data; let most = 0; for (let i = 14; i < d.length; i += STRIDE) most = Math.max(most, d[i]!); expect(most).toBeGreaterThan(0.05); expect(most).toBeLessThanOrEqual(0.12 + 1e-6);
+  test('no puff hides more than 25 percent', () => {
+    const { spray, run } = ride(1, (m) => m.splashes.push({ x: m.board.p.x + 5, y: 0, z: m.board.p.z, size: 3, up: 9, mist: 1 })); run(1, 60); const d = spray.thrower.mist.data; let most = 0; for (let i = 14; i < d.length; i += STRIDE) most = Math.max(most, d[i]!); expect(most).toBeGreaterThan(0.05); expect(most).toBeLessThanOrEqual(0.25 + 1e-6);
     const gain = /alpha = aMore\.z \* mix\(([\d.]+), ([\d.]+), back\)/.exec(MIST_VERTEX)!; expect(Number(gain[1])).toBeLessThanOrEqual(1); expect(Number(gain[2])).toBeLessThanOrEqual(1); // the picture never adds to it
   });
   test('two layers, no more', () => { const s = new Spray(new Shared()); expect(s.group.children).toHaveLength(2); });

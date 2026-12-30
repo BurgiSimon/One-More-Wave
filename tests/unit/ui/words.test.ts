@@ -66,11 +66,11 @@ describe('captions', () => {
 
 describe('the witness', () => {
   /** Lets the ghost ride for a while under the eyes of a witness. */
-  const ride = (sec: number, each?: (w: Witness, m: Moment) => void, x = 600, z = 700): Witness => { const g = new Game(SEA, 7), w = new Witness(); g.flow.stage = 'play'; g.startOnWave(x, z, 300); g.parts.push({ update(m) { w.look(m); each?.(w, m); } }); for (let i = 0; i < sec * 30; i++) g.step(1 / 30); return w; };
+  const ride = (sec: number, each?: (w: Witness, m: Moment) => void, reef = 'Drumskin'): Witness => { const g = new Game(SEA, 7), w = new Witness(); g.flow.stage = 'play'; const { x, z } = SEA.reefs.find((r) => r.name === reef)!; expect(g.startOnWave(x, z, 300)).toBe(true); g.parts.push({ update(m) { w.look(m); each?.(w, m); } }); for (let i = 0; i < sec * 30; i++) g.step(1 / 30); return w; };
   test('a good rider climbs and drops enough within a minute', () => { const w = ride(60); expect(w.climbed).toBeGreaterThan(1.5); expect(w.dropped).toBeGreaterThan(1.5); expect(w.since).toBeGreaterThan(59); });
   test('only standing up out of a heavy turn counts, not out of an easy one', () => {
     const turn = (load: number): boolean => { const g = at(500, 500, 0), w = new Witness(); g.board.load = load; w.look(g.moment); g.board.load = 1; g.moment.events.push({ e: 'surge', v: 1 }); w.look(g.moment); return w.surged; }; expect(turn(1.15)).toBe(false); expect(turn(data.hintWhen.lowLoad + 0.4)).toBe(true); expect(turn(2.3)).toBe(true);
   });
-  test('at a hollow reef the tube is told before it is there', () => { let told = -1, there = -1; ride(20, (w, m) => { if (told < 0 && w.throwing()) told = m.t; if (there < 0 && w.covered) there = m.t; }, 1426, 950); expect(told).toBeGreaterThanOrEqual(0); expect(there).toBeGreaterThan(told + 0.5); });
+  test('at a hollow reef the tube is told before it is there', () => { let told = -1, there = -1; ride(20, (w, m) => { if (told < 0 && w.throwing()) told = m.t; if (there < 0 && w.covered) there = m.t; }, 'Organ Pipes'); expect(told).toBeGreaterThanOrEqual(0); expect(there).toBeGreaterThan(told + 0.5); });
   test('nothing counts while the menu is open', () => { const g = new Game(SEA, 7), w = new Witness(); g.flow.stage = 'play'; g.flow.over = 'menu'; g.moment.dt = 1; w.look(g.moment); expect([w.playing, w.menu, w.since]).toEqual([false, true, -1]); });
 });
