@@ -43,7 +43,7 @@ export class Ashore {
 
   /** The last metres to the sand, and the moment it has her. */
   private feel(m: Moment): void {
-    const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.aimReach) : null; b.homeward = near !== null && b.quiet < C.idle && Math.min(headsIn(b.nose, near), headsIn(b.meant, near)) > Math.cos(C.noseIn * RAD); // nobody ends the day but the player
+    const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.aimReach) : null; b.homeward = near !== null && b.aimed && b.quiet < C.idle && Math.min(headsIn(b.nose, near), headsIn(b.meant, near)) > Math.cos(C.noseIn * RAD); // nobody ends the day but the player
     if (!near || !b.homeward || offSand(b, near) > C.washReach) { this.touch = 0; if (near && !b.homeward) pass(b, near, m.dt); return; }
     b.x -= Math.cos(near.yaw) * C.washPush * m.dt; b.s -= Math.sin(near.yaw) * C.washPush * m.dt; // the wash carries her in
     this.touch = b.p.y - w.land(b.p.x, b.p.z) < C.sandDepth ? this.touch + m.dt : 0; if (this.touch < C.hold) return;

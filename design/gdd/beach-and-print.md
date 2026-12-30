@@ -9,7 +9,7 @@ This picture is the evening I just had; only I could have drawn it.
 
 ## Detailed Rules
 **1. Going in.** An island with a fire has sand 40 m wide or more, slope 1:12 or flatter. Contact: board over sand, water under 0.35 m deep, for 0.3 s. No button. Rock turns the board away.
-Within 10 m the wash carries her in at 1.5 m/s, and contact counts, only while her nose is within 60° of straight in, now and at the last input, and that input is under 20 s old; from 30 m out she then runs straight, no swell turns her. Otherwise the wash takes her speed toward the sand (none is left 4 m from the water line), turns her nose along the shore at 1.5 rad/s while nobody leans, and pushes her off at 1.5 m/s until she is 4 m out.
+Within 10 m the wash carries her in at 1.5 m/s, and contact counts, only while her nose is within 60° of straight in, now and at the last input, and that input is under 20 s old and not the one that woke her from sitting (riding, rule 14); from 30 m out she then runs straight, no swell turns her. Otherwise the wash takes her speed toward the sand (none is left 4 m from the water line), turns her nose along the shore at 1.5 rad/s while nobody leans, and pushes her off at 1.5 m/s until she is 4 m out.
 
 **2. The moment.**
 

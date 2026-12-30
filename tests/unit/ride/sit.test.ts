@@ -15,11 +15,11 @@ function calm(around: Partial<Around> = {}, a = 0, x = 0): Trial { const t = tri
 /** The real sea with nobody's hands on the board. */
 function quiet(): Game { const g = new Game(SEA, 7); g.ghostly = false; g.flow.go('play'); return g; }
 /** She sits at (x, z) on the reef called `name`, `along` metres down its edge and `off` metres outside the curl's way. */
-function onReef(name: string, along = 40, off = 6): Game { const r = SEA.reefs.find((q) => q.name === name)!, side = r.right ? 1 : -1, g = quiet(); g.start(r.x + side * ((r.right ?? r.left)!.offset(along) + off), r.z - along, 0.5); g.board.rests = true; g.board.quiet = S.after; g.step(1 / 60); for (let i = 0; i < 60 * 15; i++) { (g.board as unknown as { since: number }).since = S.free; g.step(1 / 60); } return g; }
+function onReef(name: string, along = 40, off = 6): Game { const r = SEA.reefs.find((q) => q.name === name)!, side = r.right ? 1 : -1, g = quiet(); g.start(r.x + side * ((r.right ?? r.left)!.offset(along) + off), r.z - along, 0.5); g.board.rests = true; g.board.quiet = S.after; g.step(1 / 60); for (let i = 0; i < 60 * 15; i++) { (g.board as unknown as { since: number }).since = S.breath + 1; g.step(1 / 60); } return g; }
 
 describe('sitting down', () => {
   test('hands off she glides for twenty seconds, then the board runs out and she sits', () => { const t = calm(), b = t.board; t.run(S.after - 0.2); expect(b.speed).toBeGreaterThan(5.3); expect(b.sitting).toBe(0); t.run(2.2); expect(b.speed).toBeCloseTo(5.5 - 2 * S.slow, 1); expect(b.sitting).toBe(0); t.run(5.5 / S.slow); expect(b.speed).toBe(0); expect(b.sitting).toBe(1); });
-  test('a ride goes to its end first, and three seconds more', () => { const t = trial([{ secs: 60, speed: 9, hollow: 0.2 }]), b = t.board; onWave(t, 10); b.rests = b.carried = true; t.run(S.after + 5); expect(b.speed).toBeGreaterThan(7); expect(b.o.st.amp).toBeGreaterThan(0.3); b.carried = false; t.run(S.free - 0.2); expect(b.speed).toBeGreaterThan(7); t.run(20); expect(b.sitting).toBe(1); });
+  test('a ride goes to its end first, three seconds later no wave takes her, and for ten she keeps her speed', () => { const t = trial([{ secs: 60, speed: 9, hollow: 0.2 }]), b = t.board; onWave(t, 10); b.rests = b.carried = true; t.run(S.after + 5); expect(b.speed).toBeGreaterThan(7); expect(b.o.st.amp).toBeGreaterThan(0.3); b.carried = false; t.run(S.free + 0.2); const V = b.speed; expect(V).toBeGreaterThan(7); t.run(S.breath - S.free - 0.4); expect(b.speed).toBe(V); expect(b.carried).toBe(false); t.run(22); expect(b.sitting).toBe(1); });
   test('the ghost never does, nor who holds low', () => {
     const g = new Game(SEA, 7); g.ghost.think = () => {}; g.flow.go('watch'); g.start(SEA.start.x, SEA.start.z, 0); for (let i = 0; i < 40 * 30; i++) { g.step(1 / 30); expect(g.board.sitting).toBe(0); }
     const t = calm(); t.run(S.after + 12, (_b, h) => { h.low = true; }); expect(t.board.sitting).toBe(0);
@@ -29,10 +29,10 @@ describe('sitting down', () => {
 });
 
 describe('not just anywhere', () => {
-  test('rock stops her and she keeps off it', () => { const wall: Around['rock'] = (x, _z, o) => { o.d = 40 - x; o.x = -1; o.z = 0; }, t = calm({ rock: wall }, 0, 22), b = t.board; b.quiet = S.after; (b as unknown as { since: number }).since = S.free; let least = 99; t.run(40, (q) => { least = Math.min(least, 40 - q.p.x); }); expect(b.sitting).toBe(1); expect(least).toBeGreaterThan(7); expect(40 - b.p.x).toBeGreaterThan(10); });
-  test('she does not sit where her feet would touch the sand', () => { const slope = (x: number): number => (x - 60) / 12, t = calm({ land: slope }, 0, 25), b = t.board; b.quiet = S.after; (b as unknown as { since: number }).since = S.free; let least = 99; t.run(40, (q) => { least = Math.min(least, -slope(q.p.x)); }); expect(b.sitting).toBe(1); expect(least).toBeGreaterThan(S.deep); expect(-slope(b.p.x)).toBeGreaterThan(S.deep * 1.5); });
+  test('rock stops her and she keeps off it', () => { const wall: Around['rock'] = (x, _z, o) => { o.d = 40 - x; o.x = -1; o.z = 0; }, t = calm({ rock: wall }, 0, 22), b = t.board; b.quiet = S.after; (b as unknown as { since: number }).since = S.breath + 1; let least = 99; t.run(40, (q) => { least = Math.min(least, 40 - q.p.x); }); expect(b.sitting).toBe(1); expect(least).toBeGreaterThan(7); expect(40 - b.p.x).toBeGreaterThan(10); });
+  test('she does not sit where her feet would touch the sand', () => { const slope = (x: number): number => (x - 60) / 12, t = calm({ land: slope }, 0, 25), b = t.board; b.quiet = S.after; (b as unknown as { since: number }).since = S.breath + 1; let least = 99; t.run(40, (q) => { least = Math.min(least, -slope(q.p.x)); }); expect(b.sitting).toBe(1); expect(least).toBeGreaterThan(S.deep); expect(-slope(b.p.x)).toBeGreaterThan(S.deep * 1.5); });
   test('hands off, a rip takes her all the way out before she rests', () => { const t = calm({ rip: (_x, z, o) => { if (z < 400) o.z += 3.5; } }, Math.PI / 2), b = t.board; let secs = 0; while (b.p.z < 395 && secs < 90) { t.run(0.5); secs += 0.5; expect(b.sitting).toBe(0); expect(b.quiet).toBeLessThan(1); } expect(secs).toBeGreaterThan(S.after + 2); expect(secs).toBeLessThan(60); t.run(S.after + 12); expect(b.sitting).toBe(1); });
-  test('a rip lets go of somebody who rests', () => { const t = calm({ rip: (_x, _z, o) => { o.z += 3.5; } }, Math.PI / 2), b = t.board; t.run(2); expect(b.v.z).toBeGreaterThan(8); b.quiet = S.after; t.run(16); expect(b.sitting).toBe(1); const { x, z } = b.p; t.run(10); expect(Math.hypot(b.p.x - x, b.p.z - z)).toBeLessThan(0.05); });
+  test('a rip lets go of somebody who rests', () => { const t = calm({ rip: (_x, _z, o) => { o.z += 3.5; } }, Math.PI / 2), b = t.board; t.run(2); expect(b.v.z).toBeGreaterThan(8); b.quiet = S.after; t.run(23); expect(b.sitting).toBe(1); const { x, z } = b.p; t.run(10); expect(Math.hypot(b.p.x - x, b.p.z - z)).toBeLessThan(0.05); });
 });
 
 describe('up again', () => {
@@ -51,6 +51,12 @@ test.each(['The Shoulder', 'Organ Pipes', 'Lamplighter'])('where %s breaks, it g
 test.each(['The Shoulder', 'Organ Pipes'])('woken while a wave of %s goes over her, she gets up behind it', (name) => {
   const g = onReef(name), { board: b, world, hands } = g, over = (): number => world.sea.heightAt(b.p.x, b.p.z) - b.p.y; for (let i = 0; i < 40 * 60 && over() < 1.5; i++) g.step(1 / 60); expect(over()).toBeGreaterThan(1.4); let fell = 0; b.on = (e) => { if (e === 'fall') fell++; };
   const way = (): number => Math.atan2(b.nose.z, b.nose.x), a = way(); hands.lean = 1; for (let i = 0; i < 18; i++) g.step(1 / 60); expect(over()).toBeGreaterThan(0.2); expect(Math.abs(wrapAngle(way() - a))).toBeGreaterThan(15 * RAD); hands.lean = 0; for (let i = 0; i < 21; i++) g.step(1 / 60); expect(b.sitting).toBe(0); for (let i = 0; i < 111; i++) g.step(1 / 60); expect(b.speed).toBeGreaterThan(5.4); expect(over()).toBeLessThan(0.1); expect(fell).toBe(0);
+}, 60_000);
+
+test('woken at any moment of a line she has her speed back in time, up the back of the swell too', () => {
+  const late: number[] = []; for (let at = 0; at < 15; at += 1.5) {
+    const g = onReef('Whistler'), b = g.board; for (let i = 0; i < at * 60; i++) g.step(1 / 60); g.hands.press = true; let t = 0; for (; t < 5 && (b.sitting > 0 || b.speed < 5.4); t += 1 / 60) g.step(1 / 60); late.push(t); expect(b.mode).toBe('ride');
+  } expect(Math.max(...late)).toBeLessThan(2.6);
 }, 60_000);
 
 test('the eye beside her is as calm as she is', () => {

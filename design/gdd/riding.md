@@ -55,7 +55,7 @@ Hands off it is already lovely; done well, it sings.
 | | lean target | follows |
 |---|---|---|
 | keys | ±1 | 12/s, back 14/s |
-| mouse | way from rest / 16% of picture width; rest creeps to the hand, 0.6/s, while \|lean\| < 0.25 | 18/s |
+| mouse | way from rest / 16% of picture width; rest creeps to the hand, 0.6/s, while \|lean\| < 0.25, and at any lean once the mouse has not moved for 8 s | 18/s |
 | thumb | (px - 6) / 64; past full the origin follows | 18/s |
 | pad | `x^1.5` past the dead zone | 20/s |
 
@@ -64,10 +64,10 @@ Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Do
 **13. Boards** (turn, drag, spin): Egg 1, 1, 1. Fish 1.12, 1.06, 1.15. Log 0.8, 0.85, 0.7.
 
 **14. Sitting** (`sit` in `data/ride.json`). It begins after 20 s without input, 3 s after `carried` ended, never in a tube, on a lip or ducking; a ride goes to its end first. Input is a lean of 0.08 or more, low, a flip or any press; low left on by the setting "Press" is none, its change is one. Seconds in which a rip carries her (rule 11) do not count: hands off, it takes her all the way out.
-- *Out:* `V` sinks to 0 at 0.8 m/s² along her nose. No trim, floor, slope or foam pushes her; a rip lets go of her as she slows. Below 1 m/s she sits astride (art bible, pose 13), blended in 0.6 s; glide framing.
+- *Out:* no wave takes her any more. `V` stays until 10 s after the ride (a breath costs no speed), then sinks to 0 at 0.8 m/s² along her nose. No trim, floor, slope or foam pushes her; a rip lets go of her as she slows. Below 1 m/s she sits astride (art bible, pose 13), blended in 0.6 s; glide framing.
 - *There:* swell lifts her where she is. A breaking line goes over her as in the duck of rule 10: she stays over her resting place, her height follows the top of the water at 2.5 m/s plus half of what is missing, per second. No wave moves her, fells her or counts as `pulled`.
 - *Off:* within 12 m of rock and in water under 2.4 m deep her way toward it is braked and she drifts away, fully at 6 m and at 1.2 m deep, by 0.5 m/s.
-- *Up:* any input, at once: on her feet in 0.6 s, 3 m/s² to 5.5. The hands steer from the first moment.
+- *Up:* any input, at once: on her feet in 0.6 s, 3 m/s² to 5.5, up the back of a swell too. The hands steer from the first moment. The input that wakes her aims at nothing: a beach takes her only after a lean of 0.2 on her feet.
 
 The ghost never sits.
 
@@ -102,7 +102,7 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 | `stall` | 2.4 | 1.8 to 2.6 | time to be covered |
 | `ripFloor` | 9.5 m/s | 8 to 10.5 | way back out |
 | `launchNear` | 34 m | 30 to 40 | more: a shoulder far from the curl throws her out of a rip |
-| `sit.after`, `sit.slow` | 20 s, 0.8 m/s² | 15 to 40, 0.6 to 1.2 | when quiet hands mean rest; how the board runs out |
+| `sit.after`, `sit.breath`, `sit.slow` | 20 s, 10 s, 0.8 m/s² | 15 to 40, 5 to 15, 0.6 to 1.2 | when quiet hands mean rest; how long the speed of a ride stays; how the board runs out |
 | `kind` | 0.15 | 0.1 to 0.15 | how much the curl waits |
 | `hold.tube` | -4.7 m | -5.2 to -4 | her line in the tube: higher is steeper and less calm |
 | `hold.calm`, `hold.firm` | 1, 3 | 0.6 to 1, 2 to 3 | less: she swings up and down the wall |
@@ -119,4 +119,4 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 9. Random hands, 10 min: 6 falls or fewer; no hands: none. Fall to steering 3.0 s ± 0.05.
     Rock: steering at any island, on the water or in a leap, she is never inside it; above 6 m/s it is a fall, and she comes up outside.
 10. 30, 50, 60, 144 Hz give the same track within 1.5 m after 8 s; board within 3 cm of the drawn water, 10 cm at the coarsest picture on a phone.
-11. No input for 10 min from every start of the game (first visit, three beaches): one ride at most and none once `V` sinks, `V` 0 within 90 s, then the hour bit for bit the same, no fall, never on sand. The same sitting on a reef; then a lean: 5.4 m/s within 2.5 s. Hands off in each rip, 8 starts from rest: 95% out at its end, 55 s at most.
+11. No input for 10 min from every start of the game (first visit, three beaches): one ride (on a few edges a second one of under 4 s), none later than 3 s after it, `V` 0 within 90 s, then the hour bit for bit the same, no fall, never on sand. The same sitting on a reef; then a lean: 5.4 m/s within 2.5 s. Hands off in each rip, 8 starts from rest: 95% out at its end, 55 s at most.

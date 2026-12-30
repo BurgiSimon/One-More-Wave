@@ -48,6 +48,11 @@ describe.each(SEA.beaches)('$name is only for who wants it', (sand) => {
   test.each([300, 305, 310].flatMap((t) => [-45, 0, 45].map((off) => [t, off] as const)))('aimed at from 28 m and let go, it takes her (second %d, %d degrees)', (t, off) => { const o = put(28 * Math.cos(off * RAD), 28 * Math.sin(off * RAD), off, 7, t); o.step(16, undefined, 1 / 30); expect(o.ashore.state).not.toBe('sea'); });
   test('somebody whom the sea has turned toward it is taken along the shore', () => { const o = put(12, 0, 90, 5.5); o.step(0.5); o.game.board.veer(-80 * RAD); o.step(14, undefined, 1 / 30); expect(o.ashore.state).toBe('sea'); });
   test('nor does drifting in twenty seconds after the last touch: she sits down in deeper water', () => { const o = put(26, 0, 0, 5.5), b = o.game.board; o.step(0.1); b.quiet = 20; let least = 99; o.step(25, () => { least = Math.min(least, out(o)); }, 1 / 30); expect(o.ashore.state).toBe('sea'); expect(least).toBeGreaterThan(4); expect(b.sitting).toBe(1); expect(o.game.world.land(b.p.x, b.p.z)).toBeLessThan(-1.2); });
+  test('the key that wakes her points nowhere: one press beside the sand ends no day, a lean toward it does', () => {
+    const rest = (): Out => { const o = put(26, 0, 0, 5.5); o.step(0.1); o.game.board.quiet = 20; o.step(25, undefined, 1 / 30); expect(o.game.board.sitting).toBe(1); return o; };
+    const o = rest(); o.game.hands.press = true; o.step(15, undefined, 1 / 30); expect(o.ashore.state).toBe('sea');
+    const p = rest(), b = p.game.board, { hands } = p.game; hands.low = true; p.step(1, undefined, 1 / 30); hands.low = false; p.step(25, () => { if (p.ashore.state !== 'sea') return; const want = Math.atan2(sand.z - b.p.z, sand.x - b.p.x), e = wrapAngle(want - Math.atan2(b.nose.z, b.nose.x)); hands.lean = Math.abs(e) > 0.1 || !b.aimed ? Math.sign(e) : 0; }, 1 / 30); expect(p.ashore.state).not.toBe('sea');
+  });
 });
 
 describe('the look into the sky', () => {

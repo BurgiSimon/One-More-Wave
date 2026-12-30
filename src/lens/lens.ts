@@ -10,6 +10,7 @@ import { CELERITY, spot, type Sea } from '../sea/sea.ts';
 type Shot = readonly [back: number, out: number, up: number, yaw: number, pitch: number, fov: number];
 /** Where on the face of the wave the eye looks for the wall, metres behind the crest. */
 const WALL = -3.6;
+/** Seconds after sitting in which the eye does not turn faster than 90 degrees a second. */ const WOKEN = 2;
 /** Metres between the eye and her, at least. */
 const CLOSEST = 2;
 const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180, /** Degrees the title's picture turns away from the wave, toward the light. */ TITLE_WAY: number = data.titleWay;
@@ -23,7 +24,7 @@ export class Lens {
   /** 0..1: the eye is under water. */ under = 0;
   /** Comfort "Lens": fewer and slower movements. */ calm = false;
   /** Seconds since the last breaking wave let go. */ private lost = 9;
-  private way = 0; private seen = 0; private off = 0; private swing = 0; private readonly at: Vec3 = { x: 0, y: 0, z: 0 }; private readonly shot: number[] = [...S.ride!]; private tube = 0; private wave = 0; private wide = 0; private air = 0; private title = 0; private fresh = true; private dip = 0; private dipV = 0; private lift = 0; private readonly fix = { x: 0, y: 0 };
+  private way = 0; private seen = 0; private off = 0; private swing = 0; private readonly at: Vec3 = { x: 0, y: 0, z: 0 }; private readonly shot: number[] = [...S.ride!]; private tube = 0; private wave = 0; private wide = 0; private air = 0; private title = 0; private fresh = true; private dip = 0; private dipV = 0; private lift = 0; /** Seconds for which it still turns gently: she was sitting, and the wave over her is hers again all at once. */ private woken = 0; private readonly fix = { x: 0, y: 0 };
   /** While set, the eye is held exactly here: the beach does that. */ held: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
   /** Puts it in place at once: at the start, or after a jump. */
   jump(): void { this.fresh = true; }
@@ -67,7 +68,7 @@ export class Lens {
     this.yaw = this.way + yaw * RAD * sway; this.pitch = pitch * RAD; this.fov = clamp(fov + (this.calm ? 0 : 2.5 * smooth(10, 16, b.speed) * (1 - this.tube)), 24, 82);
     // whatever happens, she stays in the picture
     const dx = b.p.x - e.x, dy = b.p.y + 0.8 - e.y, dz = b.p.z - e.z, dist = Math.hypot(dx, dz), half = Math.tan((this.fov * RAD) / 2), ax = wrapAngle(Math.atan2(dz, dx) - this.yaw), ay = Math.atan2(dy, dist) - this.pitch, maxX = Math.atan(half * this.aspect * 0.6), maxY = Math.atan(half * 0.62), minY = Math.atan(half * 0.56), /* her board too: the end of it that is nearer to the eye */ end = b.nose.x * dx + b.nose.z * dz > 0 ? -1 : 1, foot = Math.atan2(b.p.y + end * b.nose.y - 0.1 - e.y, Math.max(1, (dx + end * b.nose.x) * Math.cos(this.yaw) + (dz + end * b.nose.z) * Math.sin(this.yaw))) - this.pitch, minFoot = Math.atan(half * 0.95);
-    this.fix.x = go(this.fix.x, Math.abs(ax) > maxX ? ax - Math.sign(ax) * maxX : 0, 6); const nod = go(this.fix.y, ay > maxY ? ay - maxY : Math.min(0, ay + minY, foot + minFoot), 9), slow = snap ? 9 : 32 * RAD * dt; this.fix.y += clamp(nod - this.fix.y, -slow, slow); this.yaw += this.fix.x; if (this.calm && !snap) this.yaw = this.seen + clamp(wrapAngle(this.yaw - this.seen), -40 * RAD * dt, 40 * RAD * dt); this.seen = this.yaw; this.pitch = clamp(this.pitch + this.fix.y, -1.2, 1.1);
+    this.fix.x = go(this.fix.x, Math.abs(ax) > maxX ? ax - Math.sign(ax) * maxX : 0, 6); const nod = go(this.fix.y, ay > maxY ? ay - maxY : Math.min(0, ay + minY, foot + minFoot), 9), slow = snap ? 9 : 32 * RAD * dt; this.fix.y += clamp(nod - this.fix.y, -slow, slow); this.yaw += this.fix.x; this.woken = b.sitting > 0 ? WOKEN : Math.max(0, this.woken - dt); const quick = (this.calm ? 40 : 90) * RAD * dt; if ((this.calm || this.woken > 0) && !snap) this.yaw = this.seen + clamp(wrapAngle(this.yaw - this.seen), -quick, quick); this.seen = this.yaw; this.pitch = clamp(this.pitch + this.fix.y, -1.2, 1.1);
   }
   /** The water below (x, z); the lip over the eye does not count. */
   /** The falling lip stands between the eye and the beach. */

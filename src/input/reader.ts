@@ -11,7 +11,7 @@ import { keysOf, MENU_KEYS, ordinary } from './keys.ts';
 const N = {
   follow: { keys: 12, mouse: 18, touch: 18, pad: 20 },
   /** A second press of a key this soon after the last is the key's own stutter. */ stutter: 0.04,
-  /** Share of the picture's width for full lean; how fast the rest creeps to the hand, and while leaning less than what; seconds without a movement that make a rest. */ mouse: { full: 0.16, creep: 0.6, small: 0.25, settle: 0.15, /** At the edge of the picture the way gets shorter, down to this share. */ edge: 0.04 },
+  /** Share of the picture's width for full lean; how fast the rest creeps to the hand, and while leaning less than what; seconds without a movement that make a rest; seconds after which a mouse nobody touches means nothing any more. */ mouse: { full: 0.16, creep: 0.6, small: 0.25, settle: 0.15, forgotten: 8, /** At the edge of the picture the way gets shorter, down to this share. */ edge: 0.04 },
   /** A mouse on the desk counts after this much way in this time. */ wake: { way: 40, time: 0.5 },
   /** Dead middle, way to full lean, pull down to get low, let go, how far the origin stays behind a long pull, and above a thumb that wanders up. */ thumb: { dead: 6, full: 64, pull: 36, free: 24, reach: 48, slack: 10 },
   /** Dead zone, curve, trigger in and out, stick up or down for a flip and ready again, stick as a press. */ pad: { dead: 0.12, curve: 1.5, on: 0.3, off: 0.2, flip: 0.6, ready: 0.4, press: 0.5 },
@@ -108,7 +108,7 @@ export class Reader {
     this.airborne = airborne; this.idle += dt; this.quiet = this.down.size ? 0 : this.quiet + dt; this.again.keys.step(dt); if (fallen) this.stays = false; const h = this.hands, m = this.mouse; h.follow = N.follow[this.steer];
     if (!this.enabled) { h.lean = 0; h.low = false; h.flip = 0; h.press = false; return; }
     const lean = this.steer === 'keys' ? this.leanKeys() : this.steer === 'touch' ? this.leanThumb() : this.steer === 'pad' ? this.pad : this.leanMouse(); h.lean = lean;
-    if (m.away && (m.still += dt) > N.mouse.settle) m.away = false; if (Math.abs(lean) < N.mouse.small) m.rest = damp(m.rest, m.x, N.mouse.creep, dt);
+    if (m.away && (m.still += dt) > N.mouse.settle) m.away = false; if (Math.abs(lean) < N.mouse.small || this.idle > N.mouse.forgotten) m.rest = damp(m.rest, m.x, N.mouse.creep, dt);
     let held = false; for (const id of this.lows) held ||= !(airborne && (id === 'key ArrowDown' || id === 'key KeyS') && this.choices().keyLow === null); h.low = this.choices().low === 'press' ? this.stays : held;
   }
   /** Everything is let go, whatever the fingers do: they count again from their next press. */
