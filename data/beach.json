@@ -2,7 +2,7 @@
   "$about": "The end of the day. Meaning and safe ranges: design/gdd/beach-and-print.md, rules 1 to 5 and Tuning Knobs. Lengths in metres, times in seconds, angles in degrees, places in the picture as shares from the top left.",
   "contact": { "sandDepth": 0.35, "hold": 0.3, "washReach": 10, "washPush": 1.5, "aimReach": 30, "noseIn": 60, "idle": 20, "passOut": 4, "passBrake": 1.5, "passTurn": 1.5, "slideFade": 0.5, "slideMost": 10 },
   "arrive": { "tilt": [0.3, 1.3], "turn": [0.45, 2.3], "change": 1.5, "down": [1.7, 3.1], "seated": 3.1, "quiet": 4.5, "above": 38, "steepest": 74, "ignore": 0.6 },
-  "leave": { "tilt": [0, 0.55], "turn": [0.12, 1.05], "change": 0.62, "down": [0.75, 1.4], "steer": 0.9, "speed": 7, "near": 60, "far": 120 },
+  "leave": { "tilt": [0, 0.55], "turn": [0.12, 1.05], "change": 0.62, "down": [0.75, 1.4], "steer": 0.9, "speed": 7, "near": 60, "far": 125 },
   "calm": { "out": 0.25, "in": 0.25 },
   "lens": { "back": 6.5, "up": 1.15, "fov": 32, "horizon": 0.42, "she": 0.34, "discRight": 0.75, "discLeft": 0.15, "mostTurn": 64, "drift": 0.05, "driftMost": 0.8, "boardRight": 2.2, "upright": { "mostTurn": 71, "boardRight": 1.45, "back": 9, "up": 1.5, "fov": 42, "horizon": 0.4, "she": 0.44, "discRight": 0.72, "discLeft": 0.25 } },
   "seat": { "height": 0.45, "fireAhead": 1.4, "fireRight": 0.75, "boardAhead": 0.35, "boardLean": 8, "turnToDisc": 14 },
