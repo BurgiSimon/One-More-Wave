@@ -16,7 +16,10 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The falling lip lands in white water, and the lens goes through it into the tube.
 - Foam opens into threads and lace; water shows a clear upper and a deep lower colour; the sun path climbs the wave.
 - Night has a wide moon, a finer Milky Way and bluer water.
-- She rides in a real surfer's stance, and the whole board stays in the picture.
+- She rides in a real surfer's stance, and the whole board stays in the picture. In a turn it rolls onto its rail and cuts into the wave.
+- Spray flies in crisp drops, and her track is solid at the board and tears into lace behind it.
+- The wall of a wave has ribs, ripples and threads of foam from foot to crest; where the lip lands, the sea is thrown up.
+- Moonlight on her and her board at night.
 
 ### Repaired
 - Dark skin no longer turned black against the sun.
