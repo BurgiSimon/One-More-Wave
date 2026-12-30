@@ -1,0 +1,130 @@
+# The sea and its places
+
+> Status: Approved (autonomous). Solved by script, then every edge ridden by the ghost in the game.
+
+## Overview
+A square of 2496 m, 24 lines of swell, joined to itself both ways (ADR-0003): 30 reefs, six landmarks, three fires, eight rips, five bells. An empty stretch is filled by moving a reef, never by making a wave for her.
+
+## Player Fantasy
+The wave lets me go, I look up, and there is one more place to go.
+After three evenings I steer by the hole in the rock, the bell and the fire.
+
+## Detailed Rules
+**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12 s, worst 25 s (Formula 2; reached: Edge Cases).
+
+**2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip, size .9 or more.
+
+**3. Reefs.** Tip x, z in metres. R runs to +x, L to -x; sections are `seconds/curl speed/hollow/size`. "Then": what lies ahead of the ride's end, by number, with metres.
+
+|#|name|tip|edges|character|then|
+|---|---|---|---|---|---|
+|1|Doorstep|504, 1680|R 7/7.7/.25/.8 7/8.3/.4/.9 9/9.8/.85/.95 9/8.1/.2/.7<br>L 8/8.5/.25/.8 12/9/.35/.8 12/8/.1/.65|the first wave|22 (203), Eye (397)<br>13 (220)|
+|2|The Shoulder|1776, 498|L 8/9/.3/.9 8/9.5/.4/1 14/11/.85/1.05 12/9.5/.35/.95 10/10.5/.75/.95 8/8/.1/.7|long wall, two tubes|19 (343)|
+|3|Keyhole|1170, 1626|R 7/9/.35/.85 12/9.5/.4/.85 11/8/.1/.65<br>L 6/9/.35/.85 7/9.5/.4/.9 9/11/.95/.95 8/8.5/.2/.7|breaks round The Eye|28 (396)<br>8 (338)|
+|4|Organ Pipes|2430, 2100|L 12/9.5/.4/.95 8/11.5/.95/1 6/9/.4/.9 8/11.5/.9/.95 9/8.5/.2/.7|two deep tubes|16 (345)|
+|5|Lamplighter|960, 684|L 10/8.5/.3/.85 8/9/.4/.95 12/10/.8/1 12/9/.35/.8 8/8/.1/.65|long, late tube|25 (229)|
+|6|Milk Run|1860, 1158|L 14/8/.15/.75 16/8/.25/.8 12/8.5/.3/.8 14/8/.1/.65|slow and kind|21 (312)|
+|7|Salt Road|564, 1302|L 10/8.5/.2/.75 14/8.5/.35/.95 12/9.5/.7/1 14/8.5/.25/.9 12/9.5/.65/.95 8/8/.1/.65|the longest|20 (345)|
+|8|Old Rope|918, 1080|L 12/8.5/.3/.85 14/10.5/.8/.95 13/8/.1/.7|steep, then quiet|18 (339)|
+|9|Glass House|1284, 1962|R 12/9.5/.4/.95 8/11.5/.95/1 6/9/.3/.8<br>L 12/9.5/.4/.95 12/12/1/1.05 13/9/.3/.8|deepest tubes|16 (358)<br>22 (366)|
+|10|Slow Sunday|978, 144|R 12/8/.1/.65 14/8.5/.25/.7 14/8/.1/.6<br>L 10/8/.1/.65 12/8.5/.2/.7 13/8/.1/.6|lazy walls|9 (399)<br>11 (418)|
+|11|Barn Door|408, 2088|R 10/9.5/.35/1.05 12/10/.4/1.05 8/9.5/.3/.95 11/8.5/.2/.8<br>L 10/9.5/.35/1.05 10/9.5/.4/1 13/8.5/.2/.8|the biggest|3 (416)<br>26 (151)|
+|12|Low Door|1548, 1992|R 12/9.5/.4/.9 11/11.5/1/.95 8/9.5/.4/.85 9/9/.3/.8 11/8/.1/.65|one low tube|15 (301)|
+|13|Easy Street|36, 1356|L 12/8.5/.2/.7 16/9/.3/.8 14/8.5/.2/.7 15/8/.1/.6|soft cruise|20 (151), Cay (217)|
+|14|Drumskin|2154, 156|R 13/9/.4/.9 10/11/.85/.95 13/8/.2/.7<br>L 12/9.5/.4/.9 10/10.5/.75/.9 9/8.5/.2/.7|tube each way|4 (305)<br>29 (227)|
+|15|Two Moons|2334, 1638|L 12/9/.35/.9 8/10.5/.85/.95 8/8.5/.2/.8 8/10.5/.85/.9 11/8/.1/.65|tube, rest, tube|6 (157), Cay (368)|
+|16|Blue Stairs|1794, 1524|L 8/8.5/.2/.75 7/10/.4/.9 8/8.5/.2/.8 7/10/.4/.9 8/8.5/.2/.8 11/8/.1/.65|fast, slow, fast|28 (174)|
+|17|Whistler|366, 354|R 13/9.5/.4/.95 12/11.5/.9/.95 9/9/.35/.85 8/8/.1/.65|one long tube|19 (417)|
+|18|Honey|234, 732|R 10/8/.2/.75 12/9/.35/.8 13/8/.1/.65<br>L 10/8/.2/.75 14/9/.35/.8 15/8/.1/.65|soft both ways|Lamp (387)<br>23 (165)|
+|19|Kettle|1062, 2256|R 6/9/.4/.7 10/9.5/.4/.75 13/8.5/.2/.65<br>L 6/9/.4/.7 8/10/.4/.8 12/8.5/.2/.65|quick|12 (235)<br>11 (418)|
+|20|Penny|2100, 816|R 6/8.5/.3/.65 8/9/.35/.7 12/8/.1/.6<br>L 6/8/.3/.65 8/8.5/.35/.7 11/8/.15/.65|tiny|23 (227)<br>2 (187)|
+|21|Thimble|1158, 576|R 6/9/.4/.65 9/9.5/.4/.7 12/8.5/.2/.6<br>L 6/9/.4/.65 8/10/.4/.75 11/8.5/.2/.6|steep, short|Gull (391)<br>10 (261)|
+|22|Crumbs|942, 1338|R 8/8/.1/.6 9/8.5/.2/.65 8/8/.1/.6<br>L 8/8/.1/.6 10/8.5/.2/.65 8/8/.1/.6|softest|28 (316)<br>Head (303)|
+|23|Teaspoon|2244, 420|R 7/8.5/.3/.65 8/9/.35/.7 6/8/.1/.6<br>L 7/8.5/.3/.65 9/9.5/.4/.7 11/8/.1/.6|small bowl|25 (359)<br>27 (411), Gull (250)|
+|24|Button|1512, 690|R 6/9/.35/.65 8/9.5/.4/.75 8/8/.2/.6<br>L 6/9/.35/.65 9/9.5/.4/.7 7/8/.1/.6|bouncy|Gull (303)<br>21 (163), Lamp (407)|
+|25|Hopscotch|282, 330|L 5/8.5/.2/.65 6/10/.4/.8 5/8.5/.2/.65 6/10/.4/.75 5/8/.1/.6|stop and go|14 (379)|
+|26|Pebble|2484, 1764|R 8/8/.3/.75 9/8.5/.35/.8 13/8/.1/.65|short ramp|7 (416)|
+|27|Second Cup|2010, 2316|R 8/9/.3/.8 10/9.5/.4/.9 13/8.5/.2/.7<br>L 8/9/.3/.8 12/9.5/.4/.85 13/8.5/.2/.7|friendly|26 (388), Sisters (190)<br>12 (190)|
+|28|Paper Wall|1428, 1020|L 14/10/.4/.95 10/10.5/.7/.95 8/9/.3/.8 7/8/.1/.65|fast, thin lip|Lamp (258)|
+|29|Spoon|1638, 2490|L 7/9/.35/.7 9/9.5/.4/.8 12/8/.1/.6|short scoop|19 (334)|
+|30|Long Table|372, 2478|R 10/8.5/.25/.8 10/9.5/.4/.9 13/8/.1/.65<br>L 10/8.5/.25/.8 12/9.5/.4/.9 10/9/.3/.8 11/8/.1/.65|roomy|19 (406)<br>26 (413), Sisters (243)|
+
+**4. Landmarks**, in metres, each with the reef that belongs to it.
+
+|name|middle|radius|height|reef|outline|sand with fire|
+|---|---|---|---|---|---|---|
+|Gull Island|1761, 238|124|60|2|high, green, one steep side|1761, 108|
+|The Eye|1170, 1511|26|24|3|rock with a hole, 14 x 11|none|
+|The Sisters|2405, 1950|41|22, 13, 6|4|three stacks leaning together|none|
+|Old Lamp|910, 534|29|28|5|lighthouse on bare rock|none|
+|Palm Cay|1830, 948|74|13|6|low sand, palms, jetty, boats|1830, 873|
+|Long Head|439, 1067|148 x 124|44|7|long headland, steep to the sea|507, 1063|
+
+Every fire island: a point on one flank, a rip on the other, 50 m of sand on the sheltered -z side. Palm Cay's jetty: 44 m long, 2.2 wide, deck 1.1 up, a post every 4 m, `#8A5A34`, two boats at its end; the board meets it as `[1792, 868, 1.5, 0, 22]` in `rocks`.
+
+**5. Rips.** Paths run out to sea, 24 m wide, 6 m soft edges, fading over the last 20 m; past 2496 they cross the seam.
+
+|beside|path|
+|---|---|
+|Gull Island|1831, 23 > 1941, 218 > 1856, 568|
+|Palm Cay|1910, 808 > 1970, 948 > 1950, 1238|
+|Long Head|614, 1007 > 644, 1127 > 644, 1367|
+|Doorstep|827, 1456 > 564, 1720|
+|Long Table|2441, 2197 > 2768, 2518|
+|Kettle|1372, 2053 > 1123, 2296|
+|Paper Wall|1005, 747 > 1328, 1060|
+|Teaspoon|2474, 273 > 2305, 460|
+
+*Carry:* the water runs 3.5 m/s along the path. While her nose is within 60° of it, her floor speed rises from 5.5 to 9.5 at 3.2 m/s², and with hands off the nose follows it: 13 m/s over the ground in 4 s from rest. Turning off ends it.
+*Look:* `deep * .85`, ripples `* .3`, no glints, strings of foam drifting out.
+
+**6. Bells** ring where a rip ends, struck by every line of swell, heard to 520 m: E5 at 246, 42; D5 at 1882, 588; B5 at 1976, 1258; F#5 at 670, 1387; A5 at 590, 1740.
+
+**7. From wave to wave.** Every edge ends with a tip or landmark 150 to 420 m ahead: within 75° of her course, 60 m back to sea at most. Rights hand her on toward the beach and +x, lefts toward -x. The first visit starts at 504, 1620, on 1 going right; it ends beside a rip, The Eye 397 m ahead, 3 breaking round it.
+
+**8. Reading the sea.** The gliding lens, 4.6 m up, sees over the swell.
+
+| |day|gold, low lens|night|
+|---|---|---|---|
+|reef|pale water from 250 m, terns over it|terns, and a lip lit from behind, `#BDE6A0`|each curl draws a line, `#2FB4FF`, every 15 s|
+|rip|dark, smooth, strings of foam|a gap in the glints|a gap in the sparks, a bell|
+|landmark|outline and colour to 1000 m|dark outline on `#FFB254`|Old Lamp's beam, 9 s a turn|
+|sand|smoke, 78 m tall|smoke, lit from below|fire `#FF9A4A`, windows `#FFB85C`|
+
+## Formulas
+1. Curl, t seconds after the tip: `x = tip.x ± sum(seconds * speed)`, `z = tip.z - 7 t`.
+2. Wait at p: the smallest t with `|P(t) - p| <= 8.5 t + 6`, P 14 m ahead of any curl, 8 s before its edge ends. It is `World.meet`.
+3. Room: while two waves break on one line, their curls stay 50 m apart. Foam of an earlier wave in her way stands .35 tall at most; it lives until 196 m past the end of its edge, and beside the still end of a one-sided reef it never thins out before that.
+4. Quiet water: the swell left by islands (`Ground.tall`) is .45 or more at every curl.
+5. Lean: a reef out to sea of a tip bends the line. Where `delay` falls by .2 per metre ahead of her, a wave under .8 needs curl speeds of 8.5 or less (26), or she drops off the back.
+
+## Edge Cases
+- Measured (39,000 spots): 99.4% within 25 s, the last up to 32 s, just behind an island or a wide reef. Nothing is conjured there: she pumps the swell toward a bell or a fire.
+- Off the square: the nearest copy of every place counts.
+- One line breaks on two reefs: she may ride from one onto the next.
+- A wave behind an island lies down, on purpose.
+
+## Dependencies
+`src/sea/` (ADR-0002, 0003), `data/sea.json`; riding (floor speed), beach (sand, rip starts), clock (tube rule), art bible 5 and 7, sound bible 6.
+
+## Tuning Knobs
+|name|value|safe range|what it does|
+|---|---|---|---|
+|tip x, z|table|± 10 m|more: run checks 1 to 6 again|
+|section seconds|table|± 2|length; adds curls, eats room|
+|curl speed|7.7 to 12|7.5 to 12|hollow parts 9.5 or more; into a tube, 9 before it|
+|`rip.speed`|3.5 m/s|2.5 to 4.5|pull of the water|
+|rip floor|9.5 m/s|8 to 10.5|ground speed 12 to 14|
+|`rip.wide`|24 m|20 to 32|how easy to stay in|
+|room|50 m|45 to 90|open face where two waves meet|
+|ahead|150 to 420 m|120 to 450|the gap between rides|
+
+## Acceptance Criteria
+1. 10,000 random spots and times: median 12.5 s or less, 99% within 25 s, none over 33 s.
+2. The ghost, three seeds an edge: median ride 85% of the written seconds or more, on all 45.
+3. Rule 7 and Formulas 3 and 4 hold for all 45 edges.
+4. No curl within 50 m of an island; none reaches sand.
+5. In a rip from rest: 12 to 14 m/s over the ground within 4 s, out at its top, no white water taller than .3.
+6. From each beach's rip start a wave is met within 18 s.
+7. From any water a landmark stands within 850 m, a fire within 1250 m.
+8. Pictures by day, gold and night: a stranger points at the next wave in 5 s.

@@ -23,7 +23,7 @@ export const edge = (s: readonly Section[] | null): Edge | null => (s ? new Edge
 export interface SeaFile {
   readonly reefs: readonly { readonly name: string; readonly x: number; readonly z: number; readonly right: string | null; readonly left: string | null }[];
   readonly islands: readonly { readonly name: string; readonly look: string; readonly x: number; readonly z: number; readonly turn: number; readonly rip?: readonly (readonly number[])[]; readonly beach?: { readonly name: string; readonly x: number; readonly z: number; readonly wide: number; readonly yaw: number } }[];
-  readonly rocks: readonly (readonly number[])[]; readonly buoys: readonly (readonly number[])[]; readonly rip: { readonly wide: number; readonly speed: number }; readonly start: readonly number[];
+  readonly rocks: readonly (readonly number[])[]; readonly buoys: readonly (readonly number[])[]; readonly rip: { readonly wide: number; readonly speed: number }; /** Rips beside reefs, as places in the sea; those beside an island are written with it. */ readonly rips?: readonly (readonly (readonly number[])[])[]; readonly start: readonly number[];
 }
 export const sections = (s: string | null): Section[] | null => (s ? s.split(' ').map((q) => { const [secs, speed, hollow, size] = q.split('/').map(Number) as [number, number, number, number]; return { secs, speed, hollow, size }; }) : null);
 
@@ -35,6 +35,7 @@ export function readSea(f: SeaFile): Layout {
     if (i.beach) { const yaw = (i.beach.yaw * Math.PI) / 180; beach = { name: i.beach.name, island: i.name, x: i.x + turn * i.beach.x, z: i.z + i.beach.z, wide: i.beach.wide, yaw: turn > 0 ? yaw : Math.PI - yaw, rx: path ? path[0]![0] : i.x, rz: path ? path[0]![1] : i.z }; beaches.push(beach); }
     return island(n + 1, i.name, i.look as Look, i.x, i.z, turn, beach);
   });
+  for (const path of f.rips ?? []) rips.push({ path: path.map(([x, z]) => [x!, z!] as const), wide: f.rip.wide, speed: f.rip.speed });
   const names: Named[] = [...islands.map((i) => ({ name: i.name, x: i.x, z: i.z, top: i.look === 'lamp' ? 28 : i.height, kind: 'island' as const })), ...f.reefs.map((r) => ({ name: r.name, x: r.x, z: r.z - 60, top: 5, kind: 'reef' as const }))];
   return { reefs, islands, rocks: f.rocks.map(([x, z, r, ax, az]) => ({ x: x!, z: z!, r: r!, ax: ax ?? 0, az: az ?? 0 })), rips, buoys: f.buoys.map(([x, z, note]) => ({ x: x!, z: z!, note: note! })), beaches, names, start: { x: f.start[0]!, z: f.start[1]! } };
 }

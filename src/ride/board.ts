@@ -68,7 +68,7 @@ export class Board {
   /** May she fall at all? */ falls = true; /** Nobody steers: the hands do not reach the board. */ deaf = false;
   on: (e: RideEvent, value: number) => void = () => {};
 
-  private around: Around; private n = G; private peak = 1; private peakOpen = 1; private slope = 0; private left = 0; private wasLow = false; private sdot = 0; /** How fast the water climbs past a board that does not move, metres of rest a second. */ private flow = 7; private t = 0; private sore = 0; private boost = 0; private sepT = 0; private lipT = 0; private still = 0; private stallP = 0; private inTube = false; private topT = 9; private pre: { zr: number; p0: Vec3; u: Vec3; along: number; across: number; /** Speed after rock has had its say. */ whole: number; drift: Vec3; ur0: number } | null = null; private readonly rockAt = { d: 99, x: 0, z: 0 };
+  private around: Around; private n = G; private peak = 1; private peakOpen = 1; private slope = 0; private left = 0; private wasLow = false; private sdot = 0; /** How fast the water climbs past a board that does not move, metres of rest a second. */ private flow = 7; private t = 0; private sore = 0; private boost = 0; private sepT = 0; private lipT = 0; private still = 0; private stallP = 0; private inTube = false; private topT = 9; private pre: { zr: number; p0: Vec3; u: Vec3; along: number; across: number; /** Speed after rock has had its say. */ whole: number; drift: Vec3; ur0: number } | null = null; /** The pull of a rip here, m/s. */ private readonly pull = v3(); private readonly rockAt = { d: 99, x: 0, z: 0 };
   constructor(around: Around) { this.around = around; }
 
   /** Puts it on the water: `dive` is the nose below the wave's line, `dir` which way along it. */
@@ -107,6 +107,8 @@ export class Board {
       this.charge = 0;
     }
     if (!lowNow && !this.wasLow) this.charge = Math.max(0, this.charge - h * 4);
+    // a rip takes along whoever goes with it, as long as no curl is near
+    const pull = this.pull; pull.x = pull.y = pull.z = 0; this.around.rip(this.x, o.z, pull); const strong = Math.hypot(pull.x, pull.z), flatNose = Math.max(0.2, Math.hypot(this.nose.x, this.nose.z)), withRip = strong < 0.05 || (st.amp > 0.3 && Math.abs(st.d) < 45 && this.s > -20 && this.s < 6) ? 0 : smooth(0.5, 2.5, strong) * smooth(0.42, 0.55, (pull.x * this.nose.x + pull.z * this.nose.z) / (strong * flatNose));
     // turning
     const V = Math.max(0.01, len(this.u)), right = cross(this.nose, n), along = dot(this.nose, e1), dive = Math.atan2(-dot(this.nose, es), Math.abs(along)); this.dive = dive;
     const wave = st.amp > 0.3 && this.s > -16 && this.s < (dive > -0.35 && st.d > -3 ? K.trimTop : 4), hill = st.amp <= 0.3 && this.s > -14 && this.s < 6 && V > 6;
@@ -114,6 +116,7 @@ export class Board {
     const grip = G * lerp(K.turnStand, K.turnLow, this.low) * board.turn * this.quick * (snapping ? 1 + K.snap : 1); let rate = this.lean * Math.min(K.turnMax, grip / Math.max(V, 5));
     const toWave = dot(right, es) > 0 ? 1 : -1;
     if (this.floating > 0) { const goal = this.floating < K.floaterTime ? 2.5 : -3; rate = clamp(0.5 * (clamp((goal - this.s) * 1.6, -5, 3) - this.sdot), -1.6, 1.6) * toWave; }
+    else if (this.still > 0.1 && withRip > 0.3) rate += clamp((1.2 * (this.nose.x * pull.z - this.nose.z * pull.x)) / (strong * flatNose), -0.6, 0.6); // hands off: it also points her the way it runs
     else if (this.still > 0.1 && (wave || hill) && this.foam < 0.5) { // hands off: hold a height on the face
       const H = K.hold, steep = wave ? Math.max(this.cover, smooth(1, 1.7, st.phase)) : 0, goal = !wave ? -1 : (this.low > 0.5 ? H.tube : lerp(lerp(H.near, H.far, smooth(4, 18, st.d)), H.tube, this.cover)) * grown(st.amp, st.phase), climb = clamp(H.pull * (goal - this.s) - H.calm * this.sdot * lerp(0.2, 1, steep), -3.5, 3.5), firm = 1 + H.firm * steep; // the nearer the curl, the faster the water climbs
       // the water climbs under the board; the nose points as far down as it takes to rise or sink at the pace wanted
@@ -126,12 +129,12 @@ export class Board {
     const deep = st.d < 2 ? clamp((st.d - K.coverAt) / 3, -0.65, 1) : 1, foamy = this.foam, k = lerp(K.kFlat, K.kFace, breaking) * board.drag * (1 + (K.stall - 1) * stalling * deep) * (this.floating > 0 ? 0.5 : 1) * lerp(1, K.tubeDrag, this.cover * (1 - this.low));
     let fwd = dot(this.u, this.nose); const ur0 = dot(this.u, r); let across = ur0 * Math.exp(-K.grip * h); const whole = Math.hypot(fwd, ur0); fwd = lerp(fwd, Math.sqrt(Math.max(0, whole * whole - across * across)) * Math.sign(fwd || 1), K.keep);
     across -= G * r.y * h; fwd -= G * this.nose.y * h; fwd -= k * Math.abs(fwd) * fwd * h; if (foamy > 0.5 && fwd > K.foamSpeed) fwd = damp(fwd, K.foamSpeed, 3 * foamy, h);
-    if (fwd < K.floorSpeed) fwd += Math.min(K.floorPush * h, K.floorSpeed - fwd); if (this.boost > 0) fwd += this.boost * h;
+    const floor = lerp(K.floorSpeed, K.ripFloor, withRip); if (fwd < floor) fwd += Math.min(lerp(K.floorPush, K.ripPush, withRip) * h, floor - fwd); if (this.boost > 0) fwd += this.boost * h;
     if (this.left > 0) { const q = Math.min(this.left, (this.won * h) / K.surgeTime); fwd += q; this.left -= q; }
     // rock pushes away before it is touched
     const rock = this.rockAt; this.around.rock(o.p.x, o.p.z, rock); let u = mad(mad(v3(), this.nose, fwd), r, across);
     if (rock.d < 4) { const a = 12 * (1 - clamp01(rock.d / 4)); u = mad(u, v3(rock.x, 0, rock.z), a * h); const into = -(this.v.x * rock.x + this.v.z * rock.z); if (rock.d < 0.4 && into > 0) { if (into > 6 && this.falls) { this.fall(); this.x += rock.x * 10; o.z += rock.z * 10; return; } u = mad(u, v3(rock.x, 0, rock.z), into); /* what ran into the rock is gone */ } const away = v3(rock.x, 0, rock.z), turnTo = dot(cross(this.nose, n), away); this.turn += turnTo * a * 0.12 * h * 10; }
-    const whole1 = rock.d < 4 ? Math.hypot(dot(u, this.nose), dot(u, r)) : Math.hypot(fwd, across), drift = v3(0, 0, -K.foamPush * foamy); this.around.rip(this.x, o.z, drift);
+    const whole1 = rock.d < 4 ? Math.hypot(dot(u, this.nose), dot(u, r)) : Math.hypot(fwd, across), drift = v3(pull.x, 0, pull.z - K.foamPush * foamy);
     this.pre = { zr: o.z, p0: v3(o.p.x, o.p.y, o.p.z), u, along: fwd, across, whole: whole1, drift, ur0 };
   }
 
@@ -164,7 +167,7 @@ export class Board {
     this.boost = covered && (st.d < K.blastAt || st.hollow < this.widest * K.spitAt) ? K.blast : 0; // from deep inside, or when the hollow part ends, the wave breathes her out
     // leaving at the top
     if (breaking && this.s > 0.3 && this.s < 4 && up > 0.15 && !away && st.d > -1 && this.floating === 0) {
-      if (this.climb >= K.launchClimb && this.s > 0.4) { const vy = Math.min(K.launchMax, K.launchBase + K.launchGain * (this.climb - K.launchClimb)); this.leave(vy, 'launch'); return; }
+      if (this.climb >= K.launchClimb && this.s > 0.4 && (st.phase > 0.6 || Math.abs(st.d) < 45)) { /* a swell that does not break is ridden over, it throws nobody back */ const vy = Math.min(K.launchMax, K.launchBase + K.launchGain * (this.climb - K.launchClimb)); this.leave(vy, 'launch'); return; }
       if (st.d < 3 && st.hollow < 0.45) { this.floating = 1e-3; this.on('floater', 0); }
     }
     if (this.floating > 0) { this.floating += h; if (this.floating > K.floaterTime + 0.9 || this.s < -1.5 || !breaking) { if (this.s < 1) this.drop(3); this.floating = 0; } else if (away && this.floating < K.floaterTime) this.floating = K.floaterTime; }

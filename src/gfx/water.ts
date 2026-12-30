@@ -2,7 +2,7 @@
 // through it. See design/art/art-bible.md section 5.
 
 import { DataTexture, FloatType, Group, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Vector4, type Material, type Texture, type WebGLRenderer } from 'three';
-import { mod } from '../core/math.ts';
+import { clamp, mod } from '../core/math.ts';
 import { FAMILIES, S_BACK, S_FRONT, TABLE, TABLE_H, TABLE_W, COLS, ROWS, uAtRest } from '../sea/profile.ts';
 import { bakeOptics, OPT_COLS, OPT_H, OPT_ROWS, OPT_W } from '../sea/optics.ts';
 import { CHOP, CREST_REST, GAP, LONG, TROUGH, type Sea } from '../sea/sea.ts';
@@ -12,6 +12,7 @@ import { SKY_READ } from './chunks.ts';
 import type { Shared, Uniforms } from './shared.ts';
 import { EPS, linesAround, REACH, Sheet, type Detail } from './sheet.ts';
 import { flutes, lace, ripples } from './textures.ts';
+import type { Rip } from '../world/layout.ts';
 
 /** How a strip of the sheet finds its place. Shared with the foam's stamp. */
 export const WAVE = /* glsl */ `
@@ -89,7 +90,7 @@ void main() {
 
   // --- shape: wind ripples, and the flutes the climbing water draws up the wall. They are what shows how it curves
   vec4 r0 = texture(uRipple, rest / 32. + uT * vec2(.006, .016)), r1 = texture(uRipple, rest.yx * vec2(1., -1.) / 10.6666667 + uT * vec2(.021, -.012)), r2 = texture(uRipple, rest / 4. + uT * vec2(.031, -.044));
-  float gust = smoothstep(.30, .72, noise(rest * .021 + uT * .03) * .7 + noise(rest * .055) * .3), calm = mix(mix(.55, 1.25, gust), .40, rising);
+  float gust = smoothstep(.30, .72, noise(rest * .021 + uT * .03) * .7 + noise(rest * .055) * .3), calm = mix(mix(.55, 1.25, gust), .40, rising); vec2 g = texture(uGround, rest / ${SIZE}.).rg; float rip = g.g * (1. - rising); calm *= 1. - .72 * rip;
   vec2 fq = vec2(rest.x + (noise(rest * vec2(.11, .05)) - .5) * 1.4, rest.y) / vec2(32., 64.); vec4 fl = texture(uFlutes, fq), fl2 = texture(uFlutes, fq * vec2(3., 2.) + .37); float herd = mix(.45, 1.25, smoothstep(.25, .75, noise(vec2(rest.x * .16, rest.y * .03 + 5.))));
   float ribs = wall * herd * mix(1., .30, smoothstep(30., 140., dist)); vec4 r3 = texture(uRipple, rest.yx * vec2(1., -1.) / 1.2307692 + uT * vec2(.05, .06)); vec2 slope = ((r0.xy - .5) * .26 + (vec2(-r1.y, r1.x) + vec2(.5, -.5)) * .26 * nearer + (r2.xy - .5) * .22 * nearer + (vec2(-r3.y, r3.x) + vec2(.5, -.5)) * .16 * (1. - smoothstep(3., 18., dist))) * calm;
   vec4 fl3 = texture(uFlutes, fq * vec2(8., 4.) + .71); slope += vec2((fl.r - .5) * .56 + (fl2.r - .5) * .30 * nearer + (fl3.r - .5) * .22 * (1. - smoothstep(4., 16., dist)), (fl.g - .5) * .06) * ribs;
@@ -102,7 +103,7 @@ void main() {
   float thin = rising * smoothstep(.02, .86, h) * mix(1., .62, smoothstep(18., 110., abs(d))); thin += rising * (.20 * (fl.g - .5) + .10 * (r0.b - .5)) * (.35 + thin) * mix(1., .4, far); thin = max(thin, sheet);
   thin = max(thin, (1. - rising) * (.05 + .10 * (1. - gust) + .20 * max(vP.y, 0.) + .10 * (r0.b - .5)));
   vec3 c = through(thin, phaseLight) * mix(.62, 1., lit);
-  vec2 g = texture(uGround, rest / ${SIZE}.).rg; float depth = mix(11., 1.1, g.r), show = exp(-depth * (.16 + .16 / max(V.y, .22))) * 1.7 * (1. - rising * smoothstep(.0, .25, h)) * (1. - smoothstep(30., 160., dist));
+  c *= 1. - .22 * rip; float depth = mix(11., 1.1, g.r), show = exp(-depth * (.16 + .16 / max(V.y, .22))) * 1.7 * (1. - rising * smoothstep(.0, .25, h)) * (1. - smoothstep(30., 160., dist));
   if (show > .01) { vec2 p = rest - V.xz / max(abs(V.y), .25) * min(depth, 4.) * .5; float coral = smoothstep(.44, .64, fbm(p * .13 + 3.)); vec3 ground = uShallowTint * mix(1., .66, coral) * (.94 + .12 * noise(p * 1.7)); float net = texture(uLace, p / 12.8 + uT * .008).r * texture(uLace, p / 10.6666667 - uT * .007).r; ground *= 1. + 1.3 * net * smoothstep(.2, .5, uSunDir.y) * exp(-depth / 3.) * nearer; c = mix(c, ground, sat(show) * .85); }
   // the sheet overhead: green glass, drawn out into threads by the throw, bright where the light stands behind it
   float glass = sheet * exp(-o.z * .8);
@@ -122,7 +123,7 @@ void main() {
     vec4 fine = texture(uRipple, rest / 2.2857143 + uT * vec2(-.06, .05)); vec2 more = (fine.xy - .5) * vec2(.34, .26) * mix(1., .55, rising); vec3 ns = normalize(nn - T * more.x - S * more.y);
     float nh = max(dot(ns, H), 1e-3), m2 = mix(.0018, .026, smoothstep(3., 110., dist)), D = exp(-(1. / (nh * nh) - 1.) / m2) / (m2 * nh * nh * nh * nh);
     sun = D * (.02 + .98 * pow(1. - max(dot(V, H), 0.), 5.)) * .10; sun = max(sun - .20 - .9 * sat(uKeyDir.y * 1.3 - .2), 0.); sun *= mix(1., .12 + 1.1 * smoothstep(-.12, .22, r2.b - .5 + .5 * (fine.b - .5) + .4 * (r0.b - .5)), smoothstep(5., 22., dist) * (1. - .7 * far));
-    float cap = mix(3.4, 1.4, far) * mix(1., .5, uNight); sun = cap * (1. - exp(-sun / cap)) * shade * (1. - self) * smoothstep(.6, 3.2, dist);
+    float cap = mix(3.4, 1.4, far) * mix(1., .5, uNight); sun = cap * (1. - exp(-sun / cap)) * shade * (1. - self) * smoothstep(.6, 3.2, dist) * (1. - .8 * rip);
   }
   c += mix(uDisc, uKey.rgb, .6) * min(L, 1.1) * sun;
 
@@ -147,11 +148,13 @@ void main() {
 export class Water {
   readonly group = new Group(); readonly near: Sheet; readonly far: Sheet; readonly u: Uniforms;
   private readonly horizon: Mesh; readonly nearU: Uniforms; readonly farU: Uniforms;
-  constructor(r: WebGLRenderer, s: Shared, ground: Ground, detail: { near: Detail; far: Detail }) {
+  constructor(r: WebGLRenderer, s: Shared, ground: Ground, detail: { near: Detail; far: Detail }, rips: readonly Rip[] = []) {
     const table = new DataTexture(TABLE, TABLE_W, TABLE_H, RGBAFormat, FloatType); table.minFilter = table.magFilter = NearestFilter; table.needsUpdate = true;
     const white = new DataTexture(Uint8Array.from({ length: TABLE_W * TABLE_H }, (_, i) => TABLE[i * 4 + 2]! * 255), TABLE_W, TABLE_H, RedFormat); white.minFilter = white.magFilter = LinearFilter; white.unpackAlignment = 1; white.needsUpdate = true;
     const opt = new DataTexture(half(bakeOptics()), OPT_W, OPT_H, RGBAFormat, HalfFloatType); opt.minFilter = opt.magFilter = LinearFilter; opt.needsUpdate = true;
     const G = 312, floor = new Uint8Array(G * G * 4); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const o = (j * G + i) * 4; floor[o] = ground.shallow(((i + 0.5) * SIZE) / G, ((j + 0.5) * SIZE) / G) * 255; floor[o + 3] = 255; }
+    // rips: how smooth the running water is, in the second channel
+    for (const q of rips) q.path.slice(1).forEach(([bx, bz], k) => { const [ax, az] = q.path[k]!, l = Math.hypot(bx - ax, bz - az), cell = SIZE / G; for (let t = 0; t <= l; t += cell / 2) { const x = ax + ((bx - ax) * t) / l, z = az + ((bz - az) * t) / l, end = (k === 0 ? Math.min(1, t / 30) : 1) * (k === q.path.length - 2 ? Math.min(1, (l - t) / 40) : 1); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const gx = Math.floor(x / cell) + i, gz = Math.floor(z / cell) + j, d = Math.hypot((gx + 0.5) * cell - x, (gz + 0.5) * cell - z), o = (mod(gz, G) * G + mod(gx, G)) * 4 + 1; floor[o] = Math.max(floor[o]!, 255 * end * clamp((q.wide / 2 + 5 - d) / 9, 0, 1)); } } });
     const map = new DataTexture(floor, G, G, RGBAFormat); map.minFilter = map.magFilter = LinearFilter; map.wrapS = map.wrapT = RepeatWrapping; map.needsUpdate = true;
     this.near = new Sheet(detail.near); this.far = new Sheet(detail.far);
     this.u = { uTable: { value: table }, uTableN: { value: white }, uOptics: { value: opt }, uGround: { value: map }, uRipple: { value: ripples(r, s) }, uFlutes: { value: flutes(r, s) }, uLace: { value: lace(r, s) }, uFoam: { value: null as Texture | null }, uFoamAt: { value: new Vector4(0, 0, 1, 0) }, uHole: { value: new Vector4(0, 0, REACH, 1) }, uRider: { value: new Vector4() }, uChop: { value: CHOP.map(() => new Vector4()) } };

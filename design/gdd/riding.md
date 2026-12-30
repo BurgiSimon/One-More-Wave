@@ -64,13 +64,13 @@ Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Do
 **13. Boards** (turn, drag, spin): Egg 1, 1, 1. Fish 1.12, 1.06, 1.15. Log 0.8, 0.85, 0.7.
 
 ## Formulas
-1. **Water.** Along: `dV/dt = gravity along - k V² + surge`, `k = mix(0.009, 0.022, S(0.15, 0.6, amp) * S(-13, -8, s)) * stall`. Sideways speed dies at 10/s, 97% of it returns along the board. Below 5.5: +1.6 m/s².
+1. **Water.** Along: `dV/dt = gravity along - k V² + surge`, `k = mix(0.009, 0.022, S(0.15, 0.6, amp) * S(-13, -8, s)) * stall`. Sideways speed dies at 10/s, 97% of it returns along the board. Below 5.5: +1.6 m/s². In a rip, nose within 60° of its way and no curl within 45 m on her side of the crest: below 9.5, +3.2 m/s²; hands off, the nose follows the rip (`ripFloor`, `ripPush`).
 2. **Turn.** `rate = lean * min(2.8, g A / max(V, 5))`, `A = mix(1.4, 2.3, low)`, followed at 14/s. Radius `V² / (g A)`: at 12 m/s 10.5 m, low 6.4 m.
 3. **Load.** `L = hypot(water's push out of the surface, its push across the board) / g`, smoothed at 20/s. `L*` = largest in 0.2 s (`amp` < 0.3: 1 s). `won = min(5.5, 3.6 * charge * H * (L* - 1))` over 0.28 s, `H = S(2°, 8°, steepest slope in 0.4 s)`. L* 1.7: 2.5; 2.5: 5.4.
 4. **Trim** (hands off, `hold` in `data/ride.json`). Height wanted: `s* = g * mix(-2.4, -5.8, S(4, 18, d))`; low or covered `-4.7 g`; open swell -1. `g = mix(1, max(amp, 0.35), S(1, 2.1, phase))`: a small breaking wave is narrower. Steepness `q = max(cover, S(1, 1.7, phase))`: the nearer the curl, the faster the water climbs. `climb = clamp(1.6 (s* - s) - mix(0.2, 1, q) ds/dt, ±3.5)`; the nose goes to `asin(clamp((flow - climb) / V, -0.34, 0.95))` under the line (at least 46° when `V` < 6.5), `flow` = how fast the water climbs under her, turning at most `1 + 3q` rad/s. Example: covered at `V` 13, water climbing 6 m/s: nose 27° down, and she stays within 0.1 m of her height. Zone: `s` -16 to 4, and up to 9 over the crest while the nose is no more than 20° over the line and the curl is not past her; open swell -14 to 6, `V` > 6.
 5. **The curl waits.** `e = d - 8` (stalling or covered: `d + 4.5`). Curl speed x `1 + clamp(0.02 * (e - 6), 0, 0.15)` for `e` > 0, else `1 + clamp(0.05 * e, -0.15, 0)`: so hands off she rides 5 to 13 m ahead of it, where the picture has room for the sun; within 5 m the eye must step out over the beach side.
    Low, |lean| < 0.25, breaking face: `stall = 1 + 1.4 p`, `p = 1` for `d` > 2, else `clamp((d + 4.5) / 3, -0.65, 1)`; otherwise 1.
-6. **Launch.** `vy = min(7.2, 3.2 + 0.45 * (climbing speed - 6))`, `T = (vy + sqrt(vy² + 2g * 2.2 amp)) / g`; 95% of the speed along stays; across, what reaches the face at `T`. **Pop:** `vy = max(0, vy) + charge * min(5, 1.5 + 10 * (L* - 1))`.
+6. **Launch.** `vy = min(7.2, 3.2 + 0.45 * (climbing speed - 6))`, `T = (vy + sqrt(vy² + 2g * 2.2 amp)) / g`; 95% of the speed along stays; across, what reaches the face at `T`. Only where the wave breaks (`phase` > .6 or a curl within 45 m); a swell is ridden over. **Pop:** `vy = max(0, vy) + charge * min(5, 1.5 + 10 * (L* - 1))`.
 
 ## Edge Cases
 - Two curls meet over her: the foam rule.

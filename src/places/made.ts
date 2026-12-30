@@ -18,6 +18,13 @@ export function hut(s: Shape, lamp: number): void {
   s.small = true; for (let k = 0; k < 4; k++) s.box(D + 1.05 + k * 0.32, F - 0.25 - k * 0.42, 0.9, 0.17, 0.05, 0.55, PLANK); s.small = false; // steps down to the sand
 }
 
+/** A jetty from (x, z), `long` metres toward +z when `way` is 1: planks 2.2 m wide, 1.1 m over the water, a pair of posts every 4 m, a ladder and two bollards at its end. */
+export function jetty(s: Shape, x: number, z: number, long: number, way: 1 | -1): void {
+  const H = 1.1, W = 1.1, bay = 4, n = Math.round(long / bay); s.box(x, H, z + (way * long) / 2, W, 0.07, long / 2, PLANK); for (const k of [-1, 1]) s.box(x + k * (W - 0.12), H - 0.17, z + (way * long) / 2, 0.07, 0.11, long / 2, POST);
+  for (let i = 0; i <= n; i++) for (const k of [-1, 1]) { const y = z + way * Math.min(long - 0.15, 0.15 + i * bay), high = i === n || i % 3 === 0 ? 0.55 : 0.02; s.box(x + k * (W + 0.02), (H + high - 2.4) / 2, y, 0.11, (H + high + 2.4) / 2, 0.11, POST); }
+  s.small = true; for (let i = 1; i * 1.6 < long; i++) s.box(x, H + 0.075, z + way * i * 1.6, W, 0.012, 0.025, POST); for (let i = 0; i < 4; i++) s.box(x + W + 0.12, 0.75 - i * 0.38, z + way * (long - 1.2), 0.03, 0.03, 0.26, PLANK); s.small = false; // seams, a ladder
+}
+
 /** Where the lamp of the lighthouse is above its foot, metres. */
 export const LAMP_UP = 16.6;
 /** The lighthouse, 19 m, standing at (0, 0, 0): a slender cream tower with one ink band, a gallery, the lamp under an ink cap; the keeper's room at its foot. */

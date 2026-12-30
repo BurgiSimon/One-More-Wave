@@ -32,7 +32,7 @@ const page = document.body, canvas = document.querySelector('canvas')!, has = (q
 function begin(): void {
   // a small device gets a lighter sea from the start; the governor does the rest while playing
   const small = has('(pointer: coarse)') || (navigator.hardwareConcurrency || 8) < 4, settings = new Settings(has('(prefers-reduced-motion: reduce)')), seed = seedFrom(1 + (Math.floor(performance.timeOrigin) % 9973)), game = new Game(SEA, seed, settings), { flow, moment } = game;
-  const picture = new Picture(canvas, game.world.ground, small ? LIGHT : FINE), { shared, view } = picture, input = new Input(canvas, settings), shelf = new Shelf(), sound = new Sound(audioContext, settings, { small }), governor = new Governor();
+  const picture = new Picture(canvas, game.world.ground, small ? LIGHT : FINE, SEA.rips), { shared, view } = picture, input = new Input(canvas, settings), shelf = new Shelf(), sound = new Sound(audioContext, settings, { small }), governor = new Governor();
   const beach = new Beach(shared, game), places = new Places(shared, game.world) /* the same huts, palms and boats on every visit: they are how one finds the way */, life = new Life(shared, seed), surfer = new Surfer(shared), spray = new Spray(shared, 11, small ? 0.5 : 1), name = new Name(shared), shade = new Shade(view.renderer, shared, () => view.frame);
   const words = new Words(page, { settings, handLine: (id) => input.handLine(id), bright: shade.bright }), host = new Host(game, beach);
   const screens = new Screens(page, { flow, settings, input, shelf, press: { paint, png, fileName, altText }, sound, pickHour: (h) => game.pickHour(h), hurry: () => beach.hurry(), hintsAgain: () => words.hintsAgain() });

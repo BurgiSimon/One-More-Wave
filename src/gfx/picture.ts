@@ -8,6 +8,7 @@ import { Shared } from './shared.ts';
 import { Sky } from './sky.ts';
 import { View } from './view.ts';
 import { Water } from './water.ts';
+import type { Rip } from '../world/layout.ts';
 import type { Ground } from '../sea/ground.ts';
 
 /** How much the device can afford. */
@@ -20,9 +21,9 @@ export class Picture implements Part {
   /** Things that stand in the world: their places are relative to the origin. */ readonly world = new Group(); draws = true;
   /** It also draws while the sea stands still, when the light turns or the window changes. */ readonly always = true; /** Draw once more although nothing moved. */ stale = true;
   private wake = 0; private seen = -1; private owed = 0; private skipped = 0; private readonly was = { x: NaN, z: 0 }; private readonly look = new Vector3();
-  constructor(canvas: HTMLCanvasElement, ground: Ground, q: Quality) {
+  constructor(canvas: HTMLCanvasElement, ground: Ground, q: Quality, rips: readonly Rip[] = []) {
     this.view = new View(canvas, this.shared); this.view.samples = q.samples; this.sky = new Sky(this.shared);
-    this.water = new Water(this.view.renderer, this.shared, ground, { near: { ...q.near, lines: 3, crowd: 5.3 }, far: { ...q.far, flatFront: 6, flatBack: 4, crowd: 4.6 } }); this.foam = new Foam(this.shared, this.water, q.foam, 320); this.view.scene.add(this.water.group, this.sky.mesh, this.world);
+    this.water = new Water(this.view.renderer, this.shared, ground, { near: { ...q.near, lines: 3, crowd: 5.3 }, far: { ...q.far, flatFront: 6, flatBack: 4, crowd: 4.6 } }, rips); this.foam = new Foam(this.shared, this.water, q.foam, 320); this.view.scene.add(this.water.group, this.sky.mesh, this.world);
   }
   update(m: Moment): void {
     if (m.flow.still && !this.stale && this.seen === m.light.hour + m.light.shown) return; this.stale = false; this.seen = m.light.hour + m.light.shown;

@@ -89,4 +89,4 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 6. Every line colour is 3:1 or more on the paper.
 7. PNG under 1 MB, ready in 300 ms on the phone.
 8. 24 days of 24 rides survive a reload unchanged.
-9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. A bot is on a wave within 15 s from every rip start.
+9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. A bot is on a wave within 18 s from every rip start.
