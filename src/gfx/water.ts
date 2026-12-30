@@ -103,7 +103,7 @@ void main() {
   float thin = rising * smoothstep(.02, .86, h) * mix(1., .62, smoothstep(18., 110., abs(d))); thin += rising * (.20 * (fl.g - .5) + .10 * (r0.b - .5)) * (.35 + thin) * mix(1., .4, far); thin = max(thin, sheet);
   thin = max(thin, (1. - rising) * (.05 + .10 * (1. - gust) + .20 * max(vP.y, 0.) + .10 * (r0.b - .5)));
   vec3 c = through(thin, phaseLight) * mix(.62, 1., lit);
-  c *= 1. - .22 * rip; float depth = mix(11., 1.1, g.r), show = exp(-depth * (.16 + .16 / max(V.y, .22))) * 1.7 * (1. - rising * smoothstep(.0, .25, h)) * (1. - smoothstep(30., 160., dist));
+  c *= 1. - .22 * rip; float depth = mix(11., 1.1, g.r), show = exp(-depth * (.16 + .16 / max(V.y, .22))) * 1.7 * (1. - rising * smoothstep(.0, .25, h)) * (1. - smoothstep(120., 320., dist));
   if (show > .01) { vec2 p = rest - V.xz / max(abs(V.y), .25) * min(depth, 4.) * .5; float coral = smoothstep(.44, .64, fbm(p * .13 + 3.)); vec3 ground = uShallowTint * mix(1., .66, coral) * (.94 + .12 * noise(p * 1.7)); float net = texture(uLace, p / 12.8 + uT * .008).r * texture(uLace, p / 10.6666667 - uT * .007).r; ground *= 1. + 1.3 * net * smoothstep(.2, .5, uSunDir.y) * exp(-depth / 3.) * nearer; c = mix(c, ground, sat(show) * .85); }
   // the sheet overhead: green glass, drawn out into threads by the throw, bright where the light stands behind it
   float glass = sheet * exp(-o.z * .8);
