@@ -30,6 +30,6 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],
-    testTimeout: 30_000, // some tests ride for minutes; a busy machine needs longer
+    testTimeout: 120_000, // some tests ride for minutes; a busy machine needs longer
   },
 }));

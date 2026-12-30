@@ -41,6 +41,7 @@ describe('open swell', () => {
 
 describe('on the wave', () => {
   test('broken water pushes her toward the beach and holds her speed down', () => { const t = trial([{ secs: 40, speed: 9.5, hollow: 0.2 }]); onWave(t, -25, -6, 9); const z0 = t.board.p.z; let foam = 0; t.run(4, (b) => { foam = Math.max(foam, b.foam); }); expect(foam).toBeGreaterThan(0.8); expect(z0 - t.board.p.z).toBeGreaterThan(4 * 7); expect(t.board.speed).toBeLessThan(ride.foamSpeed + 1.5); });
+  test.each([[28, true], [39, false]] as const)('climbing over the top %d m ahead of the curl throws her: %s', (ahead, throws) => { const t = trial([{ secs: 40, speed: 9.5, hollow: 0.2 }]); onWave(t, ahead, -4, 10, -1.3); let up = 0; t.run(1.6, (b, h) => { h.lean = 0.09; up = Math.max(up, b.climb); }); expect(up).toBeGreaterThan(ride.launchClimb); expect(events(t).includes('launch')).toBe(throws); });
   test('climbing where the curl is close she floats over the broken lip for a moment, then drops', () => {
     let floats = 0; for (const ahead of [1, 2, 3]) for (const up of [-0.45, -0.7]) { const t = trial([{ secs: 40, speed: 9, hollow: 0.1 }]); onWave(t, ahead, -1.2, 9, up); t.run(3.5, (_b, h) => { h.lean = 0; }); if (events(t).includes('floater')) { floats++; expect(t.board.floating).toBe(0); } } expect(floats).toBeGreaterThan(0);
   });

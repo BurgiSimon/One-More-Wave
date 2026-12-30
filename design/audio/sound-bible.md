@@ -113,7 +113,7 @@ Voicings (bass, v1–v4): Gmaj9=`G2-A3-B3-D4-F♯4`, Gmaj7♯11=`G2-B3-C♯4-F�
 |sound|recipe|gain, ref, rule|
 |---|---|---|
 |bell buoy|one pitch each of D5 E5 F♯5 A5 B5; partials .5 1 1.5 2 2.76 4.07, levels .4 1 .35 .4 .2 .1, T60 6 4.5 3 2.2 1.1 .5s|-4, 60m; each crest strikes at 0, ~1.1, ~2.9s, 4 softer each|
-|tern|4 harmonics 1100→1650→1250Hz, 350ms, ×3–5|-10, 20m; by day, every 25–50s|
+|tern|4 harmonics 1100→1650→1250Hz, 350ms, ×3–5|-10, 20m; 6 to 18.5, every 25–50s|
 |dolphin|breath, white BP2500/.7, 280ms|-8, 15m|
 |whale|breath 1.4s pink LP900; night song, sine + octave gliding between A3 D4 E4 B4|-8, song -16, 40m|
 |fire|brown LP300, flutter 7Hz + 7 pops/s, τ1–6, .8–6kHz|-5, 8m|

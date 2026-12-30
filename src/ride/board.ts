@@ -3,7 +3,7 @@
 // Rules and numbers: design/gdd/riding.md, data/ride.json.
 
 import data from '../../data/ride.json' with { type: 'json' };
-import { clamp, clamp01, damp, lerp, smooth, type Vec3 } from '../core/math.ts';
+import { approach, clamp, clamp01, damp, lerp, smooth, type Vec3 } from '../core/math.ts';
 import { grown, S_BACK } from '../sea/profile.ts';
 import { CELERITY, GAP, HALF, spot, type Sea } from '../sea/sea.ts';
 
@@ -23,6 +23,7 @@ export interface Hands {
   low: boolean;
   /** How quickly lean follows, per second: depends on the device. */ follow: number;
   /** A flip was asked for: 1 back, -1 forward. Read once. */ flip: number;
+  /** Something was pressed that asks for nothing else: it only stands her up. Read once. */ press?: boolean;
 }
 export const hands = (): Hands => ({ lean: 0, low: false, follow: 12, flip: 0 });
 const NOBODY = hands();
@@ -34,6 +35,8 @@ export interface Around {
   rock(x: number, z: number, out: { d: number; x: number; z: number }): void;
   /** Adds the pull of the water here, m/s: a rip runs out to sea. */
   rip(x: number, z: number, out: { x: number; z: number }): void;
+  /** Height of the ground over the water at rest, metres: negative under water. Without it the sea is deep everywhere. */
+  land?(x: number, z: number): number;
 }
 export type RideEvent = 'surge' | 'offLip' | 'launch' | 'pop' | 'land' | 'tubeIn' | 'tubeOut' | 'fall' | 'hat' | 'up' | 'floater' | 'duck' | 'flip';
 export type BoardName = keyof typeof data.boards;
@@ -64,18 +67,27 @@ export class Board {
   /** Seconds since a fall began. */ under = 0; floating = 0; ducking = 0;
   /** The board came down tail first: how far the picture still has to turn it, radians. */ revert = 0;
   /** What the last landing hit with, m/s. */ impact = 0;
+  /** 0 on her feet .. 1 sitting on the board: pose, lens and sound read it. */ sitting = 0;
+  /** Seconds since the hands asked for anything. */ quiet = 0;
+  /** Which way her nose pointed when they last did. */ readonly meant = v3(1);
+  /** She goes where she meant to, and no swell turns her: the beach says so just before the sand. */ homeward = false;
+  /** May she sit down? The game says so: only while the player rides. */ rests = false;
+  /** A ride is going on: the clock says so. */ carried = false;
+  /** Low stays on by itself until the next press (a choice in the menu): only its change is something the hands did. */ lowStays = false; private lowSeen = false;
   kind: BoardName = 'egg'; /** Comfort "Lean". */ quick = 1;
   /** May she fall at all? */ falls = true; /** Nobody steers: the hands do not reach the board. */ deaf = false;
   on: (e: RideEvent, value: number) => void = () => {};
 
   private around: Around; private n = G; private peak = 1; private peakOpen = 1; private slope = 0; private left = 0; private wasLow = false; private sdot = 0; /** How fast the water climbs past a board that does not move, metres of rest a second. */ private flow = 7; private t = 0; private sore = 0; private boost = 0; private sepT = 0; private lipT = 0; private still = 0; private stallP = 0; private inTube = false; private topT = 9; private pre: { zr: number; p0: Vec3; u: Vec3; along: number; across: number; /** Speed after rock has had its say. */ whole: number; drift: Vec3; ur0: number } | null = null; /** The pull of a rip here, m/s. */ private readonly pull = v3(); private readonly rockAt = { d: 99, x: 0, z: 0 };
+  /** Seconds since the last ride. */ private since = 0; /** She lets the board run out, or sits. */ private resting = false; /** The waves go by under her: true from the first moment of rest until she is up and the water is hers again. */ private adrift = false; /** Getting her speed back. */ private rising = false;
+  /** What the water did with her when she let go, dying away, m/s. */ private readonly swept = v3();
   constructor(around: Around) { this.around = around; }
 
   /** Puts it on the water: `dive` is the nose below the wave's line, `dir` which way along it. */
   place(x: number, line: number, s: number, speed: number, dive = 0, dir = 1): void {
     this.mode = 'ride'; this.x = x; this.line = line; this.s = s; const o = this.around.sea.at(x, line, s, this.o), { es, e1 } = this.frame();
     this.set(this.nose, unit(mad(mad(v3(), e1, dir * Math.cos(dive)), es, -Math.sin(dive)))); this.u = mad(v3(), this.nose, speed); this.speed = speed; this.set(this.p, o.p); this.set(this.up, o.n); this.set(this.v, this.u);
-    this.n = G; this.load = this.peak = this.peakOpen = 1; this.left = this.charge = this.sdot = this.spun = this.flip = this.flipping = this.under = this.floating = 0; this.topT = 9; this.read();
+    this.n = G; this.load = this.peak = this.peakOpen = 1; this.left = this.charge = this.sdot = this.spun = this.flip = this.flipping = this.under = this.floating = 0; this.topT = 9; this.quiet = this.since = this.sitting = 0; this.resting = this.adrift = this.rising = this.homeward = false; this.read();
   }
   private set(a: Vec3, b: Vec3): void { a.x = b.x; a.y = b.y; a.z = b.z; }
   /** Unit steps on the surface: `es` up the wave (out to sea), `e1` along it. */
@@ -84,13 +96,15 @@ export class Board {
   /** One step of `h` seconds; `advance` moves the sea by the same step. */
   step(h: number, want: Hands, advance: () => void): void {
     if (this.deaf) want = NOBODY; this.t += h; const free = this.sore > 0 ? 0.5 : 1; this.sore = Math.max(0, this.sore - h);
-    const aim = this.mode === 'under' && this.under < 2.6 ? 0 : want.lean * free, low = want.low && !(this.mode === 'under' && this.under < 2.6);
+    this.still = Math.abs(want.lean) < 0.08 ? this.still + h : 0; this.rest(h, this.still === 0 || (want.low && !this.lowStays) || want.low !== this.lowSeen || want.flip !== 0 || want.press === true); this.lowSeen = want.low;
+    const aim = this.mode === 'under' && this.under < 2.6 ? 0 : want.lean * free, low = want.low && !this.resting && !(this.mode === 'under' && this.under < 2.6);
     this.lean = damp(this.lean, aim, Math.abs(aim) < Math.abs(this.lean) ? want.follow * 1.17 : want.follow, h); this.low = damp(this.low, low ? 1 : 0, low ? K.lowDown : K.lowUp, h);
-    this.still = Math.abs(want.lean) < 0.08 ? this.still + h : 0; this.revert = damp(this.revert, 0, 7, h); this.surge = Math.max(0, this.surge - h / 0.5);
+    this.revert = damp(this.revert, 0, 7, h); this.surge = Math.max(0, this.surge - h / 0.5);
     if (this.mode === 'air') { this.fly(h, want, low); advance(); this.come(h); }
     else if (this.mode === 'under') { this.sink(h, advance); }
+    else if (this.adrift) this.sit(h, advance);
     else { this.push(h, want, low); advance(); this.move(h, want); }
-    want.flip = 0; this.wasLow = low; this.read();
+    want.flip = 0; want.press = false; this.wasLow = low; this.read();
   }
 
   // --- on the water ------------------------------------------------------------------------------------------------------
@@ -117,7 +131,7 @@ export class Board {
     const toWave = dot(right, es) > 0 ? 1 : -1;
     if (this.floating > 0) { const goal = this.floating < K.floaterTime ? 2.5 : -3; rate = clamp(0.5 * (clamp((goal - this.s) * 1.6, -5, 3) - this.sdot), -1.6, 1.6) * toWave; }
     else if (this.still > 0.1 && withRip > 0.3) rate += clamp((1.2 * (this.nose.x * pull.z - this.nose.z * pull.x)) / (strong * flatNose), -0.6, 0.6); // hands off: it also points her the way it runs
-    else if (this.still > 0.1 && (wave || hill) && this.foam < 0.5) { // hands off: hold a height on the face
+    else if (this.still > 0.1 && (wave || hill) && this.foam < 0.5 && !this.homeward) { // hands off: hold a height on the face
       const H = K.hold, steep = wave ? Math.max(this.cover, smooth(1, 1.7, st.phase)) : 0, goal = !wave ? -1 : (this.low > 0.5 ? H.tube : lerp(lerp(H.near, H.far, smooth(4, 18, st.d)), H.tube, this.cover)) * grown(st.amp, st.phase), climb = clamp(H.pull * (goal - this.s) - H.calm * this.sdot * lerp(0.2, 1, steep), -3.5, 3.5), firm = 1 + H.firm * steep; // the nearer the curl, the faster the water climbs
       // the water climbs under the board; the nose points as far down as it takes to rise or sink at the pace wanted
       let nose = Math.asin(clamp((this.flow - climb) / V, -0.34, 0.95)); if (V < 6.5) nose = Math.max(nose, 46 * RAD); const e = clamp(2 * firm * (dive - nose), -firm, firm); // turning toward the wave lifts the nose
@@ -129,7 +143,7 @@ export class Board {
     const deep = st.d < 2 ? clamp((st.d - K.coverAt) / 3, -0.65, 1) : 1, foamy = this.foam, k = lerp(K.kFlat, K.kFace, breaking) * board.drag * (1 + (K.stall - 1) * stalling * deep) * (this.floating > 0 ? 0.5 : 1) * lerp(1, K.tubeDrag, this.cover * (1 - this.low));
     let fwd = dot(this.u, this.nose); const ur0 = dot(this.u, r); let across = ur0 * Math.exp(-K.grip * h); const whole = Math.hypot(fwd, ur0); fwd = lerp(fwd, Math.sqrt(Math.max(0, whole * whole - across * across)) * Math.sign(fwd || 1), K.keep);
     across -= G * r.y * h; fwd -= G * this.nose.y * h; fwd -= k * Math.abs(fwd) * fwd * h; if (foamy > 0.5 && fwd > K.foamSpeed) fwd = damp(fwd, K.foamSpeed, 3 * foamy, h);
-    const floor = lerp(K.floorSpeed, K.ripFloor, withRip); if (fwd < floor) fwd += Math.min(lerp(K.floorPush, K.ripPush, withRip) * h, floor - fwd); if (this.boost > 0) fwd += this.boost * h;
+    const floor = lerp(K.floorSpeed, K.ripFloor, withRip); if (fwd < floor) fwd += Math.min(lerp(this.rising ? K.sit.push : K.floorPush, K.ripPush, withRip) * h, floor - fwd); else this.rising = false; if (this.boost > 0) fwd += this.boost * h;
     if (this.left > 0) { const q = Math.min(this.left, (this.won * h) / K.surgeTime); fwd += q; this.left -= q; }
     // rock pushes away before it is touched
     const rock = this.rockAt; this.around.rock(o.p.x, o.p.z, rock); let u = mad(mad(v3(), this.nose, fwd), r, across);
@@ -167,7 +181,7 @@ export class Board {
     this.boost = covered && (st.d < K.blastAt || st.hollow < this.widest * K.spitAt) ? K.blast : 0; // from deep inside, or when the hollow part ends, the wave breathes her out
     // leaving at the top
     if (breaking && this.s > 0.3 && this.s < 4 && up > 0.15 && !away && st.d > -1 && this.floating === 0) {
-      if (this.climb >= K.launchClimb && this.s > 0.4 && (st.phase > 0.6 || Math.abs(st.d) < 45)) { /* a swell that does not break is ridden over, it throws nobody back */ const vy = Math.min(K.launchMax, K.launchBase + K.launchGain * (this.climb - K.launchClimb)); this.leave(vy, 'launch'); return; }
+      if (this.climb >= K.launchClimb && this.s > 0.4 && (st.phase > 0.6 || Math.abs(st.d) < K.launchNear)) { /* a swell that does not break is ridden over, it throws nobody back */ const vy = Math.min(K.launchMax, K.launchBase + K.launchGain * (this.climb - K.launchClimb)); this.leave(vy, 'launch'); return; }
       if (st.d < 3 && st.hollow < 0.45) { this.floating = 1e-3; this.on('floater', 0); }
     }
     if (this.floating > 0) { this.floating += h; if (this.floating > K.floaterTime + 0.9 || this.s < -1.5 || !breaking) { if (this.s < 1) this.drop(3); this.floating = 0; } else if (away && this.floating < K.floaterTime) this.floating = K.floaterTime; }
@@ -192,6 +206,35 @@ export class Board {
     return moved;
   }
 
+  // --- sitting ----------------------------------------------------------------------------------------------------------
+
+  /** Who asks nothing of her for a while gets the evening to look at; whoever asks again finds her on her feet. */
+  private rest(h: number, asked: boolean): void {
+    const S = K.sit, { p, u, v } = this, was = this.resting; this.quiet = asked || !this.rests ? 0 : this.quiet + h; if (this.quiet <= h || this.mode !== 'ride') this.set(this.meant, this.nose); this.since = this.carried ? 0 : this.since + h;
+    this.resting = this.rests && this.mode === 'ride' && this.quiet >= S.after && this.since >= S.free && (was || (this.cover < 0.1 && this.floating === 0 && this.ducking === 0)); if (was && !this.resting) this.rising = true;
+    if (this.resting && !this.adrift) { this.adrift = true; this.speed = len(u); this.swept.x = v.x - u.x; this.swept.z = v.z - u.z; this.x = p.x; this.anchor(p.z); }
+    this.sitting = approach(this.sitting, this.resting && this.speed <= S.below ? 1 : 0, h / S.pose);
+  }
+  /** From here on `x`, `line` and `s` name a place in the world and no longer a drop of water. */
+  private anchor(z: number): void { const { sea } = this.around, sh = this.lip.sh; this.line = sea.lineOf(this.x, z); this.s = sea.behind(z, sea.shape(this.x, this.line, sh)); this.wrap(); }
+  /** The board runs out and the sea goes by. Swell lifts her where she is; no slope pushes her, and broken water goes over her as it does when she ducks. */
+  private sit(h: number, advance: () => void): void {
+    const { o, p, v, nose, swept } = this, S = K.sit, { sea } = this.around, sh = sea.shape(this.x, this.line, this.lip.sh), V = this.speed = this.resting ? Math.max(0, this.speed - S.slow * h) : Math.max(this.speed, Math.min(K.floorSpeed, this.speed + S.push * h));
+    this.turn = damp(this.turn, this.resting ? 0 : this.lean * Math.min(K.turnMax, (G * K.turnStand * K.boards[this.kind].turn * this.quick) / Math.max(V, 5)), K.turnFollow, h); const a = Math.atan2(nose.z, nose.x) + this.turn * h, way = v3(Math.cos(a), 0, Math.sin(a));
+    swept.x = damp(swept.x, 0, S.calm, h); swept.z = damp(swept.z, 0, S.calm, h); const go = mad(swept, way, V), z = sh.c + this.s * (sh.b + sh.a * this.s); this.keepOff(go); this.x += go.x * h; // the last wave, or a rip, lets go of her
+    advance(); this.anchor(z + go.z * h); p.x = this.x; p.z = z + go.z * h; const gap = sea.heightAt(p.x, p.z, o) - p.y, most = (S.rise + S.lift * Math.abs(gap)) * h, up = clamp(gap, -most, most), k = smooth(0.2, 1, Math.abs(gap)); p.y += up; v.x = go.x; v.y = up / h; v.z = go.z;
+    this.set(this.up, unit(mad(this.up, unit(mad(mad(v3(), o.n, 1 - k), v3(0, 1, 0), k)), h * 8))); way.y = -(way.x * this.up.x + way.z * this.up.z) / Math.max(0.2, this.up.y); this.set(nose, unit(way)); this.u = mad(v3(), nose, V); // straight on over the hills: laid flat on them, every slope would turn her a little
+    this.n = G; this.peak = this.peakOpen = 1; this.charge = this.left = this.slope = this.sdot = this.climb = this.dive = 0; this.load = damp(this.load, 1, 6, h); this.rail = damp(this.rail, 0, 6, h); this.foam = damp(this.foam, 0, 4, h); this.cover = damp(this.cover, 0, 9, h); this.topT = 9;
+    if (!this.resting && Math.abs(gap) < S.near) { this.adrift = false; this.x = o.x; this.line = o.line; this.s = o.s; const w = this.water(h); v.x += w.x; v.y = w.y + this.u.y; v.z += w.z; } // up, and the water is hers again
+    const st = o.st; st.amp = st.phase = st.hollow = 0; st.d = 999; st.brk = null; // no wave has her: clock, lens, sound and animals see open water
+  }
+  /** Rock and shallow water stop her before she is there, and take her a little way off. */
+  private keepOff(go: Vec3): void {
+    const { around, rockAt: r } = this, S = K.sit, { x, z } = this.p, off = (ox: number, oz: number, near: number): void => { const k = near * (Math.max(0, -(go.x * ox + go.z * oz)) + S.off); go.x += ox * k; go.z += oz * k; };
+    around.rock(x, z, r); if (r.d < S.rock) off(r.x, r.z, smooth(S.rock, S.rock / 2, r.d)); if (!around.land) return;
+    const deep = -around.land(x, z); if (deep > S.deep * 2) return; const gx = around.land(x - 2, z) - around.land(x + 2, z), gz = around.land(x, z - 2) - around.land(x, z + 2), l = Math.hypot(gx, gz); if (l > 1e-3) off(gx / l, gz / l, smooth(S.deep * 2, S.deep, deep));
+  }
+
   // --- in the air -------------------------------------------------------------------------------------------------------
 
   private leave(vy: number, why: 'launch' | 'pop', edge = false): void {
@@ -212,9 +255,11 @@ export class Board {
   }
   /** How far the board points off its way, turning positive to the right; `tail` when tail first is nearer. */
   private off(): { err: number; tail: boolean } { const a = Math.atan2(this.v.z, this.v.x) - Math.atan2(this.nose.z, this.nose.x); let e = Math.atan2(Math.sin(a), Math.cos(a)); const tail = Math.abs(e) > Math.PI / 2; if (tail) e -= Math.sign(e) * Math.PI; return { err: e, tail }; }
+  /** How the drop of water under her moves by itself, m/s. */
+  private water(h: number): Vec3 { const { o } = this, { sea } = this.around, p = v3(), q = v3(); sea.point(o.x, o.z, p); sea.t += h; sea.point(o.x, o.z, q); sea.t -= h; return v3((q.x - p.x) / h, (q.y - p.y) / h, (q.z - p.z) / h); }
   private come(h: number): void {
     const sea = this.around.sea, o = this.o, y = sea.heightAt(this.p.x, this.p.z, o); this.x = o.x; this.line = o.line; this.s = o.s; if (this.p.y > y || this.airTime < 0.1) return;
-    const p = v3(), q = v3(); sea.point(o.x, o.z, p); sea.t += h; sea.point(o.x, o.z, q); sea.t -= h; const w = v3((q.x - p.x) / h, (q.y - p.y) / h, (q.z - p.z) / h), rel = mad(this.v, w, -1), impact = Math.max(0, -dot(rel, o.n)), slide = lay(rel, o.n), { err, tail } = this.off(), deg = Math.abs(err) / RAD;
+    const w = this.water(h), rel = mad(this.v, w, -1), impact = Math.max(0, -dot(rel, o.n)), slide = lay(rel, o.n), { err, tail } = this.off(), deg = Math.abs(err) / RAD;
     if (tail) { this.nose.x *= -1; this.nose.y *= -1; this.nose.z *= -1; this.revert = Math.PI * (this.spin >= 0 ? 1 : -1); } if (deg > 60) this.sore = 0.5;
     const V = clamp(len(slide) * (1 - 0.4 * smooth(30, 90, deg)), K.floorSpeed, K.landMax); this.mode = 'ride'; this.set(this.nose, unit(lay(mad(unit(slide), this.nose, 0.6), o.n))); this.u = mad(v3(), unit(mad(unit(slide), this.nose, 1)), V); this.speed = V; this.set(this.p, o.p); this.set(this.up, o.n); this.set(this.v, mad(w, this.u, 1)); this.n = G; this.flip = this.flipping = this.grab = 0; this.turn = 0; this.sdot = 0; this.topT = 9; this.airLeft = 0; this.drop(impact);
   }
@@ -229,6 +274,8 @@ export class Board {
     const rock = this.rockAt; this.around.rock(this.p.x, this.p.z, rock); let f = v3(this.nose.x, 0, this.nose.z); if (rock.d < 40 && f.x * rock.x + f.z * rock.z < 0) f = v3(rock.x, 0, rock.z); this.mode = 'ride'; this.set(this.nose, unit(lay(unit(f), o.n))); this.u = mad(v3(), this.nose, K.fallSpeed); this.speed = K.fallSpeed; this.set(this.up, o.n); this.n = G; this.peak = this.peakOpen = 1; this.turn = this.sdot = 0; this.under = 0; this.topT = 9; this.on('up', 0);
   }
 
+  /** Turns her and her way by `a` radians, positive to the right: the wash does that along a beach. */
+  veer(a: number): void { const c = Math.cos(a), s = Math.sin(a); for (const q of [this.nose, this.u]) { const { x, z } = q; q.x = x * c - z * s; q.z = x * s + z * c; } }
   /** Tells the wave who rides it, so its curl waits a little. */
   private read(): void { const st = this.o.st; this.d = st.d; this.side = st.side; if (this.mode !== 'ride') this.foam = damp(this.foam, 0, 4, 1 / 120); }
   /** Is she on the face of a breaking wave, and where she would like the curl to be. */

@@ -112,9 +112,16 @@ void main() {
   vP = p; vN = normalize(cross(z, x)); vAt = uv; vec3 at = p + uAt, e = uEye - at; float far = length(e); at += e / far * min(.3, far * .1); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.);
 }`;
 export const SHADE_FRAGMENT = /* glsl */ `
-in vec3 vP, vN; in vec2 vAt; uniform vec3 uAt, uDeckAt, uNose, uUp, uRight, uShirt, uShorts, uSkin, uDeck; uniform vec2 uHalf; uniform float uTouch, uSand; ${LUMP}
+in vec3 vP, vN; in vec2 vAt; uniform vec3 uAt, uDeckAt, uNose, uUp, uRight, uShirt, uShorts, uSkin, uDeck; uniform vec2 uHalf; uniform float uTouch, uSand, uRun, uFast; ${LUMP}
 /** Inside the outline of the board, 0..1, for a point in its own axes. */
 float outline(vec2 q, float soft) { q = abs(q) / uHalf; float f = pow(pow(q.x, 2.4) + pow(q.y, 2.4), .4167); return smoothstep(1. + soft, 1. - soft, f); }
+/** Water turned white by the rail, 0..1: it begins where the board begins to cut, runs back along the rail and leaves over the tail. q: along and across the board, metres; over: how far the water stands over the deck. */
+float cut(vec2 q, float over) {
+  float along = q.x / uHalf.x, back = smoothstep(.62, -.9, along); vec2 a = abs(q) / uHalf; float f = pow(pow(a.x, 2.4) + pow(a.y, 2.4), .4167), out_ = (f - 1.) * uHalf.y, wide = mix(.012, .075, back * back);
+  float streak = noise(vec2(q.x * 5.5 + uRun, q.y * 34.)) * .6 + noise(vec2(q.x * 14. + uRun * 2.6, q.y * 60. + 7.)) * .4;
+  float rail = smoothstep(wide, 0., out_) * smoothstep(-.03, -.004, out_), wet = f < 1. ? smoothstep(0., .004, over) * exp(-over * 26.) : 0., tail = smoothstep(-.9, -1.02, along) * smoothstep(-1.75, -1.02, along) * smoothstep(.95, .3, a.y + .25 * smoothstep(-1., -1.6, along));
+  float much = max(max(rail * smoothstep(.09, .02, abs(over)), wet * .8), tail * .7) * smoothstep(.62, .3, along); return smoothstep(.45, .8, streak * .78 + much * .42) * smoothstep(0., .35, much) * .92 * uFast;
+}
 void main() {
   vec3 p = vP + vN * .01, d = uKeyDir, v = normalize(uEye - uAt - vP); vec2 e = abs(vAt - .5) * 2.; float fade = smoothstep(1., .72, max(e.x, e.y)), s = 0.;
   for (int i = 0; i < ${LUMPS}; i++) s = max(s, stopped(p, d, uLumpA[i].xyz, uLumpB[i].xyz, uLumpA[i].w, 3.2) * exp(-.35 * length(p - uLumpA[i].xyz))); s = max(s, underHat(p, d, .09) * .6);
@@ -128,5 +135,6 @@ void main() {
     vec3 m = vec3(dot(h, uNose), dot(h, uUp), dot(h, uRight)); float g = -l.y / (abs(m.y) < .02 ? .02 : m.y); if (g > 0.) { float q = outline(l.xz + m.xz * g, .1); if (q > b.a) b = vec4(uDeck * .8, q); }
     float f = (.04 + .5 * pow(1. - sat(dot(n, v)), 3.5)) * exp(-1.1 * length(o)); vec3 m2 = b.rgb * (.7 * uAmbient + .12); float r = b.a * f * uTouch; c = (c * a * (1. - r) + m2 * r) / max(1. - (1. - a) * (1. - r), 1e-4); a = 1. - (1. - a) * (1. - r);
   }
+  if (uSand < .5 && uFast > .01) { float x = l.x / uHalf.x, high = (x > 0. ? .11 : .045) * pow(abs(x), 2.6), w = cut(l.xz, l.y - .03 - high) * uTouch; c = (c * a * (1. - w) + (mix(uFoamShade, uFoamTint, .5 + .5 * sat(dot(vN, d) + .3)) * mix(1., .72, uNight) + vec3(.03, .26, .5) * uGlow) * w) / max(1. - (1. - a) * (1. - w), 1e-4); a = 1. - (1. - a) * (1. - w); }
   outColor = vec4(c * a, a) * fade; if (outColor.a < .004) discard;
 }`;

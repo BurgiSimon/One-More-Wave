@@ -40,6 +40,8 @@ At most one filled button per screen.
 | pressed | 0.97, 80 ms | 80% opacity |
 | busy | words change ("Saving"), presses ignored | same |
 
+**The board** starts the ride, on the title only: a longboard of paper, nose to the right, ink words in Young Serif, pinline and shadow, tilted 2°. 3.3 `u` high, 56 px at least. It bobs 1.5 px and .7°; the target does not move. Calm lens: level and still. It lies on the side of the name.
+
 Height 3 `u` (48 px at least), side padding 1.5 `u`. Acts on release over it, once. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
 
 ## Slider
@@ -59,7 +61,7 @@ Paper words with ink around them that is only as strong as it must be. Nobody sh
 - Measured right next to the letters with `node tools/probe/words.mjs`: 7:1 or more in the worst 1% at gold and at noon.
 
 ## Hint
-Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 20 s of quiet between hints, 45 s before the same one. Two do not wait: **fall** cuts in at once; **tube** replaces another hint once that one has stood 5 s, and the replaced hint does not count as shown. `role="status"`. It never takes a press.
+Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 20 s of quiet between hints (4 s before the first **lean** and **sun**), 45 s before the same one. Two do not wait: **fall** cuts in at once; **tube** replaces another hint once that one has stood 5 s, and the replaced hint does not count as shown. `role="status"`. It never takes a press.
 
 ## Place name
 2 `u`, in the sky over the place, 6% of the height above its top; follows it with a 0.25 s lag, stays inside the margins. 0.8 s in, 4 s, 1.2 s out. Ink or paper is chosen once, as it appears: paper if the brightest luminance behind it is 0.27 or less; else ink if the darkest is 0.15 or more; else paper with a shade. Always 3:1. `role="status"`.

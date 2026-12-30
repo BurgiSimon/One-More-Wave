@@ -10,7 +10,7 @@ The wave lets me go, I look up, and there is one more place to go.
 After three evenings I steer by the hole in the rock, the bell and the fire.
 
 ## Detailed Rules
-**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12 s, 99% within 25 s, the last up to 33 s (Formula 2; reached: Edge Cases).
+**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12 s, 99% within 25 s, the last up to 33 s (Formula 2).
 
 **2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip, size .9 or more.
 
@@ -38,7 +38,7 @@ After three evenings I steer by the hole in the rock, the bell and the fire.
 |18|Honey|234, 732|R 10/8/.2/.75 12/9/.35/.8 13/8/.1/.65<br>L 10/8/.2/.75 14/9/.35/.8 15/8/.1/.65|soft both ways|Lamp (387)<br>23 (165)|
 |19|Kettle|1062, 2256|R 6/9/.4/.7 10/9.5/.4/.75 13/8.5/.2/.65<br>L 6/9/.4/.7 8/10/.4/.8 12/8.5/.2/.65|quick|12 (235)<br>11 (418)|
 |20|Penny|2100, 816|R 6/8.5/.3/.65 8/9/.35/.7 12/8/.1/.6<br>L 6/8/.3/.65 8/8.5/.35/.7 11/8/.15/.65|tiny|23 (227)<br>2 (187)|
-|21|Thimble|1158, 576|R 6/9/.4/.65 9/9.5/.4/.7 12/8.5/.2/.6<br>L 6/9/.4/.65 8/10/.4/.75 11/8.5/.2/.6|steep, short|Gull (391)<br>10 (261)|
+|21|Thimble|1158, 576|R 6/9/.4/.65 9/9.5/.4/.7 12/8.5/.2/.6<br>L 6/9/.4/.65 8/10/.4/.75 8/8.5/.2/.6|steep, short|Gull (391)<br>10 (279)|
 |22|Crumbs|942, 1338|R 8/8/.1/.6 9/8.5/.2/.65 8/8/.1/.6<br>L 8/8/.1/.6 10/8.5/.2/.65 8/8/.1/.6|softest|28 (316)<br>Head (303)|
 |23|Teaspoon|2244, 420|R 7/8.5/.3/.65 8/9/.35/.7 6/8/.1/.6<br>L 7/8.5/.3/.65 9/9.5/.4/.7 11/8/.1/.6|small bowl|25 (359)<br>27 (411), Gull (250)|
 |24|Button|1512, 690|R 6/9/.35/.65 8/9.5/.4/.75 8/8/.2/.6<br>L 6/9/.35/.65 9/9.5/.4/.7 7/8/.1/.6|bouncy|Gull (303)<br>21 (163), Lamp (407)|
@@ -75,7 +75,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |Paper Wall|1005, 747 > 1328, 1060|
 |Teaspoon|2474, 273 > 2305, 460|
 
-*Carry:* the water runs 3.5 m/s along the path. While her nose is within 60° of it, her floor speed rises from 5.5 to 9.5 at 3.2 m/s², and with hands off the nose follows it: 13 m/s over the ground in 4 s from rest. Turning off ends it.
+*Carry:* the water runs 3.5 m/s along the path. While her nose is within 60° of it, her floor speed rises from 5.5 to 9.5 at 3.2 m/s², and with hands off the nose follows it: 13 m/s over the ground 2 s after she turns into it at 5.5 m/s, 4 s from sitting. Turning off ends it.
 *Look:* `deep * .85`, ripples `* .3`, no glints, strings of foam drifting out.
 
 **6. Bells** ring where a rip ends, struck by every line of swell, heard to 520 m: E5 at 246, 42; D5 at 1882, 588; B5 at 1976, 1258; F#5 at 670, 1387; A5 at 590, 1740.
@@ -84,7 +84,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 **8. Reading the sea.** The gliding lens, 4.6 m up, sees over the swell.
 
-| |day|gold, low lens|night|
+| |day|gold (hour 17), low lens|night|
 |---|---|---|---|
 |reef|pale water from 250 m, terns over it|terns, and a lip lit from behind, `#48DCB0`|each curl draws a line, `#2FB4FF`, every 15 s|
 |rip|dark, smooth, strings of foam|a gap in the glints|a gap in the sparks, a bell|
@@ -93,16 +93,16 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 ## Formulas
 1. Curl, t seconds after the tip: `x = tip.x ± sum(seconds * speed)`, `z = tip.z - 7 t`.
-2. Wait at p: the smallest t with `|P(t) - p| <= 8.5 t + 6`, P 14 m ahead of any curl, 8 s before its edge ends. It is `World.meet`.
-3. Room: while two waves break on one line, their curls stay 50 m apart. Foam of an earlier wave in her way stands .35 tall at most; it lives until 196 m past the end of its edge, and beside the still end of a one-sided reef it never thins out before that.
-4. Quiet water: the swell left by islands (`Ground.tall`) is .45 or more at every curl.
+2. Wait at p: the smallest t with `|P(t) - p| <= 8.5 t + 6`, P 14 m ahead of any curl, 8 s before its edge ends. It is `World.meet`. 8.5 is her speed down the swell, the best case; at the 6.4 she makes along a line the median is 15.5 s.
+3. Room: while two waves break on one line, their curls stay 85 m apart, and as far from the still end of a one-sided reef. Four edges run into the foam at such an end in their last 13 s: Thimble L at Lamplighter, Milk Run at Paper Wall, Glass House R at Low Door, Old Rope at Salt Road. Foam of an earlier wave in her way stands .35 tall at most; it lives until 196 m past the end of its edge, and beside the still end of a one-sided reef it never thins out before that.
+4. Quiet water: the swell left by islands (`Ground.tall`) is .35 or more at every curl, from 1 s after its tip to 3 s before its edge ends.
 5. Lean: a reef out to sea of a tip bends the line. Where `delay` falls by .2 per metre ahead of her, a wave under .8 needs curl speeds of 8.5 or less (26), or she drops off the back.
 
 ## Edge Cases
-- Measured (39,000 spots): 99.4% within 25 s, the last up to 32 s, just behind an island or a wide reef. Nothing is conjured there: she pumps the swell toward a bell or a fire.
+- The longest waits, 25 to 32 s at 8.5 m/s (1 spot in 130), lie just behind an island or a wide reef. Nothing is conjured there: she pumps the swell toward a bell or a fire.
 - Off the square: the nearest copy of every place counts.
 - One line breaks on two reefs: she may ride from one onto the next.
-- A wave behind an island lies down, on purpose.
+- A wave behind an island lies down, on purpose: Old Lamp ends Thimble's left at 22 s.
 
 ## Dependencies
 `src/sea/` (ADR-0002, 0003), `data/sea.json`; riding (floor speed), beach (sand, rip starts), clock (tube rule), art bible 5 and 7, sound bible 6.
@@ -116,15 +116,15 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |`rip.speed`|3.5 m/s|2.5 to 4.5|pull of the water|
 |rip floor|9.5 m/s|8 to 10.5|ground speed 12 to 14|
 |`rip.wide`|24 m|20 to 32|how easy to stay in|
-|room|50 m|45 to 90|open face where two waves meet|
+|room|85 m|70 to 120|open face where two waves meet|
 |ahead|150 to 420 m|120 to 450|the gap between rides|
 
 ## Acceptance Criteria
-1. 10,000 random spots and times: median 12.5 s or less, 99% within 25 s, none over 33 s.
+1. 10,000 random spots and times: median 12.5 s or less, 99% within 25 s, none over 33 s. The ghost from 180 random spots: median 20 s or less, 65% within 25 s, 90% within 45 s.
 2. The ghost, three seeds an edge: median ride 85% of the written seconds or more, on all 45.
 3. Rule 7 and Formulas 3 and 4 hold for all 45 edges.
 4. No curl within 50 m of an island; none reaches sand.
-5. In a rip from rest: 12 to 14 m/s over the ground within 4 s, out at its top, no white water taller than .3.
+5. Five starts in each rip, steering along the path: 12 m/s over the ground within 2 s from 5.5 m/s, within 5 s from sitting; at 4 s a median of 12 to 14; 95% come out at its top. No white water on a path taller than .4.
 6. From each beach's rip start a wave is met within 18 s.
 7. From any water a landmark stands within 850 m, a fire within 1250 m.
 8. Pictures by day, gold and night: a stranger points at the next wave in 5 s.

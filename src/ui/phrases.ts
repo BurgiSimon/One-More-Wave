@@ -3,7 +3,7 @@
 
 import type { Device } from '../input/input.ts';
 
-/** The stops of the "Light" row: clock-and-light.md, rule 8. */
+/** The words of the day, each with an hour that stands for it. */
 export const HOURS: readonly { readonly word: string; readonly hour: number }[] = [
   { word: 'Dawn', hour: 6 }, { word: 'Morning', hour: 8.5 }, { word: 'Noon', hour: 12 }, { word: 'Afternoon', hour: 15 }, { word: 'Gold', hour: 17.15 }, { word: 'Sunset', hour: 18.3 }, { word: 'Dusk', hour: 19.4 }, { word: 'Night', hour: 22.5 },
 ];

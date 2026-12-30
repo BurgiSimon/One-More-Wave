@@ -26,15 +26,15 @@ const fromLab = ([L, a, b]: Lab, o: Color): Color => {
 const mixLab = (a: Lab, b: Lab, t: number): Lab => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 const ROWS = (data.hours as Row[]).map((r) => ({ h: r.h, name: r.name, c: COLOURS.map((k) => toLab(new Color(r[k]))), n: NUMBERS.map((k) => r[k]) }));
-const DISC = COLOURS.indexOf('disc'), AMBER = toLab(new Color('#ffc83d')), MID = COLOURS.indexOf('mid'), LILAC = toLab(new Color('#c9b9d4'));
+const DISC = COLOURS.indexOf('disc'), AMBER = toLab(new Color('#ffc83d')), MID = COLOURS.indexOf('mid'), LIP = COLOURS.indexOf('lip'), LILAC = toLab(new Color('#c9b9d4')), VIOLET = toLab(new Color('#b59cc9'));
 /** The disc stays pale for a while, then passes through amber on its way to red, and the reverse in the morning. */
 function disc(a: Lab, b: Lab, t: number, from: number): Lab {
   const red = from === 17 ? t : from === 5.8 ? 1 - t : -1; if (red < 0) return mixLab(a, b, t);
   const pale = from === 17 ? a : b, dark = from === 17 ? b : a, x = smooth(0.35, 1, red); return x < 0.5 ? mixLab(pale, AMBER, x * 2) : mixLab(AMBER, dark, x * 2 - 1);
 }
 
-/** Blue and peach lie opposite each other: straight between them the sky before gold would be grey, so it goes by way of lilac. */
-const middle = (a: Lab, b: Lab, t: number, from: number): Lab => (from !== 15 ? mixLab(a, b, t) : t < 0.5 ? mixLab(a, LILAC, t * 2) : mixLab(LILAC, b, t * 2 - 1));
+/** Between two colours that lie opposite each other there is only grey, so the way goes round by a third: art bible, section 4. */
+const by = (via: Lab, a: Lab, b: Lab, t: number): Lab => (t < 0.5 ? mixLab(a, via, t * 2) : mixLab(via, b, t * 2 - 1));
 
 /** Minutes of the day per second of a ride, straight between the rows. */
 export function paceAt(hour: number): number { const r = data.hours as Row[], n = r.length; let i = n - 1; while (i > 0 && r[i]!.h > hour) i--; const a = r[i]!, b = r[(i + 1) % n]!, span = (b.h - a.h + 24) % 24; return a.pace + ((b.pace - a.pace) * ((hour - a.h + 24) % 24)) / span; }
@@ -57,7 +57,7 @@ export class Light {
     let i = n - 1; while (i > 0 && ROWS[i]!.h > hour) i--;
     const row = (k: number): (typeof ROWS)[number] => ROWS[(k + n) % n]!, a = row(i), b = row(i + 1);
     const gap = (p: number, q: number): number => (row(q).h - row(p).h + 24) % 24 || 24, span = gap(i, i + 1), t = ((hour - a.h + 24) % 24) / span; this.name = t < 0.5 ? a.name : b.name;
-    COLOURS.forEach((k, c) => fromLab(c === DISC ? disc(a.c[c]!, b.c[c]!, t, a.h) : c === MID ? middle(a.c[c]!, b.c[c]!, t, a.h) : mixLab(a.c[c]!, b.c[c]!, t), this.c[k]));
+    COLOURS.forEach((k, c) => fromLab(c === DISC ? disc(a.c[c]!, b.c[c]!, t, a.h) : c === MID && a.h === 15 ? by(LILAC, a.c[c]!, b.c[c]!, t) : c === LIP && a.h === 19.2 ? by(VIOLET, a.c[c]!, b.c[c]!, t) : mixLab(a.c[c]!, b.c[c]!, t), this.c[k]));
     const num = (c: number): number => { // numbers follow a curve that does not swing past the rows
       const v = [row(i - 1), a, b, row(i + 2)].map((r) => r.n[c]!) as [number, number, number, number], d0 = (v[1] - v[0]) / gap(i - 1, i), d1 = (v[2] - v[1]) / span, d2 = (v[3] - v[2]) / gap(i + 1, i + 2);
       const flat = (p: number, q: number): number => (p * q <= 0 ? 0 : (2 * p * q) / (p + q)), m0 = flat(d0, d1) * span, m1 = flat(d1, d2) * span, t2 = t * t, t3 = t2 * t;

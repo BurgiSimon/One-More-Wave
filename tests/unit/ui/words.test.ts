@@ -3,7 +3,7 @@ import data from '../../../data/words.json' with { type: 'json' };
 import { keepIn } from '../../../src/core/store.ts';
 import { Game } from '../../../src/game/game.ts';
 import type { Moment } from '../../../src/game/moment.ts';
-import { inPicture, whereIs, Witness } from '../../../src/ui/hints.ts';
+import { hushed, inPicture, whereIs, Witness } from '../../../src/ui/hints.ts';
 import { behind, COLS, contrast, INK, luminance, PAPER, ROWS, shaded, shadeFor, toneFor } from '../../../src/ui/shade.ts';
 import { Captions, farFrom, PlaceNames } from '../../../src/ui/words.ts';
 import { SEA } from '../../../src/world/layout.ts';
@@ -72,5 +72,8 @@ describe('the witness', () => {
     const turn = (load: number): boolean => { const g = at(500, 500, 0), w = new Witness(); g.board.load = load; w.look(g.moment); g.board.load = 1; g.moment.events.push({ e: 'surge', v: 1 }); w.look(g.moment); return w.surged; }; expect(turn(1.15)).toBe(false); expect(turn(data.hintWhen.lowLoad + 0.4)).toBe(true); expect(turn(2.3)).toBe(true);
   });
   test('at a hollow reef the tube is told before it is there', () => { let told = -1, there = -1; ride(20, (w, m) => { if (told < 0 && w.throwing()) told = m.t; if (there < 0 && w.covered) there = m.t; }, 'Organ Pipes'); expect(told).toBeGreaterThanOrEqual(0); expect(there).toBeGreaterThan(told + 0.5); });
+  test('it knows how long ago a wave let go of her, also after a ride too short to count', () => { const g = at(500, 500, 0), w = new Witness(), look = (carried: boolean, sec: number): number => { g.clock.carried = carried; g.clock.ride = 1; for (let t = 0; t < sec - DT / 2; t += DT) w.look(g.moment); return w.sinceWave; }; expect(look(false, 3)).toBe(-1); expect(look(true, 1)).toBe(-1); expect(look(false, 2)).toBeCloseTo(2, 0); expect(w.rides).toBe(0); expect(hushed(w)).toBe(true); expect(look(false, 2.2)).toBeGreaterThan(4); expect(hushed(w)).toBe(false); look(true, 1); look(false, 1); expect(hushed(w)).toBe(true); look(true, 1); expect(hushed(w)).toBe(false); });
+  test('she stands on a breaking face only where one can climb: on the wave, 3 to 40 m from the curl', () => { const g = at(500, 500, 0), w = new Witness(), b = g.board, on = (amp: number, d: number, s = -5): boolean => { Object.assign(b.o.st, { amp, d }); b.s = s; return w.look(g.moment).standing; }; expect([on(0.8, 10), on(0.36, 3), on(0.8, 40)]).toEqual([true, true, true]); expect([on(0.3, 10), on(0.8, 2.5), on(0.8, 41), on(0.8, 10, 12)]).toEqual([false, false, false, false]); });
+  test('slow on open water counts, sitting down to rest does not', () => { const g = at(500, 500, 0), w = new Witness(), b = g.board, look = (sec: number, sitting: number): number => { b.sitting = sitting; for (let t = 0; t < sec - DT / 2; t += DT) w.look(g.moment); return w.slow; }; b.o.st.amp = 0; b.speed = 5.5; expect(look(3, 0)).toBeCloseTo(3, 0); expect(look(3, 0.1)).toBe(0); b.speed = data.hintWhen.glideSlow; expect(look(3, 0)).toBe(0); });
   test('nothing counts while the menu is open', () => { const g = new Game(SEA, 7), w = new Witness(); g.flow.stage = 'play'; g.flow.over = 'menu'; g.moment.dt = 1; w.look(g.moment); expect([w.playing, w.menu, w.since]).toEqual([false, true, -1]); });
 });

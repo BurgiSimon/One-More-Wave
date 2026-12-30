@@ -27,11 +27,10 @@ test('title: Tab goes ride, menu; Enter opens it and the focus comes back', asyn
 });
 
 test('the whole menu by keyboard, in the listed order, with nothing outside reachable', async ({ page }) => {
-  await open(page); await page.keyboard.press('Escape'); const all = ['Back to the sea', 'Just watch', 'Hold this light', 'Light', 'Board', 'The shelf', 'Sound', 'Comfort', 'Full screen', 'Menu'], seen: string[] = [];
+  await open(page); await page.keyboard.press('Escape'); const all = ['Back to the sea', 'Just watch', 'Hold this light', 'Board', 'The shelf', 'Sound', 'Comfort', 'Full screen', 'Menu'], seen: string[] = [];
   for (let i = 0; i < all.length + 1; i++) { seen.push(await focus(page)); await page.keyboard.press('Tab'); } expect(seen).toEqual([...all, 'Back to the sea']);
   await page.keyboard.press('Escape'); await page.waitForTimeout(60); await page.keyboard.press('Escape'); for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowDown'); expect(await focus(page)).toBe('Hold this light'); await page.keyboard.press('ArrowRight'); expect(await page.evaluate(() => window.look.settings.now.hold)).toBe(true); await page.keyboard.press('ArrowRight'); expect(await page.evaluate(() => window.look.settings.now.hold)).toBe(true); await page.keyboard.press('Space'); expect(await page.evaluate(() => window.look.settings.now.hold)).toBe(false);
-  await page.keyboard.press('ArrowDown'); await said(page); await page.keyboard.press('ArrowRight'); expect(await said(page)).toContain('hour 18.3'); await expect(page.getByRole('slider', { name: 'Light' })).toHaveAttribute('aria-valuetext', 'Sunset'); await page.keyboard.press('End'); await expect(page.getByRole('slider', { name: 'Light' })).toHaveAttribute('aria-valuetext', 'Night');
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown'); expect(await focus(page)).toBe('Sound'); await page.keyboard.press('Enter'); expect(await focus(page)).toBe('All'); await page.keyboard.press('Home'); expect(await page.evaluate(() => window.look.settings.now.all)).toBe(0); await expect(page.getByRole('slider', { name: 'All' })).toHaveAttribute('aria-valuetext', 'Off');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown'); expect(await focus(page)).toBe('Sound'); await page.keyboard.press('Enter'); expect(await focus(page)).toBe('All'); await page.keyboard.press('End'); await expect(page.getByRole('slider', { name: 'All' })).toHaveAttribute('aria-valuetext', '100'); await page.keyboard.press('Home'); expect(await page.evaluate(() => window.look.settings.now.all)).toBe(0); await expect(page.getByRole('slider', { name: 'All' })).toHaveAttribute('aria-valuetext', 'Off');
   await page.keyboard.down('ArrowRight'); await page.waitForTimeout(900); await page.keyboard.up('ArrowRight'); const all2 = await page.evaluate(() => window.look.settings.now.all); expect(all2).toBeGreaterThanOrEqual(30); expect(all2).toBeLessThanOrEqual(70);
   await page.keyboard.press('Escape'); expect(await flow(page)).toBe('title menu'); expect(await focus(page)).toBe('Sound'); await page.keyboard.press('Escape'); expect(await flow(page)).toBe('title none');
 });
@@ -46,8 +45,6 @@ test('screen readers meet a dialog with names, roles and values', async ({ page 
       - radiogroup "Hold this light":
         - radio "Off" [checked]
         - radio "On"
-      - text: Light
-      - slider "Light"
       - text: Board
       - radiogroup "Board":
         - radio "Egg" [checked]
@@ -64,14 +61,14 @@ test('screen readers meet a dialog with names, roles and values', async ({ page 
 test('a pad reaches everything', async ({ page }) => {
   await page.addInitScript(() => { window.pad = { axes: [0, 0, 0, 0], buttons: Array(17).fill(0) as number[] }; navigator.getGamepads = () => [{ connected: true, axes: window.pad.axes, buttons: window.pad.buttons.map((value) => ({ value, pressed: value > 0.5, touched: false })) }] as unknown as Gamepad[]; });
   await open(page); await page.evaluate(() => dispatchEvent(new Event('gamepadconnected'))); const press = async (i: number): Promise<void> => { await page.evaluate((n) => { window.pad.buttons[n] = 1; }, i); await page.waitForTimeout(70); await page.evaluate((n) => { window.pad.buttons[n] = 0; }, i); await page.waitForTimeout(70); };
-  await press(9); expect(await flow(page)).toBe('title menu'); for (let i = 0; i < 7; i++) await press(13); expect(await focus(page)).toBe('Comfort'); await press(0); expect(await focus(page)).toBe('Lens'); await press(15); expect(await page.evaluate(() => window.look.settings.now.lens)).toBe('calm'); await press(1); expect(await focus(page)).toBe('Comfort'); await press(1); expect(await flow(page)).toBe('title none'); await expect(page.getByText('Press any button to ride')).toBeVisible();
+  await press(9); expect(await flow(page)).toBe('title menu'); for (let i = 0; i < 6; i++) await press(13); expect(await focus(page)).toBe('Comfort'); await press(0); expect(await focus(page)).toBe('Lens'); await press(15); expect(await page.evaluate(() => window.look.settings.now.lens)).toBe('calm'); await press(1); expect(await focus(page)).toBe('Comfort'); await press(1); expect(await flow(page)).toBe('title none'); await expect(page.getByText('Press any button to ride')).toBeVisible();
   await press(9); await press(0); expect(await flow(page)).toBe('title none'); await page.evaluate(() => { window.pad.buttons[0] = 1; }); await page.waitForTimeout(70); expect(await flow(page)).toBe('play none'); expect(await page.evaluate(() => window.look.input.hands.low)).toBe(false); await page.evaluate(() => { window.pad.buttons[0] = 0; window.pad.axes[0] = -1; }); await page.waitForTimeout(70); expect(await page.evaluate(() => window.look.input.hands.lean)).toBe(-1);
 });
 
 test('changing keys: taken ones are refused, new ones are named in the hints and kept', async ({ page }) => {
   await open(page); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Comfort' }).click(); await page.getByRole('button', { name: 'Change keys' }).click(); const row = page.getByRole('button', { name: /^Lean left/ });
   await row.click(); await expect(row).toContainText('Press a key'); await page.keyboard.press('KeyD'); await expect(row).toContainText('That one is taken.'); await page.keyboard.press('KeyJ'); await expect(row).toContainText('J'); await page.getByRole('button', { name: /^Lean right/ }).click(); await page.keyboard.press('KeyL'); const low = page.getByRole('button', { name: /^Low/ }); await low.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Space'); await expect(low).toContainText('Space'); await expect(low).not.toContainText('Press'); await low.click(); await page.keyboard.press('KeyK');
-  await open(page); expect(await page.evaluate(() => [window.look.input.handLine('lean'), window.look.input.handLine('low')])).toEqual(['J and L', 'Hold K, then let go']); await page.keyboard.down('KeyJ'); await page.waitForTimeout(60); expect(await page.evaluate(() => window.look.input.hands.lean)).toBe(-1); await page.keyboard.up('KeyJ');
+  await open(page); expect(await page.evaluate(() => ['lean', 'low', 'tube'].map((id) => window.look.input.handLine(id)))).toEqual(['J and L', 'Hold K, then let go', 'Hold K']); await page.keyboard.down('KeyJ'); await page.waitForTimeout(60); expect(await page.evaluate(() => window.look.input.hands.lean)).toBe(-1); await page.keyboard.up('KeyJ');
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Comfort' }).click(); await page.getByRole('button', { name: 'Change keys' }).click(); await low.click(); await page.keyboard.press('Escape'); await expect(low).toContainText('K'); await page.getByRole('button', { name: 'As they were' }).click(); await expect(low).toContainText('Space, S or down arrow');
 });
 

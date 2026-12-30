@@ -12,8 +12,8 @@ import { Shade } from '../src/ui/shade.ts';
 import { Words } from '../src/ui/words.ts';
 
 const HANDS: Record<string, Record<HandId, string>> = {
-  keys: { lean: 'Left and right arrows, or A and D', low: 'Hold Space, then let go', menu: 'Escape' }, mouse: { lean: 'Move the mouse left or right', low: 'Hold the button, then let go', menu: 'The top right corner' },
-  touch: { lean: 'Drag a thumb left or right', low: 'Hold a second thumb, or pull down, then let go', menu: 'Touch the top right corner' }, pad: { lean: 'Left stick', low: 'Hold A, then let go', menu: 'Start' },
+  keys: { lean: 'Left and right arrows, or A and D', low: 'Hold Space, then let go', tube: 'Hold Space', menu: 'Escape' }, mouse: { lean: 'Move the mouse left or right', low: 'Hold the button, then let go', tube: 'Hold the button', menu: 'The top right corner' },
+  touch: { lean: 'Drag a thumb left or right', low: 'Hold a second thumb, or pull down, then let go', tube: 'Hold a second thumb, or pull down', menu: 'Touch the top right corner' }, pad: { lean: 'Left stick', low: 'Hold A, then let go', tube: 'Hold A', menu: 'Start' },
 };
 const s = stage(), { game, picture } = s, { settings, flow, lens, board } = game, hands = HANDS[params.get('device') ?? (params.has('touch') ? 'touch' : 'keys')]!, fit = (): void => { lens.aspect = innerWidth / innerHeight; }; fit(); addEventListener('resize', fit);
 if (params.get('words') === 'large') settings.now.words = 'large'; if (params.get('lens') === 'calm') settings.now.lens = 'calm'; if (params.has('captions') || params.has('caption')) settings.now.captions = true;

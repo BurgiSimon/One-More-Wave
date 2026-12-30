@@ -3,7 +3,7 @@
   "hints": {
     "lean": { "words": "Turn toward the wave to climb, away to drop.", "hand": "lean" },
     "low": { "words": "Get low at the bottom, stand up into the turn.", "hand": "low" },
-    "tube": { "words": "It is about to throw. Stay low, stay close." },
+    "tube": { "words": "It is about to throw. Stay low, stay close.", "hand": "tube" },
     "fall": { "words": "Nothing lost. Watch for the hat." },
     "sun": { "words": "See the sun? It only moves while a wave carries you.", "night": "See the moon? It only moves while a wave carries you." },
     "pale": { "words": "Pale water is shallow. That is where a wave stands up." },
@@ -16,15 +16,15 @@
     "near": { "words": "One is standing up {where}." }
   },
   "nearWhere": { "ahead": "ahead of you", "behind": "behind you", "left": "to your left", "right": "to your right" },
-  "hintTime": { "base": 2, "word": 0.45, "least": 5, "most": 9, "learned": 1.5, "quiet": 8, "again": 45, "times": 3 },
+  "hintTime": { "base": 2, "word": 0.45, "least": 5, "most": 9, "learned": 1.5, "quiet": 20, "hush": 4, "stand": 5, "again": 45, "times": 3 },
   "hintWhen": {
-    "leanAfter": 1.5, "leanHeight": 1.5, "lowThird": 0.333, "lowLoad": 1.4,
+    "leanAfter": 1.5, "leanFrom": 3, "leanTo": 40, "leanHeight": 1.5, "lowThird": 0.333, "lowLoad": 1.4,
     "tubeFrom": 2, "tubeTo": 14, "tubeHollow": 0.6, "tubeIn": 3, "tubeStay": 1,
-    "fallAfter": 0.5, "fallUntil": 2.4, "sunAfter": 2, "paleAfter": 10, "paleFar": 300,
+    "fallAfter": 0.5, "fallUntil": 2.4, "sunAfter": 4, "paleAfter": 10, "paleFar": 300,
     "glideAfter": 15, "glideSlow": 6, "glideFast": 9, "glideStay": 4, "ripNear": 60, "ripCarried": 40,
     "flyRide": 4, "flyFirst": 2, "flyStay": 0.5, "spinAfter": 1, "spinGrab": 0.3,
-    "sandRides": 3, "sandFar": 250, "sandDay": 6, "menuAfter": 3,
-    "nearAfter": 40, "nearFar": 400, "nearIn": 20, "nearAgain": 90, "rideCounts": 3
+    "sandRides": 3, "sandFar": 250, "sandDay": 6, "menuAfter": 4,
+    "nearAfter": 40, "nearFirst": 10, "nearFar": 400, "nearIn": 20, "nearAgain": 90, "rideCounts": 3
   },
   "place": { "after": 2, "near": 220, "tall": 9, "sky": 0.07, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25 },
   "caption": {

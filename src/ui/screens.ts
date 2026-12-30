@@ -22,18 +22,18 @@ import './style.css';
 export interface ScreensNeeds {
   readonly flow: Flow; readonly settings: Settings; readonly input: Input; readonly shelf: ShelfLike; /** src/print: paint, png, fileName, altText. */ readonly press: Press;
   readonly sound: { /** The soft wooden tap. */ tap(): void; /** A moment of it at its new level. */ sample(w: 'surf' | 'music'): void; /** One plucked note for ride `i` of the day. */ ladder(i: number): void };
-  /** Row "Light": the game blends into this hour. */ pickHour(h: number): void; /** A press on the beach: bring the print now. */ hurry(): void; /** "Hear the hints again". */ hintsAgain?(): void;
+  /** A press on the beach: bring the print now. */ hurry(): void; /** "Hear the hints again". */ hintsAgain?(): void;
 }
 
 export class Screens implements Part {
   /** Words follow the hands also while the sea stands still. */ readonly always = true;
   readonly el = make('div', 'ui'); private readonly o: ScreensNeeds; private readonly title: Title; private readonly mark: HTMLButtonElement; private readonly panel: Panel; private readonly menu: Page; private readonly print: PrintView; private readonly breath = new Breath();
-  private hour = 17.15; private pictures = 0; private readonly visit = visits(); private printed = false; private shelved = '';
+  private pictures = 0; private readonly visit = visits(); private printed = false; private shelved = '';
 
   constructor(root: HTMLElement, o: ScreensNeeds) {
     this.o = o; const { flow, settings, input } = o, page = document.documentElement; answer.tap = () => o.sound.tap();
     this.title = new Title(() => this.pressed(), () => switchSound(settings)); this.mark = markButton(() => { answer.tap(); if (flow.over === 'menu') this.panel.close(); else this.openMenu(); }); this.panel = new Panel(this.mark, () => this.menuClosed());
-    this.menu = menuPage({ settings, input, panel: this.panel, shelf: shelfPage(o.press, o.shelf, this.panel), hour: () => this.hour, pickHour: (h) => { this.hour = h; o.pickHour(h); }, canWatch: () => flow.stage === 'title' || flow.stage === 'play', watch: () => { this.panel.close(); flow.go('watch'); }, sample: (w) => o.sound.sample(w), hearHintsAgain: () => o.hintsAgain?.(), canFill: document.fullscreenEnabled === true, fill: fillScreen });
+    this.menu = menuPage({ settings, input, panel: this.panel, shelf: shelfPage(o.press, o.shelf, this.panel), canWatch: () => flow.stage === 'title' || flow.stage === 'play', watch: () => { this.panel.close(); flow.go('watch'); }, sample: (w) => o.sound.sample(w), hearHintsAgain: () => o.hintsAgain?.(), canFill: document.fullscreenEnabled === true, fill: fillScreen });
     this.print = new PrintView(o.press, () => { flow.go('play'); }, (i) => o.sound.ladder(i)); this.el.append(this.title.el, this.print.el, this.breath.el, this.panel.beside, this.panel.el, this.mark); root.append(this.el);
     settings.on((s) => { page.dataset.words = s.words; page.dataset.lens = s.lens; }); flow.on((e) => this.changed(e)); this.stage(); this.title.show(flow.stage === 'title');
     input.onPress(() => this.pressed()); input.onMenu(() => this.openMenu()); input.onStep((s) => { page.dataset.ring = ''; if (this.panel.open) this.panel.step(s); else if (s === 'menu') this.openMenu(); else this.print.step(s); });
@@ -43,7 +43,7 @@ export class Screens implements Part {
   }
   /** Told once a picture. */
   update(m: Moment): void {
-    const { flow, settings, input } = this.o; this.hour = m.clock.hour; if (++this.pictures === 3) dissolveFirst(); // the first pictures are drawn by now
+    const { flow, settings, input } = this.o; if (++this.pictures === 3) dissolveFirst(); // the first pictures are drawn by now
     if (flow.still) { this.breathe(); return; }
     if (flow.stage === 'title') this.title.update(input.device, silent(settings.now), this.visit); toggle(this.mark, 'seen', markSeen(flow.stage, flow.since, input.idle));
     if (flow.stage === 'beach' && m.day && this.shelved !== m.day.id) { this.shelved = m.day.id; this.o.shelf.add(m.day); } // kept from the first moment on the sand: the page may close before the print is there

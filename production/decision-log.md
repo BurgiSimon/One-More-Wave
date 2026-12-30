@@ -40,3 +40,8 @@ The studio runs in autonomous mode for this rebuild: it decides, writes the deci
 | 34 | Hands off near the curl | leave her at 2 to 4 m, or let the curl wait from 8 m on | the curl waits | near the curl the eye must step out to the side and the sun leaves the picture: 19% of the time, now 5%. Slowing for a tube is not waited for |
 | 35 | Opacity of mist | 12%, or 25% | 25% | at 12% nobody saw the plume behind the lip |
 | 36 | First play by the owner | build it at once, or finish what is running and design it meanwhile | design now, build after pull request 6's work | the owner asked for it after the rest; the design touches wave, board, lens and sea at once |
+| 37 | The hour in the menu | a slider "Light" with eight hours, or only "Hold this light" | only holding | an hour that is free in a menu leaves nothing for one more wave to earn (pillar 1); tests and tools still set it with `pickHour` |
+| 38 | The lens on a face | the long lens of the brief, 40°, or a wide one | 57°, near and low | with 40° the wave filled the picture and lost its height; blind judges wanted the wall and the horizon together |
+| 39 | The setting sun | vermilion `#FF4B2B`, or amber | amber `#FF9248` | vermilion was darker than the sky around it; vermilion stays for the surfer and the sun of the print |
+| 40 | The lip through the day | green at every hour, or amber toward sunset | amber, only where the wall is thin | it is the clock she sees over her head; mixed into the teal wall it looked like sand |
+| 41 | The name | a serif typeface, or letters of its own | nine drawn letters | the typeface read as a caption; the O now carries the sun and she never rides through a letter |

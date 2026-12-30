@@ -9,11 +9,13 @@ import { Reader, type Device, type PadState, type Step } from './reader.ts';
 export type { Job } from './keys.ts';
 export type { Device, Step } from './reader.ts';
 /** The hand lines of design/ux/screens-and-words.md. */
-export type HandLine = 'lean' | 'low' | 'menu';
-const LINES: Record<HandLine | 'press', Record<Device, string>> = {
+export type HandLine = 'lean' | 'low' | 'tube' | 'menu';
+const LINES: Record<HandLine | 'press' | 'tubePress', Record<Device, string>> = {
   lean: { keys: 'Left and right arrows, or A and D', mouse: 'Move the mouse left or right', touch: 'Drag a thumb left or right', pad: 'Left stick' },
   low: { keys: 'Hold Space, then let go', mouse: 'Hold the button, then let go', touch: 'Hold a second thumb, or pull down, then let go', pad: 'Hold A, then let go' },
   press: { keys: 'Press Space, again to stand', mouse: 'Click, again to stand', touch: 'Tap a second thumb, again to stand', pad: 'Press A, again to stand' },
+  tube: { keys: 'Hold Space', mouse: 'Hold the button', touch: 'Hold a second thumb, or pull down', pad: 'Hold A' },
+  tubePress: { keys: 'Press Space', mouse: 'Click', touch: 'Tap a second thumb', pad: 'Press A' },
   menu: { keys: 'Escape', mouse: 'The top right corner', touch: 'Touch the top right corner', pad: 'Start' },
 };
 type Layout = ReadonlyMap<string, string>;
@@ -61,9 +63,9 @@ export class Input {
 
   /** Which hand does it, in the words of the device used last. */
   handLine(id: HandLine): string {
-    const d = this.device, c = this.settings.now, press = id === 'low' && c.low === 'press'; if (d !== 'keys' || id === 'menu') return LINES[press ? 'press' : id][d];
+    const d = this.device, c = this.settings.now, press = c.low === 'press', line = press && id === 'low' ? 'press' : press && id === 'tube' ? 'tubePress' : id; if (d !== 'keys' || id === 'menu') return LINES[line][d];
     const name = (job: Job): string => keyName(c[job] ?? keysOf(c, job)[0]!, this.layout), printed = (code: string, usual: string): string => { const n = keyName(code, this.layout); return /^\p{L}$/u.test(n) ? n : usual; };
-    if (id === 'low') return c.keyLow === null ? LINES[press ? 'press' : 'low'].keys : press ? `Press ${name('keyLow')}, again to stand` : `Hold ${name('keyLow')}, then let go`;
+    if (id === 'low' || id === 'tube') return c.keyLow === null ? LINES[line].keys : `${press ? 'Press' : 'Hold'} ${name('keyLow')}${id === 'tube' ? '' : press ? ', again to stand' : ', then let go'}`;
     return c.keyLeft === null && c.keyRight === null ? `Left and right arrows, or ${printed('KeyA', 'A')} and ${printed('KeyD', 'D')}` : sentence(`${name('keyLeft')} and ${name('keyRight')}`);
   }
   /** All keys of a job in words, as this keyboard prints them: "Left arrow or A". */
