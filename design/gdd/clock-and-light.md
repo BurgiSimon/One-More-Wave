@@ -3,7 +3,7 @@
 > Status: Approved (autonomous). Paces were run for whole days of 35 s rides, the bearing for full changes of side. Colours: `../art/art-bible.md`, section 4.
 
 ## Overview
-The hour is one number that moves only while a breaking wave carries her. Sun, moon, stars, colours, clouds, lamps, animals and music key all read it. No other clock exists: not the wall clock, not play time.
+The hour is one number that moves only while a breaking wave carries her. Sun, moon, stars, colours, clouds, lamps, animals and music all read it. No other clock exists: not the wall clock, not play time.
 
 ## Player Fantasy
 Evening waits for me; I spend it one wave at a time.
@@ -55,10 +55,11 @@ The first evening begins at 17:09. Rides of 35 s end at 17:35, 18:01, 18:26, 18:
 | fires | always; smoke column by day, sun above 6 |
 | pelicans | 5.5 to 19.2, then asleep on the stacks |
 | terns | 6 to 18.5 |
-| whales | 5 to 8 and 16.5 to 20.5; at night only the breath is heard |
-| music key | from 4.5 C, 5.8 G, 7.5 D, 11 A, 14 D, 16.5 G, 18.2 C, 19 F, 20.5 B flat, 1.5 F |
+| whales | 5 to 8 and 16.5 to 20.5; when stars are above .3 heard, not seen: a breath every 55 to 120 s, a song every 60 to 130 s |
+| dolphins | all hours, 2 to 5 of them, every 70 to 130 s |
+| music part | from 4.5 dawn, 7.5 morning, 11 noon, 14 afternoon, 16.5 gold, 19 dusk, 20.5 night (charts: sound bible, section 5) |
 
-Animals that leave finish their flight; none appears or goes in the picture. The key changes only at `E` = 0, on the next bar line; neighbours differ by one note.
+Animals that leave finish their flight; none appears or goes in the picture. A new part begins on a bar line, also during a ride, as the sound bible says under "New part".
 
 **10. Whose light.** Title: ghost rides, `E` is 0, light of the saved hour. "Just watch": the ghost moves the light by the same rules. Sand and print: nothing changes, "One more wave" goes on from the same hour.
 

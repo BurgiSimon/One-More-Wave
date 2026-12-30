@@ -10,7 +10,7 @@ The wave lets me go, I look up, and there is one more place to go.
 After three evenings I steer by the hole in the rock, the bell and the fire.
 
 ## Detailed Rules
-**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12 s, worst 25 s (Formula 2; reached: Edge Cases).
+**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12 s, 99% within 25 s, the last up to 33 s (Formula 2; reached: Edge Cases).
 
 **2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip, size .9 or more.
 
@@ -86,9 +86,9 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 | |day|gold, low lens|night|
 |---|---|---|---|
-|reef|pale water from 250 m, terns over it|terns, and a lip lit from behind, `#BDE6A0`|each curl draws a line, `#2FB4FF`, every 15 s|
+|reef|pale water from 250 m, terns over it|terns, and a lip lit from behind, `#48DCB0`|each curl draws a line, `#2FB4FF`, every 15 s|
 |rip|dark, smooth, strings of foam|a gap in the glints|a gap in the sparks, a bell|
-|landmark|outline and colour to 1000 m|dark outline on `#FFB254`|Old Lamp's beam, 9 s a turn|
+|landmark|outline and colour to 1000 m|dark outline on `#FFB040`|Old Lamp's beam, 9 s a turn|
 |sand|smoke, 78 m tall|smoke, lit from below|fire `#FF9A4A`, windows `#FFB85C`|
 
 ## Formulas
@@ -112,7 +112,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |---|---|---|---|
 |tip x, z|table|± 10 m|more: run checks 1 to 6 again|
 |section seconds|table|± 2|length; adds curls, eats room|
-|curl speed|7.7 to 12|7.5 to 12|hollow parts 9.5 or more; into a tube, 9 before it|
+|curl speed|7.7 to 12|7.5 to 12|hollow parts 9.5 or more; the section before a tube 8.3 or more|
 |`rip.speed`|3.5 m/s|2.5 to 4.5|pull of the water|
 |rip floor|9.5 m/s|8 to 10.5|ground speed 12 to 14|
 |`rip.wide`|24 m|20 to 32|how easy to stay in|

@@ -8,7 +8,8 @@ I decided when the day was over, and nobody asked me.
 This picture is the evening I just had; only I could have drawn it.
 
 ## Detailed Rules
-**1. Going in.** An island with a fire has sand 40 m wide or more, slope 1:12 or flatter. Contact: board over sand, water under 0.35 m deep, for 0.3 s. No button. Within 10 m the wash pushes her in at 1.5 m/s. Rock turns the board away.
+**1. Going in.** An island with a fire has sand 40 m wide or more, slope 1:12 or flatter. Contact: board over sand, water under 0.35 m deep, for 0.3 s. No button. Rock turns the board away.
+Within 10 m the wash carries her in at 1.5 m/s, and contact counts, only while her nose is within 60° of straight in and the last input is under 20 s old. Otherwise the wash takes her speed toward the sand (none is left 4 m from the water line), turns her nose along the shore at 1.5 rad/s while nobody leans, and pushes her off at 1.5 m/s until she is 4 m out.
 
 **2. The moment.**
 
@@ -20,7 +21,7 @@ This picture is the evening I just had; only I could have drawn it.
 | to 7.6 | quiet; any press brings the print at once |
 
 **3. The scene.** She faces the sea, knees up, hat on; breathes every 4 s, turns her head now and then (8 to 14 s). Fire 1.4 m ahead to the right, 0.5 m tall, `#FF9A4A`, wandering 12% at 3 to 7 Hz; by day smoke. Board upright in the sand 2.2 m to her right, leaning 8 degrees; its groove runs to the water.
-Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horizon at 58% of the height, sliding right 0.05 m/s and 0.8 m at most. It turns along the shore until the sun or the moon stands in the picture (64 degrees at most). Upright phone: 9 m, she in the lower middle, the board 1.45 m from her.
+Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horizon .42 from the top, sliding right 0.05 m/s and 0.8 m at most. It turns along the shore until the sun or the moon stands in the picture, 64 degrees at most (upright 71). A disc it could not bring in, further from straight out than that plus half the picture less 3 degrees (16:9: 88, upright phone: 78), is left out: the lens turns 42 degrees to its side. Upright phone: 9 m, she in the lower middle, the board 1.45 m from her.
 
 **4. The print arrives.** Rises in 0.7 s, 84% of the height or the width less 32 px, tilted 1.5 degrees, right half (upright: centre). Rides draw themselves in order, 0.35 s each, 3.5 s at most, each with one plucked note; a press finishes them. The button is there at once; input counts 0.5 s after all keys are up.
 
@@ -36,13 +37,13 @@ Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horiz
 
 Thinned at the end (Formula 2). A day keeps 24 rides; for a 25th the shortest goes, never the first or last.
 
-**6. The picture.** A silkscreen poster (art bible, section 8), 1800 x 2400 px, paper `#F4E9D6`, 2D canvas. On top the sky of the last hour in three flat bands with the disc on the first swell; below it the rides, first ride on top. Rides to her right run left to right, others right to left. Per ride, in this order:
+**6. The picture.** A silkscreen poster (art bible, section 8), 1800 x 2400 px, paper `#F4E9D6`, 2D canvas. On top the sky of the last hour in three flat bands with the disc on the first swell (its hour's colour, 60% toward vermilion `#F2432A`; a pale disc is bare paper); below it the rides, first ride on top. Rides to her right run left to right, others right to left. Per ride, in this order:
 - **Wave:** a paper-cut swell in the water colour of its hour, its top edge the `lip`, only where `a` grows.
 - **Tube:** almond over its length, 2.8 m tall (34 px at least), `#0D5F63`.
 - **Air:** flight path `0.09 sy` wide, filled to its chord at 28%; each full turn a ring on it, radius `0.5 sy` (8 px at least), evenly spaced.
 - **Line:** board's path in hour colour, width by Formula 4, round joins; on an edge of bare paper a little out of register; in a tube paper colour, 4 px at least. Tapers over 3 m at both ends; a fall ends full, then three dots (6, 5, 4 px radius, 20 px apart).
 
-Margin, ink `#0B2430`: bottom left place name, 100 px, baseline 2200; hours, 64 px, baseline 2300: "From gold into night", or one word. Bottom right "One More Wave", 48 px, full stop a disc `#E8452A`. No numbers.
+Margin, ink `#0B2430`: bottom left place name, 100 px, baseline 2200; hours, 64 px, baseline 2300: "From gold into night", or one word. Bottom right "One More Wave", 48 px, ink, no full stop: the sun above is the only disc. No numbers.
 
 | hour | 21 to 5 | 6.5 | 8.5 | 12 | 15.5 | 17.2 | 18.4 | 19.4 |
 |---|---|---|---|---|---|---|---|---|
@@ -52,7 +53,7 @@ Straight blend between. Words: dawn 5 to 7.5, morning to 11, noon to 14, afterno
 
 **7. Keeping.** The print joins the shelf as it appears, as samples, place, hours, date; 24 days in `omw.shelf`, the oldest falls off. "Save this print": PNG `one-more-wave-2026-12-30-gull-island.png`, a download, on touch the share sheet. On screen it is an `<img>`.
 
-**8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is in the island's rip, 60 to 120 m off, where the next wave is soonest, heading out along it at 7 m/s. The next ride starts a new day.
+**8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is in the island's rip, 60 to 125 m from the sand, the rip's own start included, where the next wave is soonest, heading out along it at 7 m/s. The next ride starts a new day.
 
 ## Formulas
 1. Slide: `v = v0 exp(-t / 0.5)`, `v0` at most 10 m/s: 5 m.
@@ -74,6 +75,7 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 | name | value | safe range | what it does |
 |---|---|---|---|
 | `sandDepth` | 0.35 m | 0.2 to 0.6 | how early sand takes the board |
+| `noseIn`, `idle` | 60°, 20 s | 45 to 75, 10 to 30 | whom the sand takes |
 | `quiet` | 4.5 s | 3 to 8 | time before the print |
 | `tolerance` | 0.105 m | 0.05 to 0.11 | smoothness, size |
 | `stretch` | 6 | 3 to 8 | height against length |
@@ -81,7 +83,7 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 | `ridesKept`, `daysKept` | 24, 24 | 12 to 30 | storage, under 2 million characters |
 
 ## Acceptance Criteria
-1. Bots reach every beach from 8 directions at 3 and 12 m/s: always seated 3.1 s after contact; never from rock or deeper water.
+1. Bots steer into every beach from 8 directions at 3 and 12 m/s: always seated 3.1 s after contact; never from rock or deeper water. Passing along any beach 3 m off, hands still, never ends the day; nor does drifting straight in 20 s after the last input.
 2. While the scene changes, neither she nor the board is in the picture.
 3. A scripted ride (tube, air with a full turn, fall) draws one almond, one arc with one ring, three dots.
 4. The thinned path is within 0.15 m of the raw one; a 40 s ride keeps 200 samples or fewer.
@@ -89,4 +91,4 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 6. Every line colour is 3:1 or more on the paper.
 7. PNG under 1 MB, ready in 300 ms on the phone.
 8. 24 days of 24 rides survive a reload unchanged.
-9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. A bot is on a wave within 18 s from every rip start.
+9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. From every rip start `World.meet` is 18 s or less (`sea-and-places.md`, criterion 6) and the ghost is carried within 30 s.

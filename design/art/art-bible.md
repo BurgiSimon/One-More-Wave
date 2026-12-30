@@ -13,17 +13,19 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 
 | state | vertical fov | eye | yaw, pitch | surfer height; feet | horizon | sun |
 |---|---|---|---|---|---|---|
-| riding right (+x) | 40° | 7, 3.2, 2.4 | 7°, -1° | 23%; .74 .56 | .48 | .20 .22 |
+| riding right (+x) | 57° | 5.4, 3.7, 2.7 | 9°, -4° | 19%; .74 .54 | .44 | .28 .26 |
+| near the curl (`d` under 4) | 60° | 3.6, 5.4, 2 | 24°, 0° | 20%; .81 .50 | .50 | .12 .31 |
+| upright glide | 60° | 10, .6, 4.8 | 2°, -8° | | | |
 | riding left | mirror: x = 1 - x | | | | | |
 | tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .57 | .50 | .38 .37 |
 | gliding | 44° | 10, 1, 4.6 | 4°, -8° | 18%; .52 .78 | .33 | .27 .10 |
 | air | 46° | 8, 4, 4.2 | 4°, 5° | 16%; .77 .40 | .64 | .29 .43 |
 | title | 38° | 15, 10, 2.8 | 12°, 4° | 11%; .83 .68 | .60 | .105 .34 |
-| beach | 36° | 9 m from the fire, 1.5 up | to the disc | 22%, seated; .60 .78 | .40 | .30 .13 |
+| beach | 32° | 6.5 m behind her, 1.15 up | along the shore to the disc | 22%, seated; .34 across | .42 | .75 or .15 across |
 | upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 14%; .68 .53 | .45 | .14 .30 |
 | upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .74 .53 | .48 | .32 .39 |
 
-- On a face the eye stays 1.5 m ahead of the curl or 9 m beachward.
+- On a face the eye stays 1.5 m ahead of the curl, or steps out to 5.4 m beachward. Calm lens: one field of view, 44° lying, 62° upright; the eye steps nearer or further instead.
 - Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her, as fast as `clock-and-light.md`, rule 6, allows.
 
 ## 3 Shapes
@@ -44,10 +46,12 @@ sRGB as on screen, `#` left out. Sun, moon: degrees.
 | 12 | noon | 1059BC | 5CAEEA | DCF0F2 | A6D8F0 | FFFDF2 | FFF8E4 | 1.5 | 6FA4DE | 043468 | 0798BE | 4CEFD4 | 55DCCB | FFFEF8 | 9CBDE8 | C4E4EE | 64 | -45 | 0 | 0 |
 | 15 | late afternoon | 1F63B4 | 8FBDDC | FFE9BE | C2D6E2 | FFF6D8 | FFE6B0 | 1.3 | 7E9CCB | 073A5E | 0C94A2 | 5CE6C0 | 72D2BC | FFF8E6 | A4B6D8 | DDE2D4 | 36 | -30 | 0 | 0 |
 | 17 | gold | 3E6CB4 | E9B793 | FFB040 | AFA2C6 | FFF2CC | FFC274 | 1.15 | 7C78B4 | 0B2C46 | 0B8088 | 48DCB0 | 5FB8A4 | FFE9C4 | A38FB8 | F6BC7E | 10 | -18 | 0 | 0 |
-| 18.4 | sunset | 3A4A94 | D07C82 | FF8242 | 8468A6 | FF4B2B | FF8A4C | .8 | 6C5C9C | 17213F | 1B6278 | 56C8AE | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
-| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 111C3C | 21567A | 6CB2C0 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
+| 18.4 | sunset | 3A4A94 | D07C82 | FF8242 | 8468A6 | FF9248 | FF8A4C | .8 | 6C5C9C | 17213F | 1B6278 | FFB56B | 72A79C | FFCBA0 | 8A6E9E | E5856A | 1 | -10 | 0 | .05 |
+| 19.2 | afterglow | 25306E | 8B5C92 | F98572 | 6A5A98 | FFB08A | FF9C92 | .5 | 5A5596 | 111C3C | 21567A | E79A94 | 5E86A2 | F3C2C4 | 766A9E | B9728A | -4 | -3 | .12 | .2 |
 | 20.2 | dusk | 131C4C | 3F4685 | B9708A | 34407A | FFD9A8 | C7B8F0 | .38 | 3C4484 | 0B1836 | 1B4770 | 62A8C4 | 3F6C8C | CBC5E6 | 5D649C | 6C5F90 | -10 | 5 | .5 | .6 |
 | 22 | moonrise | 080F2C | 1B3468 | 6A78A8 | 1D2450 | FFEFC9 | C4D2FF | .42 | 22336B | 05152F | 0F4264 | 38A8B4 | 22657C | C8D6F2 | 506799 | 3A5080 | -28 | 11 | .9 | .9 |
+
+The lip turns from green to amber between 17 and 18.4; this is the clock she sees while riding.
 
 **Blend** in OKLab, linear in hours. The disc from 17 to 18.4 holds for 60% of the way, then passes through `#FFC83D`; from 5.8 to 7.5 the reverse.
 
@@ -129,8 +133,8 @@ A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.
 ## 7 Places
 Rock `#8E7B6E`, basalt `#5B5D66`, green `#5E7F4A`, sand `#F0DDB8`. Known by outline at 40 px; no detail under 1/25 of its height.
 
-- **Islands** 18 to 60 m high, 4 to 6 times as wide, peak at a third, one steep side.
-- **Arch** 26 m, opening 14 x 11, one foot twice the other. **Stacks** 22, 13, 6 m, leaning 6° together.
+- **Islands**: Gull Island 60 m high, 248 wide; Long Head 44 high, 296 wide; Palm Cay low, 13 high, 148 wide. Peak at a third, one steep side.
+- **Arch** 24 m, opening 14 x 11, one foot twice the other. **Stacks** 22, 13, 6 m, leaning 6° together.
 - **Lighthouse** 19 m, cream, one ink band, lamp `#FFD98A` when stars > .1, 9 s a turn.
 - **Palms** in 3 or 5, 9 to 13 m, bent, 9 fronds. **Huts** 2 to 4, stilts, steep grass roofs, windows `#FFB85C` after sunset.
 - **Buoy** 2.4 m cage, `#E0A03A`, leans 15°. **Boats** 6 to 9 m, one cream sail.
@@ -141,7 +145,7 @@ Rock `#8E7B6E`, basalt `#5B5D66`, green `#5E7F4A`, sand `#F0DDB8`. Known by outl
 
 **The name** stands on the water, "One More" / "Wave". Size .218 of the picture's height, tracking -.015 em, lines .83 em apart, lower baseline on the horizon. Text starts .42 em left of the disc: **at gold and moonrise the light stands inside the O**. Ink; paper when stars > .3. Reflection 35%. No full stop. Upright: three lines.
 
-**The print**: paper `#F4E9D6`, 70 x 50 cm, on wet sand. Margin 7%. Sky of the last hour in three flat bands, disc at its height. Each ride one swell line, first on top, 1.2% thick, in its hour's `near` (stars > .3: `lip`); 2.2 times thicker in the tube, broken in the air. Inks multiply at 85%, .3% out of register. Below: place, hours.
+**The print**: a silkscreen poster, 1800 x 2400, paper `#F4E9D6`, shown over the beach scene. Sky of the last hour in three flat bands, disc at its height, each ride a paper-cut swell. Inks multiply at 85%, .3% out of register. Shapes, colours, widths and words: `../gdd/beach-and-print.md`, rule 6.
 
 ## 9 Never
 White streaks on the face, ruled lip, clipped white blobs, drops or flare on the lens, photo textures, red boards or buttons, wide-set capitals, emoji.

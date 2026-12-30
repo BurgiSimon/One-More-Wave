@@ -15,12 +15,14 @@
 | focus ring | 2 px paper, 3 px away, with a 2 px ink edge outside it; only after a key or pad (`:focus-visible`) |
 
 ## Input map
-| | lean | low | menu |
-|---|---|---|---|
-| keys | Left Right, A D | Space, S, Down | Escape, P |
-| mouse | sideways from where the hand rests | either button | mark |
-| touch | drag a thumb from where it came down | second thumb, or pull down 36 px | mark |
-| pad | either stick, d-pad (dead zone 0.12) | A B X Y, any shoulder or trigger past 0.3 | Start, Select |
+| | lean | low | in the air | menu |
+|---|---|---|---|---|
+| keys | Left Right, A D | Space, S, Down | Up or W back flip, Down or S front flip; both are not low there, Space holds the board | Escape, P |
+| mouse | sideways from where the hand rests | either button | no flip | mark |
+| touch | drag a thumb from where it came down | second thumb, or pull down 36 px | no flip | mark |
+| pad | either stick, d-pad (dead zone 0.12) | A B X Y, any shoulder or trigger past 0.3 | stick or d-pad up or down past 0.6: back or front flip | Start, Select |
+
+In the air lean spins and low holds the board, on every device. A key the player chose for lean or low never flips.
 
 M: sound off and on. F: full screen. Words follow the device used last, also mid-sentence; a mouse counts after a click or 40 px in 0.5 s. When the window loses focus every key is let go. A press that closed a screen steers, but **low** counts only from its next press.
 
@@ -57,7 +59,7 @@ Paper words with ink around them that is only as strong as it must be. Nobody sh
 - Measured right next to the letters with `node tools/probe/words.mjs`: 7:1 or more in the worst 1% at gold and at noon.
 
 ## Hint
-Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 8 s of quiet between hints, 45 s before the same one. `role="status"`. It never takes a press.
+Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 20 s of quiet between hints, 45 s before the same one. Two do not wait: **fall** cuts in at once; **tube** replaces another hint once that one has stood 5 s, and the replaced hint does not count as shown. `role="status"`. It never takes a press.
 
 ## Place name
 2 `u`, in the sky over the place, 6% of the height above its top; follows it with a 0.25 s lag, stays inside the margins. 0.8 s in, 4 s, 1.2 s out. Ink or paper is chosen once, as it appears: paper if the brightest luminance behind it is 0.27 or less; else ink if the darkest is 0.15 or more; else paper with a shade. Always 3:1. `role="status"`.

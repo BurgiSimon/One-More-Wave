@@ -24,7 +24,7 @@ export class Sky {
         }
         c += vec3(.8, .88, 1.) * star(d) * uStars * smoothstep(.04, .22, d.y) * 1.3;
         c = mix(c, cl.rgb, cl.a);
-        float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; c = mix(c, uDisc * 1.5, disc * veil * day * uShown);
+        float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; c = mix(c, uDisc * 1.5 + c * .5, disc * veil * day * uShown); /* never darker than the sky it stands in */
         float moon = smoothstep(.0218 + pm, .0218 - pm, m), spots = fbm(vec2(dot(d, normalize(cross(uMoonDir, vec3(0, 1, 0)))), d.y - uMoonDir.y) * 62. + 4.); c = mix(c, uDisc * (1.12 - .30 * smoothstep(.45, .75, spots)), moon * uNight * uShown * veil * smoothstep(-.03, .0, uMoonDir.y));
         outColor = vec4(c, 1.);
       }`, {}, { side: BackSide, depthWrite: false, depthTest: true });

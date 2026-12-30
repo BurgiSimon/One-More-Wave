@@ -68,7 +68,7 @@ float open(vec4 o, vec3 d, vec2 back, float amp, vec2 mouth, float soft) {
   float away = along * mouth.y > 0. ? smoothstep(mouth.x * .55, mouth.x * 1.25 + 1., run) : 0.; return max(v, away);
 }
 /** What comes back out of the water where it is t thin (0 deep, 1 a glass sheet) and the light behind it is p strong. */
-vec3 through(float t, float p) { vec3 c = mix(uDeep * .55, uDeep, smoothstep(0., .22, t)); c = mix(c, uFace, smoothstep(.14, .66, t)); return mix(c, uLip * (.62 + .62 * p), smoothstep(.42, 1.02, t) * (.38 + .55 * p)) + uKey.rgb * uLip * uKey.a * .20 * p * smoothstep(.74, 1.08, t); }
+vec3 through(float t, float p) { vec3 c = mix(uDeep * .55, uDeep, smoothstep(0., .22, t)); c = mix(c, uFace, smoothstep(.14, .66, t)); float warm = smoothstep(.02, .30, uLip.r - uLip.g); vec3 green = mix(uLip, uFace * 1.30 + vec3(.03, .17, .07), warm); c = mix(c, green * (.62 + .62 * p), smoothstep(.42, 1.02, t) * (.38 + .55 * p)); c = mix(c, uLip * (.80 + .55 * p), warm * smoothstep(.70, 1.06, t) * (.45 + .50 * p)); return c + /* amber only where the wall is thin: mixed into teal it would be sand */ uKey.rgb * uLip * uKey.a * .20 * p * smoothstep(.74, 1.08, t); }
 float wave0(float a) { return smoothstep(.15, .6, a); }
 void main() {
   vec3 toEye = uEye - vP; float dist = length(toEye); vec3 V = toEye / dist; vec2 rest = vRest + uOrigin;

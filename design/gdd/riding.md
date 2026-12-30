@@ -48,7 +48,7 @@ Hands off it is already lovely; done well, it sings.
 | 1.6, 2.2 | the hat comes up; she rises under it |
 | 3.0 | on the board, `V` 6.5, nose as before but clear of rock; input since 2.6 counts |
 
-**11. Rock, sand, rips.** From 4 m off rock pushes out, up to 12 m/s²; a fall puts her 10 m off. Sand: `beach-and-print.md`. A rip is water moving 3.5 m/s to +z, 24 m wide, 6 m soft edges.
+**11. Rock, sand, rips.** From 4 m off rock pushes out, up to 12 m/s²; a fall puts her 10 m off. Sand: `beach-and-print.md`. A rip is water moving 3.5 m/s along its path, 24 m wide, 6 m soft edges; while her nose is within 60° of the path her floor speed is 9.5 instead of 5.5 (Formula 1, `ripFloor`).
 
 **12. Devices** (keys and thresholds: `../ux/interaction-patterns.md`). Low sinks at 9/s, rises at 14/s.
 
