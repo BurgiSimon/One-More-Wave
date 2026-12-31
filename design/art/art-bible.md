@@ -90,7 +90,7 @@ Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 ## 5 The water
 As drawn by `src/gfx/water.ts`. h = height on the wall, 0 to 1. d = metres from the curl. t = how thin, 0 deep to 1 a thrown sheet. p = how strongly the light stands behind it. far = S(14, 150, metres from the eye).
 
-- **Body and glow** are one function; the foot stays dark, thin water lights up. Times .62 where the wave hides the sky.
+- **Body and glow** are one function; the foot stays dark, thin water lights up. Times .62 where the wave hides the sky. The `d` of the picture is not cut off where a curl stops to count for her: as its power goes it moves away, over many metres and over time, and halfway between two curls the light comes from both. No light on a wave ends or begins at an upright line.
 ```
 t = S(.02,.86,h) * mix(1, .62, S(18,110,d))              open water: .05 to .15, +.20 per metre of height; the crest goes over into its own back within 8 m: the two are added by their shares, never the larger taken, or a dark road lies along the crest
 p = (.34 + .34*to² + .50*to^8) * mix(1, .62, night)      to = max(dot(-V, toLight), 0)
