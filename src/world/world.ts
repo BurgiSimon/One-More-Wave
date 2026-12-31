@@ -9,7 +9,7 @@ import type { Reef } from '../sea/reef.ts';
 import { CELERITY, GAP, Sea } from '../sea/sea.ts';
 import type { Around, Board, Float } from '../ride/board.ts';
 import type { Beach, Layout } from './layout.ts';
-import { away, heightOf, rockOf, SAND_SIDE } from './terrain.ts';
+import { away, heightOf, rockOf, SAND_SIDE, softAt } from './terrain.ts';
 
 /** How far from her waves are kept alive, metres. */
 const ALIVE = 1150;
@@ -20,7 +20,7 @@ export class World implements Around {
   /** Copies of the reefs around her: the sea repeats, a wave does not know that. */
   reefs: Reef[] = []; /** What floats in her way: the buoys, and the boats, which write here where they are. */ readonly floats: Float[]; private readonly copies = new Map<string, Reef>(); private cx = NaN; private cz = NaN;
   constructor(layout: Layout, seed = 7) {
-    this.layout = layout; this.floats = layout.buoys.map((b) => ({ x: b.x, z: b.z, r: 1, hit: 0, hx: 0, hz: 0 })); this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.sea.set = layout.set ?? [1]; this.breaks = new Breaks(this.sea); this.sea.lie(this.ground.held, this.ground.tall);
+    this.layout = layout; this.floats = layout.buoys.map((b) => ({ x: b.x, z: b.z, r: 1, hit: 0, hx: 0, hz: 0 })); this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), high: (x, z) => heightOf(i, x, z), soft: (x, z) => softAt(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.sea.set = layout.set ?? [1]; this.breaks = new Breaks(this.sea); this.sea.lie(this.ground.held, this.ground.tall);
   }
   /** Chooses the copies near (x, z). */
   settle(x: number, z: number): void {

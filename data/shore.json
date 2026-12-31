@@ -1,0 +1,10 @@
+{
+  "$about": "The edge of the water, as src/sea/runup.ts, src/gfx/coast.ts and the sand in src/places/paint.ts draw it. Art bible, section 7. Metres and seconds; distances count from where the still water meets the land.",
+  "swash": { "lag": 1.1, "dries": 6, "always": 0.07, "slope": 0.0833 },
+  "damp": { "skyline": 0.05, "shine": 0.62, "film": 0.78, "clear": 6.0 },
+  "breaker": { "speed": 1.55, "forms": 8.6, "breaks": 6.8, "wide": [0.95, 3.6], "stays": 6.5, "much": 1, "small": 0.86 },
+  "foot": { "least": 1.2, "most": 5.2, "still": 0.6, "much": 1.15, "ebbs": 3.8 },
+  "brim": { "deep": 0.42, "last": 4.5, "much": 0.5, "edge": 0.72, "tint": 0.65, "night": 0.3 },
+  "mirror": { "breaks": 0.42, "sideways": 0.3, "drawn": 0.74, "from": 92, "full": 46, "much": 0.96, "noon": 0.1, "low": [0.125, 0.185], "own": 0.3, "night": { "from": 46, "full": 12, "much": 0.6, "light": 0.5, "own": 0.5 }, "steep": [0.44, 0.17], "dark": 0.8, "columns": 256, "rows": 24, "steps": 44 },
+  "survey": { "cells": 128, "room": 84, "ends": 26, "rows": 6, "seen": [470, 330], "at": 140, "seconds": 1.2 }
+}

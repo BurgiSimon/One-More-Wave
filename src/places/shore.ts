@@ -3,10 +3,11 @@
 // draws as lanes that run out to sea.
 
 import data from '../../data/places.json' with { type: 'json' };
-import { clamp01, lerp, mod, smooth } from '../core/math.ts';
+import { clamp01, mod, smooth } from '../core/math.ts';
 import { between, makeRng, noise1 } from '../core/rng.ts';
 import type { Moment } from '../game/moment.ts';
 import { shortest } from '../sea/field.ts';
+import { works } from '../sea/runup.ts';
 import { CELERITY, GAP, type Sea } from '../sea/sea.ts';
 import type { Rip } from '../world/layout.ts';
 import type { Island } from '../world/terrain.ts';
@@ -15,8 +16,7 @@ import type { Shore } from './land.ts';
 const S = data.shore, R = data.rips, p0 = { x: 0, y: 0, z: 0 };
 /** Metres the nearest line of swell still has to come to (x, z); negative: it has just passed. */
 export const comes = (sea: Sea, x: number, z: number): number => { const v = mod(z - sea.delay(x, z) + CELERITY * sea.t, GAP); return v > GAP / 2 ? GAP - v : -v; };
-/** How much the sea works at a piece of shore, 0..1: full where the swell arrives (+z), almost nothing in the lee. */
-export const works = (sea: Sea, x: number, z: number, nz: number): number => clamp01(lerp(S.lee, 1, smooth(-0.35, 0.75, nz)) * smooth(0.02, 0.85, sea.swellAt(x, z)));
+export { works };
 
 /** The shore of one island: how high the water stands along it, and what it throws. */
 export class Surf {
