@@ -67,8 +67,19 @@ function reach(a: Vec3, goal: Vec3, l1: number, l2: number, way: Vec3): void {
   t1.x = goal.x - a.x; t1.y = goal.y - a.y; t1.z = goal.z - a.z; const far = Math.hypot(t1.x, t1.y, t1.z) || 1e-6, d = clamp(far, Math.abs(l1 - l2) + 0.06, (l1 + l2) * 0.9985); t1.x /= far; t1.y /= far; t1.z /= far; unit(flatten(way, t1));
   const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), s = Math.sqrt(1 - c * c); from(mid, a, t1, l1 * c, way, l1 * s, way, 0); from(end, a, t1, d, way, 0, way, 0);
 }
+const axis = v(), wide = v(), front = v(), off = v(), toes = v();
+/** Low over the board her chest comes down on her front knee: the knee (in `mid`) goes outward past the ribs, as far as it must and its toes let it, instead of through her back. Ankle and hip stay. */
+function aside(o: Bones, h: Vec3): void {
+  const a = o.p[B.belly]!, chest = o.q[B.chest]!, ankle = ankles[0]; minusInto(axis, o.p[B.neck]!, a); const long = dot(axis, axis); wide.x = 1; wide.y = wide.z = 0; turnVec(wide, chest, wide); front.x = front.y = 0; front.z = 1; turnVec(front, chest, front);
+  toes.x = toes.y = 0; toes.z = 1; turnVec(toes, feetQ[0], toes); unit(minusInto(off, ankle, h)); unit(flatten(toes, off));
+  for (let n = 0; n < 3; n++) { // on its circle round hip and ankle, so a few steps
+    minusInto(off, mid, a); const up = dot(off, axis) / long, near = smooth(-0.45, -0.05, up) * smooth(1.35, 1, up), fore = Math.max(0, dot(off, front)) /* behind her ribs is as bad as in them */, room = Math.sqrt(Math.max(0, ROOM * ROOM - fore * fore)) * near, out = dot(off, wide), by = Math.max(0, room - out) * smooth(-0.36, -0.2, out); if (by < 1e-4) return;
+    minusInto(pole, mid, h); pole.x += wide.x * by; pole.y += wide.y * by; pole.z += wide.z * by; const back = Math.max(0, 0.01 - dot(pole, toes)); pole.x += toes.x * back; pole.y += toes.y * back; pole.z += toes.z * back; reach(h, ankle, THIGH, SHIN, pole);
+  }
+}
 /** Where a joint of a bone's child goes. */
 function child(o: Bones, i: number, parent: number): Vec3 { const r = REST[i]!, q = REST[parent]!; t1.x = r.x - q.x; t1.y = r.y - q.y; t1.z = r.z - q.z; turnVec(t1, o.q[parent]!, t1); const p = o.p[i]!, a = o.p[parent]!; p.x = a.x + t1.x; p.y = a.y + t1.y; p.z = a.z + t1.z; return p; }
+const ROOM = data.body.ribs;
 /** Hips and trunk: turned open, then bowed, then bent to the side. */
 function bow(o: Quat, by: Quat, turn: number, fore: number, aside: number): Quat { mul(o, by, about(qa, 0, 1, 0, turn * RAD)); mul(o, o, about(qa, 1, 0, 0, fore * RAD)); return mul(o, o, about(qa, 0, 0, 1, -aside * RAD)); }
 
@@ -91,7 +102,7 @@ export function solve(o: Bones, w: Pose, s: Stance): void {
   headTo(o, look, s.sky);
   // legs
   for (const i of [0, 1] as const) {
-    const k = (i ? g('kb') : g('kf')) * RAD, h = child(o, B.thigh[i], B.pelvis); from(pole, ZERO, X, Math.sin(k), Z, Math.cos(k), Y, s.feet[i].knee); reach(h, ankles[i], THIGH, SHIN, pole); set(p[B.shin[i]]!, mid); set(p[B.foot[i]]!, end);
+    const k = (i ? g('kb') : g('kf')) * RAD, h = child(o, B.thigh[i], B.pelvis); from(pole, ZERO, X, Math.sin(k), Z, Math.cos(k), Y, s.feet[i].knee); reach(h, ankles[i], THIGH, SHIN, pole); if (!i) aside(o, h); set(p[B.shin[i]]!, mid); set(p[B.foot[i]]!, end);
     onto(q[B.thigh[i]]!, BACK[i]!.thigh, minusInto(t1, mid, h), pole); onto(q[B.shin[i]]!, BACK[i]!.shin, minusInto(t1, end, mid), pole); copyTurn(q[B.foot[i]]!, feetQ[i]);
     child(o, B.toes[i], B.foot[i]); const f = s.feet[i], cc = Math.cos(f.turn * RAD), n = Math.sin(f.turn * RAD); from(t3, ZERO, s.nose, n, s.right, cc, s.up, 0); cross(t1, s.up, t3); fromAxes(q[B.toes[i]]!, t1, s.up, t3); if (f.free) between(q[B.toes[i]]!, q[B.toes[i]]!, feetQ[i], f.free);
   }

@@ -37,7 +37,7 @@ export class Input {
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') r.move(e.clientX, e.clientY, target.clientWidth, now(e)); else r.touch(e.pointerId, 'move', e.clientX, e.clientY); });
     const up = (e: PointerEvent): void => { if (e.pointerType !== 'mouse') r.touch(e.pointerId, 'up', e.clientX, e.clientY); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
     document.documentElement.addEventListener('mouseleave', () => r.gone()); target.addEventListener('contextmenu', (e) => e.preventDefault()); target.style.touchAction = 'none';
-    addEventListener('blur', () => r.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) r.release(); }); matchMedia('(orientation: portrait)').addEventListener('change', () => r.release());
+    addEventListener('blur', () => r.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) r.release(); }); matchMedia('(orientation: portrait)').addEventListener('change', () => r.turned());
     addEventListener('gamepadconnected', () => this.pads++); addEventListener('gamepaddisconnected', () => this.pads--);
     const board = (navigator as { keyboard?: { getLayoutMap?(): Promise<Layout> } }).keyboard; board?.getLayoutMap?.().then((m) => { this.layout = m; }, () => {});
   }

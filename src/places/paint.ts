@@ -64,7 +64,7 @@ vec3 ground(vec3 V, float dist) {
   c += a * uFace * .55 * exp(-max(h, 0.) / 7.) * (1. - up) * (1. - wet * .5); float edge = 1. - sat(dot(N, V)), behind = smoothstep(.1, .95, dot(-V, normalize(uKeyDir * vec3(1., .4, 1.)))); c += (a * .7 + .06) * uKey.rgb * uKey.a * behind * smoothstep(.55, .95, edge) * mix(.55, 1.15, grown) * smoothstep(-.35, .25, dot(N, uKeyDir));
   float gloss = pow(1. - sat(dot(n, V)), 3.) * wet; vec3 mirror = reflect(-V, n); mirror.y = abs(mirror.y) + .04; c = mix(c, skyAt(normalize(mirror), 3.), gloss * mix(.35, .75, sandy));
   c += a * warm(vP, N) * mix(1., 1.3, sandy);
-  float foam = smoothstep(.16, -.05, h - wash) * smoothstep(-1.2, .1, h - tide + .5); foam *= smoothstep(.30, .62, noise(vL.xz * 1.1 + vec2(0., uT * .5)) * .6 + noise(vL.xz * 2.9 + h * 2.) * .5 + .12); c = mix(c, mix(uFoamShade, uFoamTint, .35 + .5 * sat(dot(N, uKeyDir) + .3)), foam * .92);
+  float foam = smoothstep(.16, -.05, h - wash) * smoothstep(-1.2, .1, h - tide + .5); vec2 q = vL.xz + N.xz * h; /* up a wall as well as along it, else its holes are upright cuts; and none where it meets the water */ foam *= smoothstep(.30, .62, noise(q * 1.1 + vec2(0., uT * .5)) * .6 + noise(q * 2.9 + h * 2. * N.y) * .5 + .12 + .5 * smoothstep(.1, .5, wash - h) * (1. - sandy)); c = mix(c, mix(uFoamShade, uFoamTint, .35 + .5 * sat(dot(N, uKeyDir) + .3)), foam * .92);
   return c;
 }
 void main() {

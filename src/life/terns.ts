@@ -65,7 +65,7 @@ export class Terns implements Kind {
     if (b.doing !== 'under') { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.doing !== 'dive' && b.y < 9) { const low = s.water(b.x, b.z); if (b.y < low + 2.4) b.vy += (low + 2.4 - b.y) * 24 * dt; b.y += Math.min(16 * dt, Math.max(0, low + 0.4 - b.y)); } }
     const v = Math.hypot(b.vx, b.vz), yaw = v > 1.2 ? Math.atan2(b.vz, b.vx) : b.yaw, turn = dt > 0 ? wrapAngle(yaw - b.yaw) / dt : 0; b.yaw = wrapAngle(b.yaw + wrapAngle(yaw - b.yaw) * (1 - Math.exp(-7 * dt)));
     o.stroke = damp(o.stroke, want, 6, dt); o.beat += dt * Math.PI * 2 * beat * (0.94 + 0.12 * b.own); o.fold = damp(o.fold, fold, 9, dt); o.roll = damp(o.roll, b.doing === 'dive' ? 0 : bank(v, clamp(turn, -2, 2), 0.9), 4, dt); o.pitch = damp(o.pitch, pitch || Math.atan2(b.vy, v + 3) * 0.7, 6, dt); o.lift = b.doing === 'hover' ? 0.1 : 0;
-    const a = this.at; a.x = b.x; a.y = b.y; a.z = b.z; if (b.doing !== 'under') s.apart(a, N.fromHer, N.fromLens, 1); o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = b.yaw;
+    const a = this.at; a.x = b.x; a.y = b.y; a.z = b.z; if (b.doing !== 'under') { s.over(a, N.fromLine); s.apart(a, N.fromHer, N.fromLens, 1); } o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = b.yaw;
     // a long lens remembers far birds larger than they were, and beyond sight there are none
     o.size = (1 + N.grow * smooth(20, 220, far)) * smooth(N.sight, N.sight - 130, far); if (b.doing === 'leave' && far > 60 && !s.seen(b.x, b.y, b.z, 1)) o.size = 0;
   }

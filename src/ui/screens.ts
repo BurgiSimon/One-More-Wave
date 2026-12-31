@@ -22,7 +22,7 @@ import './style.css';
 export interface ScreensNeeds {
   readonly flow: Flow; readonly settings: Settings; readonly input: Input; readonly shelf: ShelfLike; /** src/print: paint, png, fileName, altText. */ readonly press: Press;
   readonly sound: { /** The soft wooden tap. */ tap(): void; /** A moment of it at its new level. */ sample(w: 'surf' | 'music'): void; /** One plucked note for ride `i` of the day. */ ladder(i: number): void };
-  /** A press on the beach: bring the print now. */ hurry(): void; /** "Hear the hints again". */ hintsAgain?(): void;
+  /** A press on the beach: bring the print now. */ hurry(): void; /** "Hear the hints again". */ hintsAgain?(): void; /** A hint speaks of the menu right now. */ menuTold?(): boolean;
 }
 
 export class Screens implements Part {
@@ -45,7 +45,7 @@ export class Screens implements Part {
   update(m: Moment): void {
     const { flow, settings, input } = this.o; if (++this.pictures === 3) dissolveFirst(); // the first pictures are drawn by now
     if (flow.still) { this.breathe(); return; }
-    if (flow.stage === 'title') this.title.update(input.device, silent(settings.now), this.visit); toggle(this.mark, 'seen', markSeen(flow.stage, flow.since, input.idle));
+    if (flow.stage === 'title') this.title.update(input.device, silent(settings.now), this.visit); toggle(this.mark, 'seen', markSeen(flow.stage, flow.since, input.idle, this.o.menuTold?.()));
     if (flow.stage === 'beach' && m.day && this.shelved !== m.day.id) { this.shelved = m.day.id; this.o.shelf.add(m.day); } // kept from the first moment on the sand: the page may close before the print is there
     if (flow.stage === 'print') { if (!this.print.on && !this.printed) { this.printed = true; if (m.day) this.o.shelf.add(m.day); this.print.show(m.day, settings.now.lens === 'calm'); } this.print.update(input.quiet); }
   }

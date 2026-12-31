@@ -15,6 +15,8 @@ float sat(float x) { return clamp(x, 0., 1.); }
 // Hash without Sine, Copyright (c) 2014 David Hoskins, MIT, shadertoy.com/view/4djSRW (two-dimensional short form)
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+// the same noise, and how it climbs along x and y
+vec3 noised(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f); float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), k = a - b - c + hash(i + vec2(1, 1)); return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, 6. * f * (1. - f) * (vec2(b, c) - a + k * u.yx)); }
 float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(.8, .6, -.6, .8) * p * 2.03 + 17.; a *= .5; } return v; }
 `;
 

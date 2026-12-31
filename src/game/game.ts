@@ -2,6 +2,7 @@
 // a part that is told the moment; nothing here knows how a part works.
 
 import { Vector3 } from 'three';
+import { clamp } from '../core/math.ts';
 import { makeRng } from '../core/rng.ts';
 import { DayClock } from '../light/clock.ts';
 import { Light } from '../light/light.ts';
@@ -14,6 +15,8 @@ import { Flow } from './flow.ts';
 import type { Moment, Part } from './moment.ts';
 import { Settings } from './settings.ts';
 
+/** How high she trims on the title, metres of a wave of size 1 behind the crest. */ const SHOW = -2.8;
+
 export class Game {
   readonly world: World; readonly board: Board; readonly lens = new Lens(); readonly light = new Light(); readonly clock = new DayClock(); readonly ghost: Ghost; readonly hands: Hands = hands(); readonly flow = new Flow(); readonly settings: Settings;
   readonly parts: Part[] = []; readonly events: { e: RideEvent; v: number }[] = [];
@@ -21,7 +24,7 @@ export class Game {
   t = 0; readonly moment: Moment; private readonly probe = new Vector3();
   constructor(layout: Layout, seed = 7, settings = new Settings()) {
     this.settings = settings;
-    this.world = new World(layout, seed); this.ghost = new Ghost(makeRng(seed)); this.board = new Board(this.world); this.board.on = (e, v) => this.events.push({ e, v });
+    this.world = new World(layout, seed); this.ghost = new Ghost(makeRng(seed)); this.board = new Board(this.world); this.lens.land = (x, z) => this.world.land(x, z); this.board.on = (e, v) => this.events.push({ e, v });
     this.moment = { dt: 0, t: 0, ox: 0, oz: 0, board: this.board, sea: this.world.sea, world: this.world, lens: this.lens, light: this.light, clock: this.clock, flow: this.flow, settings, events: this.events, heard: [], splashes: [], seat: null, day: null, mark: () => {} };
   }
   /** Puts her on the water at (x, z) with the sea in full swing. */
@@ -47,10 +50,15 @@ export class Game {
     dt = dt > 0 ? Math.min(dt, 0.1) : 1e-4; /* a first frame can last no time at all, and nothing can be divided by that */ const { board: b, world: w, moment: m, flow } = this; m.dt = dt; flow.step(dt);
     if (flow.still) { this.pace = 0; if (this.turn) this.shine(dt); for (const p of this.parts) if (p.always) p.update(m); return; }
     this.pace = Math.min(1, this.pace + dt / 0.6); dt *= this.pace * this.pace * (3 - 2 * this.pace); dt = Math.max(dt, 1e-6); m.dt = dt; const n = Math.max(1, Math.ceil(dt * 119)), h = dt / n; w.settle(b.p.x, b.p.z); b.rests = !this.ghostly && flow.playing; b.carried = this.clock.carried; b.lowStays = this.settings.now.low === 'press'; // the ghost never sits down
-    if (this.asleep) for (let i = 0; i < n; i++) w.step(h, null); else { if (this.ghostly) this.ghost.think(b, w, this.hands, dt); for (let i = 0; i < n; i++) b.step(h, this.hands, () => w.step(h, b)); }
+    if (this.asleep) for (let i = 0; i < n; i++) w.step(h, null); else { if (this.ghostly && !(flow.stage === 'title' && this.show(b))) this.ghost.think(b, w, this.hands, dt); for (let i = 0; i < n; i++) b.step(h, this.hands, () => w.step(h, b)); }
     this.t += dt; for (const { e, v } of this.events) if (e === 'land') this.lens.nod(v);
     this.lens.update(dt, b, w.sea); if (!this.asleep && flow.stage !== 'title') this.clock.update(dt, b, this.discOut()); this.shine(dt);
     m.t = this.t; m.ox = Math.round(b.p.x / 64) * 64; m.oz = Math.round(b.p.z / 64) * 64; for (const p of this.parts) p.update(m); this.events.length = m.heard.length = m.splashes.length = 0;
+  }
+  /** The title's hands: nothing is tried. She stands and trims half way up the open face, in the light, ahead of the curl. False where no face runs: then the ghost swims on. */
+  private show(b: Board): boolean {
+    const st = b.o.st, h = this.hands, to = b.side; if (b.mode !== 'ride' || st.amp < 0.4 || st.near < 2 || st.near > 60 || b.r < -15 || b.r > 2 || b.foam > 0.3 || b.nose.x * to < 0.1) return false;
+    const c = 0.2 * (SHOW - b.r) - 0.2 * b.climbing; h.follow = 7; h.low = false; h.lean = to * clamp(Math.sign(c) * Math.max(0.085, Math.abs(c)), -0.6, 0.6); return true; // never quite still: hands off, the board sinks to its own height
   }
   /** Degrees between the disc and the picture's nearest edge, 0 while it is inside. */
   private discOut(): number { const d = this.probe.copy(this.light.sunUp > this.light.moonUp ? this.light.sunDir : this.light.moonDir), l = this.lens, a = Math.atan2(d.z, d.x) - l.yaw, side = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3, half = Math.atan(Math.tan((l.fov * Math.PI) / 360) * l.aspect) * 57.3; return Math.max(0, side - half); }

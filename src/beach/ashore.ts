@@ -81,7 +81,7 @@ export class Ashore {
   /** Puts her into the rip, heading out; nobody steers yet. Returns the lens that follows her there. */
   private launch(m: Moment): Lens {
     const { board: b, world: w, sea } = m, p = this.goal, k = sea.lineOf(p.x, p.z); w.settle(p.x, p.z); b.place(p.x, k, sea.behind(p.z, sea.shape(p.x, k, b.o.sh)), L.speed, 0, 1); b.nose.x = Math.cos(p.yaw); b.nose.y = 0; b.nose.z = Math.sin(p.yaw); b.u = { x: b.nose.x * L.speed, y: 0, z: b.nose.z * L.speed };
-    b.deaf = true; this.game.asleep = this.set = false; m.seat = m.day = null; const n = new Lens(); n.calm = m.lens.calm; n.mode = m.lens.mode; n.aspect = m.lens.aspect; n.jump(); return n;
+    b.deaf = true; this.game.asleep = this.set = false; m.seat = m.day = null; const n = new Lens(); n.calm = m.lens.calm; n.mode = m.lens.mode; n.aspect = m.lens.aspect; n.land = m.lens.land; n.jump(); return n;
   }
 }
 /** So high into the sky that neither she nor the island is left in the picture. */

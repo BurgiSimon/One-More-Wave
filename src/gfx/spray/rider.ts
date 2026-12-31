@@ -58,14 +58,14 @@ export class RiderSpray {
 
   /** Water runs off the tail for a moment after she leaves the wave. */
   private drip(m: Moment, dt: number, much: number): void {
-    const b = m.board, t = this.t, r = t.rnd, v = b.v, n = this.trail.pour(150 * clamp01(this.wet / 0.4) * much, dt); for (let i = 0; i < n; i++) { const ago = this.trail.ago(i); t.drop(b.p.x - v.x * ago - b.nose.x * 0.8, b.p.y - v.y * ago, b.p.z - v.z * ago - b.nose.z * 0.8, v.x * 0.7 + t.around(), v.y * 0.75 - r(), v.z * 0.7 + t.around(), 0.05 + 0.1 * r(), r() < 0.6 ? STREAK : CLUSTER, 0.7, 0.8, -0.4, ago); }
+    const b = m.board, t = this.t, r = t.rnd, v = b.v, n = this.trail.pour(150 * clamp01(this.wet / 0.4) * much, dt); for (let i = 0; i < n; i++) { const ago = this.trail.ago(i); t.drop(b.p.x - v.x * ago - b.nose.x * 0.8, b.p.y - v.y * ago, b.p.z - v.z * ago - b.nose.z * 0.8, v.x * 0.7 + t.around(), v.y * 0.75 - r(), v.z * 0.7 + t.around(), 0.05 + 0.1 * r(), r() < 0.7 ? SPRINKLE : SINGLE, 0.7, 0.8, -0.4, ago); }
   }
 
   /** The drops of the burst off the top: up, over the crest, and back with the wind. */
   private offLip(m: Moment, dt: number, much: number): void {
     const b = m.board, t = this.t, r = t.rnd, { nose: q, v } = b, k = this.hard, side = b.railSide, right = this.right, n = this.burst.pour((S.lip.drops / S.lip.seconds) * k * much, dt), push = b.side; // the wave runs to `side`; the fan opens the other way too
     for (let i = 0; i < n; i++) { const ago = this.burst.ago(i), e = (this.step = (this.step + GOLDEN) % 1), a = lerp(-1, 1, r()), finger = 0.75 + 0.4 * noise1(a * 5 + this.left * 9, 33), high = lerp(S.lip.up[0]!, S.lip.up[1]!, k) * (0.08 + 0.92 * e) * finger;
-      t.drop(b.p.x - v.x * ago - q.x * 0.6 + a * 0.35, b.p.y - v.y * ago + 0.05, b.p.z - v.z * ago - q.z * 0.6 + right.z * side * 0.2, v.x * 0.35 + push * a * 2.2 * finger, high, -4.5 + 3.6 * e * k + right.z * side * 1.5, lerp(0.3, 0.2, e) * (0.7 + 0.6 * r()), r() < 0.93 ? STREAK : SINGLE, lerp(0.4, 0.95, e), 1, Math.max(0, b.p.y - 3), ago); }
+      t.drop(b.p.x - v.x * ago - q.x * 0.6 + a * 0.35, b.p.y - v.y * ago + 0.05, b.p.z - v.z * ago - q.z * 0.6 + right.z * side * 0.2, v.x * 0.35 + push * a * 2.2 * finger, high, -4.5 + 3.6 * e * k + right.z * side * 1.5, lerp(0.3, 0.2, e) * (0.7 + 0.6 * r()), r() < 0.8 ? SPRINKLE : r() < 0.7 ? STREAK : SINGLE, lerp(0.4, 0.95, e), 1, Math.max(0, b.p.y - 3), ago); }
   }
 
   /** Under water she is wrapped in bubbles; they rise until she does. */

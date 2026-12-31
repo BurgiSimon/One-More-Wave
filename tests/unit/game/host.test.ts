@@ -20,6 +20,9 @@ describe('the host', () => {
     const { game } = make(); expect(game.ghostly).toBe(true); expect(game.lens.mode).toBe('title'); expect(game.board.o.st.amp).toBeGreaterThan(0.35); expect(game.board.side).toBe(1);
     for (let i = 0; i < 240; i++) game.step(1 / 60); expect(game.clock.hour).toBe(17.15); expect(game.board.mode).not.toBe('under');
   });
+  test('behind the first title she tries nothing: in trim on the open face, ahead of the curl, deck up, for the whole loop', () => {
+    const game = new Game(SEA, 7), host = new Host(game, new Book()); host.begin(null, SEA.start); const b = game.board; for (let i = 0; i < 25 * 60; i++) { host.drive(1 / 60, () => {}); game.step(1 / 60); if (i < 240) continue; expect(b.mode).toBe('ride'); expect(b.low).toBeLessThan(0.05); expect(b.r).toBeGreaterThan(-4.5); expect(b.r).toBeLessThan(-1); expect(b.o.st.near).toBeGreaterThan(8); expect(Math.abs(b.lean)).toBeLessThan(0.45); }
+  });
   test('the next visit goes on with the evening of the last one', () => { const { game, book, host } = make(LAST); expect(game.clock.hour).toBe(19.3); expect(game.clock.bearing).toBe(-1.2); expect(book.list).toHaveLength(1); expect(game.board.side).toBe(-1); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); expect(host.now().rides).toEqual(LAST.rides); });
   test('a place far out is the same place in the sea nearby', () => { const { game } = make({ ...LAST, x: 1000 + 60 * SIZE, z: 300 - 41 * SIZE }); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); });
   test('a press takes the board without a jump', () => {

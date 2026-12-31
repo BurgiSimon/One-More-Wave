@@ -2,10 +2,12 @@
 // have to come in time. design/ux/screens-and-words.md, "Hints", the test below the table.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import data from '../../../data/words.json' with { type: 'json' };
+import { wrapAngle } from '../../../src/core/math.ts';
 import { keepIn, load } from '../../../src/core/store.ts';
 import { Game } from '../../../src/game/game.ts';
 import { Host } from '../../../src/game/host.ts';
 import type { Hands } from '../../../src/ride/board.ts';
+import { shortest } from '../../../src/sea/field.ts';
 import { Hints, Witness, type HintId } from '../../../src/ui/hints.ts';
 import { SEA } from '../../../src/world/layout.ts';
 
@@ -24,11 +26,20 @@ describe('press 4 s into the title', () => {
   test.each([1, 3])('the hint for the tube comes in time for the very first tube, sea %d', (seed) => {
     const { said, covered } = visit(seed, 4, 15, 2); expect(said.map((s) => s.id).slice(0, 2)).toEqual(['lean', 'tube']); expect(said[1]!.at).toBeLessThan(7.5); expect(covered).toBeGreaterThan(said[1]!.at + 2); expect(covered).toBeLessThan(14);
   });
-  test('hands off: after the wave 4 s of silence, then the sentence that explains the game', () => {
-    const { said, gone } = visit(1, 4, 40), after = said.filter((s) => s.at >= gone[0]!); expect(after[0]!.id).toBe('sun'); expect(after[0]!.at - gone[0]!).toBeCloseTo(data.hintTime.hush, 0); expect(said.length).toBe(3);
+  test('hands off: after the wave 4 s of silence, then what she can do on flat water, as the first word there', () => {
+    const { said, gone } = visit(1, 4, 40), after = said.filter((s) => s.at >= gone[0]!); expect(after[0]!.id).toBe('glide'); expect(after[0]!.at - gone[0]!).toBeGreaterThanOrEqual(data.hintTime.hush); expect(after[0]!.at - gone[0]!).toBeLessThan(data.hintWhen.glideOpen + 4); expect(said.length).toBe(3);
   });
 });
 
 test('a tube the ghost was in when somebody pressed teaches nobody: the hint for the tube is not lost', () => { for (const press of [17, 18, 19, 20]) expect(visit(1, press, 6.1).soon, `press at ${press} s`).toBe(false); });
 
 test('a push or a flight the ghost began teaches nobody either', () => { for (const press of [1, 2, 3, 4, 5, 6]) expect(visit(1, press, 1.2).known, `press at ${press} s`).toEqual([]); });
+
+describe('a beach with its fire is never passed over in silence', () => {
+  /** She comes toward a beach from the sea, `off` radians beside the straight way; seconds from the first sight of it within 250 m until it is spoken of, -1 for never. */
+  const approach = (name: string, off: number, hour: number): number => {
+    const g = new Game(SEA, 7), b = SEA.beaches.find((s) => s.name === name)!, w = new Witness(), h = new Hints(), to = b.yaw + off; g.flow.go('play'); g.ghostly = false; g.clock.hour = hour; g.start(b.x + 270 * Math.cos(to), b.z + 270 * Math.sin(to), to + Math.PI); w.rides = 1; let seen = 0, told = -1;
+    g.parts.push({ update(m) { const v = h.step(w.look(m), () => '', true, false); w.rides = Math.max(1, w.rides); if (told >= 0 || !m.flow.playing) return; if (v?.id === 'sand') told = seen; else if (w.beach() && !m.clock.carried) seen += m.dt; } }); for (let t = 0; t < 25 && told < 0; t += DT) { const { p, nose } = g.board, a = wrapAngle(Math.atan2(shortest(b.z - p.z), shortest(b.x - p.x)) - Math.atan2(nose.z, nose.x)); g.hands.lean = Math.abs(a) < 0.1 ? 0 : Math.sign(a); g.hands.low = false; g.step(DT); } return told;
+  };
+  test.each(SEA.beaches.map((b) => b.name))('%s, by day and by night', (name) => { for (const hour of [12, 18.4, 21]) for (const off of [-0.3, 0.3]) { keepIn(null); const kept = new Map<string, string>(); keepIn({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }); const s = approach(name, off, hour); expect(s, `${hour} h, ${off}`).toBeGreaterThanOrEqual(0); expect(s, `${hour} h, ${off}`).toBeLessThan(data.hintTime.stand + 2); } });
+});

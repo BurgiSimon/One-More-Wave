@@ -28,19 +28,21 @@ export interface Row {
   /** Left or right was asked for. */ move?(way: -1 | 1): void;
   /** Shows how things stand now. */ sync?(): void;
 }
-/** A row that does something, or leads to a page. */
-export function actionRow(words: string, act: (b: HTMLButtonElement) => void, leads = false): Row & { el: HTMLButtonElement } {
-  const el = button(words, act); el.classList.add('row'); if (leads) el.append(drawing('leads', '0 0 10 16', '<path d="M2 1.5 C 4.5 4 6.4 6 8.2 8 C 6.2 10.2 4.4 12.2 2 14.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')); return { el, hold: () => el };
+/** The quiet line under a row that says what it is for; the row that `holds` the focus is described by it. */
+function about(row: HTMLElement, holds: HTMLElement, words: string): HTMLElement { const e = make('span', 'about', words); e.id = fresh('about'); holds.setAttribute('aria-describedby', e.id); row.append(e); return e; }
+/** A row that does something, or leads to a page. `tells` says what for, where the words alone do not. */
+export function actionRow(words: string, act: (b: HTMLButtonElement) => void, leads = false, tells = ''): Row & { el: HTMLButtonElement } {
+  const el = button(words, act); el.classList.add('row'); if (leads) el.append(drawing('leads', '0 0 10 16', '<path d="M2 1.5 C 4.5 4 6.4 6 8.2 8 C 6.2 10.2 4.4 12.2 2 14.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')); if (tells) { el.setAttribute('aria-label', words); about(el, el, tells); } return { el, hold: () => el };
 }
 
-/** A name and two to four values, all to be seen; the one that holds is underlined. */
-export function choiceRow<T>(name: string, values: readonly (readonly [T, string])[], get: () => T, set: (v: T) => void): Row {
-  const id = fresh('choice'), label = make('span', 'name', name), group = make('div', 'values'), el = make('div', 'row choice', label, group); label.id = id; group.setAttribute('role', 'radiogroup'); group.setAttribute('aria-labelledby', id);
+/** A name and two to four values, all to be seen; the one that holds is underlined. A press beside the values takes the next one. `tells`: a line about the choice, or about the value that holds. */
+export function choiceRow<T>(name: string, values: readonly (readonly [T, string])[], get: () => T, set: (v: T) => void, tells?: (v: T) => string): Row {
+  const id = fresh('choice'), label = make('span', 'name', name), group = make('div', 'values'), el = make('div', 'row choice', label, group); label.id = id; group.setAttribute('role', 'radiogroup'); group.setAttribute('aria-labelledby', id); const line = tells ? about(el, group, '') : null;
   const marks = values.map(([v, words]) => { const b = make('button', 'value', make('span', 'words', words)); b.type = 'button'; b.setAttribute('role', 'radio'); b.addEventListener('click', (e) => { choose(e.detail === 0 && v === get() ? next(1, true) : v, b); }); group.append(b); return b; });
   const at = (): number => Math.max(0, values.findIndex(([v]) => v === get())), next = (way: number, round = false): T => { const n = values.length, i = at() + way; return values[round ? (i + n) % n : Math.min(n - 1, Math.max(0, i))]![0]; };
   const choose = (v: T, from?: HTMLElement): void => { if (v !== get()) { answer.tap(); set(v); } sync(); if (from || group.contains(document.activeElement)) marks[at()]!.focus(); };
-  const sync = (): void => { const i = at(); marks.forEach((b, k) => { b.setAttribute('aria-checked', String(k === i)); b.tabIndex = k === i ? 0 : -1; }); };
-  sync(); return { el, hold: () => marks[at()]!, move: (way) => choose(next(way)), sync };
+  const sync = (): void => { const i = at(); marks.forEach((b, k) => { b.setAttribute('aria-checked', String(k === i)); b.tabIndex = k === i ? 0 : -1; }); if (line) line.textContent = tells!(values[i]![0]); };
+  el.addEventListener('click', (e) => { if (!(e.target as Element).closest('button')) choose(next(1, true)); }); sync(); return { el, hold: () => marks[at()]!, move: (way) => choose(next(way)), sync };
 }
 
 /** A name, a line to drag along, and the value in words. Works in whole stops 0..`last`. */
@@ -58,15 +60,15 @@ export function sliderRow(o: Slide): Row {
   sync(); return { el, hold: () => thumb, move: (way) => go(o.get() + way), sync };
 }
 
-/** One page of the panel: its rows in order, the first one leads back. */
+/** One page of the panel: its rows in order. */
 export interface Page {
-  readonly name: string; readonly el: HTMLElement; /** What can be reached now, in order. */ rows(): readonly Row[];
+  readonly name: string; readonly el: HTMLElement; /** The row that leads back: the panel keeps it in reach, whatever is scrolled. */ readonly back?: Row; /** What can be reached now, in order. */ rows(): readonly Row[];
   /** Left and right, before a row hears of them; true when the page has used it. */ move?(way: -1 | 1): boolean;
   /** The row that has the focus when the page opens. */ first?(): Row | undefined; enter?(): void; leave?(): void;
 }
-/** A page of rows, in groups; a page further in has "Back" and its name on top. Rows are left out while `without` says so. */
+/** A page of rows, in groups; a page further in has its name on top, and "Back" as its first row. Rows are left out while `without` says so. */
 export function rowsPage(name: string, rows: readonly (Row | 'gap')[], without: (r: Row) => boolean = () => false): Page {
-  const el = make('div', 'page', ...(rows[0] !== 'gap' && rows[0]!.el.classList.contains('back') ? [rows[0]!.el, make('h2', '', name)] : [])), all = rows.filter((r): r is Row => r !== 'gap'); let near: HTMLElement | null = null; const parts: { el: HTMLElement; rows: Row[] }[] = [];
-  for (const r of rows) { if (r !== 'gap' && r.el.classList.contains('back')) continue; if (r === 'gap') { near = null; continue; } if (!near) { near = make('div', 'group'); parts.push({ el: near, rows: [] }); el.append(near); } near.append(r.el); parts.at(-1)!.rows.push(r); }
-  const shown = (): Row[] => all.filter((r) => !without(r)); return { name, el, rows: shown, enter() { const now = shown(); for (const r of all) { r.el.hidden = !now.includes(r); r.sync?.(); } for (const p of parts) p.el.hidden = !p.rows.some((r) => now.includes(r)); } };
+  const back = rows[0] !== 'gap' && rows[0]!.el.classList.contains('back') ? rows[0] : undefined, el = make('div', 'page', ...(back ? [make('h2', '', name)] : [])), all = rows.filter((r): r is Row => r !== 'gap'); let near: HTMLElement | null = null; const parts: { el: HTMLElement; rows: Row[] }[] = [];
+  for (const r of rows) { if (r === back) continue; if (r === 'gap') { near = null; continue; } if (!near) { near = make('div', 'group'); parts.push({ el: near, rows: [] }); el.append(near); } near.append(r.el); parts.at(-1)!.rows.push(r); }
+  const shown = (): Row[] => all.filter((r) => !without(r)); return { name, el, ...(back ? { back } : {}), rows: shown, enter() { const now = shown(); for (const r of all) { r.el.hidden = !now.includes(r); r.sync?.(); } for (const p of parts) p.el.hidden = !p.rows.some((r) => now.includes(r)); } };
 }

@@ -35,14 +35,15 @@ function begin(): void {
   const picture = new Picture(canvas, game.world.ground, small ? LIGHT : FINE, SEA.rips), { shared, view } = picture, input = new Input(canvas, settings), shelf = new Shelf(), sound = new Sound(audioContext, settings, { small }), governor = new Governor();
   const beach = new Beach(shared, game), places = new Places(shared, game.world) /* the same huts, palms and boats on every visit: they are how one finds the way */, life = new Life(shared, seed), surfer = new Surfer(shared), spray = new Spray(shared, 11, small ? 0.5 : 1), name = new Name(shared), shade = new Shade(view.renderer, shared, () => view.frame);
   const words = new Words(page, { settings, handLine: (id) => input.handLine(id), bright: shade.bright }), host = new Host(game, beach);
-  const screens = new Screens(page, { flow, settings, input, shelf, press: { paint, png, fileName, altText }, sound, hurry: () => beach.hurry(), hintsAgain: () => words.hintsAgain() });
+  const screens = new Screens(page, { flow, settings, input, shelf, press: { paint, png, fileName, altText }, sound, hurry: () => beach.hurry(), hintsAgain: () => words.hintsAgain(), menuTold: () => words.speaking === 'menu' });
   for (const p of [beach, places, life, surfer, name]) picture.world.add(p.group); view.scene.add(spray.group);
   game.parts.push(beach, places, life, surfer, spray, name, sound, screens, words, shade, picture); picture.listen(moment); // the picture is drawn last
 
   // --- how many pixels -------------------------------------------------------------------------------------------------------
   const LEVEL = 'omw.picture', kept = load(LEVEL, 1, (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < LEVELS.length ? v : null)); if (kept !== null && !manual) governor.level = kept; if (params.has('level')) governor.level = Math.min(LEVELS.length - 1, Math.max(0, num('level', 0) | 0));
   const fit = (): void => { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), most = small ? 1.5e6 : 2.6e6, { scale, samples, thin } = governor.now; picture.water.thin = thin; view.scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))) * scale; view.samples = Math.min(samples, small ? 2 : 4); picture.resize(w, h); game.lens.aspect = w / h; };
-  fit(); addEventListener('resize', fit); watchPicture(canvas, screens.el, (there) => { if (there) location.reload(); });
+  let shown = manual; /** Another window, or the phone turned: the very next picture has the new shape, with her in it, also while the sea stands still. */ const reshape = (): void => { fit(); if (!shown) return; game.lens.update(0, game.board, game.world.sea); moment.dt = 0; picture.update(moment); };
+  fit(); addEventListener('resize', reshape); watchPicture(canvas, screens.el, (there) => { if (there) location.reload(); });
 
   // --- the evening -----------------------------------------------------------------------------------------------------------
   const last = params.has('fresh') ? null : recall(); host.keeper.off = !manual && ['fresh', 'hour', 'at'].some((k) => params.has(k)); // a shared link with these never writes over somebody's evening
@@ -62,6 +63,6 @@ function begin(): void {
   });
   if (manual) return;
   let before = performance.now(); const loop = (now: number): void => { const ms = now - before; before = now; if (!flow.still && governor.note(ms)) { fit(); save(LEVEL, 1, governor.level); } step(Math.max(0, ms) / 1000); requestAnimationFrame(loop); };
-  void view.prepare().then(() => requestAnimationFrame((now) => { before = now; loop(now + 16); })); // the first evening on the page stays until everything can be drawn
+  void view.prepare().then(() => requestAnimationFrame((now) => { before = now; shown = true; loop(now + 16); })); // the first evening on the page stays until everything can be drawn
 }
 if (canDraw()) begin(); else noPicture(page);

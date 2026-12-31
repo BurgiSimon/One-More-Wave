@@ -23,6 +23,12 @@ const STRIDE = 20;
 const HELD = 5, ROUNDED = 2.8, MOST = Math.ceil((S.ahead[1]! - S.behind[1]!) / Math.min(...S.step)) + 3;
 /** Every thread, wisp and cloud repeats after this many metres and seconds, so the numbers stay small and nothing jumps. */
 export const ROUND = 96, LAP = 240;
+/** How often each picture fits into those metres: near her, and in the strip far away. There one sees 100 m of crest at once, so its numbers are whole ones without a common divisor: else it shows one tuft of spray, stamped five times side by side. */
+export const FITS = { near: { bend: 8, fine: 16, wisp: 6, puff: 12, small: 32 }, far: { bend: 7, fine: 17, wisp: 5, puff: 11, small: 31 } } as const;
+/** The far strip says so by a sheet that is no whole number. */
+const AFAR = 0.25;
+/** x along the crest, as one of these pictures reads it. */
+const at = (k: keyof typeof FITS.near): string => `x * (afar ? ${(FITS.far[k] / ROUND).toFixed(8)} : ${(FITS.near[k] / ROUND).toFixed(8)})`;
 
 // Where the highest water of a wave rests, for every moment of breaking and every kind of wave; smoothed, because the top of a throwing wave is long and flat.
 const PHASE_STEPS = 71, KINDS = 5;
@@ -54,16 +60,16 @@ const SHARED = 16;
 /** One kind of strip: so many sheets of so many rows. */
 class Strip {
   readonly geometry = new InstancedBufferGeometry(); readonly most: number; n = 0; readonly data: Float32Array; private readonly buffer: InstancedInterleavedBuffer;
-  constructor(most: number, sheets: number, rows: number) {
+  constructor(most: number, sheets: number, rows: number, first = 0) {
     this.most = most; this.data = new Float32Array(most * STRIDE); this.buffer = new InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buffer.setUsage(DynamicDrawUsage);
-    const at: number[] = [], index: number[] = []; for (let s = 0; s < sheets; s++) for (let r = 0; r <= rows; r++) { const v = (r / rows) ** 1.25, o = at.length / 3; at.push(0, v, s, 1, v, s); if (r < rows) index.push(o, o + 1, o + 3, o, o + 3, o + 2); }
+    const at: number[] = [], index: number[] = []; for (let s = 0; s < sheets; s++) for (let r = 0; r <= rows; r++) { const v = (r / rows) ** 1.25, o = at.length / 3; at.push(0, v, first + s, 1, v, first + s); if (r < rows) index.push(o, o + 1, o + 3, o, o + 3, o + 2); }
     const g = this.geometry; g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(index); ['aA', 'aB', 'aC', 'aD', 'aE'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.buffer, 4, i * 4))); g.instanceCount = 0;
   }
   send(): void { this.geometry.instanceCount = this.n; if (!this.n) return; const b = this.buffer; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * STRIDE); b.needsUpdate = true; }
 }
 
 export class Veil {
-  readonly near = new Strip(SPRAY.veil.places[0]!, 3, 9); readonly far = new Strip(SPRAY.veil.places[1]!, 1, 4);
+  readonly near = new Strip(SPRAY.veil.places[0]!, 3, 9); readonly far = new Strip(SPRAY.veil.places[1]!, 1, 4, AFAR);
   private readonly st = lineState(); private readonly sh = lineShape(); private readonly p = vec(); private readonly end = new Float32Array(HELD); private readonly row = new Float64Array(HELD * MOST); private readonly flat = new Float64Array(MOST);
 
   /** Lays the strips along every crest that breaks within reach. */
@@ -112,29 +118,31 @@ export class Veil {
 
 export const VEIL_VERTEX = SPRAY_LIGHT + /* glsl */ `
 in vec4 aA, aB, aC, aD, aE; uniform sampler2D uWeave; uniform float uBlow; uniform vec4 uVeil; uniform vec2 uNearFade; // uVeil: seconds from the crest to the end, metres back, drift along the wave, how solid
-out vec4 vAt, vHow; out vec3 vLight, vShade; out vec4 vFace; out float vFront;
+out vec4 vAt, vHow; out vec3 vLight, vShade; out vec4 vFace; out float vFront, vRim;
 vec3 blown(vec3 base, vec2 back, float x, float v, float high, float sheet, out float gust) {
   float t = uBlow - v * uVeil.x; vec2 q = vec2(x / 24., t / 5.) + sheet * vec2(.37, .61); gust = smoothstep(.22, .78, textureLod(uWeave, q, 2.).b); float wide = textureLod(uWeave, vec2(x / 48., t / 12.) + .31 + sheet * .23, 3.).b - .5;
-  high *= mix(.80, 1.20, textureLod(uWeave, vec2(x / 16., t / 3.2) + sheet * .29, 2.).g); float h = high * (sheet < .5 ? 1. : sheet < 1.5 ? .66 : 1.32) * mix(.50, 1.22, gust), l = uVeil.y * (sheet < .5 ? 1. : sheet < 1.5 ? 1.22 : .80) * mix(.75, 1.15, gust) * (.45 + .25 * high);
+  high *= mix(.80, 1.20, textureLod(uWeave, vec2(x / 16., t / 3.2) + sheet * .29, 2.).g); float h = high * (sheet < .5 ? 1. : sheet < 1.5 ? .66 : 1.75) * mix(.50, 1.22, gust), l = uVeil.y * (sheet < .5 ? 1. : sheet < 1.5 ? 1.22 : .52) * mix(.75, 1.15, gust) * (.45 + .25 * high);
   return base + vec3(back.x, 0., back.y) * l * v * (.52 + .48 * v) + vec3(back.y, 0., -back.x) * v * (uVeil.z * aD.z + 2.4 * wide * v) + vec3(0., h * v * (1.95 - .95 * v), 0.);
 }
 void main() {
-  float f = position.x, v = position.y, sheet = position.z, x = aC.x + aC.y * f, high = mix(aC.z, aC.w, f), much = mix(aA.w, aB.w, f), gust, g2; vec3 base = mix(aA.xyz, aB.xyz, f);
-  vec3 along = vec3(mix(aE.x, aE.z, f), 0., mix(aE.y, aE.w, f)), p = blown(base, aD.xy, x, v, high, sheet, gust), q = blown(base, aD.xy, x, v + .05, high, sheet, g2) - blown(base, aD.xy, x, v - .05, high, sheet, g2), r = blown(base + along, aD.xy, x + 1., v, high, sheet, g2) - blown(base - along, aD.xy, x - 1., v, high, sheet, g2), N = normalize(cross(r, q)), toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist;
-  float back = before(-V); vFace = vec4(toEye, dot(N, V)); vFront = dot(normalize(cross(along, vec3(aD.x, 1.4 * high / (.45 + .25 * high) * .4, aD.y))), V); // seen along its own plane a sheet would close up to a line: the fragment fades it there
-  float alpha = much * uVeil.w * (sheet < .5 ? 1. : sheet < 1.5 ? .85 : .55) * smoothstep(uNearFade.x + .6, uNearFade.y * 2.4, dist) * mix(1., .62, uNight) * mix(.86, 1., back);
+  // the third sheet is a row of plumes, one for each piece, that turn to the eye: who looks along the crest sees the other two from their edge
+  float plume = step(1.5, position.z), across = position.x * 2. - 1., f = mix(position.x, .5, plume), v = position.y, sheet = position.z, x = aC.x + aC.y * f, high = mix(aC.z, aC.w, f), much = mix(aA.w, aB.w, f), gust, g2; vec3 base = mix(aA.xyz, aB.xyz, f);
+  vec3 along = vec3(mix(aE.x, aE.z, f), 0., mix(aE.y, aE.w, f)), p = blown(base, aD.xy, x, v, high, sheet, gust), q = blown(base, aD.xy, x, v + mix(.05, .14, plume), high, sheet, g2) - blown(base, aD.xy, x, v - .05 + .05 * plume, high, sheet, g2), r = blown(base + along, aD.xy, x + 1., v, high, sheet, g2) - blown(base - along, aD.xy, x - 1., v, high, sheet, g2), N = normalize(cross(r, q)), toEye = uEye - p; float dist = length(toEye); vec3 V = toEye / dist; float slant = 1. - smoothstep(.10, .55, abs(dot(N, V)));
+  float own = 1.; if (plume > .5) { vec2 die = vec2(hash(vec2(aC.x, 3.)), hash(vec2(aC.x, 8.))); if (die.x < .40) { gl_Position = vec4(2., 2., 2., 1.); return; } die.x = (die.x - .40) / .60; vec3 way = normalize(vec3(aD.x, 1.6, aD.y)), side = cross(normalize(uEye - base), way), rise = normalize(way - V * dot(way, V) + 1e-5); float wide = sqrt(aC.y) * (.15 + (1.5 + 1.1 * die.x) * sqrt(v)), flat1 = length(side); p += side / max(flat1, .05) * across * wide + vec3(0., high * v * (die.y - .4) * .7 - .25, 0.); x += across * wide + 17. * die.x; own = smoothstep(.10, .40, flat1) * smoothstep(.25, .75, dot(normalize(q), rise)) * mix(.45, 1.45, die.x) * smoothstep(4., 11., length(toEye)); N = V; toEye = uEye - p; } vRim = plume * across; // three pieces in five have one, some stand high, some low; where the next row no longer climbs in the picture it would fold over: there it is gone
+  float back = before(-V); vFace = vec4(toEye, dot(N, V)); vFront = mix(dot(normalize(cross(along, vec3(aD.x, 1.4 * high / (.45 + .25 * high) * .4, aD.y))), V), 1., plume); // seen along its own plane a sheet would close up to a line: the fragment fades it there
+  float alpha = much * uVeil.w * (sheet < .5 ? 1. : sheet < 1.5 ? .85 : mix(.40, 1.45, slant) * own) * smoothstep(uNearFade.x + .6, uNearFade.y * 2.4, dist) * mix(1., .62, uNight) * mix(.86, 1., back);
   vAt = vec4(x, uBlow - v * uVeil.x, v, sheet); vHow = vec4(alpha, gust, smoothstep(26., 110., dist), aD.w);
   vec3 bright = brightSpray(back), dark = darkSpray(back); vLight = airy(bright, toEye, 900.); vShade = airy(mix(dark, bright, .35 + .3 * back), toEye, 900.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 export const VEIL_FRAGMENT = /* glsl */ `
-uniform sampler2D uWeave; in vec4 vAt, vHow; in vec3 vLight, vShade; in vec4 vFace; in float vFront;
+uniform sampler2D uWeave; in vec4 vAt, vHow; in vec3 vLight, vShade; in vec4 vFace; in float vFront, vRim;
 void main() {
-  float x = vAt.x, t = vAt.y, v = vAt.z; vec2 off = vAt.w * vec2(.29, .43) + vHow.w; if (vHow.x < .003) discard;
-  float bend = texture(uWeave, vec2(x / 12., t / 2.5) + off).b - .5; x += bend * 3. * v; // the further it flies, the more the threads wander
-  float fine = texture(uWeave, vec2(x / 6., t / 2.5) + off).r, wisp = texture(uWeave, vec2(x / 16., t / 1.6) + off * 1.7).g; vec4 puff = texture(uWeave, vec2(x / 8., t / 2.) + off * 2.3), small = texture(uWeave, vec2(x / 3., t / 1.5) + off * 3.1);
+  bool afar = fract(vAt.w + .1) > .2; float x = vAt.x, t = vAt.y, v = vAt.z; vec2 off = vAt.w * vec2(.29, .43) + vHow.w; if (vHow.x < .003) discard;
+  float bend = texture(uWeave, vec2(${at('bend')}, t / 2.5) + off).b - .5; x += bend * 3. * v; // the further it flies, the more the threads wander
+  float fine = texture(uWeave, vec2(${at('fine')}, t / 2.5) + off).r, wisp = texture(uWeave, vec2(${at('wisp')}, t / 1.6) + off * 1.7).g; vec4 puff = texture(uWeave, vec2(${at('puff')}, t / 2.) + off * 2.3), small = texture(uWeave, vec2(${at('small')}, t / 1.5) + off * 3.1);
   float body = wisp * .42 + puff.b * .46 + mix(fine * .6 + small.b * .4, fine, vHow.z) * .12, cut = mix(.10, .60, pow(v, .8)) - .26 * (vHow.y - .5);
-  float a = smoothstep(cut, cut + mix(.55, .40, v), body) * smoothstep(0., .04, v) * pow(1. - v, 1.1) * smoothstep(1., .50, v + .22 * (.5 - wisp)) * (.94 + .16 * fine) + small.a * .5 * smoothstep(.1, .4, v) * smoothstep(1., .5, v) * smoothstep(cut - .12, cut + .1, body) * (1. - vHow.z); 
+  float a = smoothstep(cut, cut + mix(.55, .40, v), body) * smoothstep(0., .04, v) * pow(1. - v, 1.1) * smoothstep(1., .50, v + (vAt.w > 1.5 ? .70 : .22) * (.5 - wisp) + .3 * vRim * vRim) * (.94 + .16 * fine) + small.a * .5 * smoothstep(.1, .4, v) * smoothstep(1., .5, v + .4 * vRim * vRim) * smoothstep(cut - .12, cut + .1, body) * (1. - vHow.z);
   // where the sheet folds over it is seen from its edge: by its smooth slope it thins out toward the fold, what lies past the fold is not drawn, and by the slope of the triangle itself nothing is left on it
-  float edge = abs(dot(normalize(cross(dFdx(vFace.xyz), dFdy(vFace.xyz)) + 1e-9), normalize(vFace.xyz))); a = min(a * vHow.x * smoothstep(.03, .60, vFace.w * clamp(vFront * 7., -1., 1.)) * smoothstep(.02, .20, edge), .85); if (a < .003) discard;
+  float edge = vAt.w > 1.5 ? 1. : abs(dot(normalize(cross(dFdx(vFace.xyz), dFdy(vFace.xyz)) + 1e-9), normalize(vFace.xyz))); a = min(a * vHow.x * (1. - vRim * vRim) * (1. - vRim * vRim) * smoothstep(.03, .60, vFace.w * clamp(vFront * 7., -1., 1.)) * smoothstep(.02, .20, edge), .85); if (a < .003) discard;
   outColor = vec4(mix(vShade, vLight, smoothstep(.22, .72, puff.b * .60 + fine * .12 + wisp * .28 + .10 * (1. - v)) + small.a * .3), a);
 }`;

@@ -17,7 +17,7 @@ import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './th
 
 const S = SPRAY;
 /** 0..1: the thrown sheet is drawn down on the water. The same sums as LANDED in src/gfx/water.ts. */
-export const landed = (phase: number, hollow: number): number => smooth(2.5, 3.7, phase) * smooth(4.3, 4.02, phase) * smooth(0.35, 0.6, hollow);
+export const landed = (phase: number, hollow: number): number => smooth(2.5, 3.7, phase) * smooth(4.68, 4.46, phase) * smooth(0.35, 0.6, hollow);
 /** What one curl remembers between two pictures. */
 class Curl {
   readonly feather = new Tap(); readonly plume = new Tap(); readonly smoke = new Tap(); readonly fringe = new Tap(); readonly curtain = new Tap(); readonly inner = new Tap(); readonly haze = new Tap(); readonly wall = new Tap(); readonly crown = new Tap(); readonly tumble = new Tap(); readonly dust = new Tap(); readonly spitDrops = new Tap(); readonly spitMist = new Tap();
@@ -30,18 +30,18 @@ const stout = (amp: number): number => amp ** (amp > 1 ? 0.75 : 0.5);
 
 export class WaveSpray {
   private readonly t: Thrower; private readonly curls = new WeakMap<Break, { r: Curl; l: Curl }>(); private readonly o = spot();
-  /** Seconds she has been in the tube. */ private inside = 0; /** She sees this curl from inside. */ private within = false;
+  /** Seconds she has been in the tube. */ private inside = 0; /** She sees this curl from inside. */ private within = false; /** Where the eye stands and looks; the way of the curl at hand past it, and how far behind it nobody looks. */ private readonly eye = { x: 0, z: 0, ax: 1, az: 0, by: 0, far: 5 };
   constructor(t: Thrower) { this.t = t; }
 
   /** True when she comes out of a tube after a second or more: then it breathes out behind her, in the picture as in the sound. */
   private leaves(m: Moment, dt: number): boolean { let out = false; for (const { e } of m.events) if (e === 'tubeIn') this.inside = 0; else if (e === 'tubeOut') { out ||= this.inside >= S.spit.after && m.board.mode === 'ride'; this.inside = 0; } if (m.board.cover > 0.5) this.inside += dt; return out; }
 
   update(m: Moment, dt: number, much: number): void {
-    const { sea } = m, eye = m.lens.eye, end = S.reach.end, she = m.board, out = this.leaves(m, dt);
+    const { sea } = m, { eye, yaw } = m.lens, end = S.reach.end, she = m.board, out = this.leaves(m, dt); this.eye.x = eye.x; this.eye.z = eye.z; this.eye.ax = Math.cos(yaw); this.eye.az = Math.sin(yaw);
     for (const b of sea.breaks) {
       if (!b.born && Math.max(b.powerL, b.powerR) < 0.3) continue;
       for (let side = 1; side >= -1; side -= 2) {
-        const right = side > 0, x = right ? b.xr : b.xl, z = sea.crestZ(b.line, x), power = (right ? b.powerR : b.powerL) * Math.min(1.1, b.size), g = Math.max(1, right ? b.sizeR : b.sizeL), away = Math.hypot(x - eye.x, z - eye.z) / Math.sqrt(g); if (power < 0.3 || away > end) continue;
+        const right = side > 0, x = right ? b.xr : b.xl, z = sea.crestZ(b.line, x), power = (right ? b.powerR : b.powerL) * Math.min(1.1, b.size), g = Math.max(1, right ? b.sizeR : b.sizeL), away = Math.hypot(x - eye.x, z - eye.z) / Math.sqrt(g); if (power < 0.3 || away > end) continue; this.eye.by = (z - eye.z) * this.eye.az; this.eye.far = 5 * g;
         let two = this.curls.get(b); if (!two) { two = { r: new Curl(this.t.in(S.spit.every)), l: new Curl(this.t.in(S.spit.every)) }; this.curls.set(b, two); }
         const c = right ? two.r : two.l, hers = b === she.o.st.brk && side === she.side; this.within = hers && she.cover > 0.1; if (out && hers) c.wait = 0; const hollow = right ? b.hollowR : b.hollowL, run = right ? b.vr : b.vl, fade = 1 - smooth(end * 0.75, end, away), coarse = smooth(S.reach.fine, S.reach.coarse, away);
         // a point break has one curl; the other end stays where it is and only crumbles
@@ -111,7 +111,7 @@ export class WaveSpray {
   }
   /** Blows mist and drops out of the tube along the wave. `x`: a few metres inside the mouth. The hollow is about 4.5 m wide and 2.6 m high there. */
   spit(sea: Sea, b: Break, side: number, x: number, run: number, k: number, dt: number, puffs: Tap, drips: Tap): void {
-    const { t, o } = this, r = t.rnd; if (!this.look(sea, b, x, -2.5)) return; const amp = o.st.amp, wide = stout(amp), quick = S.spit.speed * Math.sqrt(Math.max(1, amp)), z = sea.crestZ(b.line, x) - 3 * amp, y = 2 * amp; let n = puffs.pour(S.spit.mist * k, dt);
+    const { t, o } = this, r = t.rnd; this.at(sea, b, x, -2.5); /* also behind the eye: it blows past it */ if (o.st.brk !== b || o.st.amp <= 0.25) return; const amp = o.st.amp, wide = stout(amp), quick = S.spit.speed * Math.sqrt(Math.max(1, amp)), z = sea.crestZ(b.line, x) - 3 * amp, y = 2 * amp; let n = puffs.pour(S.spit.mist * k, dt);
     for (let i = 0; i < n; i++) { const ago = puffs.ago(i), a = r() * 6.283, q = Math.sqrt(r()), v = run + quick * (0.65 + 0.5 * r()); t.puff(x - side * run * ago, y + Math.sin(a) * q * 0.9 * amp, z + CELERITY * ago + Math.cos(a) * q * 1.5 * amp, side * v, 0.6 * Math.sin(a) + 0.5 * r(), -CELERITY + Math.cos(a) * 1.2, wide * (0.35 + 0.5 * r()), 1, 0.85, 0.75 + 0.6 * r(), 0.4, -0.4, ago, 0.6); }
     n = drips.pour(S.spit.rate * k, dt);
     for (let i = 0; i < n; i++) { const ago = drips.ago(i), v = run + quick * (0.7 + 0.6 * r()); for (let j = 0; j < 3; j++) { const a = r() * 6.283, q = Math.sqrt(r()); t.drop(x - side * run * ago, y + Math.sin(a) * q * 1.1 * amp, z + CELERITY * ago + Math.cos(a) * q * 1.8 * amp, side * v, 1.4 + 2.2 * r() + Math.sin(a), -CELERITY + Math.cos(a) * 2, 0.08 + 0.15 * r(), r() < 0.8 ? SPRINKLE : CLUSTER, 0.55 + 0.35 * r(), 0.7, -0.4, ago, 0.4); } }
@@ -120,16 +120,18 @@ export class WaveSpray {
   /** Is the crest at x ready to feather? One place in every few metres long before the rest. */
   private ripe(x: number, line: number, phase: number): number {
     const i = Math.floor(x / S.feather.apart), at = (i + 0.2 + 0.6 * hash2(i, line, 13)) * S.feather.apart, wide = 0.8 + 1.5 * hash2(i, line, 14), here = (0.5 + 0.5 * hash2(i, line, 15)) * Math.exp(-(((x - at) / wide) ** 2));
-    return Math.max(smooth(0.42, 0.95, phase) * Math.max(here, 0.05), smooth(1.3, 1.95, phase));
+    return Math.max(smooth(0.3, 0.95, phase) * Math.max(here, 0.12), smooth(1.3, 1.95, phase));
   }
   /** Looks for a place on the crest that feathers now; NaN when there is none, which costs next to nothing. */
-  private ready(b: Break, side: number, cx: number, hollow: number, g: number): number { const r = this.t.rnd; for (let i = 0; i < 5; i++) { const d = lerp(-1.5, 22, r() ** 1.1), x = cx + side * d * g; if (r() < this.ripe(x, b.line, phaseAt(d, hollow))) return x; } return NaN; }
+  private ready(b: Break, side: number, cx: number, hollow: number, g: number): number { const r = this.t.rnd; for (let i = 0; i < 5; i++) { const d = lerp(-1.5, 30, r() ** 1.1), x = cx + side * d * g; if (r() < this.ripe(x, b.line, phaseAt(d, hollow))) return x; } return NaN; }
   /** The spot that stands against the sky for an eye low on the beach side, `up` metres of rest behind it. False when nothing breaks there. */
-  private crest(sea: Sea, b: Break, x: number, up: number): boolean { const { o } = this; sea.at(x, b.line, 6, o); if (o.st.brk !== b || o.st.amp < 0.3) return false; const top = lerp(3.2, 8, smooth(1.1, 2.1, o.st.phase) * o.st.hollow), s = o.st.amp > 1 ? sea.sOf(top + up, o.st, o.sh) : top * grown(o.st.amp, o.st.phase) + up; if (Math.abs(s - 6) > 0.5) sea.at(x, b.line, s, o); return true; }
+  private crest(sea: Sea, b: Break, x: number, up: number): boolean { const { o } = this; if (this.unseen(x)) return false; sea.at(x, b.line, 6, o); if (o.st.brk !== b || o.st.amp < 0.3) return false; const top = lerp(3.2, 8, smooth(1.1, 2.1, o.st.phase) * o.st.hollow), s = o.st.amp > 1 ? sea.sOf(top + up, o.st, o.sh) : top * grown(o.st.amp, o.st.phase) + up; if (Math.abs(s - 6) > 0.5) sea.at(x, b.line, s, o); const lean = 0.7 * o.st.amp * smooth(0.4, 0.95, o.st.phase) * smooth(2.7, 1.1, o.st.phase); /* the lip as the water draws it */ o.p.x -= o.sh.sx * lean; o.p.z -= o.sh.sz * lean; return true; }
+  /** Behind the eye: what is thrown there nobody sees. */
+  private unseen(x: number): boolean { const e = this.eye; return (x - e.x) * e.ax + e.by < -e.far; }
   /** Reads the sea `r` metres behind the crest, as counted on a wave of size 1. */
   private at(sea: Sea, b: Break, x: number, r: number): void { const { o } = this; let s = r; if (b.size > 1) { sea.shape(x, b.line, o.sh); sea.state(x, b.line, o.sh.c, o.st); s = sea.sOf(r, o.st, o.sh); } sea.at(x, b.line, s, o); }
-  private look(sea: Sea, b: Break, x: number, r: number): boolean { this.at(sea, b, x, r); return this.o.st.brk === b && this.o.st.amp > 0.25; }
-  private lip(sea: Sea, b: Break, x: number): boolean { sea.atLip(x, b.line, this.o); return this.o.st.brk === b && this.o.st.amp > 0.25; }
+  private look(sea: Sea, b: Break, x: number, r: number): boolean { if (this.unseen(x)) return false; this.at(sea, b, x, r); return this.o.st.brk === b && this.o.st.amp > 0.25; }
+  private lip(sea: Sea, b: Break, x: number): boolean { if (this.unseen(x)) return false; sea.atLip(x, b.line, this.o); return this.o.st.brk === b && this.o.st.amp > 0.25; }
   /** A place on the front of the white water; on a crumbling wave the front works its way down the face. `high`: how often it is the upper edge. */
-  private front(sea: Sea, b: Break, x: number, high: number): boolean { const { o, t } = this; this.at(sea, b, x, t.rnd() < high ? lerp(-3, 7, t.rnd()) : lerp(-11, -2, t.rnd())); if (o.st.brk !== b || o.st.amp < 0.25) return false; return o.white > 0.35 || (o.st.phase > 1.8 && t.rnd() < 0.25); }
+  private front(sea: Sea, b: Break, x: number, high: number): boolean { const { o, t } = this; if (this.unseen(x)) return false; this.at(sea, b, x, t.rnd() < high ? lerp(-3, 7, t.rnd()) : lerp(-11, -2, t.rnd())); if (o.st.brk !== b || o.st.amp < 0.25) return false; return o.white > 0.35 || (o.st.phase > 1.8 && t.rnd() < 0.25); }
 }
