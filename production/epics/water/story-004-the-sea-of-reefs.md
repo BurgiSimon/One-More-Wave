@@ -15,7 +15,7 @@
 
 ## Acceptance Criteria
 - [ ] Median wait under 12 s, worst under 25 s, from random spots
-- [ ] Every reef ridden by a bot both ways it runs
+- [x] Every reef ridden by a bot both ways it runs: 50 of 50 edges, median ride 35 s, none too short or stuck (`node tools/probe/reefs.mjs`, 31 December, commit 4f097fb)
 
 ## Files
 - `data/sea.json`
