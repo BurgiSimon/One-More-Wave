@@ -22,7 +22,7 @@ import { land } from './land.ts';
 import { boat, BOAT_LAMP, boulder, buoy } from './made.ts';
 import { solid } from './paint.ts';
 import { Casts } from './shade.ts';
-import { Shape } from './shape.ts';
+import { Shape } from '../gfx/shape.ts';
 import { Lane, Piles, Surf } from './shore.ts';
 import { furnish, pier, type Lights } from './sites.ts';
 import { Tide, TIDES } from './tide.ts';

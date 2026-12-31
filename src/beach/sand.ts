@@ -8,7 +8,7 @@ import { clamp, smooth } from '../core/math.ts';
 import { makeRng } from '../core/rng.ts';
 import { SKY_READ } from '../gfx/chunks.ts';
 import type { Shared } from '../gfx/shared.ts';
-import { TONE } from '../places/tone.ts';
+import { TONE } from '../gfx/tone.ts';
 import type { World } from '../world/world.ts';
 import { DOWN, PERIOD, TONGUES, UP } from '../sea/runup.ts';
 import { sandAt, type Spot } from './spot.ts';

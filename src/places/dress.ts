@@ -7,7 +7,7 @@ import { clamp01, lerp, TAU } from '../core/math.ts';
 import { between, hash2, type Rng } from '../core/rng.ts';
 import type { Floor } from './floor.ts';
 import { BOARDS, pole, POLE } from './huts.ts';
-import { KIND, type More, type P3, type Paint, type Shape } from './shape.ts';
+import { KIND, type More, type P3, type Paint, type Shape } from '../gfx/shape.ts';
 
 const at = (x: number, y: number, z: number): P3 => ({ x, y, z });
 /** Colours of painted and woven things, linear: faded, never white, never vermilion (art bible 1). */
@@ -44,20 +44,6 @@ export function nets(s: Shape, rng: Rng, long: number): void { const H = 2.1, ha
 
 /** A round roof of grass on one post, and a bench under it. */
 export function sunshade(s: Shape): void { const H = 2.25, R = 1.9, n = 9; pole(s, at(0, -0.5, 0), at(0, H + 0.8, 0), 0.09); for (let k = 0; k < n; k++) { const p = (j: number, r: number, y: number): P3 => at(Math.cos((j / n) * TAU) * r, y, Math.sin((j / n) * TAU) * r), w = (TAU * R) / n; s.plate(p(k, 0.04, H + 0.95), p(k + 1, 0.04, H + 0.95), p(k + 1, R, H - 0.1), p(k, R, H - 0.1), REEDS, [[k * w, 0, 2.1, 0], [k * w + w, 0, 2.1, 0], [k * w + w, 2.1, 0, 0], [k * w, 2.1, 0, 0]]); } s.box(0.9, 0.42, 0, 0.2, 0.04, 0.9, BOARDS); for (const z of [-0.7, 0.7]) s.plate(at(0.9, -0.2, z - 0.12), at(0.9, -0.2, z + 0.12), at(0.9, 0.4, z + 0.12), at(0.9, 0.4, z - 0.12), POLE); }
-/** Old wood, linear: greyer and darker than any sand. */
-const DRIFT: Paint = [0.275, 0.245, 0.225, KIND.drift], SPLIT: Paint = [0.40, 0.33, 0.26, KIND.drift];
-/** Length and thickness of such a trunk at size 1, metres. */
-export const TRUNK = { long: 5.2, thick: 0.42 };
-/** A trunk the sea has left, half sunk in the sand, `long` metres along x and `r` thick at the root: knotted, never evenly tapered, all its branches broken off short. `forked`: a crown of two limbs without a root. */
-export function driftwood(s: Shape, rng: Rng, long: number, r: number, forked: boolean): void {
-  const bow = (rng() < 0.5 ? -1 : 1) * between(rng, 0.10, 0.16), F = [0, 0.09, 0.27, 0.44, 0.62, 0.86, 1], R = forked ? [0.74, 0.9, 0.78, 0.98, 0.70, 0.54, 0.22] : [1.3, 1.02, 0.84, 1.0, 0.76, 0.70, 0.26], p = (f: number): P3 => at((f - 0.5) * long, r * (0.52 + 0.30 * Math.sin(f * 7 + 1)), long * bow * Math.sin(f * 3.4 + 0.3)), my = (at0: number, l: number) => (f: number): More => [at0 + f * l, 0, 0, 0];
-  s.tube(F.map((f, i) => ({ p: p(f), r: r * R[i]! * between(rng, 0.92, 1.08), paint: DRIFT })), 7, my(0, long));
-  /** A piece of branch or root: `out` metres from `q`, `wide` at its foot, blunt where it broke. */
-  const stub = (q: P3, dx: number, dy: number, dz: number, out: number, wide: number, tip = 0.62): void => { const l = Math.hypot(dx, dy, dz), e = (f: number, lift: number): P3 => at(q.x + (dx / l) * out * f, q.y + (dy / l) * out * f + lift, q.z + (dz / l) * out * f); s.tube([{ p: e(0, 0), r: wide, paint: DRIFT }, { p: e(0.6, 0.05 * out), r: wide * (tip + 0.12), paint: DRIFT }, { p: e(1, 0), r: wide * tip, paint: SPLIT }], 5, my(q.x, out)); };
-  if (forked) { const q = p(0.42), w = -Math.sign(bow); stub(q, 0.8, 0.22, 0.62 * w, long * 0.40, r * 0.72, 0.5); stub(p(0.7), -0.1, 0.9, 0.5 * -w, r * 1.5, r * 0.36); stub(p(0.05), -0.7, 0.45, 0.5 * w, r * 1.1, r * 0.5); return; }
-  for (let k = 0; k < 5; k++) { const a = -0.35 + (k / 4) * (Math.PI + 0.7) + between(rng, -0.2, 0.2), c = Math.cos(a), n = Math.sin(a), q = p(0.02); stub(at(q.x, q.y + n * r * 0.55, q.z + c * r * 0.55), -0.55, n, c, r * between(rng, 1.0, 1.7), r * between(rng, 0.36, 0.52)); }
-  stub(p(0.42), 0.45, 0.9, 0.35 * Math.sign(bow), r * between(rng, 1.7, 2.2), r * 0.40); stub(p(0.66), 0.7, 0.75, -0.5 * Math.sign(bow), r * between(rng, 1.3, 1.8), r * 0.34);
-}
 /** Old mooring posts in a row along x, each leaning its own way, a slack rope between them; `ground` is the height of the sand at x. */
 export function posts(s: Shape, rng: Rng, n: number, apart: number, ground: (x: number) => number): void { let was: P3 | null = null; for (let k = 0; k < n; k++) { const x = k * apart, y = ground(x), tall = between(rng, 1.0, 1.7), top = at(x + between(rng, -0.18, 0.18), y + tall, between(rng, -0.2, 0.2)); pole(s, at(x, y - 0.8, 0), top, 0.13, BLEACHED); const tie = at(top.x, top.y - 0.22, top.z); if (was) for (let i = 0; i < 4; i++) { const p = (f: number, d: number): P3 => at(lerp(was!.x, tie.x, f), lerp(was!.y, tie.y, f) - 2.2 * f * (1 - f) + d, lerp(was!.z, tie.z, f)); s.plate(p(i / 4, 0), p((i + 1) / 4, 0), p((i + 1) / 4, -0.06), p(i / 4, -0.06), POLE); } was = tie; } }
 

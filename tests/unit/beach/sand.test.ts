@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { Sand } from '../../../src/beach/sand.ts';
 import { Shared } from '../../../src/gfx/shared.ts';
 import { solid } from '../../../src/places/paint.ts';
-import { TONE } from '../../../src/places/tone.ts';
+import { TONE } from '../../../src/gfx/tone.ts';
 
 test('the sand of the beach and of the camp takes its colour and its evening from one place', () => {
   const s = new Shared(), sand = new Sand(s), camp = (sand.mesh as Mesh).material as ShaderMaterial, beach = solid(s, {});

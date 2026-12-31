@@ -4,7 +4,7 @@ import data from '../../../data/places.json' with { type: 'json' };
 import { makeRng } from '../../../src/core/rng.ts';
 import { land } from '../../../src/places/land.ts';
 import { Casts, CASTS } from '../../../src/places/shade.ts';
-import { Shape } from '../../../src/places/shape.ts';
+import { Shape } from '../../../src/gfx/shape.ts';
 import { bush } from '../../../src/places/growth.ts';
 import { furnish } from '../../../src/places/sites.ts';
 import { onPath, turfAt } from '../../../src/places/turf.ts';

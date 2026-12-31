@@ -3,7 +3,7 @@
 // to half a metre beside the height the board feels (src/world/terrain.ts): what
 // lies by that height hangs over the picture's ground or drowns in it.
 
-import type { Shape, Stand } from './shape.ts';
+import type { Shape, Stand } from '../gfx/shape.ts';
 
 /** How high the drawn ground is at (x, z), an island's own metres; of places over one another the highest that is not over `below`. */
 export type Floor = (x: number, z: number, below?: number) => number;

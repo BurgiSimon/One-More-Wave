@@ -4,7 +4,7 @@ import data from '../../data/places.json' with { type: 'json' };
 import { lerp, TAU } from '../core/math.ts';
 import { between, type Rng } from '../core/rng.ts';
 import type { Casts } from './shade.ts';
-import { KIND, type More, type P3, type Paint, type Shape } from './shape.ts';
+import { KIND, type More, type P3, type Paint, type Shape } from '../gfx/shape.ts';
 
 const P = { ...data.palms, crownUp: data.groves.up }, BARK: Paint = [0.23, 0.155, 0.105, KIND.wood], NUT: Paint = [0.13, 0.075, 0.035, KIND.wood];
 /** Greens of the leaves, from old to young. */

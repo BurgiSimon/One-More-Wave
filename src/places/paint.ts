@@ -11,7 +11,7 @@ import type { Shared, Uniforms } from '../gfx/shared.ts';
 import { DOWN, SWASH, UP } from '../sea/runup.ts';
 import { SHADE } from './shade.ts';
 import { TIDES } from './tide.ts';
-import { TONE } from './tone.ts';
+import { TONE } from '../gfx/tone.ts';
 import { TURF } from './turf.ts';
 
 const { planes: P, turf: T, drift: D } = data, num = (n: number): string => n.toFixed(4), list = (v: readonly number[]): string => `vec${v.length}(${v.map(num).join(', ')})`;

@@ -7,7 +7,7 @@ import data from '../../data/places.json' with { type: 'json' };
 import { clamp, clamp01, lerp, smooth, TAU } from '../core/math.ts';
 import { hash2, noise1 } from '../core/rng.ts';
 import { heightOf, sandOf, type Hill, type Island } from '../world/terrain.ts';
-import { KIND, type Paint, type Shape } from './shape.ts';
+import { KIND, type Paint, type Shape } from '../gfx/shape.ts';
 
 const L = data.land;
 /** Shares of the way from the shore to the summit at which corners lie: many at the cliff, few on the slopes. */

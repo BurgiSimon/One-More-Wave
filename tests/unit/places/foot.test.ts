@@ -6,7 +6,7 @@ import { carved } from '../../../src/places/carve.ts';
 import { land } from '../../../src/places/land.ts';
 import { hut } from '../../../src/places/huts.ts';
 import { boat, jetty } from '../../../src/places/made.ts';
-import { Shape } from '../../../src/places/shape.ts';
+import { Shape } from '../../../src/gfx/shape.ts';
 import { EACH, Tide, TIDES } from '../../../src/places/tide.ts';
 import { Game } from '../../../src/game/game.ts';
 import { reachAt } from '../../../src/sea/runup.ts';

@@ -8,14 +8,15 @@ import { between, makeRng, type Rng } from '../core/rng.ts';
 import { shortest, SIZE } from '../sea/field.ts';
 import type { Beach, Layout, Rock } from '../world/layout.ts';
 import { heightOf, rockOf, type Island } from '../world/terrain.ts';
-import { cairn, canoe, driftwood, hearth, ladder, line, nets, posts, rack, skiff, stone, sunshade, TRUNK, tuft } from './dress.ts';
+import { cairn, canoe, hearth, ladder, line, nets, posts, rack, skiff, stone, sunshade, tuft } from './dress.ts';
+import { driftwood, TRUNK } from '../gfx/driftwood.ts';
 import { floorOf, lying, under, type Floor } from './floor.ts';
 import { bush, palms } from './growth.ts';
 import { hut, type HutKind } from './huts.ts';
 import { beachAt, type Shore } from './land.ts';
 import { gangway, jetty, JETTY, LAMP_UP, lighthouse, PLANKS } from './made.ts';
 import { Casts, CASTS } from './shade.ts';
-import type { P3, Shape } from './shape.ts';
+import type { P3, Shape } from '../gfx/shape.ts';
 import { onPath, turfAt, type Way } from './turf.ts';
 
 interface Site { readonly beach?: readonly number[]; readonly isle?: readonly number[]; readonly n?: number }

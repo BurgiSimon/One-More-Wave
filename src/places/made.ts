@@ -4,7 +4,7 @@
 
 import data from '../../data/places.json' with { type: 'json' };
 import { clamp01, TAU } from '../core/math.ts';
-import { KIND, type P3, type Paint, Shape } from './shape.ts';
+import { KIND, type P3, type Paint, Shape } from '../gfx/shape.ts';
 
 /** Paint in the colours of the art bible, linear. */
 const CREAM: Paint = [0.80, 0.70, 0.52, KIND.plain], INK: Paint = [0.0137, 0.0290, 0.0467, KIND.plain], PLANK: Paint = [0.25, 0.155, 0.095, KIND.plain], POST: Paint = [0.115, 0.075, 0.052, KIND.plain], AMBER: Paint = [0.745, 0.352, 0.042, KIND.plain], PANE: Paint = [0.035, 0.04, 0.055, KIND.window], GLASS: Paint = [0.30, 0.34, 0.33, KIND.lamp], BELL: Paint = [0.20, 0.115, 0.04, KIND.plain];

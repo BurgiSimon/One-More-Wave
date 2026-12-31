@@ -4,7 +4,7 @@
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type ShaderMaterial } from 'three';
 import type { Shared, Uniforms } from '../gfx/shared.ts';
 import { solid } from './paint.ts';
-import type { Shape } from './shape.ts';
+import type { Shape } from '../gfx/shape.ts';
 
 export class Crowd {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>; private readonly at: InstancedBufferAttribute; private readonly turn: InstancedBufferAttribute; private readonly long: InstancedBufferAttribute; private count = 0; private readonly most: number;

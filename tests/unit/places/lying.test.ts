@@ -7,7 +7,7 @@ import { floorOf, lying, under } from '../../../src/places/floor.ts';
 import { gangway, jetty, PLANKS } from '../../../src/places/made.ts';
 import { land } from '../../../src/places/land.ts';
 import { Casts } from '../../../src/places/shade.ts';
-import { KIND, Shape, type Stand } from '../../../src/places/shape.ts';
+import { KIND, Shape, type Stand } from '../../../src/gfx/shape.ts';
 import { fireAt, furnish, pier } from '../../../src/places/sites.ts';
 import { SEA } from '../../../src/world/layout.ts';
 import { heightOf, rockOf } from '../../../src/world/terrain.ts';

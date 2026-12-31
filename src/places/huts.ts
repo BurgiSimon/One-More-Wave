@@ -2,7 +2,7 @@
 // store. Three outlines nobody mixes up from the water. All look along +x, stand
 // on stilts over (0, 0, 0) and have a steep roof of grass. Measures: art bible 7.
 
-import { KIND, type More, type P3, type Paint, type Shape } from './shape.ts';
+import { KIND, type More, type P3, type Paint, type Shape } from '../gfx/shape.ts';
 
 export type HutKind = 'long' | 'open' | 'store';
 /** What others need to know of a hut, in its own metres. */
