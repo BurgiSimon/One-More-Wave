@@ -34,3 +34,10 @@ describe('what it costs the paint of the water', () => {
     expect(COAST.match(/texture(Lod)?\(/g)).toHaveLength(2); expect(COAST).toMatch(/uIsle\.w > \.004 [^;]*\? textureLod\(uShore/); expect(FRAGMENT).toMatch(/if \(shoal > \.004\) \{ vec4 land = landAt/); expect(FRAGMENT.match(/[^4] ?landAt\(/g)!.length).toBeLessThanOrEqual(2); expect(FRAGMENT.match(/= shoreAt\(/g)).toHaveLength(1);
   });
 });
+
+describe('what the pictures taught about the colour of the edge', () => {
+  const { brim, damp, mirror } = data;
+  test('the last metres are pale green over sand, never the brown of wet sand', () => { expect(brim.tint).toBeGreaterThanOrEqual(0.6); expect(brim.much).toBeLessThanOrEqual(brim.edge); });
+  test('wet sand mirrors the pale band over the horizon, never the blue above it', () => { expect(damp.skyline).toBeLessThan(Math.tan((4 * Math.PI) / 180)); });
+  test('at noon the land hardly lies in the water; at night it lies there half as light as it is, bluer, and only near the shore', () => { expect(mirror.noon).toBeLessThanOrEqual(0.12); expect(mirror.night.light).toBeLessThanOrEqual(0.5); expect(mirror.night.own).toBeLessThanOrEqual(0.5); expect(mirror.night.from).toBeLessThan(mirror.from * 0.6); expect(mirror.night.full).toBeLessThan(mirror.night.from); });
+});

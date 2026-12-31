@@ -57,23 +57,23 @@ vec3 surf(vec2 q, float d, vec4 sh, float px) {
   }
   return o * vec3(${n(B.much)}, 1., 1.) * uIsle.w;
 }
-const vec3 WET = vec3(.435, .340, .240); // sand under a hand's breadth of water
-/** The land as the water before it mirrors it in the direction r, for an eye at uEye: colour, and how much of it there is. */
-vec4 landAt(vec3 r) { float up = ${n(M.drawn)} * max(r.y, 0.) / max(length(r.xz), 1e-3); return textureLod(uMirror, vec2(atan(r.z, r.x) / (2. * PI), sqrt(up / 1.3)), 0.); }
+const vec3 UNDER = vec3(.62, .53, .37); // sand under a hand's breadth of water
+/** The land as the water before it mirrors it in the direction r, for an eye at uEye that looks along ahead: colour, and how much of it there is. The ripples draw it out up and down far more than sideways. */
+vec4 landAt(vec3 r, vec2 ahead) { float l = max(length(r.xz), 1e-3), up = ${n(M.drawn)} * max(r.y, 0.) / l; r.xz = mix(ahead * l / max(length(ahead), 1e-3), r.xz, ${n(M.sideways)}); return textureLod(uMirror, vec2(atan(r.z, r.x) / (2. * PI), sqrt(up / 1.3)), 0.); }
 `;
 
-/** The small picture of the mirrored land: across it the way round, upward how high one looks. For every way it goes over the heights of the island until the look meets the ground. */
+/** The small picture of the mirrored land: across it the way round, upward how high one looks. For every way it goes over the heights of the island until the look meets the ground. Under a low sun land lies in the water in its own colours; by day hill and cliff lie there mostly as a deeper blue, and pale sand, where it is no darker than the water, only as clear water without the sky on it: warm on turquoise is mud; at night half as light as the land itself and half of it blue, so that lamps and fire stay the brightest thing there. */
 const GLASS = /* glsl */ `
 uniform sampler2D uLand; uniform vec4 uIsle;
 const vec3 ROCK = vec3(.235, .165, .125), GREEN = vec3(.120, .200, .064), SAND = vec3(.80, .655, .43);
 float high(vec2 q) { return textureLod(uLand, q, 0.).x; }
 void main() {
   outColor = vec4(0.); float a = vUv.x * 2. * PI, up = vUv.y * vUv.y * 1.3, half1 = .5 / uIsle.z; vec2 dir = vec2(cos(a), sin(a)) + 1e-5, to = uIsle.xy - uEye.xz, u = (to - half1) / dir, v = (to + half1) / dir; float s0 = max(max(min(u.x, v.x), min(u.y, v.y)), 3.), s1 = min(max(u.x, v.x), max(u.y, v.y)), low = clamp(uEye.y, .6, 12.); if (s1 <= s0) return;
-  float left = 1.; vec3 c = vec3(0.);
+  float left = 1., day = smoothstep(${n(M.low[0]!)}, ${n(M.low[1]!)}, uSunDir.y), own = mix(mix(1., ${n(M.own)}, day), ${n(M.night.own)}, uNight); vec3 c = vec3(0.), clear = mix(uFace, uShallowTint, .5); const vec3 LUM = vec3(.2126, .7152, .0722);
   for (int i = 0; i < ${M.steps}; i++) {
     float k = (float(i) + .5) / ${M.steps}., s = mix(s0, s1, k * sqrt(k)), ray = s * up - low; vec2 q = (dir * s - to) * uIsle.z + .5, g = textureLod(uLand, q, 0.).xy; float on = smoothstep(.05, .5, g.x) * smoothstep(-.05 * s, .05 * s, g.x - ray) * step(-.6, ray); if (on < .01) continue;
     float e = 1.4 * uIsle.z * half1 * 2. / ${S.cells}.; vec3 nn = normalize(vec3(high(q - vec2(e, 0.)) - high(q + vec2(e, 0.)), 2. * e / uIsle.z, high(q - vec2(0., e)) - high(q + vec2(0., e)))); float l = dot(nn, uKeyDir), t = .35 * smoothstep(-.1, .1, l) + .40 * smoothstep(.3, .5, l);
-    vec3 paint = mix(mix(ROCK, GREEN, smoothstep(.56, .70, nn.y)), SAND, smoothstep(.3, .7, g.y)); vec3 lit1 = paint * (.7 * uAmbient * (.8 + .2 * nn.y) + uKey.rgb * uKey.a * t); lit1 = mix(lit1, uHaze, .8 * (1. - exp(-pow(s / 900., 1.3)))); c += lit1 * mix(${n(M.dark)}, 1., smoothstep(.3, .7, g.y)) * on * left; left *= 1. - on; if (left < .03) break;
+    vec3 paint = mix(mix(ROCK, GREEN, smoothstep(.56, .70, nn.y)), SAND, smoothstep(.3, .7, g.y)); vec3 lit1 = paint * (.7 * uAmbient * (.8 + .2 * nn.y) + uKey.rgb * uKey.a * t); lit1 = mix(lit1, uHaze, .8 * (1. - exp(-pow(s / 900., 1.3)))); lit1 = mix(uDeep, lit1 * mix(${n(M.dark)}, 1., smoothstep(.3, .7, g.y)) * mix(1., ${n(M.night.light)}, uNight), own); c += mix(lit1, clear, day * smoothstep(.3, .7, g.y) * smoothstep(-.10, .02, dot(lit1, LUM) - dot(clear, LUM) + .06)) * on * left; left *= 1. - on; if (left < .03) break;
   }
   outColor = vec4(c, 1. - left);
 }`;
