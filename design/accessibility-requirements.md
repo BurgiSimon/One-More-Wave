@@ -29,7 +29,7 @@ Every one is on by default or found under "Comfort", "Sound" or "How to ride", a
 | 18 | Stop anywhere | Menu opens in play, air, tube, fall and on the beach; hidden tab stops all | open in each state, 100 steps, state unchanged (`tests/unit/game/stop.test.ts`) |
 
 **Not kept or not known yet** (measured 2026-12-31, software renderer, 30 pictures a second):
-- **Row 2, a fall by day.** In the second after a fall at noon the lens stands close over white foam that sweeps past it: 30 to 39% of the cells change more than three times, 25% if the lens does not dip under water first. No quarter of the picture grows bright or dark together meanwhile. All else is far below: tube, sunset, night ride, lighthouse and fire 3% of the cells at most, a fall at night 2%.
+- **Row 2, a fall by day with the calm lens: red.** For about a second after a fall at noon the lens stands close over white foam that sweeps past it. Cells with more than 3 flashes in a second, the light of a cell being the mean of all its pixels: calm 27% at 256 x 144 and 28% at 512 x 288, lively 24% and 21% at two reefs; the limit is 25%. The light of the whole picture turns only twice meanwhile, up and down again. One fall each, so the lively lens has no room to speak of either. Tube, sunset, night ride, lighthouse, fire and a fall at night stay at 3% or less, seen for 2 to 4 s each and not for 20.
 - **Row 9, by hand.** Nobody has listened with NVDA or VoiceOver yet.
 - **Row 16, by people.** The pictures in grey and with simulated colour blindness were looked at, but not by testers.
 
