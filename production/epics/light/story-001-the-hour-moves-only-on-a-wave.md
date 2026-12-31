@@ -14,7 +14,7 @@
 **Requirement**: TR-clock-001, TR-clock-002
 
 ## Acceptance Criteria
-- [ ] Clock criteria 1, 2, 4, 5, 7, 10 as tests in `tests/unit/light/`
+- [x] Clock criteria 1, 2, 4, 5, 7, 10 as tests in `tests/unit/light/` **Proof**: 2, 4 and 10 in `criteria.test.ts`, the others in `clock.test.ts`
 
 ## Files
 - `src/light/`

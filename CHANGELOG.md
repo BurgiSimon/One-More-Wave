@@ -26,6 +26,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - On the title she stands tall on her yellow board, closer to you, and stays ahead of the falling lip.
 - The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
 - The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
+- On a giant the eye stands a little nearer, so she can be read against the wall.
 - Hints come in their moment, leave with it, and no longer lie over her.
 - On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.

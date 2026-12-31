@@ -14,8 +14,8 @@
 **Requirement**: TR-art-002
 
 ## Acceptance Criteria
-- [ ] Never cuts, never tilts, never loses her in 30 minutes of bots
-- [ ] Follows the camera table within 10%
+- [x] Never cuts, never tilts, never loses her in 30 minutes of bots **Proof**: `node tools/probe/lens.mjs 30 21 --hands=ghost`: 0.00 s a minute with any part of her outside, lying and upright; clumsy hands `tests/unit/lens/keep.test.ts`; the eye has no tilt at all
+- [x] Follows the camera table within 10% **Proof**: `node tools/probe/frames.mjs 9 7`, middle values of nine minutes of rides: ride, tube, glide, near the curl, giants (moved 11% nearer: she was smaller than the table allows); upright ride, tube and glide
 
 ## Files
 - `src/lens/`
