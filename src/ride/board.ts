@@ -165,10 +165,10 @@ export class Board {
       const soon = lerp(W.soon, W.time, smooth(-6, 10, o.r)), out = (18 - st.near) / soon + Math.abs(right0 ? st.brk!.vr : st.brk!.vl) * smooth(W.near, 40, st.near), down = Math.max(0, o.r + 6) / soon + 7, goal = Math.atan2(-down, st.side * out), now = Math.atan2(dot(this.nose, es), along), e = Math.atan2(Math.sin(goal - now), Math.cos(goal - now)), bank = clamp(1.5 * e, -1, 1) * W.bank * drawn * smooth(W.away * RAD, W.cone * RAD, Math.abs(e)) * (1 - this.onFace * smooth(0.4, 0.55, st.amp) * smooth(W.curl + 8, W.curl, st.near));
       if (this.lean * bank > -0.2 * W.bank) rate += bank; const goes = drawn * smooth(W.cone * RAD, 0.5 * W.cone * RAD, Math.abs(e)); wish = Math.min(W.most, Math.hypot(out, down) - O.cruise) * goes * smooth(-10, -4, o.r); suck = W.suck * goes * smooth(-4, 6, o.r);
     }
-    // the first seconds on a wave: its hollow foot banks her round toward the open side, unless she leans the other way or goes through it low. The still end of a one-sided reef does not
-    if (meets && this.met < O.bankFor && this.low < 0.5 && !this.homeward) {
+    // the first seconds on a wave: its hollow foot banks her round toward the open side, unless she leans the other way or goes out to sea through it low. Low with the nose anywhere else is somebody who pushes at the right moment. The still end of a one-sided reef does not
+    if (meets && this.met < O.bankFor && !this.homeward) {
       const goal = Math.atan2(-0.5, st.side), now = Math.atan2(dot(this.nose, es), along), e = Math.atan2(Math.sin(goal - now), Math.cos(goal - now)), bank = clamp(2 * e, -1, 1) * O.bank * smooth(0.28, 0.45, st.amp) * smooth(-24, -14, o.r); // counted from the wave's line, positive out to sea, which is a turn to the right
-      if (this.lean * bank > -0.2 * O.bank) rate += bank;
+      if (this.lean * bank > -0.2 * O.bank && (this.low < 0.5 || (dive > 0 && Math.abs(e) > O.bankLow))) rate += bank;
     }
     // nobody steers and there is rock ahead: the backwash turns her along the shore, long before it is near
     const shore = this.rockAt; if (this.still > 0.1 && shore.d < O.shy && this.onFace < 0.5 && !this.landing) { const into = -(this.nose.x * shore.x + this.nose.z * shore.z), side = right.x * shore.x + right.z * shore.z; if (into > -0.1) rate += (side >= 0 ? 1 : -1) * Math.min(1, 2 * (into + 0.1)) * 1.6 * smooth(O.shy, O.shy * 0.5, shore.d); }

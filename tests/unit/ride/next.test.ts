@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import ride from '../../../data/ride.json' with { type: 'json' };
 import { wrapAngle } from '../../../src/core/math.ts';
 import type { Around, Board } from '../../../src/ride/board.ts';
-import { trial, type Trial } from '../../helpers/ride.ts';
+import { onWave, trial, type Trial } from '../../helpers/ride.ts';
 
 const W = ride.along, R = ride.round, RAD = Math.PI / 180, BEACH = -Math.PI / 2;
 /** What is private of the board, for setting a scene. */
@@ -25,6 +25,15 @@ describe('a wave has let go of her', () => {
   test('whoever leans has chosen a way of her own, and keeps it', () => { const t = after(BEACH), b = t.board; t.run(0.2, (_b, h) => { h.lean = 1; }); t.run(0.4, (_b, h) => { h.lean = 0; }); const a = heading(b); t.run(8); expect(Math.abs(wrapAngle(heading(b) - a)) / RAD).toBeLessThan(6); });
   test('somebody the hands of the game steer is left alone, and so is she when no wave comes', () => { const t = after(BEACH, () => false); t.run(6); expect(t.board.nose.z).toBeLessThan(-0.95); const g = after(BEACH); g.board.rests = false; inside(g.board).own = true; g.run(6); expect(g.board.nose.z).toBeLessThan(-0.95); });
   test('the first seconds after a ride it does not ask for a wave that would be there at once', () => { const asked: number[] = [], t = after(BEACH, (_x, _z, least, out) => { asked.push(least); out.x = 0; out.z = 200; return true; }); t.run(7); expect(asked[0]).toBeGreaterThan(R.calm - 0.1); expect(asked.at(-1)).toBe(0); expect(asked.length).toBeLessThanOrEqual(8); });
+});
+
+describe('Space held while the wave arrives', () => {
+  /** At the foot of a wave, `ahead` metres before its curl, her nose `dive` radians down from its line; low for the first `low` seconds. */
+  const meet = (way: number, size: number, ahead: number, dive: number, low: number, secs: number): Trial => { const t = trial([{ secs: 60, speed: 8.5, hollow: 0.2 }], way, size); onWave(t, ahead, -17, 8.5, dive); t.run(secs, (_b, h, now) => { h.low = now < low; }); return t; };
+  test.each([1, -1].flatMap((way) => [0.7, 0.95].flatMap((size) => [20, 30].map((ahead) => [way, size, ahead] as const))))('does not lose it, wherever at the beach she looks (side %d, size %f, %d m from the curl)', (way, size, ahead) => {
+    for (const dive of [1.3, 1.9]) for (const low of [0, 1.5]) { const { o } = meet(way, size, ahead, dive, low, 7).board; expect(o.r).toBeGreaterThan(-9); expect(o.st.near).toBeGreaterThan(0); expect(o.st.near).toBeLessThan(25); } // low for 1.5 s with the nose past straight in she ran off before every one of them
+  });
+  test('nose out to sea it is as before: standing, its foot turns her along; low, she keeps her way for a while', () => { expect(meet(1, 0.95, 25, -1.2, 0, 1).board.nose.z).toBeLessThan(-0.2); expect(meet(1, 0.95, 25, -1.2, 1, 1).board.nose.z).toBeGreaterThan(0.05); });
 });
 
 describe('behind a standing wave', () => {
