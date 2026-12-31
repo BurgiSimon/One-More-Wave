@@ -43,7 +43,7 @@ Thinned at the end (Formula 2). A day keeps 24 rides; for a 25th the shortest go
 - **Air:** flight path `0.09 sy` wide, filled to its chord at 28%; each full turn a ring on it, radius `0.5 sy` (8 px at least), evenly spaced.
 - **Line:** board's path in hour colour, width by Formula 4, round joins; on an edge of bare paper a little out of register; in a tube paper colour, 4 px at least. Tapers over 3 m at both ends; a fall ends full, then three dots (6, 5, 4 px radius, 20 px apart).
 
-Margin, ink `#0B2430`: bottom left place name, 100 px, baseline 2200; hours, 64 px, baseline 2300: "From gold into night", or one word. Bottom right "One More Wave", 48 px, ink, no full stop: the sun above is the only disc. No numbers.
+Margin, ink `#0B2430`: bottom left place name, 116 px, baseline 2200; on the same line right "One More Wave", 104 px, ink at 70% (5.3:1), no full stop: the sun above is the only disc; under the name the hours, 104 px, baseline 2322: "From gold into night", or one word. No numbers. 104 px are 20 px on a phone held upright (358 px wide), 16 on the narrowest (288), 14 on a phone on its side with 360 px of height, whose print is 69% of the height wide.
 
 | hour | 21 to 5 | 6.5 | 8.5 | 12 | 15.5 | 17.2 | 18.4 | 19.4 |
 |---|---|---|---|---|---|---|---|---|
@@ -87,7 +87,7 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 2. While the scene changes, neither she nor the board is in the picture.
 3. A scripted ride (tube, air with a full turn, fall) draws one almond, one arc with one ring, three dots.
 4. The thinned path is within 0.15 m of the raw one; a 40 s ride keeps 200 samples or fewer.
-5. Prints with 1, 6, 18, 24 rides keep 60 px from the paper's edge; shown 358 px wide the hours are 12 px or taller.
+5. Prints with 1, 6, 18, 24 rides keep 60 px from the paper's edge; every word is 14 px or taller on the print of a phone, upright from 288 px of width, on its side from 360 px of height.
 6. Every line colour is 3:1 or more on the paper.
 7. PNG under 1 MB, ready in 300 ms on the phone.
 8. 24 days of 24 rides survive a reload unchanged.

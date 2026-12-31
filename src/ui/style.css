@@ -2,10 +2,11 @@
    One measure `--u`, two colours, and a line of swell. The fonts are in words.css. */
 :root {
   --ink: #0b2430; --paper: #fff6e6; --card: #f4e9d6;
-  --u: clamp(16px, 13px + 1.02vmin, 28px); --in: 240ms; --out: 160ms; --ease: cubic-bezier(.2, .7, .2, 1); --travel: 12px;
+  --u: clamp(16px, 13px + 1.02vmin, 28px); --in: 240ms; --out: 160ms; --ease: cubic-bezier(.2, .7, .2, 1); --travel: 12px; --tall: 100vh; /* height of what can be seen */
   --top: env(safe-area-inset-top, 0px); --right: env(safe-area-inset-right, 0px); --bottom: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px);
   --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M0 4.6C12 .6 24 .4 34 2.2S52 4.4 60 1.4C54 5.8 44 6.4 33 5S12 3.4 0 4.6Z' fill='%23fff6e6'/%3E%3C/svg%3E");
 }
+@supports (height: 1dvh) { :root { --tall: 100dvh; } } /* a phone's own bars take some of it */
 :root[data-words='large'] { --u: calc(1.3 * clamp(16px, 13px + 1.02vmin, 28px)); }
 :root[data-lens='calm'] { --travel: 0px; }
 :root[data-stage='play'][data-over='none'] canvas { cursor: none; }
@@ -166,7 +167,7 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .shelf { gap: 0; padding-inline: 0; } .ui .panel .bar + .pages .shelf { padding-top: 0; }
 .ui .shelf > .note { padding: 0 max(var(--right) + 16px, 2 * var(--u)) 0 max(16px, 2 * var(--u)); }
 .ui .stand { position: relative; margin-top: auto; }
-.ui .days { --w: min(58cqw, 40vh); position: relative; display: flex; align-items: flex-end; gap: calc(var(--w) * .1); overflow: auto hidden; scroll-snap-type: x proximity; scrollbar-width: none; padding: 2.5em calc(50% - var(--w) / 2) 0; pointer-events: auto; }
+.ui .days { --w: min(58cqw, .4 * var(--tall)); position: relative; display: flex; align-items: flex-end; gap: calc(var(--w) * .1); overflow: auto hidden; scroll-snap-type: x proximity; scrollbar-width: none; padding: 2.5em calc(50% - var(--w) / 2) 0; pointer-events: auto; }
 .ui .days::-webkit-scrollbar { display: none; }
 .ui .days[data-dragged] { scroll-snap-type: none; cursor: grabbing; }
 .ui .day { flex: none; width: var(--w); scroll-snap-align: center; transform: rotate(var(--lean)) scale(.84); transform-origin: 50% 100%; opacity: .72; transition: transform var(--in) var(--ease), opacity var(--in); }
@@ -183,34 +184,36 @@ canvas.was[data-gone] { opacity: 0; }
 /* one of them, large */
 .ui .alone { gap: .6em; }
 .ui .alone .sheet { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
-.ui .alone .sheet .paper { width: min(100%, (100vh - 5.2 * var(--u) - 122px - var(--top) - var(--bottom)) * .75, 28em); }
+.ui .alone .sheet .paper { width: min(100%, (var(--tall) - 5.2 * var(--u) - 122px - var(--top) - var(--bottom)) * .75, 28em); }
 .ui .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2.2em; }
 
 /* a phone on its side: words stand beside the prints */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .ui .shelf:not([data-none]) { display: grid; grid-template: 1fr auto / minmax(0, 1fr) 11.5em; }
-  .ui .stand { margin-top: 0; align-self: end; margin-bottom: 1.4em; } .ui .days { --w: min(74cqw - 11.5em, (100vh - 60px - 4.7 * var(--u) - var(--top) - var(--bottom)) * .75); padding-top: 1em; -webkit-mask: linear-gradient(90deg, #000 86%, transparent); mask: linear-gradient(90deg, #000 86%, transparent); }
+  .ui .stand { margin-top: 0; align-self: end; margin-bottom: 1.4em; } .ui .days { --w: min(74cqw - 11.5em, (var(--tall) - 60px - 4.7 * var(--u) - var(--top) - var(--bottom)) * .75); padding-top: 1em; -webkit-mask: linear-gradient(90deg, #000 86%, transparent); mask: linear-gradient(90deg, #000 86%, transparent); }
   .ui .under { align-self: center; margin: 0; padding: 0 2em 0 .4em; text-align: left; } .ui .shelf:not([data-none]) > .note { grid-area: 2 / 2; margin: 0 !important; padding: 0 2em 1.2em .4em; max-width: none; text-align: left; font-size: max(.75em, 14px); } .ui .shelf:has(> .note:not(:empty)) .stand { grid-row: 1 / 3; }
   .ui .panel:has(.alone) .bar { position: absolute; z-index: 1; } .ui .panel .bar + .pages .alone { padding-top: calc(var(--top) + 12px); }
-  .ui .alone { display: grid; grid-template: 1fr / 9em minmax(0, 1fr); } .ui .alone .sheet { grid-area: 1 / 2; place-items: center start; padding-left: 1em; } .ui .alone .sheet .paper { width: min(100% - 34px, (100vh - 24px - 1.5 * var(--u)) * .75); } .ui .alone .choices { flex-direction: column; align-items: flex-start; justify-content: flex-end; flex-wrap: nowrap; }
+  .ui .alone { display: grid; grid-template: 1fr / 9em minmax(0, 1fr); } .ui .alone .sheet { grid-area: 1 / 2; place-items: center start; padding-left: 1em; } .ui .alone .sheet .paper { width: min(100% - 34px, (var(--tall) - 24px - 1.5 * var(--u)) * .75); } .ui .alone .choices { flex-direction: column; align-items: flex-start; justify-content: flex-end; flex-wrap: nowrap; }
 }
 
-/* the print over the beach */
-.ui .print { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility 0s .4s; }
+/* the print over the beach. She sits at 34% of the picture's width and reaches 14% of its height to either side; the fire stands to her right: the two buttons keep to the sand on her left, and break into lines where that is narrow */
+.ui .print { --w: calc(.63 * var(--tall)); --rise: calc(.08 * var(--tall)); position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility 0s .4s; }
 .ui .print[data-open] { visibility: visible; pointer-events: auto; transition: none; }
-.ui .print .sheet { --w: 63vh; position: absolute; left: calc(75% - var(--w) / 2); top: 8vh; width: var(--w); opacity: 0; transform: translateY(100vh) rotate(5deg); transition: transform .4s cubic-bezier(.6, 0, .9, .5), opacity .15s .25s; }
+.ui .print .sheet { position: absolute; left: calc(75% - var(--w) / 2); top: var(--rise); width: var(--w); opacity: 0; transform: translateY(100vh) rotate(5deg); transition: transform .4s cubic-bezier(.6, 0, .9, .5), opacity .15s .25s; }
 .ui .print[data-open] .sheet { opacity: 1; transform: rotate(1.5deg); transition: transform .7s cubic-bezier(.16, .84, .3, 1), opacity .1s; }
-.ui .deeds { position: absolute; right: calc(25% + 31.5vh + 2.2 * var(--u)); bottom: 8vh; display: flex; flex-direction: column; align-items: center; gap: .5em; opacity: 0; transition: opacity var(--out); }
+.ui .deeds { position: absolute; left: calc(var(--left) + 10px); width: calc(34% - .14 * var(--tall) - var(--left) - 14px); bottom: calc(var(--bottom) + .07 * var(--tall)); display: flex; flex-direction: column; align-items: center; gap: .5em; opacity: 0; transition: opacity var(--out); }
+.ui .deeds button { max-width: 100%; text-align: center; text-wrap: balance; }
 .ui .print[data-open] .deeds { opacity: 1; transition: opacity var(--in) .15s; }
 .ui .deeds .save { position: relative; padding: 0 .6em; }
 .ui .deeds .save::before { inset: calc(-.6 * var(--u)) calc(-1.2 * var(--u)); z-index: -1; }
-.ui .print[data-empty] .deeds { right: 0; left: 0; bottom: 12vh; }
+/* a phone on its side: the print as large as it can be, or nobody reads its words */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .ui .print { --w: calc(.69 * var(--tall)); --rise: calc(.04 * var(--tall)); } .ui .deeds .filled { padding-inline: .9em; } }
+/* upright the print hangs before her, down to the sand she sits on: nothing of her looks out under it */
 @media (max-aspect-ratio: 1/1) {
-  .ui .print .sheet { --w: min(100vw - 32px, 63vh, (100vh - 7.5 * var(--u) - 64px) * .75); left: calc(50% - var(--w) / 2); top: calc(var(--top) + max(24px, 50vh - var(--w) * .667 - 4.4 * var(--u))); }
-  .ui .deeds { right: 0; left: 0; bottom: auto; top: calc(var(--top) + max(24px, 50vh - var(--w) * .667 - 4.4 * var(--u)) + var(--w) * 1.333 + 1.4 * var(--u)); --w: min(100vw - 32px, 63vh, (100vh - 7.5 * var(--u) - 64px) * .75); }
+  .ui .print { --w: min(100vw - 32px, .63 * var(--tall), (var(--tall) - 7.5 * var(--u) - 64px) * .75); --rise: max(var(--top) + 24px, min(max(.5 * var(--tall) - var(--w) * .667 - 4.4 * var(--u), .75 * var(--tall) - var(--w) * 1.333), var(--tall) - var(--bottom) - var(--w) * 1.333 - 4.9 * var(--u) - 60px)); }
+  .ui .print .sheet { left: calc(50% - var(--w) / 2); }
+  .ui .deeds { left: 0; width: auto; right: 0; bottom: auto; top: calc(var(--rise) + var(--w) * 1.333 + 1.4 * var(--u)); } .ui .print[data-empty] .deeds { top: auto; bottom: calc(var(--bottom) + .12 * var(--tall)); }
 }
-/* a phone on its side: she and the fire fill the middle, so the two stand at the left edge */
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .ui .deeds, .ui .print[data-empty] .deeds { right: auto; left: max(calc(var(--left) + 16px), 2.2vw); bottom: calc(var(--bottom) + 7vh); } .ui .deeds .filled { padding-inline: 1.3em; } }
 :root[data-lens='calm'] .print .sheet { transform: none !important; transition: opacity .5s; }
 
 /* no picture: a page of paper */
