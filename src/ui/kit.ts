@@ -19,6 +19,11 @@ export const answer = { tap: (): void => {} };
 export function button(words: string, act: (b: HTMLButtonElement) => void, kind: 'filled' | 'quiet' = 'quiet'): HTMLButtonElement {
   const b = make('button', kind, make('span', 'words', words)); b.type = 'button'; b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') === 'true') return; answer.tap(); act(b); }); return b;
 }
+/** Lets a button answer in its own words: for 3 s, or until the focus leaves it; while it is busy they stay. Whoever listens hears them change. */
+export function answers(b: HTMLButtonElement): (words: string, busy?: boolean) => void {
+  const usual = b.querySelector('.words')!.textContent ?? ''; let back = 0; const rest = (): void => { clearTimeout(back); say(b, usual); }; b.querySelector('.words')!.setAttribute('aria-live', 'polite');
+  b.addEventListener('blur', () => { if (b.getAttribute('aria-disabled') !== 'true') rest(); }); return (words, busy = false) => { clearTimeout(back); say(b, words, busy); if (!busy && words !== usual) back = window.setTimeout(rest, 3000); };
+}
 /** Changes what a button says; a busy one ignores presses. */
 export function say(b: HTMLElement, words: string, busy = false): void { const w = b.querySelector('.words')!; if (w.textContent !== words) w.textContent = words; if (busy) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
 

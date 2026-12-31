@@ -85,7 +85,7 @@ Nothing stands between 15.3 and 21.7 m: a giant is never mistaken for a big one.
 |Palm Cay|1830, 948|74|13|6|low sand, palms, jetty, boats|1830, 873|
 |Long Head|439, 1067|148 x 124|44|7|long headland, steep to the sea|507, 1063|
 
-Every fire island: a point on one flank, a rip on the other, 50 m of sand on the sheltered -z side. Palm Cay's jetty: 44 m long, 2.2 wide, deck 1.1 up, a post every 4 m, `#8A5A34`, two boats at its end; the board meets it as `[1792, 868, 1.5, 0, 22]` in `rocks`.
+Every fire island: a point on one flank, a rip on the other, 50 m of sand on the sheltered -z side. Palm Cay's jetty: 44 m long, 2.2 wide, deck 1.1 up, a post every 4 m, `#8A5A34`, two boats at its end; the board meets it as `[1792, 868, 1.5, 0, 22]` in `rocks`, and as wood: like the sand of the cay, which is low and pale all round, it turns her along itself and fells nobody (`riding.md`, rule 11).
 
 **5. Rips.** Paths run out to sea, 24 m wide, 6 m soft edges, fading over the last 20 m; past 2496 they cross the seam.
 
@@ -101,7 +101,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |Teaspoon|2474, 273 > 2305, 460|
 
 *Carry:* the water runs 3.5 m/s along the path. While her nose is within 60° of it, her floor speed rises from 5.5 to 9.5 at 3.2 m/s², and with hands off the nose follows it: 13 m/s over the ground 2 s after she turns into it at 5.5 m/s, 4 s from sitting. Turning off ends it.
-*Look:* `deep * .85`, ripples `* .3`, no glints, strings of foam drifting out.
+*Look:* `deep * .66`, at night `* .48`; ripples `* .22` inside, `* 1.7` along the edges; hardly a glint; a broken line of foam on both edges and a raft of weed now and then, drifting out. At least a fifth darker than the water beside it, from an eye 2 to 5 m up, out to 80 m, at noon, at gold and in moonlight.
 
 **6. Bells** ring where a rip ends, struck by every line of swell, heard to 520 m: E5 at 246, 42; D5 at 1882, 588; B5 at 1976, 1258; F#5 at 670, 1387; A5 at 590, 1740.
 
@@ -111,10 +111,12 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 | |day|gold (hour 17), low lens|night|
 |---|---|---|---|
-|reef|pale water from 250 m (fades 120 to 320 m), terns over it|terns, and a lip lit from behind, `#48DCB0`|each curl draws a line, `#2FB4FF`, every 15 s|
-|rip|dark, smooth, strings of foam|a gap in the glints|a gap in the sparks, a bell|
+|reef|pale water from 250 m (fades 120 to 320 m), terns over it|terns until 18:30, and a lip lit from behind, `#48DCB0`; the water over it is a little lighter than the deep|the white water of each break, moonlit, every 15 s; close up a rim of `#2FB4FF` where it was just stirred|
+|rip|dark, smooth, foam on both edges, weed|a gap in the glints|a gap in the moon's glitter, a bell|
 |landmark|outline and colour to 1000 m|dark outline on `#FFB040`|Old Lamp's beam, 9 s a turn|
 |sand|smoke, 78 m tall|smoke, lit from below|fire `#FF9A4A`, windows `#FFB85C`|
+
+Over the bed the water is 1.8 times as bright as beside it at noon, a few steps of lightness under a low sun, nothing at night: it shows a reef to a stranger by day only. Under a sun of 15° the hint speaks of the white water instead. White water stands 2.2 to 2.7 times as bright as the sea beside it at every hour.
 
 ## Formulas
 1. Curl, t seconds after the tip: `x = tip.x ± sum(seconds * speed)`, `z = tip.z - 7 t`.
@@ -137,7 +139,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 - A wave behind an island lies down, on purpose: Old Lamp ends Thimble's left at 22 s.
 
 ## Dependencies
-`src/sea/` (ADR-0002, 0003), `data/sea.json`; riding (floor speed), beach (sand, rip starts), clock (tube rule), art bible 5 and 7, sound bible 6.
+`src/sea/` (ADR-0002, 0003), `data/sea.json`; riding (floor speed), beach (sand, the way back), clock (tube rule), art bible 5 and 7, sound bible 6.
 
 ## Tuning Knobs
 |name|value|safe range|what it does|
@@ -160,7 +162,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 3. Rule 7 and Formulas 3 and 4 hold for all 45 ordinary edges.
 4. No curl within 50 m of an island; none reaches sand.
 5. Five starts in each rip, steering along the path: 12 m/s over the ground within 2 s from 5.5 m/s, within 5 s from sitting; at 4 s a median of 12 to 14; 95% come out at its top. No white water on a path taller than .4.
-6. From each beach's rip start a wave is met within 18 s.
+6. Put to sea again off each beach the ghost, and somebody who touches nothing, are on a wave within 18 s.
 7. From any water a landmark stands within 850 m, a fire within 1250 m.
 8. In any set the ordinary faces measure 3.3 to 16 m, at least a tenth of them under 5 and a tenth over 10; each giant breaks once a set and stands over 21.3 m.
 9. In a whole set less than 15 s of ordinary breaking is pressed flat by a giant.

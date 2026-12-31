@@ -3,6 +3,7 @@
 
 import { describe, expect, test } from 'vitest';
 import { FIRST } from '../../../src/world/first.ts';
+import { SEA } from '../../../src/world/layout.ts';
 import { Game } from '../../../src/game/game.ts';
 import type { Moment, Splash } from '../../../src/game/moment.ts';
 import type { RideEvent } from '../../../src/ride/board.ts';
@@ -13,7 +14,7 @@ import { airTime, along, GRAVITY, Pool, STRIDE, toss } from '../../../src/gfx/sp
 import { MIST_VERTEX } from '../../../src/gfx/spray/look.ts';
 import { SPRAY, Tap, Thrower } from '../../../src/gfx/spray/thrower.ts';
 import { taken, topOf, Veil } from '../../../src/gfx/spray/veil.ts';
-import { landed } from '../../../src/gfx/spray/wave.ts';
+import { landed, WaveSpray } from '../../../src/gfx/spray/wave.ts';
 import { LANDED } from '../../../src/gfx/water.ts';
 import { smooth } from '../../../src/core/math.ts';
 
@@ -51,6 +52,19 @@ describe('the pool', () => {
     expect(p.alive).toBe(1); expect(b.x - a.x).toBeCloseTo(2 * 0.02, 2); p.step(1); expect(p.alive).toBe(0);
   });
   test('something born and gone between two pictures takes no place', () => { const p = new Pool(4); expect(p.add({ ...one(0.05), ago: 0.08 }, 0, 0)).toBe(false); expect(p.refused).toBe(0); });
+});
+
+describe('the breath of the tube', () => {
+  test('flies out over the shoulder in front of the wall: the wave cuts no puff off in a hard line', () => {
+    let seen = 0, cut = 0; const o = { x: 0, y: 0, z: 0 };
+    for (let k = 5; k < 9; k++) {
+      const reef = SEA.reefs[(k * 7 + 1) % SEA.reefs.length]!, g = new Game(SEA, 1 + k), t = new Thrower(5, 1), w = new WaveSpray(t), puffs = new Tap(), drips = new Tap(); g.flow.go('watch'); g.startOnWave(reef.x, reef.z, 300 + k * 13);
+      for (let i = 0; i < 12 * 60; i++) {
+        g.step(1 / 60); t.mist.step(1 / 60); const { sea } = g.world, { side, line } = g.board, b = g.board.o.st.brk, right = side > 0; if (b && (right ? b.hollowR : b.hollowL) > 0.6 && i % 90 < 30) w.spit(sea, b, side, (right ? b.xr : b.xl) - side * 3.2 * Math.max(1, right ? b.sizeR : b.sizeL), right ? b.vr : b.vl, 0.3, 1 / 60, puffs, drips); if (i % 10) continue;
+        for (let j = 0; j < t.mist.size; j++) { if (!t.mist.where(j, SPRAY.wind[0]!, SPRAY.wind[1]!, o)) continue; const a = j * STRIDE, d = t.mist.data, f = (t.mist.now - d[a + 3]!) / d[a + 7]!, gap = (sea.faceAt(o.x, line, Math.max(-0.4, o.y)) - o.z) / (d[a + 8]! * (1.9 - 1.3 * Math.exp(-2.4 * f))); if (f < 0.15 || f > 0.75) continue; seen++; if (Math.abs(gap) < 0.6) cut++; }
+      }
+    } expect(seen).toBeGreaterThan(100); expect(cut / seen).toBeLessThan(0.05); // it was one in eight
+  });
 });
 
 describe('a source', () => {

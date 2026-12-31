@@ -1,6 +1,6 @@
 // The day as a picture: design/gdd/beach-and-print.md, rule 6, formulas 3 and 4, criteria 3, 5, 6.
 import { describe, expect, test } from 'vitest';
-import { contrast, hoursLine, inkAt, PAPER, span, wordAt } from '../../../src/print/hours.ts';
+import { contrast, hoursLine, inkAt, PAPER, span, wordAt, type Rgb } from '../../../src/print/hours.ts';
 import { altText, fileName, paint } from '../../../src/print/paint.ts';
 import { PRINT_H, PRINT_W, type DayPrint, type RideLine } from '../../../src/print/print.ts';
 import { FALL, flagsOf, pack, type Sample } from '../../../src/print/samples.ts';
@@ -28,8 +28,8 @@ describe('the whole sheet', () => {
     expect(x0).toBeGreaterThanOrEqual(60); expect(x1).toBeLessThanOrEqual(PRINT_W - 60); expect(y0).toBeGreaterThanOrEqual(60); expect(y1).toBeLessThanOrEqual(2128); // the words begin below
   });
   test('the words are set as designed, readable on a phone', () => {
-    const texts: { t: string; font: string; x: number; y: number }[] = [], noop = (): void => {}, state: Record<string, unknown> = { fillText(t: string, x: number, y: number) { texts.push({ t, font: String(state.font), x, y }); }, createLinearGradient: () => ({ addColorStop: noop }), createPattern: () => null }; (globalThis as Record<string, unknown>).OffscreenCanvas ??= class { getContext(): null { return null; } };
-    const ctx = new Proxy(state, { get: (o, k) => (k in o ? o[k as string] : noop), set: (o, k, v) => { o[k as string] = v; return true; } }) as unknown as CanvasRenderingContext2D; paint(ctx, dayOf([scripted()], 21)); expect(texts.map((t) => t.t)).toEqual(['Gull Island', 'From gold into night', 'One More Wave']); expect(texts.map((t) => t.y)).toEqual([2200, 2300, 2300]); expect((parseFloat(texts[1]!.font) * 358) / PRINT_W).toBeGreaterThanOrEqual(12); expect(PRINT_H - 2300).toBeGreaterThanOrEqual(60);
+    const texts: { t: string; font: string; ink: string; x: number; y: number }[] = [], noop = (): void => {}, state: Record<string, unknown> = { fillText(t: string, x: number, y: number) { texts.push({ t, font: String(state.font), ink: String(state.fillStyle), x, y }); }, createLinearGradient: () => ({ addColorStop: noop }), createPattern: () => null }; (globalThis as Record<string, unknown>).OffscreenCanvas ??= class { getContext(): null { return null; } };
+    const ctx = new Proxy(state, { get: (o, k) => (k in o ? o[k as string] : noop), set: (o, k, v) => { o[k as string] = v; return true; } }) as unknown as CanvasRenderingContext2D; paint(ctx, dayOf([scripted()], 21)); expect(texts.map((t) => t.t)).toEqual(['Gull Island', 'From gold into night', 'One More Wave']); expect(texts.map((t) => t.y)).toEqual([2200, 2322, 2200]); for (const t of texts) { expect((parseFloat(t.font) * 0.69 * 360) / PRINT_W, t.t).toBeGreaterThanOrEqual(14); expect(contrast(t.ink.match(/\d+/g)!.map(Number) as unknown as Rgb, PAPER), t.t).toBeGreaterThanOrEqual(4.5); } expect(PRINT_H - 2322).toBeGreaterThanOrEqual(60);
   });
 });
 

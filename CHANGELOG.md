@@ -28,17 +28,41 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
 - On a giant the eye stands a little nearer, so she can be read against the wall.
 - Hints come in their moment, leave with it, and no longer lie over her.
+- The print of the day stands beside her and the fire, not over them, and its words are large enough for a phone.
+- W, A, S and D, your own keys and the pad go through the menu too. A slider at 0 is silent at once.
 - On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.
+- The game asks for about half as much of the processor, and leaves almost nothing behind that has to be cleared away in the middle of a ride.
+- On a slow device the picture gets lighter in less than half a second when a tube asks too much, and is sharp again six seconds later.
+- The game in one file shows its first evening at once instead of an empty page.
 
 ### Repaired
+- A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
+- After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
+- Coming up after a fall the picture clears like a wet lens. Before, white foam rushed past so close that it flickered, and for a moment there was a pale hole under the water.
+- Foam at rocks and beaches moves with the swell. The stiff white collar and the white spikes on the sand are gone.
+- The light of a fire and of a lamp breaks into glints on the water; it lay there like planks. The lighthouse beam thins out instead of ending bluntly.
+- Boats have a waterline and a closed hull, huts have steps that stand in the sand, and the jetty a real ladder.
+- Fish that glow at night swim as a shoal; together they looked like an arrow.
 - Foam close to the eye had folds like paper, the back of a crest a dark stripe, and flat water before a wave a pale sheet with straight edges.
 - Foam no longer cuts her board into pieces; she rides over it.
 - Turning the phone during a ride showed an empty orange picture.
 - Dark skin no longer turned black against the sun.
 - A rip carries her all the way out before she may rest.
+- With "Low: Press" a second press in the air stands her up instead of flipping her, and a pad that is unplugged in the middle of a ride no longer leaves her low.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
 - Spray no longer covers her.
+- The dark lane that runs back out beside a reef can be seen now: dark, smooth water between two broken lines of foam, by day, at sunset and in moonlight. Pale water over a reef shows under a low sun too.
+- The crest no longer swallows her head when she takes off from the lip.
+- Going through the falling lip into the tube, the water parts round you in fine threads. Torn patches and white cones like folded paper are gone.
+- The mist a tube blows out behind you is soft: no pale panes with straight edges stand on the wave any more.
+- Steering up into the falling lip she hung there head down. Now she slides back into the tube, or slips off softly if you insist.
+- White water held whoever headed out to sea, for minutes. Get low and she goes under it; standing she rides over it.
+- Behind a giant that has passed she is let go after a moment.
+- Sand never throws her off: Palm Cay turns her along its shore, all the way round. Rock is still rock.
+- She no longer rides through buoys and boats. They push her aside; the bell rings, the boat rocks.
+- White water lifts her while she sits, instead of closing over her.
+- After "One more wave" the next wave is there in a few seconds, from all three beaches, also for somebody who does nothing. Before, it took half a minute or more.
 
 ## 2.0.0: 30 December 2026
 

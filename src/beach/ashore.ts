@@ -70,7 +70,7 @@ export class Ashore {
     if (m.flow.stage === 'beach' && (t >= A.seated + A.quiet || (this.asked && t >= A.seated))) m.flow.go('print');
   }
 
-  /** One more wave: from the fire to the rip. */
+  /** One more wave: from the fire back to sea. */
   private back(m: Moment): void {
     const { board: b, lens, sea } = m, t = this.t, calm = m.settings.now.lens === 'calm', f = this.from, change = calm ? Q.out : L.change; this.fade = calm ? (t < change ? t / Q.out : 1 - clamp01((t - change) / Q.in)) : 0;
     if (!this.next && t < change) { this.hold(m, { ...f, pitch: calm ? f.pitch : lerp(f.pitch, this.peak, ease(L.tilt, t)), yaw: calm ? f.yaw : f.yaw + wrapAngle(this.goal.yaw - f.yaw) * ease(L.turn, t) }); return; }
@@ -78,7 +78,7 @@ export class Ashore {
     this.hold(m, { ...n.eye, yaw: f.yaw + wrapAngle(n.yaw - f.yaw) * turned, pitch: lerp(this.peak, n.pitch, down), fov: lerp(f.fov, n.fov, turned) }); if (down < 1 || t < L.steer || this.fade > 0) return;
     const { eye } = lens; Object.assign(eye, n.eye); Object.assign(lens, n, { eye, held: null }); this.next = null; this.spot = null; this.state = 'sea'; b.deaf = false; // the lens of the game goes on exactly where this one is
   }
-  /** Puts her into the rip, heading out; nobody steers yet. Returns the lens that follows her there. */
+  /** Puts her to sea, nose at the next wave; nobody steers yet. Returns the lens that follows her there. */
   private launch(m: Moment): Lens {
     const { board: b, world: w, sea } = m, p = this.goal, k = sea.lineOf(p.x, p.z); w.settle(p.x, p.z); b.place(p.x, k, sea.behind(p.z, sea.shape(p.x, k, b.o.sh)), L.speed, 0, 1); b.nose.x = Math.cos(p.yaw); b.nose.y = 0; b.nose.z = Math.sin(p.yaw); b.u = { x: b.nose.x * L.speed, y: 0, z: b.nose.z * L.speed };
     b.deaf = true; this.game.asleep = this.set = false; m.seat = m.day = null; const n = new Lens(); n.calm = m.lens.calm; n.mode = m.lens.mode; n.aspect = m.lens.aspect; n.land = m.lens.land; n.jump(); return n;

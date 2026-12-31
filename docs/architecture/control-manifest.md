@@ -17,7 +17,8 @@
 - Touch the hour, the sea or the board from a part. The beach is the one exception, from the last metres to the sand until she steers again. (ADR-0004, ADR-0006)
 - Load a file at run time, except the two fonts that are bundled. (ADR-0001)
 - `Math.random()` or `Date.now()` in the simulation; enums, parameter properties, namespaces (types must be erasable).
-- More than 200 KB of garbage a picture from the simulation (`node tools/probe/heap.mjs`; 135 today, mostly numbers the engine boxes by itself). Unlimited pools.
+- More than 200 KB of garbage a picture, simulation, parts and picture together (`node tools/probe/heap.mjs`; about 100 today). In a loop over hundreds of places no function that hands back a number: write into a typed array. Unlimited pools.
+- Change a wave (`sea.breaks`) without `sea.recount()` after it: what the sea worked out for a place is kept until then.
 - A `//` comment with code after it on the same line: it swallows the code.
 - Backticks inside GLSL comments: they end the template string.
 - White that is not broken water, vermilion that is not her or the setting sun. (Art bible)

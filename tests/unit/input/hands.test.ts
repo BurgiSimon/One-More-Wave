@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { usual, type Choices } from '../../../src/game/settings.ts';
-import { keyName, keyNames, ordinary, taken } from '../../../src/input/keys.ts';
+import { flipNames, keyName, keyNames, ordinary, taken } from '../../../src/input/keys.ts';
 import { Again, Reader, type Device, type PadState } from '../../../src/input/reader.ts';
 
 const DT = 1 / 60, WIDTH = 1000;
@@ -20,6 +20,13 @@ describe('keys', () => {
     const r = reader('keys', { low: 'press' }); const tap = (t: number): void => { r.key('Space', true, t); r.key('Space', false, t + 0.05); };
     tap(1); expect(see(r).low).toBe(true); expect(see(r).low).toBe(true); tap(2); expect(see(r, true).low).toBe(false); tap(3); expect(see(r, true).low).toBe(true);
     r.key('Space', true, 4); r.key('Space', false, 4.01); r.key('Space', true, 4.03); r.key('Space', false, 4.2); expect(see(r).low).toBe(false);
+  });
+  test('low set to press: in the air every low key stands her up, Down and S too; standing, the next press of theirs flips, and Up flips at any time', () => {
+    for (const k of ['Space', 'KeyS', 'ArrowDown']) {
+      const r = reader('keys', { low: 'press' }), tap = (code: string, t: number): void => { r.key(code, true, t); r.key(code, false, t + 0.05); }; tap(k, 1); expect(see(r).low, k).toBe(true); see(r, true); tap(k, 2); expect(r.hands.flip, k).toBe(0); expect(see(r, true).low, k).toBe(false);
+      tap(k, 3); if (k === 'Space') { expect(r.hands.flip).toBe(0); expect(see(r, true).low).toBe(true); } else { expect(r.hands.flip, k).toBe(-1); expect(see(r, true).low, k).toBe(false); expect(see(r).low, k).toBe(false); }
+    }
+    const r = reader('keys', { low: 'press' }); r.key('KeyS', true, 1); r.key('KeyS', false, 1.1); see(r, true); r.key('KeyW', true, 2); expect(r.hands.flip).toBe(1); expect(see(r, true).low).toBe(true);
   });
   test('low set to press: a fall and a menu stand her up', () => { const r = reader('keys', { low: 'press' }); r.key('Space', true, 1); r.key('Space', false, 1.1); expect(see(r, false, true).low).toBe(false); expect(see(r).low).toBe(false); r.key('Space', true, 2); expect(see(r).low).toBe(true); r.enable(false); r.enable(true); expect(see(r).low).toBe(false); });
   test('a new press of up or down flips in the air and is not low; down counts again on the water', () => {
@@ -82,10 +89,21 @@ describe('pad', () => {
     const r = reader('pad'), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); for (let i = 0; i < 60; i++) r.padNow(pad({ y: 1 }), DT); expect(said.filter((s) => s === 'down').length).toBe(6); said.length = 0; r.padNow(pad(), DT); r.padNow(pad({ on: [0] }), DT); r.padNow(pad(), DT); r.padNow(pad({ on: [1] }), DT); r.padNow(pad(), DT); r.padNow(pad({ on: [9] }), DT); expect(said).toEqual(['press', 'back', 'menu']);
     r.padNow(pad(), DT); r.padNow(pad({ on: [0] }), DT); r.enable(true); r.padNow(pad({ on: [0] }), DT); expect(see(r).low).toBe(false); r.padNow(pad(), DT); r.padNow(pad({ on: [0] }), DT); expect(see(r).low).toBe(true);
   });
+  test('a pad that goes away in the middle of a ride lets go of everything, and the words speak of the keys again', () => {
+    for (const low of ['hold', 'press'] as const) for (const first of ['keys', 'touch'] as const) { const r = reader(first, { low }); r.padNow(pad({ x: 1, on: [0] }), DT); expect(see(r)).toEqual({ lean: 1, low: true }); expect(r.device).toBe('pad'); r.padNow(null, DT); expect(see(r)).toEqual({ lean: 0, low: false }); expect(r.device).toBe(first); for (let i = 0; i < 60; i++) { r.padNow(null, DT); see(r); } expect(r.quiet).toBeGreaterThan(0.9); r.padNow(pad({ on: [0] }), DT); expect(see(r).low).toBe(true); expect(r.device).toBe('pad'); }
+    const r = reader('keys'); r.padNow(pad({ on: [5] }), DT); r.key('ArrowLeft', true, 1); r.padNow(null, DT); expect(see(r)).toEqual({ lean: -1, low: false }); expect(r.device).toBe('keys');
+  });
+  test('any button at all is a press, also the sticks pushed in and the cross up and down; they are not low', () => { for (const i of [0, 3, 7, 10, 11, 12, 13, 14]) { const r = reader('pad'); let n = 0; r.onPress = () => { n++; return false; }; r.padNow(pad({ on: [i] }), DT); r.padNow(pad({ on: [i] }), DT); expect(n, `${i}`).toBe(1); expect(see(r).low, `${i}`).toBe(i < 8); } });
+  test('either half of the pad moves, presses and goes back in a menu', () => { for (const [ax, go, back] of [[1, [4, 6], 8], [3, [0, 5, 7], 1]] as const) for (const b of go) { const r = reader('pad'), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); const axes = [0, 0, 0, 0]; axes[ax] = 1; r.padNow({ axes, buttons: [] }, DT); r.padNow(pad(), DT); r.padNow(pad({ on: [b] }), DT); r.padNow(pad(), DT); r.padNow(pad({ on: [back] }), DT); expect(said).toEqual(['down', 'press', back === 8 ? 'menu' : 'back']); } });
   test('Start and Select ask for the menu', () => { const r = reader('pad'); let menu = 0; r.onMenu = () => menu++; r.padNow(pad({ on: [9] }), DT); r.padNow(pad(), DT); r.padNow(pad({ on: [8] }), DT); expect(menu).toBe(2); });
 });
 
-test('arrows step through a menu while held, Escape and P go back, other keys are left alone', () => { const r = reader(), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); expect(r.key('ArrowDown', true, 1)).toBe(true); expect(r.key('ArrowDown', true, 1.4, true)).toBe(true); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); r.key('ArrowDown', false, 2); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); said.length = 0; r.key('Escape', true, 3); r.key('KeyP', true, 4); expect(r.key('KeyA', true, 5)).toBe(false); expect(said).toEqual(['menu', 'menu']); });
+test('arrows step through a menu while held, Escape and P go back, other keys are left alone', () => { const r = reader(), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); expect(r.key('ArrowDown', true, 1)).toBe(true); expect(r.key('ArrowDown', true, 1.4, true)).toBe(true); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); r.key('ArrowDown', false, 2); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); said.length = 0; r.key('Escape', true, 3); r.key('KeyP', true, 4); expect(r.key('KeyQ', true, 5)).toBe(false); expect(said).toEqual(['menu', 'menu']); });
+test('in a menu W A S D do what the arrows do, held too; keys the player chose do their own job there, and low presses once', () => {
+  const ask = (change: Partial<Choices>, codes: string[]): string[] => { const r = reader('keys', change), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); codes.forEach((k, i) => { r.key(k, true, i); r.key(k, false, i + 0.5); }); return said; };
+  expect(ask({}, ['KeyW', 'KeyA', 'KeyS', 'KeyD'])).toEqual(['up', 'left', 'down', 'right']); expect(ask({ keyLeft: 'KeyJ', keyRight: 'KeyL', keyLow: 'KeyK' }, ['KeyJ', 'KeyK', 'KeyL', 'KeyA', 'ArrowRight'])).toEqual(['left', 'press', 'right', 'left', 'right']); expect(ask({ keyLow: 'KeyK', keyLeft: 'KeyS', keyRight: 'ShiftLeft' }, ['KeyS', 'ArrowDown', 'ShiftLeft'])).toEqual(['left', 'down']);
+  const r = reader('keys', { keyLow: 'KeyK' }), said: string[] = []; r.onStep = (s) => said.push(s); r.enable(false); r.key('KeyD', true, 1); for (let i = 0; i < 60; i++) see(r); expect(said.length).toBe(6); r.key('KeyD', false, 2); said.length = 0; r.key('KeyK', true, 3); for (let i = 0; i < 60; i++) { r.key('KeyK', true, 3 + i / 30, true); see(r); } expect(said).toEqual(['press']);
+});
 test('a held direction waits 400 ms, then steps 8 times a second', () => { let n = 0; const a = new Again<string>(() => n++); a.hold('right'); expect(n).toBe(1); for (let i = 0; i < 23; i++) a.step(DT); expect(n).toBe(1); for (let i = 23; i < 90; i++) a.step(DT); expect(n).toBe(1 + 9); });
 test('Caps Lock, which a Mac never lets go of, does not count as held', () => { const r = reader(); r.key('CapsLock', true, 1); for (let i = 0; i < 60; i++) see(r); expect(r.quiet).toBeGreaterThan(0.9); });
 test('idle and quiet tell how long nothing was touched', () => { const r = reader(); r.key('ArrowLeft', true, 1); for (let i = 0; i < 60; i++) see(r); expect(r.idle).toBeCloseTo(1, 5); expect(r.quiet).toBe(0); r.key('ArrowLeft', false, 2); for (let i = 0; i < 30; i++) see(r); expect(r.quiet).toBeCloseTo(0.5, 5); });
@@ -93,6 +111,7 @@ test('idle and quiet tell how long nothing was touched', () => { const r = reade
 describe('names of keys', () => {
   test('letters follow the keyboard of the player where it is known', () => { expect(keyName('KeyA')).toBe('A'); expect(keyName('KeyA', new Map([['KeyA', 'q']]))).toBe('Q'); expect(keyName('Semicolon')).toBe('semicolon'); expect(keyName('Semicolon', new Map([['Semicolon', 'ö']]))).toBe('Ö'); expect(keyName('ArrowLeft')).toBe('left arrow'); expect(keyName('Numpad4')).toBe('number pad 4'); });
   test('a job is named with all its keys', () => { expect(keyNames(usual(), 'keyLeft')).toBe('Left arrow or A'); expect(keyNames(usual(), 'keyLow')).toBe('Space, S or down arrow'); expect(keyNames({ ...usual(), keyLow: 'KeyK' }, 'keyLow')).toBe('K'); });
+  test('the keys that flip are named, without those that have another job', () => { expect(flipNames(usual())).toBe('Up arrow or down arrow'); expect(flipNames({ ...usual(), low: 'press' })).toBe('Up arrow, or down arrow once she stands'); expect(flipNames({ ...usual(), low: 'press', keyLow: 'KeyK' })).toBe('Up arrow or down arrow'); expect(flipNames({ ...usual(), keyLeft: 'ArrowUp', keyRight: 'KeyW' })).toBe('Down arrow'); });
   test('a key with another job is refused, its own and free ones are not', () => { const c = usual(); for (const k of ['Escape', 'KeyP', 'KeyM', 'KeyF', 'Tab', 'ControlLeft', 'F5', 'KeyD', 'Space', 'Enter']) expect(taken(k, 'keyLeft', c)).toBe(true); for (const k of ['KeyA', 'ArrowLeft', 'KeyJ', 'ShiftLeft', 'KeyW', 'Comma']) expect(taken(k, 'keyLeft', c)).toBe(false); expect(taken('KeyD', 'keyLeft', { ...c, keyRight: 'KeyL' })).toBe(false); expect(ordinary('KeyQ')).toBe(true); });
 });
 test('a picture that took no time at all, or a long one, leaves the hands whole', () => { for (const device of ['keys', 'mouse', 'touch', 'pad'] as Device[]) { const r = reader(device); r.key('ArrowLeft', true, 0); for (const dt of [0, 0, 0.1, 0]) { r.update(dt, false); expect([r.hands.lean, r.hands.follow].every(Number.isFinite), `${device} ${dt}`).toBe(true); } } });

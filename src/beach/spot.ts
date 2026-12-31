@@ -39,10 +39,5 @@ export function lensFor(w: World, s: Spot, aspect: number, out: Pose): Pose {
   const fov = shot('fov', aspect), look = s.view + aside(shot('she', aspect), fov, aspect), back = shot('back', aspect); out.x = s.seat.x - Math.cos(look) * back; out.z = s.seat.z - Math.sin(look) * back; out.y = sandAt(w, out.x, out.z) + shot('up', aspect); out.yaw = s.view; out.pitch = -Math.atan((0.5 - shot('horizon', aspect)) * 2 * Math.tan((fov * RAD) / 2)); out.fov = fov; return out;
 }
 
-/** Where the island's rip carries her out again, and which way: 60 to 125 m off the sand, where the next wave is soonest. */
-export function ripStart(w: World, beach: Beach, x: number, z: number): { x: number; z: number; yaw: number } {
-  const bx = x + shortest(beach.x - x), bz = z + shortest(beach.z - z), near = (px: number, pz: number): readonly [number, number] => [bx + shortest(px - bx), bz + shortest(pz - bz)], { rips } = w.layout, rip = rips.find((r) => Math.hypot(shortest(r.path[0]![0] - beach.rx), shortest(r.path[0]![1] - beach.rz)) < 30), path = rip ? rip.path.map(([px, pz]) => near(px, pz)) : [near(beach.rx, beach.rz), near(beach.rx, beach.rz + 80)];
-  const { near: least, far: most } = data.leave, rock = { d: 99, x: 0, z: 0 }; let best = { x: path[0]![0], z: path[0]![1], yaw: Math.PI / 2 }, cost = Infinity, out = Infinity; w.settle(best.x, best.z);
-  for (let i = 0; i < path.length - 1; i++) { const [ax, az] = path[i]!, dx = path[i + 1]![0] - ax, dz = path[i + 1]![1] - az, l = Math.hypot(dx, dz); for (let on = 0; on < l; on += 14) { const px = ax + (dx / l) * on, pz = az + (dz / l) * on, d = Math.hypot(px - bx, pz - bz); w.rock(px, pz, rock); const off = Math.max(0, least - d, d - most); if (w.land(px, pz) > -1.2 || rock.d < 10 || off > out) continue; // looking for a wave takes long: only where it can count
-      const now = w.meet(px, pz)?.t ?? 60; if (off < out || now < cost) { cost = now; out = off; best = { x: px, z: pz, yaw: Math.atan2(dz, dx) }; } } } return best;
-}
+/** Where she is put to sea again, and which way: beside the island, clear of land and rock, nose at the next breaking wave (`World.afresh`). */
+export const ripStart = (w: World, beach: Beach, x: number, z: number): { x: number; z: number; yaw: number } => w.afresh(beach, x, z, data.leave.near, data.leave.far, data.leave.soon);

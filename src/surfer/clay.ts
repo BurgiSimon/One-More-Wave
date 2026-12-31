@@ -40,6 +40,9 @@ export interface Mould { readonly l: Loft; readonly s0: number; readonly s1: num
 /** Collects points and triangles for one mesh. */
 export class Clay {
   readonly p: number[] = []; readonly n: number[] = []; readonly bone: number[] = []; readonly share: number[] = []; readonly look: number[] = []; readonly idx: number[] = [];
+  private readonly fine: number;
+  /** `fine` below 1 makes every loft of fewer rings and points: the same shape for a small device. */
+  constructor(fine = 1) { this.fine = fine; }
   get count(): number { return this.p.length / 3; }
   /** Adds a point; its normal is the way the field grows. */
   add(p: Vec3, f: Field, s: Skin): number {
@@ -59,7 +62,7 @@ export class Clay {
   }
   /** Rings along a loft, moved out to the surface of the whole field. */
   mould(m: Mould): void {
-    const { l, segs, rows } = m, crowd = m.crowd ?? ((t): number => t); let last = -1;
+    const { l } = m, segs = Math.max(5, Math.round(m.segs * this.fine)), rows = Math.max(3, Math.round(m.rows * this.fine)), crowd = m.crowd ?? ((t): number => t); let last = -1;
     for (let i = 0; i <= rows; i++) {
       const s = m.s0 + (m.s1 - m.s0) * crowd(i / rows), first = this.count;
       for (let j = 0; j < segs; j++) {

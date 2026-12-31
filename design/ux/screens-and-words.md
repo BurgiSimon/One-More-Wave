@@ -8,7 +8,7 @@
 | **First start** | sky `#6F86B5` to `#F7B267`, the name in ink where the 3D name will stand | after 4 s: "The sea is filling up." | none | dissolves into the title, 0.8 s |
 | **Title** | the name on the horizon, the ghost riding, light held at the saved hour (first time: gold), the mark, the board with one line, one small line | "Press any key to ride" · "Touch to ride" · "Press any button to ride" | any riding input, Enter, click: that press already steers and starts the sound | control passes in 0.6 s, no cut; lines fade in 0.4 s, the name in 1.6 s |
 | **Playing** | one hint or one place name | below | lean, low, menu | menu, beach |
-| **Menu** | panel, sea still, surf muffled | below | arrows, Tab, stick move; Enter, Space, A press; Escape, B, Start or a press beside it go back | in 240 ms, out 160 ms; time runs up to full in 0.6 s |
+| **Menu** | panel, sea still, surf muffled | below | arrows, W A S D, Tab, stick move; Enter, Space, A press; Escape, B, Start or a press beside it go back | in 240 ms, out 160 ms; time runs up to full in 0.6 s |
 | **Just watch** | nothing; the ghost rides, the light moves, no ride is recorded | none | any riding input takes the board in 0.6 s | from the menu |
 | **Beach** | fire, board, her | none | any press brings the print | ride onto sand; becomes Print |
 | **Print** | the print, one button, one quiet action | "One more wave" · "Save this print" | press the focused one; Escape: menu | back at sea in 1.4 s |
@@ -31,7 +31,7 @@
 2. "Just watch"
 3. "Hold this light": "Off", "On", under it "The sun stays where it is, however long you ride."
 4. "Board": names from the riding document, under them what the chosen one is like: "Round and easy. A bit of everything." · "Short and quick to turn." · "Long and slow to turn, and she runs on."
-5. "How to ride": the list below · "Hear the hints again" · "Hints": "On", "Off" · "Change keys"
+5. "How to ride": the list below · "Hear the hints again", pressed: "You will hear them again" for 3 s · "Hints": "On", "Off" · "Change keys"
 6. "The shelf", under it "Every day that ended on a beach, as a print."
 7. "Sound": "All", "Surf", "Music" · "Captions": "Off", "On"
 8. "Comfort": "Lens": "Lively", "Calm" ("It leans and looks around with her." · "It stays level, and turns slowly.") · "Low": "Hold", "Press" ("Low for as long as you hold." · "One press goes low, the next stands up.") · "Lean": "Soft", "Even", "Quick" · "Words": "Normal", "Large"
@@ -41,12 +41,12 @@ Rows 5 to 8 and "Change keys" are pages; "Back" stays in sight on each.
 
 **The quiet lines.** Only a row whose words tell a stranger nothing has one, of eleven words at most. A choice explains the value that is chosen, not the others.
 
-**How to ride** lists what she does and which hand does it, for the device used last: "Lean left", "Lean right" (touch and pad: "Lean"), "Get low", with keys also "Or by mouse", then "Gain speed": "Get low, stand up, and again" · "In the air": "Lean to spin, stay low to grab" · keys and pad "Flip in the air" · "End the day": "Ride onto the sand by a fire" · "Menu" · keys "Sound", "Full screen". Changed keys show their new names.
+**How to ride** lists what she does and which hand does it, for the device used last: "Lean left", "Lean right" (touch and pad: "Lean"), "Get low", with keys also "Or by mouse", then "Gain speed": "Get low, stand up, and again" · "In the air": "Lean to spin, stay low to grab" · keys and pad "Flip in the air" ("Up arrow or down arrow"; low set to Press: "Up arrow, or down arrow once she stands") · "End the day": "Ride onto the sand by a fire" · "Menu" · keys "Sound", "Full screen". Changed keys show their new names.
 
 "Change keys": "Lean left", "Lean right", "Low", "As they were". Pressed row: "Press a key". Refused key: "That one is taken." A phone without a keyboard does not show it.
 
 ## Phone upright and sideways
-Both play. Rotation: new layout in one frame, no pause; a thumb that stays down steers on, from where it lies then, and a low that is held stays held. Upright, the name keeps its two lines, "One More" / "Wave", over 95% of the width. Lying phone: board and small line stand in one row. Place names have two lines at most. Upright, "Back" and the cross of the menu stand at the foot, under the thumb, and the rows gather above them, "Back to the sea" and "Just watch" nearest to it. Lying, the two buttons of the print stand at the left edge: she and the fire keep the middle.
+Both play. Rotation: new layout in one frame, no pause; a thumb that stays down steers on, from where it lies then, and a low that is held stays held. Upright, the name keeps its two lines, "One More" / "Wave", over 95% of the width. Lying phone: board and small line stand in one row. Place names have two lines at most. Upright, "Back" and the cross of the menu stand at the foot, under the thumb, and the rows gather above them, "Back to the sea" and "Just watch" nearest to it. Lying, in every window, the two buttons of the print stand on the sand left of her, in two lines where that is narrow: she and the fire keep the middle, the print the right. Upright the print hangs down to the sand she sits on, 75% of the height at least, the buttons under it.
 
 ## Hints: a friend in the water
 The upper row speaks first.
@@ -60,7 +60,7 @@ The upper row speaks first.
 | sand | "See the fire? Ride onto the sand when you are done for today." (by day "the smoke") | free, one ride, a beach that looks at her in the picture within 250 m | that is so | first beach |
 | glide | "No wave? Get low, stand up, and again. She runs." + hand of low | free, 5 s on open water; later 8 s there below 10 m/s | free, not just off a beach (70 m) | two pushes of her own there, then 3 s above 11 m/s |
 | sun | in the picture: "See the sun? It only moves while a wave carries you." (night: "the moon"); not in it: "The sun stands still now. It only moves while a wave carries you." (night: "The night stands still now. It only moves on while a wave carries you.") | free, one ride, 4 s without a wave, **glide** has spoken, light not held | free; after "See": the disc is in the picture | shown |
-| pale | "Pale water is shallow. That is where a wave stands up." | free, 10 s without a ride, **glide** has spoken, sun above 3°, a reef in the picture | that is so | second ride |
+| pale | "Pale water is shallow. That is where a wave stands up." (sun under 15°, when it is hardly paler: "White water marks a reef. The next wave stands up there.") | free, 10 s without a ride, **glide** has spoken, sun above 3°, a reef in the picture | that is so | second ride |
 | rip | "The dark lane beside the reef runs back out. Let it take you." | free, **sun** shown or the light held, sun above 3°, the lane in the picture within 90 m | that is so | carried 40 m |
 | fly | "Stand up just as you reach the lip, and you will fly." | first 12 s of a ride, from the fourth on | the ride | 0.5 s in the air |
 | spin | "Next time you fly, lean to turn. Stay low to hold the board." | 1 s after that landing, still on the face | the ride | half a turn, or a 0.3 s grab |

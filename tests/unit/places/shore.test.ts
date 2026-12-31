@@ -6,7 +6,8 @@ import { SEA } from '../../../src/world/layout.ts';
 import { islandOf, stage } from './stage.ts';
 
 const head = islandOf('head'), SECONDS = 15; // one line of swell passes everywhere
-const foamed = (z: number): { white: number; most: number; splashes: number } => { const s = stage(); s.stand(head.x, z); let white = 0, most = 0; s.run(SECONDS, () => { const now = s.marks.filter((q) => Math.hypot(q.x - head.x, q.z - head.z) < 190); most = Math.max(most, s.marks.length); for (const q of now) white += q.along * q.wide * q.foam; s.marks = []; }, 30); return { white, most, splashes: s.splashes.length }; };
+/** The rip on her flank foams at its edges, whatever the swell does. */ const inRip = (x: number, z: number): boolean => SEA.rips.some(({ path, wide }) => path.slice(1).some(([bx, bz], k) => { const [ax, az] = path[k]!, ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - ax - t * ux, z - az - t * uz) < wide / 2 + 5; }));
+const foamed = (z: number): { white: number; most: number; splashes: number } => { const s = stage(); s.stand(head.x, z); let white = 0, most = 0; s.run(SECONDS, () => { const now = s.marks.filter((q) => Math.hypot(q.x - head.x, q.z - head.z) < 190 && !inRip(q.x, q.z)); most = Math.max(most, s.marks.length); for (const q of now) white += q.along * q.wide * q.foam; s.marks = []; }, 30); return { white, most, splashes: s.splashes.length }; };
 
 describe('the shore', () => {
   const s = stage(), weather = foamed(head.z + head.rz + 25), lee = foamed(head.z - head.rz - 25);
@@ -21,6 +22,11 @@ describe.each(SEA.rips.map((r, k) => [k, r] as const))('rip %i', (k, r) => {
     const s = stage(), [mx, mz] = r.path[1]!; s.stand(mx, mz); s.run(6, () => { s.marks = []; }, 30); const lane = new Lane(r, k, 3), o = { x: 0, z: 0, a: 0 }; s.marks = []; const m = s.game.moment; for (let q = 0; q < 200; q++) { m.dt = 1 / 30; lane.update(m); }
     expect(s.marks.length).toBeGreaterThan(200); expect(s.marks.length / 200).toBeLessThan(12); for (const q of s.marks) { let near = 1e9; for (let d = 0; d < 700; d += 4) { lane.place(d, 0, o); near = Math.min(near, Math.hypot(q.x - o.x, q.z - o.z)); } expect(near).toBeLessThan(r.wide / 2 + 8); }
     const out = r.path.at(-1)![1] - r.path[0]![1]; expect(out).toBeGreaterThan(0); lane.place(0, 0, o); expect(Math.hypot(o.x - r.path[0]![0], o.z - r.path[0]![1])).toBeLessThan(0.01);
+  });
+  test('shows as a dark road between two broken lines: nothing pale inside, the foam on its edges, and gaps in both', () => { // the first one had milk in its middle and no edge: nobody saw it (QA-05)
+    const s = stage(), [ax, az] = r.path[0]!, [bx, bz] = r.path[1]!, l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l; s.stand((ax + bx) / 2, (az + bz) / 2); s.run(6, () => {}, 30); const lane = new Lane(r, k, 3), m = s.game.moment; s.marks = []; m.dt = 1 / 30; for (let q = 0; q < 150; q++) lane.update(m);
+    const here = s.marks.map((q) => ({ along: (q.x - ax) * ux + (q.z - az) * uz, off: ((q.z - az) * ux - (q.x - ax) * uz) / (r.wide / 2), much: q.along * q.wide * q.foam, milk: q.milk })).filter((q) => q.along > 45 && q.along < l - 20), sum = (from: number, to: number): number => here.reduce((v, q) => v + (Math.abs(q.off) >= from && Math.abs(q.off) < to ? q.much : 0), 0);
+    expect(here.length).toBeGreaterThan(100); for (const q of here) expect(q.milk).toBe(0); expect(sum(0.75, 1.3)).toBeGreaterThan(5 * sum(0, 0.75)); let bare = 0; for (const side of [-1, 1]) for (let d = 48; d < l - 24; d += 4) if (!here.some((q) => Math.sign(q.off) === side && Math.abs(q.off) > 0.75 && q.much > 0.05 && Math.abs(q.along - d) < 2)) bare++; expect(bare).toBeGreaterThan(2);
   });
   test('is left alone when she is far away', () => { const s = stage(), [mx, mz] = r.path[1]!, lane = new Lane(r, k, 3); s.stand(mx + 900, mz + 900); s.run(0.1); s.marks = []; lane.update(s.game.moment); expect(s.marks.length).toBe(0); });
 });

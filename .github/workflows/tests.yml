@@ -29,7 +29,7 @@ jobs:
         run: npx tsc --noEmit && npm run test:unit
       - name: Ride every reef without a screen
         run: npm run ride
-      - name: Garbage in each picture stays under its limit
-        run: node tools/probe/heap.mjs
       - name: The finished page in a browser
         run: npx playwright install chromium-headless-shell && npm run test:e2e
+      - name: Garbage in each picture stays under its limit
+        run: node tools/probe/heap.mjs

@@ -61,7 +61,7 @@ test('woken at any moment of a line she has her speed back in time, up the back 
 
 test('the eye beside her is as calm as she is', () => {
   const g = onReef('The Shoulder'), { lens: l } = g; let turn = 0, way = 0, rise = 0; for (let i = 0; i < 40 * 60; i++) { const y = l.yaw, p = l.pitch, e = { ...l.eye }; g.step(1 / 60); turn = Math.max(turn, Math.hypot(wrapAngle(l.yaw - y), l.pitch - p) * 60); way = Math.max(way, Math.hypot(l.eye.x - e.x, l.eye.z - e.z) * 60); rise = Math.max(rise, Math.abs(l.eye.y - e.y) * 60); }
-  expect(turn / RAD).toBeLessThan(15); expect(way).toBeLessThan(0.5); expect(rise).toBeLessThan(4);
+  expect(turn / RAD).toBeLessThan(23) /* white water lifts her 3 m in a third of a second */; expect(way).toBeLessThan(0.5); expect(rise).toBeLessThan(5.5);
 }, 60_000);
 
 describe('minutes without a hand', () => {
@@ -71,4 +71,10 @@ describe('minutes without a hand', () => {
     for (let t = 0; t < min * 60; t += 0.1) { g.step(0.1); if (clock.carried && !was && t > S.after) late++; was = clock.carried; if (t < 90) { hour = clock.hour; ({ x, z } = b.p); } else { expect(b.speed).toBe(0); expect(clock.hour).toBe(hour); } }
     expect(late).toBe(0); expect(falls).toBe(0); expect(flow.stage).toBe('play'); expect(b.sitting).toBe(1); expect(Math.hypot(b.p.x - x, b.p.z - z)).toBeLessThan(0.5); expect(g.world.land(b.p.x, b.p.z)).toBeLessThan(-S.deep);
   }, 300_000);
+});
+
+test.each([[1098, 1212], [1090, 1212], [934, 1347]])('a crest that only spills lifts her: nobody watches her drown (%d, %d)', (x, z) => {
+  const g = quiet(), b = g.board, own = b as unknown as { since: number }; g.start(x, z, 0.26, 360); b.rests = true; b.u = { x: 0, y: 0, z: 0 }; b.speed = 0; b.quiet = own.since = 99; let tall = 0, under = 0, longest = 0;
+  for (let i = 0; i < 50 * 60; i++) { g.step(1 / 60); if (b.sitting < 1) continue; const top = g.world.sea.heightAt(b.p.x, b.p.z); tall = Math.max(tall, top); under = top - b.p.y > 0.3 ? under + 1 / 60 : 0; longest = Math.max(longest, under); }
+  expect(tall).toBeGreaterThan(2); expect(longest).toBeLessThan(0.45);
 });

@@ -17,12 +17,16 @@
 ## Input map
 | | lean | low | in the air | menu |
 |---|---|---|---|---|
-| keys | Left Right, A D | Space, S, Down | Up or W back flip, Down or S front flip; both are not low there, Space holds the board | Escape, P |
+| keys | Left Right, A D | Space, S, Down | Up or W back flip, Down or S front flip; both are not low there, Space holds the board | Escape, P open and go back; arrows or W A S D move, held too; Enter, Space press |
 | mouse | sideways from where the hand rests | either button | no flip | mark |
 | touch | drag a thumb from where it came down | second thumb, or pull down 36 px | no flip | mark |
-| pad | either stick, d-pad (dead zone 0.12) | A B X Y, any shoulder or trigger past 0.3 | stick or d-pad up or down past 0.6: back or front flip | Start, Select |
+| pad | either stick, d-pad (dead zone 0.12) | A B X Y, any shoulder or trigger past 0.3 | stick or d-pad up or down past 0.6: back or front flip | Start, Select open and go back; either stick or the d-pad moves; A, any shoulder or trigger presses; B goes back |
 
-In the air lean spins and low holds the board, on every device. A key the player chose for lean or low never flips.
+In the air lean spins and low holds the board, on every device. A key the player chose for lean or low never flips. In a menu such a key does what it does at sea: lean left and right move, low presses, once however long it is held; the arrows stay what they are.
+
+**"Low: Press".** The first press of a low key or button gets low, the next stands her up, in the air as on the water. So Down and S, pressed in the air while she is low, stand her up; once she stands they flip her forward again. Up and W flip back at any time, and the stick or d-pad of the pad flips both ways at any time. "How to ride" says it: "Up arrow, or down arrow once she stands".
+
+**The pad goes** (empty battery, plug pulled): what it held is let go, she stands up and rides on hands off; words speak of keys or touch again. No menu opens: nothing is lost by waiting. Of several pads one with the usual buttons comes before a wheel or a headset, then the one with a button down, then the one that rode last.
 
 M: sound off and on. F: full screen. Words follow the device used last, also mid-sentence; a mouse counts after a click or 40 px in 0.5 s. When the window loses focus every key is let go. A press that closed a screen steers, but **low** counts only from its next press.
 
@@ -39,13 +43,14 @@ At most one filled button per screen.
 | focus | ring | ring |
 | pressed | 0.97, 80 ms | 80% opacity |
 | busy | words change ("Saving"), presses ignored | same |
+| answered | says what it did for 3 s, or until focus leaves ("Saved", "You will hear them again"); read out | same |
 
 **The board** starts the ride, on the title only: a longboard of paper, nose to the right, ink words in Young Serif, pinline and shadow, tilted 2°. 3.3 `u` high, 56 px at least. It bobs 1.5 px and .7°; the target does not move. Calm lens: level and still. It lies on the side of the name.
 
-Height 3 `u` (48 px at least), side padding 1.5 `u`. In the panel a button is as wide as the panel: the whole row acts, not only its words. Acts on release over it, once. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
+Height 3 `u` (48 px at least), side padding 1.5 `u`. In the panel a button is as wide as the panel: the whole row acts, not only its words. Acts on release over it, once: a held Enter does not press again. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
 
 ## Slider
-Row 48 px: name left, track 4 px, thumb 28 px, value right in words ("Off", "10" to "100"). Steps of 10. Drag anywhere in the row; Left and Right one step, held 400 ms then 8 a second; Home, End. Works while dragging: a sample of the sound plays at the new level, 300 ms apart at most. `role="slider"` with `aria-valuetext`.
+Row 48 px: name left, track 4 px, thumb 28 px, value right in words ("Off", "10" to "100"). Steps of 10. Drag anywhere in the row; Left and Right, A and D one step, held 400 ms then 8 a second; Home, End. Works while dragging: a sample of the sound plays at the new level, 300 ms apart at most. `role="slider"` with `aria-valuetext`.
 
 ## Choice row
 Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name). Chosen: full opacity and a 3 px underline; others 72% (5.2:1 on the panel). Left and Right move and choose at once, no wrap. A touch or click beside the values takes the next one, after the last the first. `radiogroup` of `radio`. Nothing to confirm. A value that explains nothing by its name has one quiet line under the row, for the chosen value only.

@@ -122,7 +122,7 @@ Voicings (bass, v1–v4): Gmaj9=`G2-A3-B3-D4-F♯4`, Gmaj7♯11=`G2-B3-C♯4-F�
 No animals in a tube.
 
 ## 7 Interface
-Press: wooden tap, 420Hz τ18 + 1130Hz τ8, -8. Focus: silent. Menu: SURF LP600 -10, MUSIC -6, in 240ms, back in 600. Sliders: 250ms of roarRoll for Surf, else nylon A4. Print: each ride's line plucks a ladder note, all within 3.5s. Hidden tab: silent in 150ms, then `suspend()`.
+Press: wooden tap, 420Hz τ18 + 1130Hz τ8, -8. Focus: silent. Menu: SURF LP600 -10, MUSIC -6, in 240ms, back in 600. Sliders: 250ms of roarRoll for Surf, else nylon A4. A slider at 0: 78 dB down in 0.1 s (τ11), its sample with it, without a click. Print: each ride's line plucks a ladder note, all within 3.5s. Hidden tab: silent in 150ms, then `suspend()`.
 
 ## 8 Budgets and checks
 ||laptop|phone|
@@ -136,7 +136,7 @@ Press: wooden tap, 420Hz τ18 + 1130Hz τ8, -8. Focus: silent. Menu: SURF LP600 
 Order: roarRoll, far, face, wind, rail (sound starts), nylon, pad, rest. Per idle slice one note or 400 grains, ≤ 8ms. A ride renders offline ≥ 15× real time on the build machine (measured 17 to 20× there, about 6% of one 2.1 GHz core; 25× was the first guess and would have cost the echo of the room).
 
 `tools/listen.mjs` renders scripted scenes through the live graph (built on any `BaseAudioContext`) and fails on:
-- loudness outside section 2; a slider at 0 leaving > -80 LUFS
+- loudness outside section 2; a slider at 0 leaving > -80 LUFS, or less than 60 dB down after 0.1 s (scene `hush`)
 - mean > .0005, NaN; loop seam step > 1dB; a sample step 8× the 99.9th percentile outside marked attacks
 - crest outside 11–17dB (roar, far, wind), 10–14 (face, rail), 17–28 (fizz)
 - **under 200Hz:** below 60Hz only thumps; while bass plays, SURF has PK110/.9/-6 and each bass note stands ≥ 3dB above SURF in its third-octave for 400ms; kick dips bass 3

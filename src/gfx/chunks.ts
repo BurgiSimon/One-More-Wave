@@ -6,7 +6,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uT; uniform vec3 uEye; uniform vec2 uOrigin;
 uniform vec3 uKeyDir, uSunDir, uMoonDir; uniform vec4 uKey; // rgb colour, a strength
 uniform vec3 uZenith, uMid, uNear, uFar, uDisc, uAmbient, uDeep, uFace, uLip, uShallowTint, uFoamTint, uFoamShade, uHaze;
-uniform float uStars, uGlow, uNight, uShown, uDrift; // shown: how much of sun and moon; drift: of the clouds, degrees
+uniform float uStars, uGlow, uNight, uShown, uDrift, uBelow; // shown: how much of sun and moon; drift: of the clouds, degrees; below: 1 while the eye is under water, .4 as it comes up
 uniform vec4 uFire;
 #define PI 3.14159265
 // what the fire on the beach adds to a surface at p that faces n
@@ -18,6 +18,11 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 // the same noise, and how it climbs along x and y
 vec3 noised(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f); float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), k = a - b - c + hash(i + vec2(1, 1)); return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, 6. * f * (1. - f) * (vec2(b, c) - a + k * u.yx)); }
 float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(.8, .6, -.6, .8) * p * 2.03 + 17.; a *= .5; } return v; }
+/** The water itself in direction d, for an eye under it: dark below, clear toward the light, whose shafts lean apart from where it stands. */
+vec3 within(vec3 d) {
+  vec3 to = normalize(vec3(uKeyDir.x, uKeyDir.y * 1.4 + .6, uKeyDir.z)), side = normalize(cross(to, vec3(.31, .2, .93))); float up = smoothstep(-.85, .06, d.y), near = max(dot(d, to), 0.), round = atan(dot(d, side), dot(d, cross(to, side)));
+  float shaft = smoothstep(.42, .80, noise(vec2(round * 7., uT * .30)) * .65 + noise(vec2(round * 17. + 5., uT * .45)) * .35); return mix(uDeep * .75, mix(uDeep, uFace, .62), up) * (1. + .55 * near * near + uKey.a * shaft * up * up * (.12 + .42 * near)) + uKey.rgb * uKey.a * shaft * up * up * near * .05;
+}
 `;
 
 /** The sky as a function of direction (art bible, section 4); `skyAt` reads the small blurred copy made of it, for reflections and haze. */
@@ -54,9 +59,10 @@ vec4 clouds(vec3 d) {
 export const SKY_READ = /* glsl */ `
 uniform sampler2D uSky;
 vec3 skyAt(vec3 d, float lod) { return textureLod(uSky, d.xz / (1. + abs(d.y)) * .496 + .5, lod).rgb; }
-/** What the air does to a colour seen from far away. */
+/** What the air does to a colour seen from far away; under water, what the water does to it, and that is soon. */
+const float SIGHT = .12;
 vec3 airy(vec3 c, vec3 toEye, float far) {
-  float dist = length(toEye), f = 1. - exp(-pow(dist / far, 1.3)); vec3 d = -toEye / dist; vec3 h = skyAt(normalize(vec3(d.x, .02, d.z)), 2.); return mix(c, mix(h, uHaze, .4), f * .88);
+  float dist = length(toEye), f = 1. - exp(-pow(dist / far, 1.3)); vec3 d = -toEye / dist; if (uBelow > .5) return mix(c * mix(vec3(.45, .86, .96), vec3(1.), exp(-dist * .2)), within(d), 1. - exp(-dist * SIGHT)); vec3 h = skyAt(normalize(vec3(d.x, .02, d.z)), 2.); return mix(c, mix(h, uHaze, .4), f * .88);
 }
 `;
 

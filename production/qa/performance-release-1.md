@@ -125,3 +125,24 @@ None is S1 or S2, because none could be shown to hurt a player on a real device.
 The scripts and raw numbers are in `/tmp/claude-0/s/065504618723/scratchpad/qa/perf/`, which is temporary. `patch.mjs` makes a copy of the page that hands out its own parts and changes nothing else; `scenes.mjs`, `beaches.mjs`, `js.mjs`, `heap.mjs`, `mem.mjs`, `reads.mjs`, `blocks.mjs`, `gov.mjs`, `verts.mjs` and `start.mjs` each make one part of this page. The twelve scenes as pictures: `sheet-scenes.png` there; each was taken shortly after its count, not in the dearest picture.
 
 **Limits.** Software drawing says nothing about frames per second. The very first picture stopped the page for 0.6 to 0.8 s here even with the drawing swallowed; whether a real card does that too is not known. The proportions of the shader's parts come from a processor, where a texture read is dearer than on a card. The made-up devices of the governor test are guesses about cost, the governor is the real one. The proposals were tried only as far as written here; none is in the game.
+
+## What came of it
+
+31 December 2026, on the same machine, shared with other work. Before and after were measured in turns with the same script; the times are those of the thread, which other work hardly moves.
+
+| | Before | After |
+|---|---|---|
+| 1, JavaScript of a picture, median of 600 | 6.8 ms on a wave, 6.2 on a giant | 4.0 and 3.6 |
+| 2, garbage of a picture, whole page | 2,126 KB on a wave, 2,053 on a giant | 103 and 87; 89 on a phone |
+| 3, a steady 30, 48, 50 or 54 Hz screen | down through five levels and back, 9 to 17 s | no change of level |
+| 4, a tube of 24 ms a picture | first step after 2.7 s, full pixels 17 s after its end | 0.4 s, 1.7 s; in the worst case 6 s of calm |
+| 5, anisotropy on phones | 8 | 2, and 8, 4, 2, 1 with the governor's levels |
+| 7, the one-file page is empty for | 1.3 to 4.5 s | 0.2 to 0.4 s |
+| 8, `state.calls` too low | 18 of 300 pictures | none |
+| the index order, runs for 261,376 vertices and the foam pass | 658,890 | 388,224, with a memory of 16 vertices as with one of 32 |
+
+- `node tools/probe/heap.mjs [wave|giant] [phone]` runs the real page, swallows only the drawing itself, and fails above 200 KB a picture.
+- The heights are the same to the last bit (`tests/unit/sea/rows.test.ts`), and six pictures of the same moments (title, gold, tube, noon, giant, open water) differ in 3 to 180 of 518,400 points, all but three of them by one step of 255. A phone differs by its anisotropy: a little less glitter far out.
+- **6 is open**: the sand's triangles belong to the work on the beach.
+- **The reads that always happen are still there.** The finest ripples and flutes can be left out where `close` is 0, 18 m and more from the eye: tried, not one of 230,400 points changed, but drawn in software it saved only 0 to 4 %, within the noise. Anisotropy 2 took 23 % off the same pictures.
+- No real card and no real phone has seen any of this yet.

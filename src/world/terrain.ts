@@ -42,16 +42,18 @@ function sandy(b: Beach | null, x: number, z: number): typeof sand {
   sand.w = 0; if (!b) return sand; const dx = shortest(x - b.x), dz = shortest(z - b.z), v = -(dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw)), u = Math.abs(-dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)); if (u > b.wide || v < -90 || v > 70) return sand;
   sand.w = smooth(b.wide / 2 + SAND_SIDE + 6, b.wide / 2 + SAND_SIDE - 8, u) * smooth(INLAND + 22, INLAND, v) * smooth(-90, -50, v); sand.h = v * SAND + 0.35 * smooth(8, 26, v) * noise1(u / 9 + v / 13, 5); return sand;
 }
+/** What is sand: 0 rock or grass .. 1 sand, for ground `y` metres high on which a beach lies `w` thick (0..1). The picture paints by it and the board feels by it: sand never fells her. A cay is sand all round, as high as it is low. */
+export const sandOf = (i: Island, w: number, y: number): number => clamp01(Math.max(w, i.look === 'cay' ? smooth(3.9, 3.1, y) : 0));
 /** Height of an island's ground above the water at rest at world (x, z), metres; negative under water. */
 export function heightOf(i: Island, x: number, z: number): number {
   const dx = shortest(x - i.x) * i.turn, dz = shortest(z - i.z); if (Math.abs(dx) > i.rx + 90 || Math.abs(dz) > i.rz + 90) return DEEP; let y = DEEP;
   for (const h of i.hills) { const o = on(h, dx, dz, i.id * 7), up = o.k; if (o.d >= 0) { y = Math.max(y, -o.d * (h.cliff < 1 ? 0.12 : 0.45)); continue; } const ridge = 1 + h.rough * 1.4 * noise1(Math.atan2(o.nz, o.nx) * 2.4 + 7, i.id * 7 + 3) * smooth(0, 0.25, up) * smooth(1, 0.6, up); y = Math.max(y, h.cliff * smooth(0, 0.05, up) + (h.high - h.cliff) * Math.pow(up, h.soft) * ridge); }
   const s = sandy(i.beach, x, z); return s.w > 0 ? lerp(y, s.h, s.w) : y;
 }
-/** Metres from (x, z) to the nearest rock of an island, negative inside, and the way out. Sand is not rock. */
-export function rockOf(i: Island, x: number, z: number, out: { d: number; x: number; z: number }): void {
-  const dx = shortest(x - i.x) * i.turn, dz = shortest(z - i.z); if (Math.abs(dx) > i.rx + 60 || Math.abs(dz) > i.rz + 60) return; const soft = i.beach ? sandy(i.beach, x, z).w : 0; if (soft > 0.4) return;
-  for (const h of i.hills) { const o = on(h, dx, dz, i.id * 7); if (o.d < out.d) { out.d = o.d; out.x = o.nx * i.turn; out.z = o.nz; } }
+/** Metres from (x, z) to where the nearest hill of an island comes out of the water, negative inside, the way out, and whether that shore is `soft`: sand (`sandOf`). A beach is none: it lets her up. */
+export function rockOf(i: Island, x: number, z: number, out: { d: number; x: number; z: number; soft?: boolean }): void {
+  const dx = shortest(x - i.x) * i.turn, dz = shortest(z - i.z); if (Math.abs(dx) > i.rx + 60 || Math.abs(dz) > i.rz + 60) return; const w = i.beach ? sandy(i.beach, x, z).w : 0; if (w > 0.4) return;
+  for (const h of i.hills) { const o = on(h, dx, dz, i.id * 7); if (o.d < out.d) { out.d = o.d; out.x = o.nx * i.turn; out.z = o.nz; out.soft = sandOf(i, w, 0) > 0.5; } }
 }
 /** Metres of water between (x, z) and an island, 0 on land. */
 export function away(i: Island, x: number, z: number): number { const dx = shortest(x - i.x) * i.turn, dz = shortest(z - i.z), rough = Math.max(Math.abs(dx) - i.rx, Math.abs(dz) - i.rz); if (rough > 90) return rough; let d = 1e9; for (const h of i.hills) d = Math.min(d, on(h, dx, dz, i.id * 7).d); return Math.max(0, d); }

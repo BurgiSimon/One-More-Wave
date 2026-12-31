@@ -3,7 +3,7 @@
 
 import type { Settings } from '../game/settings.ts';
 import type { Hands } from '../ride/board.ts';
-import { keyName, keyNames, keysOf, sentence, taken, type Job } from './keys.ts';
+import { flipNames, keyName, keyNames, keysOf, sentence, taken, type Job } from './keys.ts';
 import { Reader, type Device, type PadState, type Step } from './reader.ts';
 
 export type { Job } from './keys.ts';
@@ -22,7 +22,7 @@ type Layout = ReadonlyMap<string, string>;
 type Ask<T> = Set<T>;
 
 export class Input {
-  readonly reader: Reader; private readonly settings: Settings; private layout: Layout | null = null; private pads = 0; private readonly padState: { axes: number[]; buttons: number[] } = { axes: [], buttons: [] };
+  readonly reader: Reader; private readonly settings: Settings; private layout: Layout | null = null; private pads = 0; /** Which of them is in the hands. */ private padAt = -1; private readonly padState: { axes: number[]; buttons: number[] } = { axes: [], buttons: [] };
   private readonly presses: Ask<() => boolean | void> = new Set(); private readonly menus: Ask<() => void> = new Set(); private readonly steps: Ask<(s: Step) => void> = new Set();
 
   /** Listens on `target` (the picture) for mouse and thumbs, on the window for keys. */
@@ -38,7 +38,7 @@ export class Input {
     const up = (e: PointerEvent): void => { if (e.pointerType !== 'mouse') r.touch(e.pointerId, 'up', e.clientX, e.clientY); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
     document.documentElement.addEventListener('mouseleave', () => r.gone()); target.addEventListener('contextmenu', (e) => e.preventDefault()); target.style.touchAction = 'none';
     addEventListener('blur', () => r.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) r.release(); }); matchMedia('(orientation: portrait)').addEventListener('change', () => r.turned());
-    addEventListener('gamepadconnected', () => this.pads++); addEventListener('gamepaddisconnected', () => this.pads--);
+    addEventListener('gamepadconnected', () => this.pads++); addEventListener('gamepaddisconnected', () => { this.pads = Math.max(0, this.pads - 1); });
     const board = (navigator as { keyboard?: { getLayoutMap?(): Promise<Layout> } }).keyboard; board?.getLayoutMap?.().then((m) => { this.layout = m; }, () => {});
   }
   get hands(): Hands { return this.reader.hands; }
@@ -70,13 +70,17 @@ export class Input {
   }
   /** All keys of a job in words, as this keyboard prints them: "Left arrow or A". */
   keysFor(job: Job): string { return keyNames(this.settings.now, job, this.layout); }
+  /** The keys that flip her in the air, in words. */
+  flipKeys(): string { return flipNames(this.settings.now, this.layout); }
   /** Gives a key a new job; false when it already does something else. */
   change(job: Job, code: string): boolean { if (taken(code, job, this.settings.now)) return false; this.settings.set(job, code); return true; }
 
   private firstPad(): PadState | null {
-    const s = this.padState, all = navigator.getGamepads().filter((p) => p?.connected), p = all.find((q) => q!.mapping === 'standard') ?? all[0]; if (!p) return null;
+    const s = this.padState; let p: Gamepad | null = null; for (const q of navigator.getGamepads()) if (q?.connected && (!p || rank(q, this.padAt) > rank(p, this.padAt))) p = q; if (!p) return null; this.padAt = p.index;
     s.axes.length = Math.min(p.mapping === 'standard' ? 4 : 2, p.axes.length); /* wheels and pedals have axes that rest at one end */ s.buttons.length = p.buttons.length; for (let i = 0; i < s.axes.length; i++) s.axes[i] = p.axes[i]!; for (let i = 0; i < s.buttons.length; i++) s.buttons[i] = p.buttons[i]!.value; return s;
   }
 }
+/** Of several pads: one whose buttons are known comes before a wheel or a headset, then one with a button down, then the one that rode last. */
+function rank(p: Gamepad, last: number): number { let down = false; if (p.mapping === 'standard') for (const b of p.buttons) down ||= b.value > 0.5; return (p.mapping === 'standard' ? 4 : 0) + (down ? 2 : 0) + (p.index === last ? 1 : 0); }
 /** Enter and Space on a button are for that button. */
 function ownsKey(e: KeyboardEvent): boolean { return (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && e.target instanceof Element && e.target.closest('button, a, [role=slider], [role=radio]') !== null && !e.target.closest('[data-ride]'); }

@@ -26,7 +26,7 @@ const square = (v: number): number => (v / 100) ** 2;
 export class Sound implements Part {
   /** Null until the first press. */ desk: Desk | null = null; readonly scene: Scene; band: Band; players: Players | null = null; water: Water | null = null;
   private readonly make: () => BaseAudioContext; private readonly settings: Settings; private readonly small: boolean; private readonly kitchen: Kitchen; private readonly larder: Map<string, AudioBuffer>;
-  private wait = 0; private over: Over = 'none'; private listens = false; private asleep = 0; private quiet = false; private lastSample = -9; private taps = 0; /** Until when everything still comes through the filters of the water and the menu. */ private dull = 0; private shut = false; private fresh = true;
+  private wait = 0; private over: Over = 'none'; private listens = false; private asleep = 0; private quiet = false; private lastSample = -9; /** What a slider let be heard last: at 0 it stops too. */ private taste: { of: 'surf' | 'music'; gain: GainNode } | null = null; private taps = 0; /** Until when everything still comes through the filters of the water and the menu. */ private dull = 0; private shut = false; private fresh = true;
   constructor(make: () => BaseAudioContext, settings: Settings, o: SoundOptions = {}) {
     this.make = make; this.settings = settings; this.small = o.small ?? phone(); this.larder = o.cooked ?? new Map(); this.scene = new Scene(o.seed ?? 3); this.kitchen = new Kitchen(this.small, (d, s) => this.shelve(d.name, d.rate, s)); this.band = new Band({ play: (n) => this.players?.play(n), pad: (...a) => this.players?.pad(...a), recall: (...a) => this.players?.recall(...a), hush: (...a) => this.players?.hush(...a), mood: (...a) => this.players?.mood(...a) }, o.seed ?? 5);
     if (o.idle !== false) this.simmer();
@@ -58,7 +58,7 @@ export class Sound implements Part {
   /** What a volume slider is set to: a breath of surf, or one string. Past the menu's filters, so it tells the truth. */
   sample(which: 'surf' | 'music'): void {
     const d = this.desk; if (!d) return; const now = d.ctx.currentTime, loud = square(this.settings.now[which]); if (now - this.lastSample < 0.12 || !loud) return; this.lastSample = now;
-    if (which === 'music') { const r = nearest('nylon', 69, this.small); this.throwIn(`nylon.${r.base}`, M.gains.nylon + X.music + toDb(loud), d.ui, r.rate); return; } const b = this.larder.get('roarRoll'); if (!b) return; const g = d.gain(0), long = X.sampleMs / 1000; g.gain.setTargetAtTime(loud * db(X.sample + X.sea), now, 0.02); g.gain.setTargetAtTime(0, now + long * 0.6, 0.04); g.connect(d.ui); const s = d.play(b, now, 1, [g], () => {}, 2); s.stop(now + long + 0.1);
+    if (which === 'music') { const r = nearest('nylon', 69, this.small); const gain = this.throwIn(`nylon.${r.base}`, M.gains.nylon + X.music + toDb(loud), d.ui, r.rate); this.taste = gain && { of: which, gain }; return; } const b = this.larder.get('roarRoll'); if (!b) return; const g = d.gain(0), long = X.sampleMs / 1000; g.gain.setTargetAtTime(loud * db(X.sample + X.sea), now, 0.02); g.gain.setTargetAtTime(0, now + long * 0.6, 0.04); g.connect(d.ui); this.taste = { of: which, gain: g }; const s = d.play(b, now, 1, [g], () => {}, 2); s.stop(now + long + 0.1);
   }
   /** Cooks for about `ms`; false when everything is done. For tests and tools: `bake(1e9)` cooks it all. */
   bake(ms: number): boolean { return this.kitchen.work(ms); }
@@ -73,7 +73,7 @@ export class Sound implements Part {
   private shelve(name: string, rate: number, s: Samples): void { const b = new AudioBuffer({ length: s[0]!.length, numberOfChannels: s.length, sampleRate: rate }); s.forEach((d, i) => b.copyToChannel(d as Float32Array<ArrayBuffer>, i)); this.larder.set(name, b); if (name === 'room' || name === 'cave') this.desk?.echoes(name, b); }
   /** Sliders, menu and the hidden tab. */
   private levels(): void {
-    const d = this.desk; if (!d) return; const s = this.settings.now, menu = this.over === 'menu';
+    const d = this.desk; if (!d) return; const s = this.settings.now, menu = this.over === 'menu'; if (this.taste && s[this.taste.of] === 0) { this.taste.gain.gain.setTargetAtTime(0, d.ctx.currentTime, X.silenceTau); this.taste = null; }
     d.all.to(this.quiet || s.muted ? 0 : square(s.all) * db(X.volume), d.ctx.currentTime, this.quiet ? X.hush / 8 : this.fresh ? X.wake : X.sliderTau); this.fresh = false; this.pour(d, (menu ? X.menu.in : X.menu.out) / 3);
   }
   /** Brings the desk to where the scene, the menu and the sliders want it. */
@@ -84,5 +84,5 @@ export class Sound implements Part {
   }
   /** The string that answers when she stands up: the chord's note nearest to the hum. */
   private string(gain: number): void { const c = this.band.chord, d = this.desk!; if (!this.players!.ready) return; const all = c ? chord(c).notes.slice(1) : STEPS, want = 69 + 12 * Math.log2(this.scene.standF / 440), n = all.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)); this.players!.play({ voice: 'nylon', at: d.ctx.currentTime, midi: n, gain: 20 * Math.log10(gain) - M.gains.nylon, long: 1.6, cents: 0, bright: true, over: c }); }
-  private throwIn(name: string, gain: number, to: AudioNode | undefined, rate = 1): void { const b = this.larder.get(name), d = this.desk; if (!b || !d || !to) return; const g = d.gain(db(gain)); g.connect(to); d.play(b, d.ctx.currentTime, rate, [g], () => {}); }
+  private throwIn(name: string, gain: number, to: AudioNode | undefined, rate = 1): GainNode | null { const b = this.larder.get(name), d = this.desk; if (!b || !d || !to) return null; const g = d.gain(db(gain)); g.connect(to); d.play(b, d.ctx.currentTime, rate, [g], () => {}); return g; }
 }

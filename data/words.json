@@ -8,7 +8,7 @@
     "sand": { "words": "See the fire? Ride onto the sand when you are done for today.", "day": "See the smoke? Ride onto the sand when you are done for today." },
     "glide": { "words": "No wave? Get low, stand up, and again. She runs.", "hand": "low" },
     "sun": { "words": "The sun stands still now. It only moves while a wave carries you.", "night": "The night stands still now. It only moves on while a wave carries you.", "see": "See the sun? It only moves while a wave carries you.", "seeNight": "See the moon? It only moves while a wave carries you." },
-    "pale": { "words": "Pale water is shallow. That is where a wave stands up." },
+    "pale": { "words": "Pale water is shallow. That is where a wave stands up.", "dim": "White water marks a reef. The next wave stands up there." },
     "rip": { "words": "The dark lane beside the reef runs back out. Let it take you." },
     "fly": { "words": "Stand up just as you reach the lip, and you will fly." },
     "spin": { "words": "Next time you fly, lean to turn. Stay low to hold the board." },
@@ -22,7 +22,7 @@
   "hintWhen": {
     "leanAfter": 1.5, "leanFrom": 3, "leanTo": 40, "leanHeight": 1.5, "lowThird": 0.333, "lowLoad": 1.4, "lowDug": 0.3,
     "tubeFrom": 2, "tubeTo": 14, "tubeHollow": 0.6, "tubeIn": 3, "tubeStay": 1,
-    "fallAfter": 0.5, "fallUntil": 2.4, "sunAfter": 4, "paleAfter": 10, "paleFar": 300, "clearSun": 3,
+    "fallAfter": 0.5, "fallUntil": 2.4, "sunAfter": 4, "paleAfter": 10, "paleFar": 300, "clearSun": 3, "paleSun": 15,
     "glideOpen": 5, "glideAfter": 8, "glideSlow": 10, "glideFast": 11, "glideStay": 3, "glidePushes": 2, "ripNear": 90, "ripCarried": 40,
     "flyRide": 4, "flyFirst": 12, "lentFor": 0.5, "flyStay": 0.5, "spinAfter": 1, "spinGrab": 0.3,
     "sandRides": 1, "sandFar": 250, "sandFaces": 0.25, "sandDay": 6, "sandHere": 70, "homeSun": -1, "menuAfter": 4,

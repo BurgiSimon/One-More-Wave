@@ -3,6 +3,7 @@
 // planes and turned into a mesh. The feet stand exactly where the ground of
 // src/world/terrain.ts meets the water. Measures: art bible 7.
 
+import data from '../../data/places.json' with { type: 'json' };
 import { clamp01, lerp, smooth } from '../core/math.ts';
 import { hash2, noise1 } from '../core/rng.ts';
 import { rockOf, type Island } from '../world/terrain.ts';
@@ -52,7 +53,7 @@ function mesh(s: Shape, turn: number, cell: number, lo: readonly [number, number
     const o = (c * H + b) * W + a, u = o + W * H, f = d[o]! < 0; if (f === d[o + 1]! < 0 && f === d[o + W]! < 0 && f === d[o + W + 1]! < 0 && f === d[u]! < 0 && f === d[u + 1]! < 0 && f === d[u + W]! < 0 && f === d[u + W + 1]! < 0) continue; for (let e = 0; e < 8; e++) v[e] = d[o + (e & 1) + ((e >> 1) & 1) * W + (e >> 2) * W * H]!;
     let n = 0, x = 0, y = 0, z = 0; for (let p = 0; p < 8; p++) for (let axis = 1; axis < 8; axis <<= 1) { if (p & axis) continue; const f0 = v[p]!, f1 = v[p | axis]!; if (f0 < 0 === f1 < 0) continue; const t = f0 / (f0 - f1); n++; x += (p & 1) + (axis === 1 ? t : 0); y += ((p >> 1) & 1) + (axis === 2 ? t : 0); z += (p >> 2) + (axis === 4 ? t : 0); }
     const k = a * 131 + b * 17 + c * 7919, wx = X0 + (a + x / n) * cell, wy = Y0 + (b + y / n) * cell, wz = Z0 + (c + z / n) * cell, chip = rough * smooth(0.5, 3, wy);
-    corner[box(a, b, c)] = s.corner((wx + (hash2(k, 1, 17) - 0.5) * chip) * turn, wy + (hash2(k, 2, 17) - 0.5) * chip, wz + (hash2(k, 3, 17) - 0.5) * chip, 0, 1, 0, [0, 0, 0, KIND.ground], [clamp01(0.5 + 0.35 * noise1(wx / 6 + wz / 9, 101)), 0, 1, 0]);
+    corner[box(a, b, c)] = s.corner((wx + (hash2(k, 1, 17) - 0.5) * chip) * turn, b ? wy + (hash2(k, 2, 17) - 0.5) * chip : data.land.deep /* the foot goes down to where nobody can see it */, wz + (hash2(k, 3, 17) - 0.5) * chip, 0, 1, 0, [0, 0, 0, KIND.ground], [clamp01(0.5 + 0.35 * noise1(wx / 6 + wz / 9, 101)), 0, 1, 0]);
   }
   const quad = (p: number, q: number, r: number, t: number, flip: boolean): void => { if (p < 0 || q < 0 || r < 0 || t < 0) return; if (flip !== turn < 0) { s.face(p, q, r); s.face(p, r, t); } else { s.face(p, r, q); s.face(p, t, r); } };
   for (let c = 1; c < nz; c++) for (let b = 1; b < ny; b++) for (let a = 1; a < nx; a++) {
@@ -61,13 +62,15 @@ function mesh(s: Shape, turn: number, cell: number, lo: readonly [number, number
   }
 }
 
+/** Metres between two places at its foot. */ const STEP = 4.7;
 /** Adds a carved island around (0, 0), and the places on its shore. */
 export function carved(i: Island, s: Shape): Land {
-  const face0 = s.index.length, from = s.count, spots = 6, shore: Shore[] = [];
+  const face0 = s.index.length, from = s.count, spots = 6, steps = i.hills.map((h) => Math.max(6, Math.round((Math.PI * 2 * h.r) / STEP))), slots = steps.map((_, k) => steps.slice(0, k).reduce((a, n) => a + n + 1, 0)), shore: Shore[] = [], edge: Shore[] = [];
   const build = (far: number): void => { if (i.look === 'eye') mesh(s, i.turn, 1.45 * far, [-29, -5, -12.5], [20.5, 28.5, 12.5], 0.34, Infinity, (x, z) => outline(i, x, z), eye);
   else i.hills.forEach((h, k) => { const w = h.r * 1.34, cell = Math.max(0.8, h.r / 6.4) * far; mesh(s, i.turn, cell, [h.x - w, -4.6, h.z - w], [h.x + w + LEAN * h.high, h.high + 2.2, h.z + w], 0.16 * cell, cell * 2.5, (x, z) => { const d = Math.hypot(x - h.x, z - h.z); return d > h.r * 1.6 ? d - h.r : outline(i, x, z); }, (o, x, y, z) => stack(k, o, h.r, h.high, x - h.x, y, z - h.z)); }); };
   build(1); const fine = s.index.length; build(1.75); s.smooth(from, face0); const coarse = s.index.splice(fine);
-  i.hills.forEach((h) => { for (let q = 0; q <= spots; q++) { const a = (q / spots) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a); let r = h.r * 0.6; while (r < h.r * 1.5 && outline(i, h.x + cx * r, h.z + cz * r) < 0) r += h.r * 0.045; shore.push({ x: (h.x + cx * r) * i.turn, z: h.z + cz * r, nx: cx * i.turn, nz: cz, sand: 0, long: q < spots ? (Math.PI * 2 * h.r) / spots : 0 }); } });
-  for (let v = from; v < s.count; v++) { const x = s.pos[v * 3]! * i.turn, z = s.pos[v * 3 + 2]!; let best = 0, near = 1e9; i.hills.forEach((h, k) => { const d = Math.hypot(x - h.x, z - h.z) - h.r; if (d < near) { near = d; best = k; } }); const h = i.hills[best]!, a = Math.atan2(z - h.z, x - h.x) / (Math.PI * 2); s.more[v * 4 + 3] = best * (spots + 1) + (a - Math.floor(a)) * spots * 0.9999; }
-  return { shore, fine: fine - face0, coarse };
+  const round = (much: (k: number) => number, to: Shore[]): void => i.hills.forEach((h, k) => { const many = much(k); for (let q = 0; q <= many; q++) { const a = (q / many) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a); let r = h.r * 0.6; while (r < h.r * 1.5 && outline(i, h.x + cx * r, h.z + cz * r) < 0) r += h.r * 0.045; to.push({ x: (h.x + cx * r) * i.turn, z: h.z + cz * r, nx: cx * i.turn, nz: cz, sand: 0, long: q < many ? (Math.PI * 2 * h.r) / many : 0 }); } }); round(() => spots, shore); round((k) => steps[k]!, edge);
+  for (let v = from; v < s.count; v++) { const x = s.pos[v * 3]! * i.turn, z = s.pos[v * 3 + 2]!; let best = 0, near = 1e9; i.hills.forEach((h, k) => { const d = Math.hypot(x - h.x, z - h.z) - h.r; if (d < near) { near = d; best = k; } }); const h = i.hills[best]!, a = Math.atan2(z - h.z, x - h.x) / (Math.PI * 2); s.more[v * 4 + 3] = slots[best]! + (a - Math.floor(a)) * steps[best]!; }
+  const rounds = steps.map((long, k) => ({ from: slots[k]!, long })); s.unwrap(s.index, rounds); s.unwrap(coarse, rounds);
+  return { shore, edge, step: STEP, fine: fine - face0, coarse };
 }

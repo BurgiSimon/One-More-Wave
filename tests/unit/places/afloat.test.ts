@@ -15,6 +15,11 @@ describe('the bell', () => {
   test('is not heard far away', () => { const n = hers().length; s.stand(b.x + 900, b.z); s.run(12, undefined, 20); expect(hers().length).toBe(n); });
 });
 
+test('who touches a buoy pushes it aside and hears it at once, and a boat rocks', () => {
+  const s = stage(), b = SEA.buoys[0]!, w = s.game.world; s.stand(b.x + 20, b.z); s.run(1); const n = s.bells.length, f = w.floats[0]!, at = s.places.bells[0]!.at, x = at.leanX; f.hit = 1; f.hx = 1; f.hz = 0; s.run(0.35); expect(s.bells.length).toBe(n + 1); expect(s.bells.at(-1)!.strength).toBe(1); expect(at.leanX - x).toBeGreaterThan(0.1); expect(f.hit).toBe(0);
+  expect(w.floats.length).toBe(SEA.buoys.length + s.places.boats.length); const boat = s.places.boats[0]!, g = w.floats[SEA.buoys.length]!; expect(Math.hypot(boat.at.x - g.x, boat.at.z - g.z)).toBeLessThan(0.01);
+});
+
 test('a long pause and the slowest picture do no harm', () => { const s = stage(), b = SEA.buoys[0]!; s.stand(b.x + 12, b.z); s.run(20, () => { const a = s.places.bells[0]!.at; expect(Number.isFinite(a.y + a.leanX + a.leanZ)).toBe(true); expect(Math.abs(a.y)).toBeLessThan(6); }, 10); });
 
 describe('boats', () => {

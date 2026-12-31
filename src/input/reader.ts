@@ -5,7 +5,7 @@
 import { clamp, clamp01, damp } from '../core/math.ts';
 import type { Choices } from '../game/settings.ts';
 import { hands, type Hands } from '../ride/board.ts';
-import { keysOf, MENU_KEYS, ordinary } from './keys.ts';
+import { flipOf, keysOf, MENU_KEYS, ordinary } from './keys.ts';
 
 /** Riding rule 12 and the input map. Lengths in CSS pixels, times in seconds. */
 const N = {
@@ -22,6 +22,7 @@ export type Device = 'keys' | 'mouse' | 'touch' | 'pad';
 /** What keys and pads ask of the screens while the hands do not ride. */
 export type Step = 'up' | 'down' | 'left' | 'right' | 'press' | 'back' | 'menu';
 const STEPS: Record<string, Step> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'menu', KeyP: 'menu' };
+/** The same for the left hand alone. */ const LETTERS: Record<string, Step> = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
 /** A pad as the browser shows it: sticks -1..1, buttons 0..1, standard order. */
 export interface PadState { readonly axes: readonly number[]; readonly buttons: readonly number[] }
 
@@ -35,7 +36,7 @@ export class Again<T> {
 
 export class Reader {
   readonly hands: Hands = hands();
-  /** The device used last: words follow it. */ device: Device;
+  /** The device used last: words follow it. */ device: Device; /** The one that is always there. */ private readonly first: Device;
   /** While false the hands rest and presses belong to a screen; `enable` changes it. */ enabled = true;
   /** Seconds since anything was touched, and since everything was let go. */ idle = 0; quiet = 9;
   /** Any riding press. True: it closed a screen, so its low does not count. */ onPress: () => boolean = () => false;
@@ -48,20 +49,20 @@ export class Reader {
   /** The device whose lean counts. */ private steer: Device;
   private readonly mouse = { x: 0, y: 0, rest: 0, width: 1280, from: -9, way: 0, start: 0, /** The hand was elsewhere: she goes straight until it has come to rest again. */ away: false, still: 0 };
   private readonly thumb = { id: -1, x: 0, y: 0, ox: 0, oy: 0, pulled: false, /** The phone was turned: seconds until its picture lies still, and whether the thumb has told since where it is now. */ turn: 0, told: true };
-  private pad = 0; private readonly padWas = { low: false, flip: false, lean: false, press: false, back: false, menu: false }; private readonly again = { keys: new Again<Step>((s) => this.onStep(s)), pad: new Again<Step>((s) => this.onStep(s)) };
+  private pad = 0; private plugged = false; private readonly padWas = { low: false, flip: false, lean: false, press: false, back: false, menu: false, other: false }; private readonly again = { keys: new Again<Step>((s) => this.onStep(s)), pad: new Again<Step>((s) => this.onStep(s)) };
 
-  constructor(device: Device, choices: () => Choices) { this.device = this.steer = device; this.choices = choices; }
+  constructor(device: Device, choices: () => Choices) { this.device = this.steer = this.first = device; this.choices = choices; }
 
   /** A key goes down or up at `t` seconds. True: the key belongs to the game, the browser should leave it alone. */
   key(code: string, down: boolean, t: number, repeat = false): boolean {
-    const c = this.choices(), id = `key ${code}`, left = keysOf(c, 'keyLeft').includes(code), right = keysOf(c, 'keyRight').includes(code), low = keysOf(c, 'keyLow').includes(code), upDown = code === 'ArrowUp' || code === 'KeyW' ? 1 : code === 'ArrowDown' || code === 'KeyS' ? -1 : 0, ours = left || right || low || upDown !== 0;
+    const c = this.choices(), id = `key ${code}`, left = keysOf(c, 'keyLeft').includes(code), right = keysOf(c, 'keyRight').includes(code), low = keysOf(c, 'keyLow').includes(code), flip = flipOf(c, code), ours = left || right || low || flip !== 0;
     if (!down) { this.down.delete(id); this.lows.delete(id); this.last.set(code, t); if (code === this.stepKey) { this.stepKey = ''; this.again.keys.hold(null); } return ours; }
-    if (repeat) return this.enabled ? ours : code in STEPS; this.used('keys');
+    if (repeat) return this.enabled ? ours : this.stepOf(code) !== undefined; this.used('keys');
     const stutter = t - (this.last.get(code) ?? -9) < N.stutter, was = this.down.has(id); this.last.set(code, t); if (code !== 'CapsLock') this.down.add(id); /* a Mac never says that it was let go */ if (!this.enabled) return this.ask(code);
     if ((MENU_KEYS as readonly string[]).includes(code)) { if (!stutter && !was) this.onMenu(); return true; }
-    if (left || right) this.steer = 'keys'; const own = c.keyLow === code, flips = this.airborne && upDown !== 0 && !own && !left && !right;
+    if (left || right) this.steer = 'keys'; const flips = this.airborne && flip !== 0 && !(low && c.low === 'press' && this.stays); // with "Press" a low key first stands her up; standing, it flips
     if (stutter || was) { if (low) this.lows.add(id); return ours; }
-    if (flips) { this.hands.flip = upDown; if (low) this.lows.add(id); } else if (low) this.getLow(id);
+    if (flips) { this.hands.flip = flip; if (low) this.lows.add(id); } else if (low) this.getLow(id);
     if (ours || ordinary(code)) this.press(); return ours;
   }
   /** The mouse is at (x, y) of a picture `width` wide. */
@@ -91,18 +92,20 @@ export class Reader {
   }
   /** What the pad looks like now; null when there is none. */
   padNow(p: PadState | null, dt: number): void {
-    const w = this.padWas; if (!p) { if (w.low) this.lows.delete('pad'); w.low = false; this.pad = 0; this.down.delete('pad'); return; }
+    const w = this.padWas; if (!p) { if (this.plugged) this.unplugged(); return; } this.plugged = true;
     const axis = (i: number): number => p.axes[i] ?? 0, on = (i: number, at = 0.5): boolean => (p.buttons[i] ?? 0) > at, far = (a: number, b: number): number => (Math.abs(a) > Math.abs(b) ? a : b);
     let x = far(axis(0), axis(2)), y = far(axis(1), axis(3)); if (on(14)) x = -1; if (on(15)) x = 1; if (on(12)) y = -1; if (on(13)) y = 1;
     const deep = clamp01((Math.abs(x) - N.pad.dead) / (1 - N.pad.dead)); this.pad = Math.sign(x) * deep ** N.pad.curve;
-    let low = false; for (let i = 0; i < 8; i++) low ||= on(i, w.low ? N.pad.off : N.pad.on); const lean = Math.abs(x) > (w.lean ? N.pad.ready : N.pad.press), flip = Math.abs(y) > (w.flip ? N.pad.ready : N.pad.flip), press = on(0), back = on(1), menu = on(8) || on(9);
-    const fresh = { low: low && !w.low, lean: lean && !w.lean, flip: flip && !w.flip, press: press && !w.press, back: back && !w.back, menu: menu && !w.menu }; if (!low && w.low) this.lows.delete('pad');
-    w.low = low; w.lean = lean; w.flip = flip; w.press = press; w.back = back; w.menu = menu;
-    if (low || lean || flip || menu) this.down.add('pad'); else this.down.delete('pad'); if (low || flip || menu || deep > 0.1) this.idle = 0; if (fresh.low || fresh.lean || fresh.flip || fresh.menu) this.used('pad');
+    let low = false; for (let i = 0; i < 8; i++) low ||= on(i, w.low ? N.pad.off : N.pad.on); const lean = Math.abs(x) > (w.lean ? N.pad.ready : N.pad.press), flip = Math.abs(y) > (w.flip ? N.pad.ready : N.pad.flip), press = on(0) || on(4) || on(5) || on(6) || on(7) /* either half of the pad has one */, back = on(1), menu = on(8) || on(9), other = on(10) || on(11) || flip;
+    const fresh = { low: low && !w.low, lean: lean && !w.lean, flip: flip && !w.flip, press: press && !w.press, back: back && !w.back, menu: menu && !w.menu, other: other && !w.other }; if (!low && w.low) this.lows.delete('pad');
+    w.low = low; w.lean = lean; w.flip = flip; w.press = press; w.back = back; w.menu = menu; w.other = other;
+    if (low || lean || other || menu) this.down.add('pad'); else this.down.delete('pad'); if (low || other || menu || deep > 0.1) this.idle = 0; if (fresh.low || fresh.lean || fresh.other || fresh.menu) this.used('pad');
     if (!this.enabled) { this.again.pad.hold(flip && Math.abs(y) >= Math.abs(x) ? (y < 0 ? 'up' : 'down') : lean ? (x < 0 ? 'left' : 'right') : null); this.again.pad.step(dt); if (fresh.menu) this.onStep('menu'); else if (fresh.back) this.onStep('back'); else if (fresh.press) this.onStep('press'); return; }
     this.again.pad.hold(null); if (fresh.menu) { this.onMenu(); return; } if (this.pad !== 0 && (lean || this.device === 'pad') && this.leanKeys() === 0) this.steer = 'pad';
-    if (this.airborne && fresh.flip) this.hands.flip = y < 0 ? 1 : -1; if (fresh.low) this.getLow('pad'); if (fresh.low || fresh.lean) this.press();
+    if (this.airborne && fresh.flip) this.hands.flip = y < 0 ? 1 : -1; if (fresh.low) this.getLow('pad'); if (fresh.low || fresh.lean || fresh.other) this.press();
   }
+  /** The pad has gone: whatever it held is let go. If it was the one that rode, she stands up, and the words speak of what is still there. */
+  private unplugged(): void { const w = this.padWas; w.low = w.flip = w.lean = w.press = w.back = w.menu = w.other = this.plugged = false; this.pad = 0; this.lows.delete('pad'); this.down.delete('pad'); this.again.pad.hold(null); if (this.device === 'pad') { this.device = this.first; this.stays = false; } if (this.steer === 'pad') this.steer = this.first; }
   /** Once a picture, before the board moves. `fallen`: she is under water, and stands up from "Press". */
   update(dt: number, airborne: boolean, fallen = false): void {
     this.airborne = airborne; this.idle += dt; this.thumb.turn = Math.max(0, this.thumb.turn - dt); this.quiet = this.down.size ? 0 : this.quiet + dt; this.again.keys.step(dt); if (fallen) this.stays = false; const h = this.hands, m = this.mouse; h.follow = N.follow[this.steer];
@@ -120,8 +123,10 @@ export class Reader {
   /** She stands up; what is held low counts from its next press. */
   stand(): void { this.lows.clear(); this.stays = false; }
 
+  /** What a key asks of a screen: arrows first, then the player's own keys (low presses, as Space and A do), then the letters. Shift stays with Tab. */
+  private stepOf(code: string): Step | undefined { const c = this.choices(); return STEPS[code] ?? (code.startsWith('Shift') ? undefined : code === c.keyLeft ? 'left' : code === c.keyRight ? 'right' : code === c.keyLow ? 'press' : LETTERS[code]); }
   /** A key that a screen listens to. */
-  private ask(code: string): boolean { const s = STEPS[code]; if (!s) return false; if (s === 'menu') this.onStep(s); else { this.stepKey = code; this.again.keys.hold(null); this.again.keys.hold(s); } return true; }
+  private ask(code: string): boolean { const s = this.stepOf(code); if (!s) return false; if (s === 'menu' || s === 'press') this.onStep(s); else { this.stepKey = code; this.again.keys.hold(null); this.again.keys.hold(s); } return true; }
   private used(d: Device): void { this.device = d; this.idle = 0; this.quiet = 0; }
   private getLow(id: string): void { this.lows.add(id); this.stays = !this.stays; }
   private press(): void { this.hands.press = true; if (!this.onPress()) return; this.stand(); const m = this.mouse; m.rest = m.start = m.x; m.away = false; } // where the hand lies when she begins is the middle

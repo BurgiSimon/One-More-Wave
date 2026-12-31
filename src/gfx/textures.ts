@@ -7,6 +7,11 @@ function bake(r: WebGLRenderer, s: Shared, size: number, code: string): Texture 
   const t = new WebGLRenderTarget(size, size, { type: UnsignedByteType, format: RGBAFormat, wrapS: RepeatWrapping, wrapT: RepeatWrapping, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false, anisotropy: Math.min(8, r.capabilities.getMaxAnisotropy()) });
   const m = passMaterial(s, code); pass(r, m, t); m.dispose(); r.setRenderTarget(null); return t.texture;
 }
+/** How sharp such a picture stays where one looks along it (1, 2, 4, 8 places for one). Only a setting of the card: nothing is drawn or sent again, so it may change between two pictures. */
+export function sharpen(r: WebGLRenderer, t: Texture, n: number): void {
+  const gl = r.getContext(), can = r.extensions.get('EXT_texture_filter_anisotropic') as EXT_texture_filter_anisotropic | null, own = (r.properties.get(t) as { __webglTexture?: WebGLTexture }).__webglTexture, most = Math.min(n, r.capabilities.getMaxAnisotropy()); if (!can || !own || t.anisotropy === most) return;
+  t.anisotropy = most; r.state.bindTexture(gl.TEXTURE_2D, own); gl.texParameterf(gl.TEXTURE_2D, can.TEXTURE_MAX_ANISOTROPY_EXT, most);
+}
 /** Wind ripples: slope along x and z, height, and a second finer height. */
 export const ripples = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512, /* glsl */ `
   void main() {

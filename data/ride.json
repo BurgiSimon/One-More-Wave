@@ -12,6 +12,11 @@
   "along": { "after": 5, "least": 0.08, "near": 130, "past": 25, "behind": 50, "time": 4, "soon": 2.5, "curl": 34, "bank": 1.8, "most": 6, "push": 6, "suck": 6, "cone": 90, "away": 130 },
   "lowDown": 9, "lowUp": 14,
   "foamPush": 4, "foamSpeed": 8,
+  "roof": { "over": -0.35, "hold": 0.6, "most": 1, "lean": 0.2, "slide": 20, "nose": 0.8, "turn": 3 },
+  "back": { "big": 1.5, "from": 8, "to": 60, "gain": 3, "after": 2, "pull": 6 },
+  "soft": { "reach": 11, "least": 3, "brake": 5, "turn": 2.5 },
+  "float": { "wide": 0.5, "ahead": 5, "fast": 8 },
+  "duck": { "out": 0.3, "keep": 0.9, "speed": 7.5 },
   "coverAt": -4.5, "blastAt": -10.5, "blast": 3, "closeAt": -14.5, "spitAt": 0.9, "lipAt": -1.2,
   "launchNear": 34, "launchClimb": 6, "launchMax": 7.2, "launchBase": 3.2, "launchGain": 0.45,
   "spin": 8, "spinFollow": 7, "grabSpin": 1.25, "flipTime": 0.75,
@@ -19,7 +24,7 @@
   "fallTime": 3, "fallSpeed": 6.5,
   "rockLeast": 0.3,
   "kind": 0.15,
-  "sit": { "after": 20, "free": 3, "breath": 10, "aim": 0.2, "slow": 0.8, "below": 1, "pose": 0.6, "push": 3, "calm": 1, "rise": 2.5, "lift": 0.5, "near": 0.1, "rock": 12, "deep": 1.2, "off": 0.5 },
+  "sit": { "after": 20, "free": 3, "breath": 10, "aim": 0.2, "slow": 0.8, "below": 1, "pose": 0.6, "push": 3, "calm": 1, "rise": 2.5, "lift": 0.5, "swell": 4, "ease": 4, "quick": 8, "near": 0.1, "rock": 12, "deep": 1.2, "off": 0.5 },
   "lean": { "soft": 0.75, "even": 1, "quick": 1.2 },
   "boards": { "egg": { "turn": 1, "drag": 1, "spin": 1 }, "fish": { "turn": 1.12, "drag": 1.06, "spin": 1.15 }, "log": { "turn": 0.8, "drag": 0.85, "spin": 0.7 } }
 }

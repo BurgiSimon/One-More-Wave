@@ -50,7 +50,7 @@ void main() { vec3 sum = vec3(0.), soft = vec3(0.); float high = 0.;
   for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) { vec3 c = at(i, j) + soft / 64. * .12; c = mix(c, .8 + .2 * tanh((c - .8) / .2), step(.8, c)) * (1. - uFade); sum += c; float l = dot(c, vec3(.2126, .7152, .0722)); high += l * l * l * l * l; }
   vec3 c = sum / 64.; outColor = vec4(grey(c.r), grey(c.g), grey(c.b), grey(pow(high / 64., .2))); }`;
 
-/** Keeps the small copy. Add it to the parts before the words. */
+/** Keeps the small copy. Add it to the parts after the picture: it copies the one just drawn. */
 export class Shade implements Part {
   private readonly renderer: WebGLRenderer; private readonly frame: () => Texture | null; private readonly small: ShaderMaterial; private readonly target = new WebGLRenderTarget(COLS, ROWS, { type: UnsignedByteType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
   private readonly next = new Uint8Array(COLS * ROWS * 4); private readonly copy = new Uint8Array(COLS * ROWS * 4); private known = false; private busy = false; private wait = 0;

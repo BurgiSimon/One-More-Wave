@@ -7,12 +7,16 @@ export type Job = 'keyLeft' | 'keyRight' | 'keyLow';
 /** The usual keys, by KeyboardEvent.code. */
 export const USUAL: Record<Job, readonly string[]> = { keyLeft: ['ArrowLeft', 'KeyA'], keyRight: ['ArrowRight', 'KeyD'], keyLow: ['Space', 'KeyS', 'ArrowDown'] };
 export const MENU_KEYS = ['Escape', 'KeyP'] as const;
+/** Up and Down, and their letters: in the air they flip her, 1 backward, -1 forward. */
+const FLIPS: Record<string, 1 | -1> = { ArrowUp: 1, KeyW: 1, ArrowDown: -1, KeyS: -1 };
 /** Keys with a job of their own, and keys that belong to the browser or the system. */
 const OWN = new Set<string>([...MENU_KEYS, 'KeyM', 'KeyF', 'Enter', 'NumpadEnter', 'Tab', 'CapsLock', 'ContextMenu', 'NumLock', 'ScrollLock', 'PrintScreen', 'Pause', 'Fn', 'FnLock', 'Power', 'Sleep', 'WakeUp', '', 'Unidentified']);
 const SYSTEM = /^(Control|Alt|Meta|OS|F\d|Audio|Media|Browser|Launch|Lang|Kana)/;
 
 /** The keys that do this job now. */
 export const keysOf = (c: Choices, job: Job): readonly string[] => { const own = c[job]; return own === null ? USUAL[job] : [own]; };
+/** Which way this key flips her in the air, 0 for none: a key the player chose for lean or low never does. */
+export const flipOf = (c: Choices, code: string): 1 | -1 | 0 => (code === c.keyLeft || code === c.keyRight || code === c.keyLow ? 0 : FLIPS[code] ?? 0);
 /** True when this key cannot take the job: it already does something else. */
 export function taken(code: string, job: Job, c: Choices): boolean {
   return OWN.has(code) || SYSTEM.test(code) || (Object.keys(USUAL) as Job[]).some((other) => other !== job && keysOf(c, other).includes(code));
@@ -35,4 +39,8 @@ export const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.sli
 /** All keys of a job in words: "Left arrow or A". */
 export function keyNames(c: Choices, job: Job, layout?: ReadonlyMap<string, string> | null): string {
   const n = keysOf(c, job).map((k) => keyName(k, layout)); return sentence(n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} or ${n.at(-1)}`);
+}
+/** The keys that flip her, in words. With "Press" the forward one first stands her up: standing, it flips. */
+export function flipNames(c: Choices, layout?: ReadonlyMap<string, string> | null): string {
+  const one = (way: 1 | -1): string => { const k = Object.keys(FLIPS).find((code) => flipOf(c, code) === way); return k ? keyName(k, layout) : ''; }, back = one(1), on = one(-1), waits = on && c.low === 'press' && c.keyLow === null; return sentence([back, waits ? `${on} once she stands` : on].filter(Boolean).join(waits ? ', or ' : ' or '));
 }

@@ -66,9 +66,10 @@ function paintRide(c: Ctx, s: RideShapes): void {
   c.fillStyle = css(s.inks.at(-1)!); for (const d of s.dots) { disc(c, d.x, d.y, d.r); c.fill(); } c.globalCompositeOperation = 'source-over';
 }
 
+/** Large enough to be read on the smallest picture of it, a phone on its side: 104 of 1800 are 14 px there. The signature is as large, but quieter. */
 function words(c: Ctx, day: DayPrint): void {
-  c.fillStyle = css(INK); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `100px ${SERIF}`; c.fillText(day.place, EDGE, 2200, INNER); c.font = `64px ${SERIF}`; c.fillText(hoursLine(day.from, day.to), EDGE, 2300);
-  c.font = `48px ${SERIF}`; c.textAlign = 'right'; c.fillText('One More Wave', PRINT_W - EDGE, 2300);
+  c.fillStyle = css(INK); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `116px ${SERIF}`; c.fillText(day.place, EDGE, 2200, INNER - 900); c.font = `104px ${SERIF}`; c.fillText(hoursLine(day.from, day.to), EDGE, 2322, INNER);
+  c.fillStyle = css(mix(INK, PAPER, 0.3)); c.textAlign = 'right'; c.fillText('One More Wave', PRINT_W - EDGE, 2200); // 819 wide, and room before it
 }
 
 const TILE = 360; let tile: HTMLCanvasElement | OffscreenCanvas | null = null;

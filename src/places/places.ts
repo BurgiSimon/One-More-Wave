@@ -4,7 +4,7 @@
 // eye; far ones sink behind the horizon into the haze. Design: art bible 7,
 // clock-and-light rule 9. Numbers: data/places.json.
 
-import { Group, Mesh, Vector2, Vector4 } from 'three';
+import { Group, Mesh, Vector3, Vector4 } from 'three';
 import data from '../../data/places.json' with { type: 'json' };
 import { clamp01, smooth, TAU } from '../core/math.ts';
 import { hash2, makeRng, noise1 } from '../core/rng.ts';
@@ -20,15 +20,16 @@ import { Crowd } from './crowd.ts';
 import { Glow, GLOW } from './glow.ts';
 import { land } from './land.ts';
 import { boat, BOAT_LAMP, boulder, buoy } from './made.ts';
-import { solid, SPOTS } from './paint.ts';
+import { solid } from './paint.ts';
 import { Shape } from './shape.ts';
 import { Lane, Surf } from './shore.ts';
 import { furnish, type Lights } from './sites.ts';
+import { Tide, TIDES } from './tide.ts';
 
 type Tint = readonly [number, number, number]; const drop = { x: 0, y: 0, z: 0 };
 /** Colours of lights, linear: fire, `#FFB85C` windows, `#FFD98A` lamps (art bible 7). */
 const FIRE: Tint = [1, 0.34, 0.08], WINDOW: Tint = [1, 0.48, 0.107], LAMP: Tint = [1, 0.694, 0.254];
-interface Standing { readonly isle: Island; readonly beach: Beach | null; readonly mesh: Mesh; readonly u: Uniforms; readonly near: number; readonly far: readonly [number, number]; readonly lights: Lights; readonly surf: Surf; /** Where its nearest copy is, and how far it has gone over the horizon. */ x: number; z: number; gone: number }
+interface Standing { readonly isle: Island; readonly beach: Beach | null; readonly mesh: Mesh; readonly u: Uniforms; readonly near: number; readonly far: readonly [number, number]; readonly lights: Lights; readonly surf: Surf; readonly tide: Tide; /** Where its nearest copy is, and how far it has gone over the horizon. */ x: number; z: number; gone: number }
 
 export class Places implements Part {
   /** While the menu stops the sea only the lights are kept: the hour can be changed there. */ readonly always = true;
@@ -36,11 +37,11 @@ export class Places implements Part {
   private readonly standing: Standing[] = []; private readonly glow: Glow; private readonly buoys: Crowd; private readonly hulls: Crowd; private readonly rocks: Crowd; private readonly lanes: Lane[]; private readonly world: World;
   /** The lamps come up slowly when the stars are out, 0..1. */ private lamp = -1; /** Far land keeps to the haze behind the name of the game and comes out of it when the name goes, 0..1. */ private hazy = 0; private readonly common: Uniforms = { uUp: { value: 10 }, uLamp: { value: 0 }, uGale: { value: 1 } };
   constructor(shared: Shared, world: World, seed = 7) {
-    this.world = world; const { layout } = world, calmly = { uGone: { value: 0 }, uHigh: { value: 5 }, uBlaze: { value: new Vector4(0, -99, 0, 0) } };
+    this.world = world; const { layout } = world, calmly = { uGone: { value: 0 }, uHigh: { value: 5 }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGround: { value: new Vector3(0, 0, 1) } };
     for (const i of layout.islands) {
-      const s = new Shape(), g = i.look === 'eye' || i.look === 'sisters' ? carved(i, s) : land(i, s); const lights = furnish(i, s, makeRng(seed * 101 + i.id), layout.rocks); s.index.splice(g.fine, 0, ...s.extra); const near = s.index.length, bare = g.fine + s.extra.length; for (const k of g.coarse) s.index.push(k); if (g.shore.length > SPOTS) throw new Error(`${i.name}: ${g.shore.length} places on its shore, ${SPOTS} fit`);
-      const level = new Float32Array(SPOTS), u: Uniforms = { ...this.common, uSurge: { value: level }, uAshore: { value: new Vector4() }, uGround: { value: new Vector2(data.ashore.sandDown, data.ashore.greenUp) }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGone: { value: 0 }, uHigh: { value: i.height } }, mesh = new Mesh(s.geometry(), solid(shared, u));
-      this.group.add(mesh); this.standing.push({ isle: i, beach: i.beach, mesh, u, near, far: [bare, near - bare + g.coarse.length], lights, surf: new Surf(i, g.shore, level, seed), x: i.x, z: i.z, gone: 0 });
+      const s = new Shape(), g = i.look === 'eye' || i.look === 'sisters' ? carved(i, s) : land(i, s); const lights = furnish(i, s, makeRng(seed * 101 + i.id), layout.rocks); s.index.splice(g.fine, 0, ...s.extra); const near = s.index.length, bare = g.fine + s.extra.length; for (const k of g.coarse) s.index.push(k); if (g.edge.length > TIDES) throw new Error(`${i.name}: ${g.edge.length} places on its shore, ${TIDES} fit`);
+      const tide = new Tide(g.edge), u: Uniforms = { ...this.common, uTide: { value: tide.at }, uAshore: { value: new Vector4() }, uGround: { value: new Vector3(data.ashore.sandDown, data.ashore.greenUp, g.step) }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGone: { value: 0 }, uHigh: { value: i.height } }, mesh = new Mesh(s.geometry(), solid(shared, u));
+      this.group.add(mesh); this.standing.push({ isle: i, beach: i.beach, mesh, u, near, far: [bare, near - bare + g.coarse.length], lights, surf: new Surf(i, g.shore, new Float32Array(g.shore.length), seed), tide, x: i.x, z: i.z, gone: 0 });
     }
     this.bells = layout.buoys.map((b, k) => new Bell(b, k, seed)); this.boats = fleet(layout, seed); this.lanes = layout.rips.map((r, k) => new Lane(r, k, seed)); const u = { ...this.common, ...calmly };
     this.buoys = new Crowd(shared, buoy(), this.bells.length, u); this.hulls = new Crowd(shared, boat(), this.boats.length, u); this.rocks = new Crowd(shared, boulder((a, f) => 0.62 * (1 - f) ** 0.5 * (0.75 + 0.5 * noise1(a * 1.3 + 4, 71)) + 0.12 * hash2(Math.round(a * 9), Math.round(f * 20), 8)), layout.rocks.length, u); this.glow = new Glow(shared); this.group.add(this.buoys.mesh, this.hulls.mesh, this.rocks.mesh, this.glow.mesh);
@@ -49,16 +50,16 @@ export class Places implements Part {
   update(m: Moment): void {
     this.hazy = m.flow.stage === 'title' ? 1 : clamp01(this.hazy - m.dt / data.sight.clears);
     const { glow, common } = this, { light } = m, L = data.light, calm = m.settings.now.lens === 'calm', { still } = m.flow, lit = light.stars > L.stars ? 1 : 0; this.lamp = this.lamp < 0 ? lit : clamp01(this.lamp + (lit ? 1 : -1) * (m.dt / L.seconds)); common.uUp!.value = light.sunUp; common.uLamp!.value = this.lamp; common.uGale!.value = calm ? 0.6 : 1; glow.day.value = clamp01(smooth(-6, 14, light.sunUp)); glow.clear(m.ox, m.oz);
-    let room: number = data.shore.marks; for (const s of this.standing) { this.stand(s, m); if (s.gone >= 1) continue; if (!still) room -= s.surf.update(m, s.x, s.z, room); this.shine(s, m, calm); }
+    let room: number = data.shore.marks; for (const s of this.standing) { this.stand(s, m); if (s.gone >= 1) continue; if (!still) { room -= s.surf.update(m, s.x, s.z, room); if (s.gone < 0.4) s.tide.update(m.sea, s.x, s.z, m.lens.eye.x, m.lens.eye.z, m.dt); } this.shine(s, m, calm); }
     if (!still) for (const l of this.lanes) l.update(m); this.float(m, still); glow.send();
   }
 
   /** Puts an island at its copy nearest to the eye. */
   private stand(s: Standing, m: Moment): void {
     const e = m.lens.eye, dx = shortest(s.isle.x - e.x), dz = shortest(s.isle.z - e.z), [from, to] = data.sight.fade as [number, number]; s.x = e.x + dx; s.z = e.z + dz; const gone = (s.gone = clamp01((Math.max(Math.abs(dx), Math.abs(dz)) - from) / (to - from))); s.mesh.visible = gone < 1; if (gone >= 1) return;
-    s.mesh.position.set(s.x - m.ox, -gone * gone * data.sight.sink * s.isle.height, s.z - m.oz); s.u.uGone!.value = Math.max(gone * (0.4 + 0.6 * gone), this.hazy * smooth(data.sight.hazy[0]!, data.sight.hazy[1]!, Math.hypot(dx, dz))); const g = s.mesh.geometry, near = Math.hypot(dx, dz) < data.sight.coarse; g.setDrawRange(near ? 0 : s.far[0], near ? s.near : s.far[1]);
-    // she sits on its beach: the sand there is drawn by the beach itself
-    const here = this.seated(s, m), a = s.u.uAshore!.value as Vector4; if (here) a.set(shortest(m.seat!.x - s.x), shortest(m.seat!.z - s.z), 56, 80); else a.w = 0;
+    s.mesh.position.set(s.x - m.ox, -gone * gone * data.sight.sink * s.isle.height, s.z - m.oz); s.u.uGone!.value = Math.max(gone * (0.4 + 0.6 * gone), this.hazy * smooth(data.sight.hazy[0]!, data.sight.hazy[1]!, Math.hypot(dx, dz))); // she sits on its beach: the sand there is drawn by the beach itself, and she looks out to sea, so of the land only its ends are seen
+    const here = this.seated(s, m), g = s.mesh.geometry, near = !here && Math.hypot(dx, dz) < data.sight.coarse; g.setDrawRange(near ? 0 : s.far[0], near ? s.near : s.far[1]);
+    const a = s.u.uAshore!.value as Vector4; if (here) a.set(shortest(m.seat!.x - s.x), shortest(m.seat!.z - s.z), 56, 80); else a.w = 0;
   }
   private seated(s: Standing, m: Moment): boolean { return !!m.seat && !!s.beach && this.world.beach(m.seat.x, m.seat.z, 20) === s.beach; }
 
@@ -73,7 +74,7 @@ export class Places implements Part {
     for (const h of l.huts) { const on = smooth(h.sun + 0.35, h.sun - 0.35, light.sunUp); if (on > 0) glow.add(GLOW.halo, s.x + h.x, h.y, s.z + h.z, 5, 0.34 * on * there * (0.3 + 0.7 * faces(s.x + h.x, s.z + h.z)), WINDOW); }
     if (l.lamp && this.lamp > 0) {
       const x = s.x + l.lamp.x, z = s.z + l.lamp.z, y = l.lamp.y, k = this.lamp * there, a = (m.t / data.light.turn) * TAU, to = Math.atan2(e.z - z, e.x - x), off = Math.abs(Math.atan2(Math.sin(a - to), Math.cos(a - to))), meets = smooth(0.32, 0, off), d = Math.max(1, Math.hypot(e.x - x, e.z - z)), B = data.light.beam; // it brightens as it turns past, but never blinds
-      glow.add(GLOW.halo, x, y, z, 7 + 5 * meets, (0.55 + (calm ? 0.3 : 0.75) * meets) * k, LAMP, 1); for (const [turn, part] of [[0, 1], [Math.PI, 0.35]] as const) { const c = Math.cos(a + turn), q = Math.sin(a + turn), blunt = 1 - 0.82 * (turn ? smooth(2.7, 3.14, off) : meets); glow.add(GLOW.beam, x + c * 1.2, y, z + q * 1.2, 1, 0.26 * part * k * blunt * (calm ? 0.7 : 1), LAMP, 0, x + c * B * part ** 0.5, 3, z + q * B * part ** 0.5, data.light.beamWide); }
+      glow.add(GLOW.halo, x, y, z, 7 + 5 * meets, (0.55 + (calm ? 0.3 : 0.75) * meets) * k, LAMP, 1); for (const [turn, part] of [[0, 1], [Math.PI, 0.35]] as const) { const c = Math.cos(a + turn), q = Math.sin(a + turn), blunt = 1 - 0.82 * (turn ? smooth(2.7, 3.14, off) : meets); glow.add(GLOW.beam, x + c * 1.2, y, z + q * 1.2, 1, 0.26 * part * k * blunt * (calm ? 0.7 : 1), LAMP, 0, x + c * B * part ** 0.5, 6, z + q * B * part ** 0.5, data.light.beamWide * part ** 0.5); }
       const r = isle.rx * 1.02; this.road(m, x, y, z, (0.30 + 0.45 * meets) * k, LAMP, x + ((e.x - x) / d) * r, z + ((e.z - z) / d) * r, 1.8);
     }
   }
