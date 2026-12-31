@@ -28,6 +28,8 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
 - On a giant the eye stands a little nearer, so she can be read against the wall.
 - Hints come in their moment, leave with it, and no longer lie over her.
+- The print of the day stands beside her and the fire, not over them, and its words are large enough for a phone.
+- W, A, S and D, your own keys and the pad go through the menu too. A slider at 0 is silent at once.
 - On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.
 - The game asks for about half as much of the processor, and leaves almost nothing behind that has to be cleared away in the middle of a ride.
@@ -37,6 +39,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 ### Repaired
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
+- Coming up after a fall the picture clears like a wet lens. Before, white foam rushed past so close that it flickered, and for a moment there was a pale hole under the water.
 - Foam at rocks and beaches moves with the swell. The stiff white collar and the white spikes on the sand are gone.
 - The light of a fire and of a lamp breaks into glints on the water; it lay there like planks. The lighthouse beam thins out instead of ending bluntly.
 - Boats have a waterline and a closed hull, huts have steps that stand in the sand, and the jetty a real ladder.
@@ -46,6 +49,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Turning the phone during a ride showed an empty orange picture.
 - Dark skin no longer turned black against the sun.
 - A rip carries her all the way out before she may rest.
+- With "Low: Press" a second press in the air stands her up instead of flipping her, and a pad that is unplugged in the middle of a ride no longer leaves her low.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
 - Spray no longer covers her.
 - The dark lane that runs back out beside a reef can be seen now: dark, smooth water between two broken lines of foam, by day, at sunset and in moonlight. Pale water over a reef shows under a low sun too.

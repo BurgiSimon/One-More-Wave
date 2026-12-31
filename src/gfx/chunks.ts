@@ -6,7 +6,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform float uT; uniform vec3 uEye; uniform vec2 uOrigin;
 uniform vec3 uKeyDir, uSunDir, uMoonDir; uniform vec4 uKey; // rgb colour, a strength
 uniform vec3 uZenith, uMid, uNear, uFar, uDisc, uAmbient, uDeep, uFace, uLip, uShallowTint, uFoamTint, uFoamShade, uHaze;
-uniform float uStars, uGlow, uNight, uShown, uDrift, uBelow; // shown: how much of sun and moon; drift: of the clouds, degrees; below: 1 while the eye is under water
+uniform float uStars, uGlow, uNight, uShown, uDrift, uBelow; // shown: how much of sun and moon; drift: of the clouds, degrees; below: 1 while the eye is under water, .4 as it comes up
 uniform vec4 uFire;
 #define PI 3.14159265
 // what the fire on the beach adds to a surface at p that faces n

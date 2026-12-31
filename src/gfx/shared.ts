@@ -13,7 +13,7 @@ export class Shared {
     uKeyDir: { value: new Vector3(0, 1, 0) }, uSunDir: { value: new Vector3(0, 1, 0) }, uMoonDir: { value: new Vector3(0, 1, 0) }, uKey: { value: new Vector4(1, 1, 1, 1) },
     uZenith: { value: new Color() }, uMid: { value: new Color() }, uNear: { value: new Color() }, uFar: { value: new Color() }, uDisc: { value: new Color() }, uAmbient: { value: new Color() },
     uDeep: { value: new Color() }, uFace: { value: new Color() }, uLip: { value: new Color() }, uShallowTint: { value: new Color() }, uFoamTint: { value: new Color() }, uFoamShade: { value: new Color() }, uHaze: { value: new Color() },
-    uStars: { value: 0 }, uGlow: { value: 0 }, uNight: { value: 0 }, uShown: { value: 1 }, uDrift: { value: 0 }, /** 1 while the eye is under the water that is drawn there. */ uBelow: { value: 0 }, uSky: { value: null as Texture | null },
+    uStars: { value: 0 }, uGlow: { value: 0 }, uNight: { value: 0 }, uShown: { value: 1 }, uDrift: { value: 0 }, /** 1 while the eye is under the water that is drawn there, 0.4 for a moment after. */ uBelow: { value: 0 }, uSky: { value: null as Texture | null },
     /** A fire on a beach: its place in the picture, and its strength. The beach writes it. */ uFire: { value: new Vector4(0, -999, 0, 0) },
   };
   /** Copies the light of the hour into the uniforms. */

@@ -15,7 +15,7 @@ const CLOSEST = 2;
 /** Where on the way from the eye to her the wall is looked at; how far it must stand from that line there, per metre still to go; the furthest step out for it, metres. */
 const SIGHT = [0.35, 0.6, 0.8] as const, FREE: number = data.free, FREE_UPRIGHT: number = data.freeUpright, STEP_OUT: number = data.stepOut;
 const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180, /** Degrees the title's picture turns away from the wave, toward the light. */ TITLE_WAY: number = data.titleWay;
-const C = data.course, B = data.box, V = data.view;
+const C = data.course, B = data.box, V = data.view, W = data.wet;
 export type LensMode = 'play' | 'title' | 'beach';
 /** The land as far as the eye cares: its height above the water at rest, far below it on the open sea. */
 export type Land = (x: number, z: number) => number;
@@ -37,6 +37,9 @@ export class Lens {
   /** Metres she has pulled the eye along when no turn of the picture was quick enough. */ private readonly leash: Vec3 = { x: 0, y: 0, z: 0 }; /** 0..1 how much of its arm the eye has before rock or a wall of white water; how far it has gone round her, radians; metres it would have to rise to look over what stands behind her. */ private arm = 1; private dodge = 0; private wall = 0; private shape = 0; private readonly mix = [0, 0, 0, 0, 0, 0];
   /** The game says where land is; without it there is none. */ land: Land | null = null;
   /** While set, the eye is held exactly here: the beach does that. */ held: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
+  /** Whether the eye is under the water drawn there, which stands `height` high as the board feels it: the drawn one is a net with flat meshes, and a hand's breadth higher here and there. */ below(height: number): boolean { return height + W.over > this.eye.y; }
+  /** How much of a new picture comes through `dt` seconds after the last one, 1 all of it. While the eye is under water and as it comes up through the foam the old one lingers, longer with the calm lens: white water right before the glass would flash. */
+  comes(dt: number): number { const wet = smooth(W.from[0]!, W.from[1]!, this.under); return wet > 0 ? lerp(1, 1 - Math.exp(-dt / (this.calm ? W.lingerCalm : W.linger)), wet) : 1; }
   /** Puts it in place at once: at the start, or after a jump. */
   jump(): void { this.fresh = true; }
   /** A hard landing makes it nod. */
