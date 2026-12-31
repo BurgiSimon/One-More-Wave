@@ -79,6 +79,10 @@ describe('on her way home', () => {
   });
 });
 
+test('however long the print is looked at, her back never comes under the button beside her', () => { // .ui .deeds in src/ui/style.css ends at 34% of the width less 15.4% of the height and 14 px
+  for (const [w, h] of [[640, 360], [844, 390], [1280, 720]] as const) { const o = near(900, 890, Math.PI / 2, 9, { hour: 18, aspect: w / h }); land(o); o.step(60, () => {}, 1 / 30); const s = o.game.moment.seat!, l = o.game.lens, back = seen(o.game, s.x + 0.27 * Math.sin(l.yaw), s.y + 0.2, s.z - 0.27 * Math.cos(l.yaw))!; expect(back.x * w, `${w} x ${h}`).toBeGreaterThan(0.34 * w - 0.154 * h - 14 + 7); }
+});
+
 describe('the look into the sky', () => {
   test.each([[17.5, 16 / 9], [17.5, 9 / 16], [23, 16 / 9], [12, 4 / 3], [6.5, 16 / 9], [7, 21 / 9]])('hides the change at %d h, aspect %d', (hour, aspect) => {
     const o = near(900, 890, Math.PI / 2, 9, { hour, aspect }); land(o); let was = o.ashore.set, changes = 0; const { game, ashore } = o;

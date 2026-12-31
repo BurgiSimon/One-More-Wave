@@ -196,18 +196,19 @@ canvas.was[data-gone] { opacity: 0; }
   .ui .alone { display: grid; grid-template: 1fr / 9em minmax(0, 1fr); } .ui .alone .sheet { grid-area: 1 / 2; place-items: center start; padding-left: 1em; } .ui .alone .sheet .paper { width: min(100% - 34px, (var(--tall) - 24px - 1.5 * var(--u)) * .75); } .ui .alone .choices { flex-direction: column; align-items: flex-start; justify-content: flex-end; flex-wrap: nowrap; }
 }
 
-/* the print over the beach. She sits at 34% of the picture's width and reaches 14% of its height to either side; the fire stands to her right: the two buttons keep to the sand on her left, and break into lines where that is narrow */
+/* the print over the beach. She sits at 34% of the picture's width and reaches 15.4% of its height to the left, once the lens has slid (driftMost in data/beach.json); the fire stands to her right: the two buttons keep to the sand on her left, and break into lines where that is narrow */
 .ui .print { --w: calc(.63 * var(--tall)); --rise: calc(.08 * var(--tall)); position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility 0s .4s; }
 .ui .print[data-open] { visibility: visible; pointer-events: auto; transition: none; }
 .ui .print .sheet { position: absolute; left: calc(75% - var(--w) / 2); top: var(--rise); width: var(--w); opacity: 0; transform: translateY(100vh) rotate(5deg); transition: transform .4s cubic-bezier(.6, 0, .9, .5), opacity .15s .25s; }
 .ui .print[data-open] .sheet { opacity: 1; transform: rotate(1.5deg); transition: transform .7s cubic-bezier(.16, .84, .3, 1), opacity .1s; }
-.ui .deeds { position: absolute; left: calc(var(--left) + 10px); width: calc(34% - .14 * var(--tall) - var(--left) - 14px); bottom: calc(var(--bottom) + .07 * var(--tall)); display: flex; flex-direction: column; align-items: center; gap: .5em; opacity: 0; transition: opacity var(--out); }
+.ui .deeds { position: absolute; left: calc(var(--left) + 10px); width: calc(34% - .154 * var(--tall) - var(--left) - 24px); bottom: calc(var(--bottom) + .07 * var(--tall)); display: flex; flex-direction: column; align-items: center; gap: .5em; opacity: 0; transition: opacity var(--out); }
 .ui .deeds button { max-width: 100%; text-align: center; text-wrap: balance; }
 .ui .print[data-open] .deeds { opacity: 1; transition: opacity var(--in) .15s; }
 .ui .deeds .save { position: relative; padding: 0 .6em; }
 .ui .deeds .save::before { inset: calc(-.6 * var(--u)) calc(-1.2 * var(--u)); z-index: -1; }
 /* a phone on its side: the print as large as it can be, or nobody reads its words */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .ui .print { --w: calc(.69 * var(--tall)); --rise: calc(.04 * var(--tall)); } .ui .deeds .filled { padding-inline: .9em; } }
+@media (max-width: 700px) and (min-aspect-ratio: 1/1) { .ui .deeds .filled { padding-inline: .55em; } }
 /* upright the print hangs before her, down to the sand she sits on: nothing of her looks out under it */
 @media (max-aspect-ratio: 1/1) {
   .ui .print { --w: min(100vw - 32px, .63 * var(--tall), (var(--tall) - 7.5 * var(--u) - 64px) * .75); --rise: max(var(--top) + 24px, min(max(.5 * var(--tall) - var(--w) * .667 - 4.4 * var(--u), .75 * var(--tall) - var(--w) * 1.333), var(--tall) - var(--bottom) - var(--w) * 1.333 - 4.9 * var(--u) - 60px)); }
