@@ -58,12 +58,12 @@ export class Ashore {
   }
   /** The last metres to the sand, and the moment it has her. */
   private feel(m: Moment): void {
-    this.head(m); const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.aimReach) : null, least = Math.cos(C.noseIn * RAD), lands = near !== null && b.aimed && b.quiet < C.idle && headsIn(b.nose, near) > least && (this.home !== null || headsIn(b.meant, near) > least); b.homeward = lands || this.home !== null; // nobody ends the day but the player
-    b.landing = lands || this.dabs(b, w);
-    if (!near || !lands || offSand(b, near) > C.washReach) { this.touch = 0; if (near && !b.homeward) pass(b, near, m.dt, this.leant < H.within ? this.hand : 0); return; }
+    this.head(m); const { board: b, world: w, lens: l } = m, rides = b.mode === 'ride', near = b.mode === 'under' ? null : w.beach(b.p.x, b.p.z, C.aimReach), u = near ? beside(b, near) : 0, half = near ? near.wide / 2 : 0, least = Math.cos(C.noseIn * RAD), lands = near !== null && rides && Math.abs(u) < half + C.edge && b.aimed && b.quiet < C.idle && headsIn(b.nose, near) > least && (this.home !== null || headsIn(b.meant, near) > least); b.homeward = lands || this.home !== null; // nobody ends the day but the player
+    b.landing = lands || this.dabs(b, w); if (near) b.p.y = Math.max(b.p.y, w.land(b.p.x, b.p.z) + C.over); // where a trough leaves the sand dry the board lies on it
+    if (!near || !lands || offSand(b, near) > C.washReach) { this.touch = 0; if (near) { stay(b, near, m.dt); if (rides && !b.homeward) pass(b, near, m.dt, this.leant < H.within ? this.hand : 0); } return; }
     b.x -= Math.cos(near.yaw) * C.washPush * m.dt; b.s -= Math.sin(near.yaw) * C.washPush * m.dt; // the wash carries her in
     this.touch = b.p.y - w.land(b.p.x, b.p.z) < C.sandDepth ? this.touch + m.dt : 0; if (this.touch < C.hold) return;
-    const v = Math.hypot(b.v.x, b.v.z), d = m.light.keyDir; this.touch = 0; this.state = 'slide'; this.t = 0; this.asked = this.set = false; this.v0 = Math.min(C.slideMost, v); this.wayX = v > 0.1 ? b.v.x / v : -Math.cos(near.yaw); this.wayZ = v > 0.1 ? b.v.z / v : -Math.sin(near.yaw); this.x0 = b.p.x; this.z0 = b.p.z; const run = this.v0 * C.slideFade; this.groove.x = this.x0 + this.wayX * run; this.groove.z = this.z0 + this.wayZ * run;
+    const v = Math.hypot(b.v.x, b.v.z), d = m.light.keyDir; this.touch = 0; this.state = 'slide'; this.t = 0; this.asked = this.set = false; this.v0 = Math.min(C.slideMost, v); this.wayX = v > 0.1 ? b.v.x / v : -Math.cos(near.yaw); this.wayZ = v > 0.1 ? b.v.z / v : -Math.sin(near.yaw); this.x0 = b.p.x; this.z0 = b.p.z; const run = this.v0 * C.slideFade, sx = -Math.sin(near.yaw), sz = Math.cos(near.yaw), end = u + (this.wayX * sx + this.wayZ * sz) * run, bend = Math.max(0, Math.abs(end) - half + C.inner) / Math.max(run, 1) * -Math.sign(end); this.wayX += sx * bend; this.wayZ += sz * bend; /* the slide ends on the sand, not in the rock beside it */ this.groove.x = this.x0 + this.wayX * run; this.groove.z = this.z0 + this.wayZ * run;
     this.spot = spotFor(w, near, b.p.x, b.p.z, Math.atan2(d.z, d.x), Math.max(m.light.sunUp, m.light.moonUp), l.aspect); Object.assign(this.from, { ...l.eye, yaw: l.yaw, pitch: l.pitch, fov: l.fov }); this.peak = steep(l.fov);
     this.game.asleep = true; m.day = this.recorder.end(near.island, this.now()); m.flow.go('beach'); b.rail = b.turn = b.charge = b.surge = b.cover = b.foam = b.lean = 0; this.hold(m, this.from);
   }
@@ -72,7 +72,7 @@ export class Ashore {
   /** The board runs up the sand; the lens leaves her for the sky. */
   private slide(m: Moment): void {
     const { board: b, world: w } = m, t = this.t, calm = m.settings.now.lens === 'calm', f = this.from, rest = Math.exp(-t / C.slideFade), far = this.v0 * C.slideFade * (1 - rest), x = this.x0 + this.wayX * far, z = this.z0 + this.wayZ * far, lie = 1 - Math.exp(-m.dt * 9);
-    const y = (px: number, pz: number): number => Math.max(m.sea.heightAt(px, pz), w.land(px, pz) + 0.06), dx = (y(x + 0.4, z) - y(x - 0.4, z)) / 0.8, dz = (y(x, z + 0.4) - y(x, z - 0.4)) / 0.8, l = Math.hypot(dx, 1, dz);
+    const y = (px: number, pz: number): number => Math.max(m.sea.heightAt(px, pz), w.land(px, pz) + C.over), dx = (y(x + 0.4, z) - y(x - 0.4, z)) / 0.8, dz = (y(x, z + 0.4) - y(x, z - 0.4)) / 0.8, l = Math.hypot(dx, 1, dz);
     b.p.x = x; b.p.z = z; b.p.y = lerp(b.p.y, y(x, z), lie); b.up.x = lerp(b.up.x, -dx / l, lie); b.up.y = lerp(b.up.y, 1 / l, lie); b.up.z = lerp(b.up.z, -dz / l, lie); const lift = b.nose.x * b.up.x + b.nose.y * b.up.y + b.nose.z * b.up.z; b.nose.x -= b.up.x * lift; b.nose.y -= b.up.y * lift; b.nose.z -= b.up.z * lift;
     b.v.x = this.wayX * this.v0 * rest; b.v.y = 0; b.v.z = this.wayZ * this.v0 * rest; b.speed = this.v0 * rest; this.fade = calm ? clamp01((t - A.tilt[0]!) / Q.out) : 0;
     if (t < (calm ? A.tilt[0]! + Q.out : A.change)) { this.hold(m, { x: f.x + this.wayX * far, y: f.y, z: f.z + this.wayZ * far, yaw: calm ? f.yaw : f.yaw + wrapAngle(this.spot!.view - f.yaw) * ease(A.turn, t), pitch: calm ? f.pitch : lerp(f.pitch, this.peak, ease(A.tilt, t)), fov: f.fov }); return; }
@@ -110,9 +110,13 @@ const offSand = (b: Board, by: Beach): number => shortest(b.p.x - by.x) * Math.c
 const beside = (b: Board, by: Beach): number => shortest(b.p.z - by.z) * Math.cos(by.yaw) - shortest(b.p.x - by.x) * Math.sin(by.yaw);
 /** How far to the right of her nose a place on the sand lies, radians: `u` metres beside its middle, a little up the slope. */
 const bearing = (b: Board, by: Beach, u: number): number => { const c = Math.cos(by.yaw), s = Math.sin(by.yaw); return wrapAngle(Math.atan2(shortest(by.z - b.p.z) - s * H.up + c * u, shortest(by.x - b.p.x) - c * H.up - s * u) - Math.atan2(b.nose.z, b.nose.x)); };
-/** Somebody who only glides by: the wash takes her speed toward the sand, turns her along the shore while nobody leans, and keeps her a few metres out. What the `hand` has just turned toward the sand (positive to the right) it leaves alone: short leans add up. */
+/** Only who lands gets past the water line: nearer than `passOut` it takes her way up the slope, and whoever comes down on the sand it carries out again. */
+function stay(b: Board, by: Beach, dt: number): void {
+  const x = Math.cos(by.yaw), z = Math.sin(by.yaw), out = offSand(b, by), k = Math.max(0, -(b.v.x * x + b.v.z * z)) * smooth(C.passOut, 0, out) + Math.max(0, -out) * C.back; if (b.mode === 'air') { b.p.x += x * k * dt; b.p.z += z * k * dt; } else { b.x += x * k * dt; b.s += z * k * dt; }
+}
+/** Somebody who only glides by: the wash takes her speed toward the sand, turns her along the shore while nobody leans (beside the sand: toward it), and keeps her a few metres out. What the `hand` has just turned toward the sand (positive to the right) it leaves alone: short leans add up. */
 function pass(b: Board, by: Beach, dt: number, hand: number): void {
   const x = Math.cos(by.yaw), z = Math.sin(by.yaw), out = offSand(b, by), near = headsIn(b.nose, by); if (out > C.washReach) return; const over = -(b.u.x * x + b.u.z * z) - Math.max(0, out - C.passOut) * C.passBrake;
   if (over > 0) { b.u.x += x * over; b.u.z += z * over; } if (out < C.passOut) { b.x += x * C.washPush * dt; b.s += z * C.washPush * dt; }
-  const along = b.nose.x * z - b.nose.z * x > 0 ? 1 : -1; if (near > 0 && Math.abs(b.lean) < 0.08 && hand !== -along) b.veer(along * Math.min(C.passTurn * dt, Math.asin(Math.min(1, near))));
+  const u = beside(b, by), along = Math.abs(u) > by.wide / 2 ? Math.sign(u) : b.nose.x * z - b.nose.z * x > 0 ? 1 : -1; if (near > 0 && Math.abs(b.lean) < 0.08 && hand !== -along) b.veer(along * Math.min(C.passTurn * dt, Math.asin(Math.min(1, near))));
 }

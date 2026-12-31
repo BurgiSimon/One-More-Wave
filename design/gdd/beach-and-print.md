@@ -12,6 +12,7 @@ This picture is the evening I just had; only I could have drawn it.
 *On her way home* (`home` in `data/beach.json`). Whoever turns toward a beach with a fire wants to land, long before she is there. It begins 30 to 150 m from the sand, not more than 75° beside straight out, when the hands have turned her there in the last 1.5 s and her nose has stood within 16° of the middle of the sand for 0.3 s; no wave has her then. From there on a free board keeps that course: no swell, no wave's foot, no rip and nothing of rule 8 of `riding.md` turns her, foam from behind only pushes, and with hands off she comes round to the middle of the sand by 0.35 rad/s at most. It ends when the hands, or a wave that carries her, have taken her nose more than 10° off the whole width of the sand, 175 m from it, or 20 s after the last input. It ends no day: contact does that, as always.
 *Short leans add up.* Within 60 m, for 1.5 s after a lean toward the sand, neither the rock beside it (from 12 m on) nor the wash turns her back the other way: three small drags of a thumb bring her home as one long one does.
 Within 10 m the wash carries her in at 1.5 m/s, and contact counts, only while her nose is within 60° of straight in, now and at the last input, and that input is under 20 s old and not the one that woke her from sitting (riding, rule 14); from 30 m out she then runs straight, no swell turns her. Otherwise the wash takes her speed toward the sand (none is left 4 m from the water line), turns her nose along the shore at 1.5 rad/s while nobody leans, and pushes her off at 1.5 m/s until she is 4 m out.
+*The water line holds* whoever does not land, at every speed, on the water and in the air: from 4 m out it takes her way up the slope, at the line all of it. The board is never lower than the ground (6 cm above it where a trough leaves the sand dry). The sand is the painted width and 1 m more on each side; beside that rock begins, nothing lands, and the wash turns her toward the sand. A slide over the sand bends so that it ends 2 m inside its width.
 
 **2. The moment.**
 
@@ -80,6 +81,7 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 | `noseIn`, `idle`, `aimReach` | 60°, 20 s, 30 m | 45 to 75, 10 to 30, 20 to 40 | whom the sand takes |
 | `home.from`, `home.cone` | 150 m, 16° | 80 to 180, 10 to 25 | who is on her way home; more than 16° catches people who only pass |
 | `home.help` | 0.35 rad/s | 0.2 to 0.6 | how much the board helps her there |
+| `contact.edge`, `inner` | 1 m, 2 m | 0 to 2, 1 to 4 | how far beside the sand she still lands, and how far inside it she comes to rest |
 | `quiet` | 4.5 s | 3 to 8 | time before the print |
 | `tolerance` | 0.105 m | 0.05 to 0.11 | smoothness, size |
 | `stretch` | 6 | 3 to 8 | height against length |
@@ -87,7 +89,7 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 | `ridesKept`, `daysKept` | 24, 24 | 12 to 30 | storage, under 2 million characters |
 
 ## Acceptance Criteria
-1. Bots steer into every beach from 8 directions at 3 and 12 m/s: always seated 3.1 s after contact; never from rock or deeper water. Passing along any beach 3 m off, hands still, never ends the day; nor does drifting straight in 20 s after the last input. Turned toward the sand from 30 to 150 m away and then only pumping or tapping, she lands in 98 of 100 tries (`node tools/probe/home.mjs`); of those who look for the next wave or ride past, none ends there (`tools/probe/shy.mjs`).
+1. Bots steer into every beach from 8 directions at 3 and 12 m/s: always seated 3.1 s after contact; never from rock or deeper water. Passing along any beach 3 m off, hands still, never ends the day; nor does drifting straight in 20 s after the last input. Turned toward the sand from 30 to 150 m away and then only pumping or tapping, she lands in 98 of 100 tries (`node tools/probe/home.mjs`); of those who look for the next wave or ride past, none ends there (`tools/probe/shy.mjs`). Riding fast along the sand or at its ends, the board is never under the ground and never in the rock beside it (`tools/probe/sand.mjs`).
 2. While the scene changes, neither she nor the board is in the picture.
 3. A scripted ride (tube, air with a full turn, fall) draws one almond, one arc with one ring, three dots.
 4. The thinned path is within 0.15 m of the raw one; a 40 s ride keeps 200 samples or fewer.
