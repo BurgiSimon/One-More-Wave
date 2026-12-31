@@ -26,12 +26,16 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 | beach | 32° | 6.5 m behind her, 1.15 up | along the shore to the disc | 25%, seated; .30 .82 | .42 | .75 or .15 across |
 | square title | 47° | 10.4, 5.5, 4.8 | 13°, 0° | 12%; .80 .81 | | |
 | upright title | 78° | 8.4, 3.1, 5.6 | 10°, -4° | 9%; .73 .73 | | |
-| upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 17%; .73 .62 | .46 | .15 .30 |
-| upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .80 .55 | .48 | .31 .36 |
+| upright ride | 60° | 8, .8, 2.4 | -1°, -3° | 17%; .72 .62 | .46 | .15 .30 |
+| upright tube | 76° | 4.2, .5, 1.6 | -5°, -2° | 14%; .74 .58 | .48 | .31 .36 |
 | upright glide | 60° | 10, .6, 4.8 | 2°, -8° | 13%; .52 .77 | .38 | outside |
 
 - Title between the formats: blended from .46 to 1 and from 1 to 1.6 to 1. Upright the eye stands high, so she rides under the letters. The title's picture does not turn with the wave: it stands 9° toward the light, so the sun stays in the O. Behind the title she tries nothing: she stands in trim half way up the open face, 13 to 20 m ahead of the curl, deck toward the viewer. In a turn one sees the pale underside in the shade, and she is a lump on a grey board.
 - On a face the eye stays 1.5 m ahead of the curl, or steps out to 5.4 m beachward. Calm lens: one field of view, 44° lying, 62° upright; the eye steps nearer or further instead.
+- After a wave the picture comes round to where her nose points, the short way, at 45° a second (up to 74 where it is far off or she turns herself; calm 34). While she keeps her course it is within 60° of it from one second after the wave. When she turns back on a wave the picture crosses over the open sea, never over the beach: the eye stays before the wave.
+- She never leaves the picture. It turns to her (90° a second across, 43 up and down; calm 40 and 35) and leads her fall by .12 s; where no turn is quick enough she pulls the eye along. Upright it gives way to the ends of her board.
+- Nothing stands between the eye and her. White water and the back of a wave: the eye looks over them, up to 5 m higher (more on a giant), or comes nearer. Rock: it goes round her to where there is room. On the face it steps out before the wave, for higher up is the lip. Birds pass over that line, pelicans 2.2 m, terns 1.6 m.
+- A turned phone has the new framing in the very next picture.
 - Sun and moon share one bearing: 14° beachward of the ride direction. When she changes side it swings, only while a breaking wave carries her, as fast as `clock-and-light.md`, rule 6, allows.
 
 ## 3 Shapes

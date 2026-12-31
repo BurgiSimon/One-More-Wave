@@ -3,7 +3,7 @@
 // Everything here is plain numbers and runs without a browser.
 
 import data from '../../data/life.json' with { type: 'json' };
-import { damp, smooth, type Vec3 } from '../core/math.ts';
+import { clamp01, damp, lerp, smooth, type Vec3 } from '../core/math.ts';
 import { between, type Rng } from '../core/rng.ts';
 import type { Heard, Moment } from '../game/moment.ts';
 import { lineShape, lineState } from '../sea/sea.ts';
@@ -50,6 +50,8 @@ export class Senses {
   top(x: number, z: number): number { const st = this.state, r = 5.6 + 6 * smooth(1, 2.2, st.phase); if (st.amp <= 1) return this.water(x, z + r); const sh = this.m.sea.shape(x, this.row, this.shape), s = this.m.sea.sOf(r, st, sh); return this.water(x, z + s * (sh.b + sh.a * s)); }
   /** Keeps a place at least `r` metres from her and `e` metres from the lens, without a jump: `up` is where it gives way, 1 up, -1 down. */
   apart(p: Vec3, r: number, e: number, up: number): void { const { board: b, lens: l } = this.m; giveWay(p, b.p.x, b.p.y + 0.9, b.p.z, r, up); giveWay(p, l.eye.x, l.eye.y, l.eye.z, e, up); }
+  /** Keeps a flyer out of the line between the lens and her: it goes over it by `r` metres, and is on its way up before it gets there. What flies far below that line covers nobody and stays. */
+  over(p: Vec3, r: number): void { const { board: { p: h }, lens: { eye: e } } = this.m, dx = h.x - e.x, dz = h.z - e.z, t = clamp01(((p.x - e.x) * dx + (p.z - e.z) * dz) / (dx * dx + dz * dz || 1)), up = lerp(e.y, h.y + 1, t) + r - p.y; if (up > 0) p.y += up * smooth(2.8 * r, 1.2 * r, Math.hypot(p.x - e.x - dx * t, p.z - e.z - dz * t)) * smooth(3.4 * r, 2.4 * r, up); }
   /** A sound from the world. Inside the tube only the water speaks. */
   say(what: Heard['what'], x: number, y: number, z: number, strength = 1, note = 0): void { if (this.m.board.cover < 0.4) this.m.heard.push({ what, x, y, z, note, strength }); }
   /** Water thrown up where a body met it. `rx, rz` is where that water rests. */

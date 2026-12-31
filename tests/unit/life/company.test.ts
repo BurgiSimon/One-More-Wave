@@ -17,6 +17,13 @@ describe('pelicans', () => {
   test('stay in the picture for a while', () => { expect(n.seen.pelicans).toBeGreaterThan(6); });
 });
 
+test('no bird passes between the lens and her', () => {
+  let least = 99, flew = 0; for (const [seed, seconds] of [[4, 56], [5, 105]] as const) watch({ seconds, seed, layout: SEA, at: OPEN, hour: 16.8, each: (c, g, i) => {
+    if (!i) g.lens.aspect = 390 / 844; if (i % 750 === 0) c.call('pelicans'); const { eye: e } = g.lens, h = g.board.p, dx = h.x - e.x, dy = h.y + 0.9 - e.y, dz = h.z - e.z, long = dx * dx + dy * dy + dz * dz;
+    for (const k of ['pelicans', 'terns'] as const) for (const o of poses(c, k)) { if (o.size < 0.1) continue; flew++; const t = ((o.x - e.x) * dx + (o.y - e.y) * dy + (o.z - e.z) * dz) / long; if (t > 0.05 && t < 0.95) least = Math.min(least, Math.hypot(e.x + dx * t - o.x, e.y + dy * t - o.y, e.z + dz * t - o.z)); }
+  } }); expect(flew).toBeGreaterThan(5000); expect(least).toBeGreaterThan(1.8);
+}, LONG);
+
 test('terns stay over the shallow ground of the reef she is at', () => {
   let far = 0, all = 0; watch({ seconds: 25, at: [300, 520], each: (c) => { const q = c.terns.colonies[0]!; if (q.reef) for (const b of q.birds) { all++; if (Math.hypot(b.x - q.reef.x, b.z - q.reef.z) > 190) far++; } } }); expect(all).toBeGreaterThan(1000); expect(far / all).toBeLessThan(0.02);
 });

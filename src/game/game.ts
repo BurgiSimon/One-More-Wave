@@ -24,7 +24,7 @@ export class Game {
   t = 0; readonly moment: Moment; private readonly probe = new Vector3();
   constructor(layout: Layout, seed = 7, settings = new Settings()) {
     this.settings = settings;
-    this.world = new World(layout, seed); this.ghost = new Ghost(makeRng(seed)); this.board = new Board(this.world); this.board.on = (e, v) => this.events.push({ e, v });
+    this.world = new World(layout, seed); this.ghost = new Ghost(makeRng(seed)); this.board = new Board(this.world); this.lens.land = (x, z) => this.world.land(x, z); this.board.on = (e, v) => this.events.push({ e, v });
     this.moment = { dt: 0, t: 0, ox: 0, oz: 0, board: this.board, sea: this.world.sea, world: this.world, lens: this.lens, light: this.light, clock: this.clock, flow: this.flow, settings, events: this.events, heard: [], splashes: [], seat: null, day: null, mark: () => {} };
   }
   /** Puts her on the water at (x, z) with the sea in full swing. */
