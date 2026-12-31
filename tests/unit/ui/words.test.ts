@@ -65,6 +65,9 @@ describe('captions', () => {
   const quiet = (): Game => { const g = at(872, 700, 0); g.world.sea.breaks.length = 0; return g; };
   const say = (g: Game, c: Captions, sec: number): string[] => { const all: string[] = []; for (let t = 0; t < sec; t += DT) { const w = c.step(g.moment); if (w && all[all.length - 1] !== w) all.push(w); g.moment.heard.length = 0; } return all; };
   test('what, then where, at once, for 3 s', () => { const g = quiet(), c = new Captions(); g.moment.heard.push({ what: 'bell', x: 872, y: 2, z: 600 }); expect(c.step(g.moment)).toBe('Bell to the left'); g.moment.heard.length = 0; let t = 0; while (c.step(g.moment)) t += DT; expect(t).toBeCloseTo(C.stay, 0); });
+  test('eight bearings have the right words, whichever way she looks', () => {
+    const where = ['ahead', 'to the right', 'to the right', 'to the right', 'behind you', 'to the left', 'to the left', 'to the left']; for (const yaw of [0, 2.2]) where.forEach((w, i) => { const g = quiet(), a = yaw + (i * Math.PI) / 4, e = g.lens.eye; g.lens.yaw = yaw; g.moment.heard.push({ what: 'dolphin', x: e.x + 80 * Math.cos(a), y: 0, z: e.z + 80 * Math.sin(a) }); expect(new Captions().step(g.moment), `${yaw} ${i * 45}`).toBe(`Dolphins ${w}`); });
+  });
   test('the same news not again within 6 s, and other news waits its turn', () => {
     const g = quiet(), c = new Captions(), said: { w: string; t: number }[] = []; let was = ''; for (let t = 0; t < 14; t += DT) { g.moment.heard.length = 0; if (Math.round(t / DT) % 40 === 0) g.moment.heard.push({ what: 'bell', x: 872, y: 2, z: 600 }); if (t > 2 && t < 2 + DT * 1.5) g.moment.heard.push({ what: 'whale', x: 872, y: 0, z: 900 }); const w = c.step(g.moment); if (w && w !== was) said.push({ w, t }); was = w; }
     expect(said.map((s) => s.w)).toEqual(['Bell to the left', 'Whale to the right', 'Bell to the left']); expect(said[2]!.t - said[0]!.t).toBeGreaterThanOrEqual(C.again - DT);

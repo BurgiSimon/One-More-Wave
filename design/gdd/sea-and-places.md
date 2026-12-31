@@ -111,10 +111,12 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 | |day|gold (hour 17), low lens|night|
 |---|---|---|---|
-|reef|pale water from 250 m (fades 120 to 320 m), terns over it|terns, and a lip lit from behind, `#48DCB0`|each curl draws a line, `#2FB4FF`, every 15 s|
+|reef|pale water from 250 m (fades 120 to 320 m), terns over it|terns until 18:30, and a lip lit from behind, `#48DCB0`; the water over it is a little lighter than the deep|the white water of each break, moonlit, every 15 s; close up a rim of `#2FB4FF` where it was just stirred|
 |rip|dark, smooth, foam on both edges, weed|a gap in the glints|a gap in the moon's glitter, a bell|
 |landmark|outline and colour to 1000 m|dark outline on `#FFB040`|Old Lamp's beam, 9 s a turn|
 |sand|smoke, 78 m tall|smoke, lit from below|fire `#FF9A4A`, windows `#FFB85C`|
+
+Over the bed the water is 1.8 times as bright as beside it at noon, a few steps of lightness under a low sun, nothing at night: it shows a reef to a stranger by day only. Under a sun of 15° the hint speaks of the white water instead. White water stands 2.2 to 2.7 times as bright as the sea beside it at every hour.
 
 ## Formulas
 1. Curl, t seconds after the tip: `x = tip.x ± sum(seconds * speed)`, `z = tip.z - 7 t`.

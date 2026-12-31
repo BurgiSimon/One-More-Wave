@@ -81,7 +81,7 @@ canvas.was[data-gone] { opacity: 0; }
 @media (max-height: 520px) and (min-aspect-ratio: 9/10) { .ui .title, .ui .title[data-side='right'] { bottom: calc(var(--bottom) + 16px); } }
 
 /* hidden tab */
-.ui .breath { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5em; text-align: center; background: rgb(11 36 48 / .58); visibility: hidden; opacity: 0; transition: opacity var(--out), visibility 0s var(--out); }
+.ui .breath { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5em; text-align: center; background: rgb(11 36 48 / .66); visibility: hidden; opacity: 0; transition: opacity var(--out), visibility 0s var(--out); }
 .ui .breath[data-open] { visibility: visible; opacity: 1; transition: none; }
 .ui .breathe { font-size: 2em !important; font-weight: 600 !important; letter-spacing: -.01em; }
 
@@ -135,7 +135,7 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .level { text-align: right; }
 
 /* thumbs need room between two targets */
-@media (pointer: coarse) { .ui .group { gap: 8px; } .ui .values { gap: 8px; } .ui .value { padding: 0 .4em; } .ui .choices { row-gap: 8px; } }
+@media (pointer: coarse) { .ui .group { gap: 8px; } .ui .values { gap: 8px; } .ui .value { padding: 0 .4em; } }
 /* a phone held upright: "Back" and the cross lie at the lower end, under the thumb, and the rows end just above them */
 @media (pointer: coarse) and (max-aspect-ratio: 9/10) {
   .ui .panel { --foot: calc(var(--bottom) + 72px); }
@@ -185,7 +185,7 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .alone { gap: .6em; }
 .ui .alone .sheet { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
 .ui .alone .sheet .paper { width: min(100%, (var(--tall) - 5.2 * var(--u) - 122px - var(--top) - var(--bottom)) * .75, 28em); }
-.ui .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2.2em; }
+.ui .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 2.2em; }
 
 /* a phone on its side: words stand beside the prints */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {

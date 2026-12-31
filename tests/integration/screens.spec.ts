@@ -16,6 +16,21 @@ const focus = (page: Page): Promise<string> => page.evaluate(() => { const a = d
 const said = (page: Page): Promise<string[]> => page.evaluate(() => window.look.said.splice(0));
 test.afterEach(() => { expect(errors).toEqual([]); });
 
+/** Every control is 44 px, 8 px from the next and in the picture; no words are cut. */
+async function fits(page: Page, where: string): Promise<void> {
+  const bad = await page.evaluate(() => {
+    const out: string[] = [], /** Not scrolled out of the list, wholly or in part. */ inside = (e: Element): boolean => { const p = e.closest('.pages')?.getBoundingClientRect(), r = e.getBoundingClientRect(); return !p || (r.top >= p.top - 1 && r.bottom <= p.bottom + 1); }, seen = (e: Element): boolean => { const s = getComputedStyle(e); return e.getClientRects().length > 0 && s.visibility === 'visible' && s.pointerEvents !== 'none' && !e.closest('[inert]') && inside(e); }, all = [...document.querySelectorAll('.ui button, .ui .slider')].filter(seen).filter((e) => !e.matches('.day') || e.hasAttribute('data-near')).map((e) => ({ e, name: (e.querySelector('.name') ?? e).textContent || e.className, r: e.getBoundingClientRect() }));
+    for (const a of all) { if (a.r.width < 44 || a.r.height < 44) out.push(`${a.name} is ${a.r.width.toFixed()} x ${a.r.height.toFixed()}`); if (a.r.left < -0.5 || a.r.right > innerWidth + 0.5) out.push(`${a.name} leaves the picture`); }
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => { const x = Math.max(a.r.left, b.r.left) - Math.min(a.r.right, b.r.right), y = Math.max(a.r.top, b.r.top) - Math.min(a.r.bottom, b.r.bottom); if (Math.max(x, y) < 7.5 && !a.e.matches('.mark') && !b.e.matches('.mark')) out.push(`${a.name} and ${b.name} are ${Math.max(x, y).toFixed(1)} apart`); }));
+    for (const w of document.querySelectorAll('.ui .words, .ui .name, .ui .key, .ui p, .ui h2')) { const r = w.getBoundingClientRect(); if (w.getClientRects().length && getComputedStyle(w).visibility === 'visible' && !w.matches('.unseen') && !w.closest('[inert]') && (r.left < 0 || r.right > innerWidth)) out.push(`"${w.textContent}" is cut`); } return out;
+  }); expect(bad, where).toEqual([]);
+}
+/** Goes through every screen with its fingers. */
+async function tour(page: Page, words: string, where: string): Promise<void> {
+  await open(page, `words=${words}&muted=1`); await fits(page, `${where} title ${words}`); await page.locator('.mark').tap(); await page.waitForTimeout(300); await fits(page, `${where} menu ${words}`);
+  for (const name of ['How to ride', 'The shelf', 'Sound', 'Comfort']) { await page.getByRole('button', { name, exact: true }).tap(); await page.waitForTimeout(500); await fits(page, `${where} ${name} ${words}`); if (name === 'The shelf') { await page.locator('.day[data-near]').tap(); await page.waitForTimeout(400); await fits(page, `${where} one print ${words}`); await page.getByRole('button', { name: 'Back' }).tap(); await page.waitForTimeout(300); } await page.getByRole('button', { name: 'Back' }).tap(); await page.waitForTimeout(300); }
+  await open(page, `words=${words}&stage=print`); await page.waitForTimeout(900); await fits(page, `${where} print ${words}`);
+}
 test('the press that starts the ride already steers, and its low waits', async ({ page }) => {
   await open(page); expect(await flow(page)).toBe('title none'); await expect(page.getByText('Press any key to ride')).toBeVisible(); await page.keyboard.down('ArrowRight'); expect(await flow(page)).toBe('play none'); await page.waitForTimeout(60); expect(await page.evaluate(() => window.look.input.hands.lean)).toBe(1);
   await open(page); await page.keyboard.down('Space'); await page.waitForTimeout(60); expect(await flow(page)).toBe('play none'); expect(await page.evaluate(() => window.look.input.hands.low)).toBe(false); await page.keyboard.up('Space'); await page.keyboard.down('Space'); await page.waitForTimeout(60); expect(await page.evaluate(() => window.look.input.hands.low)).toBe(true);
@@ -107,19 +122,10 @@ test('a browser without WebGL 2 gets a set page, laid over everything', async ({
 test.describe('on a small phone', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
   test('targets are 44 px and 8 px apart, large words are never cut', async ({ page }) => {
-    const check = async (where: string): Promise<void> => {
-      const bad = await page.evaluate(() => {
-        const out: string[] = [], /** Not scrolled out of the list, wholly or in part. */ inside = (e: Element): boolean => { const p = e.closest('.pages')?.getBoundingClientRect(), r = e.getBoundingClientRect(); return !p || (r.top >= p.top - 1 && r.bottom <= p.bottom + 1); }, seen = (e: Element): boolean => { const s = getComputedStyle(e); return e.getClientRects().length > 0 && s.visibility === 'visible' && s.pointerEvents !== 'none' && !e.closest('[inert]') && inside(e); }, all = [...document.querySelectorAll('.ui button, .ui .slider')].filter(seen).filter((e) => !e.matches('.day') || e.hasAttribute('data-near')).map((e) => ({ e, name: (e.querySelector('.name') ?? e).textContent || e.className, r: e.getBoundingClientRect() }));
-        for (const a of all) { if (a.r.width < 44 || a.r.height < 44) out.push(`${a.name} is ${a.r.width.toFixed()} x ${a.r.height.toFixed()}`); if (a.r.left < -0.5 || a.r.right > innerWidth + 0.5) out.push(`${a.name} leaves the picture`); }
-        all.forEach((a, i) => all.slice(i + 1).forEach((b) => { const x = Math.max(a.r.left, b.r.left) - Math.min(a.r.right, b.r.right), y = Math.max(a.r.top, b.r.top) - Math.min(a.r.bottom, b.r.bottom); if (Math.max(x, y) < 7.5 && !a.e.matches('.mark') && !b.e.matches('.mark')) out.push(`${a.name} and ${b.name} are ${Math.max(x, y).toFixed(1)} apart`); }));
-        for (const w of document.querySelectorAll('.ui .words, .ui .name, .ui .key, .ui p, .ui h2')) { const r = w.getBoundingClientRect(); if (w.getClientRects().length && getComputedStyle(w).visibility === 'visible' && !w.matches('.unseen') && !w.closest('[inert]') && (r.left < 0 || r.right > innerWidth)) out.push(`"${w.textContent}" is cut`); } return out;
-      }); expect(bad, where).toEqual([]);
-    };
-    for (const words of ['normal', 'large']) {
-      await open(page, `words=${words}&muted=1`); await check(`title ${words}`); await page.locator('.mark').tap(); await page.waitForTimeout(300); await check(`menu ${words}`);
-      for (const name of ['How to ride', 'The shelf', 'Sound', 'Comfort']) { await page.getByRole('button', { name, exact: true }).tap(); await page.waitForTimeout(500); await check(`${name} ${words}`); if (name === 'The shelf') { await page.locator('.day[data-near]').tap(); await page.waitForTimeout(400); await check(`one print ${words}`); await page.getByRole('button', { name: 'Back' }).tap(); await page.waitForTimeout(300); } await page.getByRole('button', { name: 'Back' }).tap(); await page.waitForTimeout(300); }
-      await open(page, `words=${words}&stage=print`); await page.waitForTimeout(900); await check(`print ${words}`);
-    }
+    for (const words of ['normal', 'large']) await tour(page, words, '320 x 640');
+  });
+  test('nor in a phone on its side, in a small window or in a large one at twice its size', async ({ page }) => {
+    test.slow(); for (const [w, h] of [[844, 390], [640, 360], [960, 540]] as const) { await page.setViewportSize({ width: w, height: h }); await tour(page, 'large', `${w} x ${h}`); }
   });
   test('the small line brings the sound back without starting the ride; a thumb on the sea starts it', async ({ page }) => { await open(page, 'muted=1'); await page.getByText('Sound is off. Touch here for sound.').tap(); expect(await flow(page)).toBe('title none'); expect(await page.evaluate(() => window.look.settings.now.muted)).toBe(false); await page.touchscreen.tap(160, 200); expect(await flow(page)).toBe('play none'); });
 });
@@ -145,8 +151,8 @@ test('the left hand alone: W A S D and Space go through the menu; a held Enter a
   for (let i = 0; i < 12; i++) await page.keyboard.down('Enter'); await page.keyboard.up('Enter'); expect(await now('hold')).toBe(true); await page.keyboard.press('KeyA'); expect(await now('hold')).toBe(false); // twelve presses would have left it off
   for (let i = 0; i < 4; i++) await page.keyboard.press('KeyS'); expect(await focus(page)).toBe('Sound'); await page.keyboard.press('Space'); expect(await focus(page)).toBe('All'); await page.keyboard.press('Home'); await page.keyboard.down('KeyD'); await page.waitForTimeout(900); await page.keyboard.up('KeyD'); expect(await now('all')).toBeGreaterThanOrEqual(30); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); expect(await flow(page)).toBe('title none');
 });
-test('"Hear the hints again" says that it has heard, and takes its words back', async ({ page }) => {
-  await open(page); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'How to ride' }).click(); const b = page.getByRole('button', { name: 'Hear the hints again' }); await b.click(); const told = page.getByRole('button', { name: 'You will hear them again' }); await expect(told).toBeVisible(); await expect(told.locator('[aria-live=polite]')).toHaveCount(1); await expect(b).toBeVisible({ timeout: 4500 }); await b.click(); await expect(told).toBeVisible(); await page.keyboard.press('Tab'); await expect(b).toBeVisible({ timeout: 500 });
+test('"How to ride" follows the choices; "Hear the hints again" says that it has heard, and takes its words back', async ({ page }) => {
+  await open(page); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Comfort' }).click(); await page.getByRole('radio', { name: 'Press', exact: true }).click(); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'How to ride' }).click(); await expect(page.getByText('Up arrow, or down arrow once she stands')).toBeVisible(); const b = page.getByRole('button', { name: 'Hear the hints again' }); await b.click(); const told = page.getByRole('button', { name: 'You will hear them again' }); await expect(told).toBeVisible(); await expect(told.locator('[aria-live=polite]')).toHaveCount(1); await expect(b).toBeVisible({ timeout: 4500 }); await b.click(); await expect(told).toBeVisible(); await page.keyboard.press('Tab'); await expect(b).toBeVisible({ timeout: 500 });
 });
 
 test('lens calm: words only fade', async ({ page }) => { await open(page, 'lens=calm'); await page.keyboard.press('Escape'); const moved = await page.evaluate(async () => { const out = new Set<string>(); for (let i = 0; i < 20; i++) { await new Promise((r) => requestAnimationFrame(r)); for (const e of document.querySelectorAll('.panel, .page, .title')) { const t = getComputedStyle(e).transform; if (t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)') out.add(`${e.className} ${t}`); } } return [...out]; }); expect(moved).toEqual([]); });
