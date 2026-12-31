@@ -55,6 +55,16 @@ export class World implements Around {
   next(x: number, z: number, least: number, out: { x: number; z: number }, most = NEXT): boolean {
     const m = this.meet(x, z, 8.5, most, null, 0, false, least); if (!m) return false; out.x = m.x; out.z = m.z; return true;
   }
+  /** Where she is put to sea again off a beach, seen from (x, z): `near` to `far` metres from the sand, nose at the place where a breaking wave with a long way to go meets her, in `soon` seconds or little more. Without a wave: straight out. */
+  afresh(b: Beach, x: number, z: number, near: number, far: number, soon: number): { x: number; z: number; yaw: number } {
+    const bx = x + shortest(b.x - x), bz = z + shortest(b.z - z), rock = { d: 99, x: 0, z: 0 }; let best = { x: bx + Math.cos(b.yaw) * near, z: bz + Math.sin(b.yaw) * near, yaw: b.yaw }, cheap = Infinity; this.settle(bx, bz);
+    for (let d = near; d <= far; d += 40) for (let a = -5; a <= 5; a++) {
+      const w = b.yaw + a * 0.26, px = bx + Math.cos(w) * d, pz = bz + Math.sin(w) * d; if (this.land(px, pz) > -1.5) continue; this.rock(px, pz, rock); if (rock.d < 20) continue;
+      const m = this.meet(px, pz, 7.5, Math.min(30, cheap), null, 30, false, soon); if (!m || m.reef.z - m.z < 30) continue; // where a wave only begins to break she is over it before it has her
+      const e = (m.side > 0 ? m.reef.right : m.reef.left)!, cost = m.t + 8 * (1 - Math.min(1, (e.run - m.reef.z + m.z) / 200)); if (cost < cheap) { cheap = cost; best = { x: px, z: pz, yaw: Math.atan2(m.z - pz, m.x - px) }; }
+    }
+    return best;
+  }
   /** Open water all the way. */ private clear(x: number, z: number, toX: number, toZ: number): boolean { for (let i = 1; i <= 6; i++) if (this.land(x + ((toX - x) * i) / 6, z + ((toZ - z) * i) / 6) > -3) return false; return true; }
   rock(x: number, z: number, out: { d: number; x: number; z: number; soft?: boolean }): void {
     out.d = 99; out.soft = false; for (const i of this.layout.islands) rockOf(i, x, z, out); for (const r of this.layout.rocks) { let dx = shortest(x - r.x), dz = shortest(z - r.z); if (Math.abs(dx) > 260 || Math.abs(dz) > 260) continue; if (r.ax || r.az) { const l = r.ax * r.ax + r.az * r.az, t = Math.max(-1, Math.min(1, (dx * r.ax + dz * r.az) / l)); dx -= t * r.ax; dz -= t * r.az; } const l = Math.hypot(dx, dz) || 1, d = l - r.r; if (d < out.d) { out.d = d; out.x = dx / l; out.z = dz / l; out.soft = r.ax !== 0 || r.az !== 0; /* a jetty is wood */ } }

@@ -23,7 +23,7 @@ Criteria 1 to 9 of `design/gdd/beach-and-print.md`:
 - [x] 6: every line colour 3:1 or more
 - [ ] 7: under 1 MB (24 rides: 937 KB, desktop 101 ms); not measured on a phone
 - [x] 8: 24 days of 24 rides survive a reload unchanged
-- [ ] 9: 0.9 s, 1.4 s and the hour are proved. Ghost on a wave after the return: Gull Sand 6 to 14 s, Palm Cay Sand 15 to 24 s, Long Sand 9 to over 60 s: the last two need another rip start or reef in `data/sea.json`
+- [x] 9: 0.9 s, 1.4 s and the hour are proved. After the return the ghost and somebody who does nothing are on a wave after 3 to 12 s from all three beaches (random hands: 29 of 36 within 18 s), 7 phases of the swell each (`tests/unit/beach/again.test.ts`)
 
 ## Files
 - `src/beach/`

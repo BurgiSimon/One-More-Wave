@@ -58,6 +58,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Sand never throws her off: Palm Cay turns her along its shore, all the way round. Rock is still rock.
 - She no longer rides through buoys and boats. They push her aside; the bell rings, the boat rocks.
 - White water lifts her while she sits, instead of closing over her.
+- After "One more wave" the next wave is there in a few seconds, from all three beaches, also for somebody who does nothing. Before, it took half a minute or more.
 
 ## 2.0.0: 30 December 2026
 

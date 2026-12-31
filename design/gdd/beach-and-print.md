@@ -53,7 +53,7 @@ Straight blend between. Words: dawn 5 to 7.5, morning to 11, noon to 14, afterno
 
 **7. Keeping.** The print joins the shelf as it appears, as samples, place, hours, date; 24 days in `omw.shelf`, the oldest falls off. "Save this print": PNG `one-more-wave-2026-12-30-gull-island.png`, a download, on touch the share sheet. On screen it is an `<img>`.
 
-**8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is in the island's rip, 60 to 125 m from the sand, the rip's own start included, where the next wave is soonest, heading out along it at 7 m/s. The next ride starts a new day.
+**8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is 60 to 225 m from the sand (`leave.near`, `leave.far`), on clear deep water, at 7 m/s, nose at the place where the next breaking wave with a long way to go meets her, 3 s from now or little more (`leave.soon`, `World.afresh`): who does nothing is on it too. The next ride starts a new day.
 
 ## Formulas
 1. Slide: `v = v0 exp(-t / 0.5)`, `v0` at most 10 m/s: 5 m.
@@ -91,4 +91,4 @@ Reads clock (`hour`, `carried`), riding (rail, air, turns, tube, fall), sea (tro
 6. Every line colour is 3:1 or more on the paper.
 7. PNG under 1 MB, ready in 300 ms on the phone.
 8. 24 days of 24 rides survive a reload unchanged.
-9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. From every rip start `World.meet` is 18 s or less (`sea-and-places.md`, criterion 6) and the ghost is carried within 30 s.
+9. Press to steering 0.9 s, whole return 1.4 s; hour unchanged. From all three beaches the ghost, and somebody who touches nothing, are carried within 18 s, whatever the swell does (`sea-and-places.md`, criterion 6).

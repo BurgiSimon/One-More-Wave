@@ -139,7 +139,7 @@ Over the bed the water is 1.8 times as bright as beside it at noon, a few steps 
 - A wave behind an island lies down, on purpose: Old Lamp ends Thimble's left at 22 s.
 
 ## Dependencies
-`src/sea/` (ADR-0002, 0003), `data/sea.json`; riding (floor speed), beach (sand, rip starts), clock (tube rule), art bible 5 and 7, sound bible 6.
+`src/sea/` (ADR-0002, 0003), `data/sea.json`; riding (floor speed), beach (sand, the way back), clock (tube rule), art bible 5 and 7, sound bible 6.
 
 ## Tuning Knobs
 |name|value|safe range|what it does|
@@ -162,7 +162,7 @@ Over the bed the water is 1.8 times as bright as beside it at noon, a few steps 
 3. Rule 7 and Formulas 3 and 4 hold for all 45 ordinary edges.
 4. No curl within 50 m of an island; none reaches sand.
 5. Five starts in each rip, steering along the path: 12 m/s over the ground within 2 s from 5.5 m/s, within 5 s from sitting; at 4 s a median of 12 to 14; 95% come out at its top. No white water on a path taller than .4.
-6. From each beach's rip start a wave is met within 18 s.
+6. Put to sea again off each beach the ghost, and somebody who touches nothing, are on a wave within 18 s.
 7. From any water a landmark stands within 850 m, a fire within 1250 m.
 8. In any set the ordinary faces measure 3.3 to 16 m, at least a tenth of them under 5 and a tenth over 10; each giant breaks once a set and stands over 21.3 m.
 9. In a whole set less than 15 s of ordinary breaking is pressed flat by a giant.
