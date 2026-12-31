@@ -13,9 +13,12 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The game tells you once that riding onto a beach ends the day, and where the nearest fire is when the sun has gone.
 - A page "How to ride" in the menu, with every key.
 - She sits down astride her board and waits if you leave her alone, and the light waits with her.
+- **Three beaches you can tell apart.** Gull Sand has a canoe and a cloth line, Palm Cay boards on a rack and sunshades, Long Sand nets, posts and a cairn. Huts of three kinds light their lamps one after the other, and a path with footprints leads from the fire to one of them.
 - Letters of its own for the name, with the sun inside the O.
 
 ### Better
+- The sea ends in low surf and a clear sheet of water that runs up the sand and slides back; the sand behind it is wet and dries. Hill and cliff lie as dark smears in the calm water before them.
+- Sand runs out softly between stones, grass comes down in torn tongues, bushes have leaves, and palms and huts throw shadows. In the evening sand, hill, huts and fire keep their own colours.
 - The falling lip lands in white water, and the lens goes through it into the tube.
 - Foam opens into threads and lace; water shows a clear upper and a deep lower colour; the sun path climbs the wave.
 - Night has a wide moon, a finer Milky Way and bluer water.
