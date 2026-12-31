@@ -4,7 +4,7 @@
 import type { Choices, Settings } from '../game/settings.ts';
 import type { Input, Job } from '../input/input.ts';
 import type { BoardName } from '../ride/board.ts';
-import { actionRow, answer, choiceRow, make, rowsPage, sliderRow, type Page, type Row } from './kit.ts';
+import { actionRow, answer, answers, choiceRow, make, rowsPage, sliderRow, type Page, type Row } from './kit.ts';
 import { handsTable, TELLS } from './phrases.ts';
 import { backRow, type Panel } from './panel.ts';
 import { levelWord } from './phrases.ts';
@@ -34,9 +34,9 @@ export function menuPage(o: MenuNeeds): Page {
 }
 /** "How to ride": what the hands do, in the words of the device used last, and everything about the hints. */
 function howPage(o: MenuNeeds): Page {
-  const { settings: s, panel, input } = o, keys = keysPage(o), changes = actionRow('Change keys', () => panel.push(keys), true), hints = choiceRow('Hints', YES_NO, () => s.now.hints, (v) => s.set('hints', v)), again = actionRow('Hear the hints again', () => { s.set('hints', true); o.hearHintsAgain(); hints.sync!(); });
+  const { settings: s, panel, input } = o, keys = keysPage(o), changes = actionRow('Change keys', () => panel.push(keys), true), hints = choiceRow('Hints', YES_NO, () => s.now.hints, (v) => s.set('hints', v)), again = actionRow('Hear the hints again', () => { s.set('hints', true); o.hearHintsAgain(); hints.sync!(); heard('You will hear them again'); }), heard = answers(again.el);
   const list = make('dl', 'hands'), page = rowsPage('How to ride', [backRow(panel), again, hints, changes], (r) => r === changes && !hasKeys(input)); page.el.querySelector('h2')!.after(list);
-  return { ...page, enter() { list.replaceChildren(...handsTable(input.device, (id) => input.handLine(id), (job) => input.keysFor(job), o.canFill).flatMap(([what, how]) => [make('dt', '', what), make('dd', '', how)])); page.enter!(); } };
+  return { ...page, enter() { list.replaceChildren(...handsTable(input.device, (id) => input.handLine(id), (job) => input.keysFor(job), input.flipKeys(), o.canFill).flatMap(([what, how]) => [make('dt', '', what), make('dd', '', how)])); page.enter!(); } };
 }
 /** A phone has no keys to change; one with a keyboard shows them after its first key. */
 const hasKeys = (input: Input): boolean => input.device === 'keys' || matchMedia('(any-pointer: fine)').matches;

@@ -3,7 +3,7 @@
 
 import { PRINT_H, PRINT_W, type DayPrint } from '../print/print.ts';
 import type { Step } from '../input/input.ts';
-import { answer, button, drawing, make, say, SWELL, type Page, type Row } from './kit.ts';
+import { answer, answers, button, drawing, make, say, SWELL, type Page, type Row } from './kit.ts';
 import { backRow, type Panel } from './panel.ts';
 import { dateLine, hoursLine, shelfLine } from './phrases.ts';
 
@@ -28,14 +28,14 @@ async function asPicture(press: Press, day: DayPrint, canvas: HTMLCanvasElement)
 const forget = (el: HTMLElement): void => { for (const i of el.querySelectorAll('img')) URL.revokeObjectURL(i.src); };
 /** "Save this print": answers in its own words. */
 function saveButton(press: Press, day: DayPrint, ready: () => Promise<Blob | null>): HTMLButtonElement {
-  let back = 0; const rest = (): void => { clearTimeout(back); say(b, 'Save this print'); }, b = button('Save this print', () => { void keep(); });
+  const usual = 'Save this print', b = button(usual, () => { void keep(); }), now = answers(b);
   const keep = async (): Promise<void> => {
-    clearTimeout(back); say(b, 'Saving', true); const blob = (await ready()) ?? (await press.png(day).catch(() => null)), done = (words: string): void => { say(b, words); back = window.setTimeout(rest, 3000); }; if (!blob) { done('Press and hold the print'); return; }
+    now('Saving', true); const blob = (await ready()) ?? (await press.png(day).catch(() => null)); if (!blob) { now('Press and hold the print'); return; }
     const name = press.fileName(day), file = new File([blob], name, { type: 'image/png' });
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); done('Saved'); } catch (e) { if ((e as Error).name === 'AbortError') rest(); else done('Press and hold the print'); } return; }
-    const a = make('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); done('Saved');
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); now('Saved'); } catch (e) { now((e as Error).name === 'AbortError' ? usual : 'Press and hold the print'); } return; }
+    const a = make('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); now('Saved');
   };
-  b.addEventListener('blur', () => { if (b.getAttribute('aria-disabled') !== 'true') rest(); }); b.classList.add('save'); return b;
+  b.classList.add('save'); return b;
 }
 
 /** The print as it comes up over the beach. */
