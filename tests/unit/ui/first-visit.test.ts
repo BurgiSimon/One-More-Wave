@@ -43,3 +43,10 @@ describe('a beach with its fire is never passed over in silence', () => {
   };
   test.each(SEA.beaches.map((b) => b.name))('%s, by day and by night', (name) => { for (const hour of [12, 18.4, 21]) for (const off of [-0.3, 0.3]) { keepIn(null); const kept = new Map<string, string>(); keepIn({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }); const s = approach(name, off, hour); expect(s, `${hour} h, ${off}`).toBeGreaterThanOrEqual(0); expect(s, `${hour} h, ${off}`).toBeLessThan(data.hintTime.stand + 2); } });
 });
+
+test('whoever sits on her board and does what the word says is carried by a wave, in most seas', () => {
+  let told = 0, carried = 0; for (const own of [false, true]) for (const [seed, x, z, way] of [[12, 661, 864, -0.75], [13, 1432, 1239, 0.82], [14, 949, 1700, 0.86], [15, 981, 515, 2.72], [16, 952, 1706, 0.87], [12, 771, 923, -1.74]] as const) {
+    const g = new Game(SEA, seed), { board: b, clock: c, hands: h } = g, w = new Witness(), hints = new Hints(); g.flow.go('play'); g.ghostly = false; g.start(x, z, way, 350); b.rests = true; b.speed = 0; b.u.x = b.u.y = b.u.z = 0; b.sitting = 1; Object.assign(b, { quiet: 99, since: 99, own }); /* the last wave left her here, or she came here by herself */ w.rides = 2; w.since = w.without = 60; let said = -1; g.parts.push({ update(m) { hints.step(w.look(m), () => 'Hold Space, then let go'); } });
+    for (let t = 0; t < 75; t += 1 / 30) { h.low = said >= 0 && t > said + 2 && t < said + 2.4; g.step(1 / 30); if (said < 0 && hints.voice?.id === 'wake') { said = t; told++; } if (said >= 0 && c.carried && c.ride >= 3) { carried++; break; } if (said >= 0 && t > said + 25) break; }
+  } expect(told).toBeGreaterThanOrEqual(10); expect(carried).toBeGreaterThanOrEqual(told - 2);
+});

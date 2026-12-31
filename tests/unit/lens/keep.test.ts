@@ -5,7 +5,8 @@ import { makeRng } from '../../../src/core/rng.ts';
 import { Game } from '../../../src/game/game.ts';
 import { Lens } from '../../../src/lens/lens.ts';
 import { SEA } from '../../../src/world/layout.ts';
-import { between, herInPicture } from '../../helpers/eye.ts';
+import { between, boardCut, herInPicture } from '../../helpers/eye.ts';
+import { RIDERS } from '../../helpers/hands.ts';
 import { putOn } from '../help/giants.ts';
 
 const DEG = 180 / Math.PI, LYING = 16 / 9, UPRIGHT = 390 / 844, LONG = 120_000;
@@ -44,6 +45,11 @@ describe.each([['lying', LYING], ['upright', UPRIGHT]] as const)('screen %s', (_
     for (let i = 0; i < 240; i++) { g.step(1 / 60); l.update(g.moment.dt, b, g.world.sea); expect(l.eye.z).toBeGreaterThan(wall - 0.05); expect(herInPicture(l, b)).toBe('whole'); }
   });
 });
+
+test('upright, in a jump, her board is not cut by the edge', () => {
+  let air = 0, cut = 0; for (const name of ['Doorstep', 'Organ Pipes', 'Milk Run', 'Honey']) { const g = on(name, 5, UPRIGHT), { board: b } = g, think = RIDERS.updown!(0); putOn(g, SEA.reefs.find((r) => r.name === name)!, 60); for (let i = 0; i < 1200; i++) { think(b, g.hands, i / 60); g.step(1 / 60); if (b.mode !== 'air' || b.airTime < 0.1) continue; air++; if (boardCut(g.lens, b)) cut++; } }
+  expect(air).toBeGreaterThan(300); expect(cut / air).toBeLessThan(0.06); // 0.15 before
+}, LONG);
 
 test('the phone is turned: the very next picture has all of her in it', () => {
   const g = on('Barn Door', 1, LYING), { board: b, lens: l } = g, hands = clumsy(g, 5); let bad = 0, turns = 0;

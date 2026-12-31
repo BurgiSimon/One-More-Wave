@@ -12,7 +12,7 @@
 | **Just watch** | nothing; the ghost rides, the light moves, no ride is recorded | none | any riding input takes the board in 0.6 s | from the menu |
 | **Beach** | fire, board, her | none | any press brings the print | ride onto sand; becomes Print |
 | **Print** | the print, one button, one quiet action | "One more wave" · "Save this print" | press the focused one; Escape: menu | back at sea in 1.4 s |
-| **Shelf** | prints in a row, newest first; under the focused one its place, hours, date | "The shelf" · "Back" · empty: "Ride onto the sand and the day will stand here." · from 20 prints: "The shelf holds 24 days. Save a print to keep it for good." | left, right, drag; press opens | from the menu, and back |
+| **Shelf** | prints in a row, newest first; under the focused one its place, hours, date | "The shelf" · "Back" · empty: "Ride onto the sand and the day will stand here." · from 20 prints: "The shelf holds 24 days. Save a print to keep it for good." | left, right, drag; press opens; the chosen one stays chosen, in the middle, when the window changes its shape | from the menu, and back |
 | **Shelf print** | the print, large | "Back" · "Save this print" · "Let it go", pressed once: "Let it go for good" until focus leaves | press | back to the shelf |
 | **Hidden tab** | last frame, shaded | "Take a breath." and "Any key to go on" · "Touch to go on" · "Any button to go on" | any; that press also steers | sea stops at once, sound fades 0.15 s, all saved; returns like the menu |
 | **WebGL missing** | paper page `#F4E9D6`, ink words | "This sea needs WebGL 2, and this browser has it switched off. Try another browser, or turn on hardware acceleration." · context lost: "The picture went away. One moment." | "Try again" reloads | instead of First start; closes when the context returns |
@@ -41,7 +41,7 @@ Rows 5 to 8 and "Change keys" are pages; "Back" stays in sight on each.
 
 **The quiet lines.** Only a row whose words tell a stranger nothing has one, of eleven words at most. A choice explains the value that is chosen, not the others.
 
-**How to ride** lists what she does and which hand does it, for the device used last: "Lean left", "Lean right" (touch and pad: "Lean"), "Get low", with keys also "Or by mouse", then "Gain speed": "Get low, stand up, and again" · "In the air": "Lean to spin, stay low to grab" · keys and pad "Flip in the air" ("Up arrow or down arrow"; low set to Press: "Up arrow, or down arrow once she stands") · "End the day": "Ride onto the sand by a fire" · "Menu" · keys "Sound", "Full screen". Changed keys show their new names.
+**How to ride** lists what she does and which hand does it, for the device used last: "Lean left", "Lean right" (touch and pad: "Lean"), "Get low", with keys also "Or by mouse", then "Gain speed": "Get low, stand up, and again" · "Catch a wave": "Get low, stand up as it comes" · "In the air": "Lean to spin, stay low to grab" · keys and pad "Flip in the air" ("Up arrow or down arrow"; low set to Press: "Up arrow, or down arrow once she stands") · "End the day": "Ride onto the sand by a fire" · "Menu" · keys "Sound", "Full screen". Changed keys show their new names.
 
 "Change keys": "Lean left", "Lean right", "Low", "As they were". Pressed row: "Press a key". Refused key: "That one is taken." A phone without a keyboard does not show it.
 
@@ -55,17 +55,18 @@ The upper row speaks first.
 |---|---|---|---|---|
 | lean | "Turn toward the wave to climb, away to drop." + hand | 1.5 s after the first start, on a breaking face (`amp` 0.35 or more, `d` 3 to 40) | on a face | climbed and dropped 1.5 m each |
 | low | "Get low at the bottom, stand up into the turn." + hand | lean retired, low third of a face, not low already | on a face, outside a tube | a release at load 1.4 g or more, or 0.3 s low at the bottom and then up into the climb |
-| tube | "It is about to throw. Stay low, stay close." + hand | curl 2 to 14 m behind, hollow 0.6 or more within 3 s | that is so, or she is covered | 1 s in a tube |
-| fall | "Nothing lost. Watch for the hat." | 0.5 s after the first fall | | shown |
+| tube | "It is about to throw. Stay low, stay close." + hand | curl 2 to 14 m behind, hollow 0.6 or more within 3 s, she is no more than 3 m behind the crest | that is so, or she is covered; behind the crest or off the wave it is **gone** | 1 s in a tube |
+| fall | "Nothing lost. The sea brings you back, hat first." | 0.5 s after the first fall | under water | shown |
 | sand | "See the fire? Ride onto the sand when you are done for today." (by day "the smoke") | free, one ride, a beach that looks at her in the picture within 250 m | that is so | first beach |
 | glide | "No wave? Get low, stand up, and again. She runs." + hand of low | free, 5 s on open water; later 8 s there below 10 m/s | free, not just off a beach (70 m) | two pushes of her own there, then 3 s above 11 m/s |
 | sun | in the picture: "See the sun? It only moves while a wave carries you." (night: "the moon"); not in it: "The sun stands still now. It only moves while a wave carries you." (night: "The night stands still now. It only moves on while a wave carries you.") | free, one ride, 4 s without a wave, **glide** has spoken, light not held | free; after "See": the disc is in the picture | shown |
 | pale | "Pale water is shallow. That is where a wave stands up." (sun under 15°, when it is hardly paler: "White water marks a reef. The next wave stands up there.") | free, 10 s without a ride, **glide** has spoken, sun above 3°, a reef in the picture | that is so | second ride |
 | rip | "The dark lane beside the reef runs back out. Let it take you." | free, **sun** shown or the light held, sun above 3°, the lane in the picture within 90 m | that is so | carried 40 m |
 | fly | "Stand up just as you reach the lip, and you will fly." | first 12 s of a ride, from the fourth on | the ride | 0.5 s in the air |
-| spin | "Next time you fly, lean to turn. Stay low to hold the board." | 1 s after that landing, still on the face | the ride | half a turn, or a 0.3 s grab |
+| spin | "Next time you fly, lean to turn. Stay low to hold the board." | 1 to 4 s after a flight, still on the face | the ride | half a turn, or a 0.3 s grab |
 | home | "The sun is down. Done for today? A fire waits to your left." (right, ahead of you, behind you: the nearest) | free, one ride, sun below -1°, light not held | free | shown, or first beach |
-| near | "Turn round. The next one comes from behind you." ("Turn left. The next one comes from there.", right; "Straight ahead. The next one comes toward you.") | free, 5 s without a ride (12 s from the twelfth ride on), she meets one from in front within 12 s (after 30 s without a ride: 30 s), she is not on her way there within 60°, no wave draws her | free | never; every 18 s, from the fourth time in one search on once a minute |
+| near | "Turn round. The next one comes from behind you." ("Turn left. The next one comes from there.", right) | free, 5 s without a ride (12 s from the twelfth ride on), she meets one from in front within 12 s (after 30 s without a ride: 30 s), it lies more than 60° off her nose and on the same side in the picture, no wave draws her, she is not on her way to a beach | all of that is so and it is still the same way to turn; else it is **gone** | never; every 18 s, from the fourth time in one search on once a minute |
+| wake | "Here comes a wave. Get low, stand up, and it carries you." + hand of low | a wave will stand up where she is in 4.5 to 10 s, and she has sat for 4 s; or, **glide** has spoken, in her first twelve rides, 5 s without one: she glides, has not pushed since the last, and it comes from within 60° of her nose | the wave is still to come; once she pushes or rides it is **gone** | never; twice at most until she pushes or rides, 30 s apart |
 | menu | "Need a moment?" + hand | free, two rides, 4 s without a wave | free | shown, or menu opened |
 
 *Free*: she is on the board, no wave carries her, no lip covers her.
@@ -82,18 +83,20 @@ The upper row speaks first.
 Changed keys show their new names. When two hints want to speak, the upper row does. None starts in a tube, in the air or (but for **fall**) under water. After three showings a hint retires unlearned. "Hear the hints again" brings all back.
 
 - **A hint ends with its moment.** When what it speaks of has been over for 1 s it goes, but never before it could be read: 0.8 s + 0.25 s a word. What it points at (**sand**, **pale**, **rip**) must have been in the picture for 0.5 s before it begins.
-- **tube** and **sand** are of use only in their moment. They wait neither for the quiet nor for the name of a place, and replace another hint once that one has stood 5 s; the replaced hint does not count as shown. So nobody passes a fire in silence who has not been on a beach yet.
+- **What has become untrue goes at once.** *Gone* in the table: after 0.3 s, as soon as its first sentence could be read ("Turn left": 1.3 s). A way to turn that is no longer the way is worse than silence. On a beach, in the print and in "Just watch" whatever stood is over; it does not come back with "One more wave".
+- **tube**, **sand** and **spin** are of use only in their moment. They wait neither for the quiet nor for the name of a place, and replace another hint once that one has stood 5 s; the replaced hint does not count as shown. So nobody passes a fire in silence who has not been on a beach yet.
 - **home** says it once more, as the sun goes down: the way to the nearest fire.
 - **glide** is the first thing said on open water. **sun** and **pale** wait for it. **near** follows it, before **sun**: which way to face is what somebody new needs first (a stranger looks after the wave that has gone).
 - For 4 s after a wave lets go no hint begins but **fall**, and no place says its name; the next wave ends the silence.
 - **lean** explains the hands, **glide** the open water, **sun** the game, **home** the end: 4 s of quiet are enough for their first time, the others wait 20 s.
 - Nothing speaks in the first 1.5 s of play. Until **lean** has spoken once, replaced or not, **low**, **rip**, **fly**, **spin** and **menu** are silent.
-- **near** always names the place in *front* of the next ordinary wave, never the back of one that has passed, and never a giant.
-- Whoever sits is left in peace, but for one word, once, 12 s after she has sat down: **near**.
+- **near** always names the place in *front* of the next ordinary wave, never the back of one that has passed, and never a giant. Left is left for the board and in the picture: while the lens still turns and the two differ, it is silent. A wave in front of her has no **near**: "Straight ahead. The next one comes toward you" made a newcomer wait, and it rolled under her. There **wake** says what to do.
+- Whoever sits is left in peace, but for **wake**. No wave takes who sits (`riding.md`, rule 14), so the sea has to say it, in time: from rest one push 3 to 10 s before the wave takes her in 7 of 10 cases, in the last second in half, and the next ones after it have nearly all of the rest (68 of 71 are carried within 25 s of the first word). Hands off, gliding, 45 of 100 are taken, with one push 95.
+- **fall** says who does the work. "Watch for the hat" sounded to two newcomers like a task: they thought they had to fetch it.
 - The mark is seen for as long as **menu** speaks of it.
 - No place says its name in the first 2 s.
 
-Test, first visit: press 4 s into the title. **tube** speaks 6.5 s later; low from 2 s after that: covered within 14 s of the press. Hands off: **glide** is the first hint after the wave lets go. Every beach, from its sea side, at 8, 13, 17.8 and 22 h: **sand** speaks within 2.5 s. By numbers: `node tools/probe/hints.mjs`.
+Test, what is true: a player who does what the words say, 8 minutes in three seas: **near** is untrue for 2 of 8 s (before: 15 of 37); all players of the probe, 4 minutes each: for 9 of 42 s (before: 91 of 166), all hints together 7% of their time (before: 18%), as many as before: two to three a minute. First visit: press 4 s into the title. **tube** speaks 6.5 s later; low from 2 s after that: covered within 14 s of the press. Hands off: **glide** is the first hint after the wave lets go. Every beach, from its sea side, at 8, 13, 17.8 and 22 h: **sand** speaks within 2.5 s. By numbers: `node tools/probe/hints.mjs`.
 
 ## Place names
 - Shows when the place is within 220 m of its shore, or 9 times its height if that is more, and has stood in the middle 70% of the picture for 0.6 s with sky over it, while no wave carries the rider and no hint speaks.

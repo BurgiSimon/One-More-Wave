@@ -2,18 +2,24 @@
 // keeper's room, a boat with one sail, a bell in a cage. Few big shapes, exact
 // where it counts. The huts are in huts.ts, what lies about in dress.ts.
 
+import data from '../../data/places.json' with { type: 'json' };
 import { clamp01, TAU } from '../core/math.ts';
-import { KIND, type P3, type Paint, Shape } from './shape.ts';
+import { KIND, type P3, type Paint, Shape } from '../gfx/shape.ts';
 
 /** Paint in the colours of the art bible, linear. */
 const CREAM: Paint = [0.80, 0.70, 0.52, KIND.plain], INK: Paint = [0.0137, 0.0290, 0.0467, KIND.plain], PLANK: Paint = [0.25, 0.155, 0.095, KIND.plain], POST: Paint = [0.115, 0.075, 0.052, KIND.plain], AMBER: Paint = [0.745, 0.352, 0.042, KIND.plain], PANE: Paint = [0.035, 0.04, 0.055, KIND.window], GLASS: Paint = [0.30, 0.34, 0.33, KIND.lamp], BELL: Paint = [0.20, 0.115, 0.04, KIND.plain];
 const at = (x: number, y: number, z: number): P3 => ({ x, y, z });
 
-/** A jetty from (x, z), `long` metres toward +z when `way` is 1: planks 2.2 m wide, 1.1 m over the water, a pair of posts every 4 m that stand on the `ground`, a ladder and two bollards at its end. */
+/** Half the width of a jetty, how high its planks lie, and how many metres from its beginning its pairs of posts stand. */
+export const JETTY = 1.1, PLANKS = 1.1, postsAt = (long: number): number[] => Array.from({ length: Math.round(long / 4) + 1 }, (_, i) => Math.min(long - 0.15, 0.15 + i * 4));
+/** How far a jetty's planks go down over the beach behind it, metres, until their end lies in the sand. */
+export function gangway(ground: (away: number) => number): number { const { slope, longest, sunk } = data.jetty; let t = 1; while (t < longest && ground(t) - sunk < PLANKS - slope * t) t += 0.25; return t; }
+/** A jetty from (x, z), `long` metres toward +z when `way` is 1: planks 2.2 m wide, 1.1 m over the water, a pair of posts every 4 m that stand on the `ground`, a ladder and two bollards at its end; on land its planks slope down to the sand. */
 export function jetty(s: Shape, x: number, z: number, long: number, way: 1 | -1, ground: (x: number, z: number) => number): void {
-  const H = 1.1, W = 1.1, bay = 4, n = Math.round(long / bay); s.box(x, H, z + (way * long) / 2, W, 0.07, long / 2, PLANK); for (const k of [-1, 1]) s.box(x + k * (W - 0.12), H - 0.17, z + (way * long) / 2, 0.07, 0.11, long / 2, POST);
-  for (let i = 0; i <= n; i++) for (const k of [-1, 1]) { const y = z + way * Math.min(long - 0.15, 0.15 + i * bay), high = i === n || i % 3 === 0 ? 0.55 : 0.02, foot = Math.min(-0.4, ground(x + k * W, y) - 0.6); s.box(x + k * (W + 0.02), (H + high + foot) / 2, y, 0.11, (H + high - foot) / 2, 0.11, POST); }
-  s.small = true; for (let i = 1; i * 1.6 < long; i++) s.box(x, H + 0.075, z + way * i * 1.6, W, 0.012, 0.025, POST); for (let i = 0; i < 5; i++) s.box(x + W + 0.16, 0.85 - i * 0.38, z + way * (long - 1.2), 0.03, 0.03, 0.26, PLANK); for (const k of [-1, 1]) s.box(x + W + 0.16, 0.30, z + way * (long - 1.2) + k * 0.28, 0.045, 1.35, 0.035, POST); s.small = false; // seams; a ladder with two sides that reach up past the planks and down into the water
+  const H = PLANKS, W = JETTY, all = postsAt(long), n = all.length - 1, ramp = gangway((t) => ground(x, z - way * t)), end = ground(x, z - way * ramp) - data.jetty.sunk, roll = (way * (H - end)) / ramp; s.box(x, H, z + (way * long) / 2, W, 0.07, long / 2, PLANK); for (const k of [-1, 1]) s.box(x + k * (W - 0.12), H - 0.17, z + (way * long) / 2, 0.07, 0.11, long / 2, POST);
+  s.stand = { x, y: H, z, yaw: 0, size: 1, roll }; s.box(0, 0, (-way * ramp) / 2, W - 0.02, 0.07, ramp / 2, PLANK); for (const k of [-1, 1]) s.box(k * (W - 0.12), -0.17, (-way * ramp) / 2, 0.07, 0.11, ramp / 2, POST); s.stand = null;
+  for (let i = 0; i <= n; i++) for (const k of [-1, 1]) { const y = z + way * all[i]!, high = i === n || i % 3 === 0 ? 0.55 : 0.02, foot = Math.min(-0.4, ground(x + k * W, y) - 0.6); s.box(x + k * (W + 0.02), (H + high + foot) / 2, y, 0.11, (H + high - foot) / 2, 0.11, POST); }
+  s.small = true; for (let i = 1; i * 1.6 < long; i++) s.box(x, H + 0.075, z + way * i * 1.6, W, 0.012, 0.025, POST); s.stand = { x, y: H, z, yaw: 0, size: 1, roll }; for (let i = 0; i * 1.6 < ramp - 0.5; i++) s.box(0, 0.075, -way * i * 1.6, W, 0.012, 0.025, POST); s.stand = null; for (let i = 0; i < 5; i++) s.box(x + W + 0.16, 0.85 - i * 0.38, z + way * (long - 1.2), 0.03, 0.03, 0.26, PLANK); for (const k of [-1, 1]) s.box(x + W + 0.16, 0.30, z + way * (long - 1.2) + k * 0.28, 0.045, 1.35, 0.035, POST); s.small = false; // seams; a ladder with two sides that reach up past the planks and down into the water
 }
 
 /** Where the lamp of the lighthouse is above its foot, metres. */

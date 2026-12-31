@@ -8,13 +8,13 @@ import { BufferAttribute, BufferGeometry } from 'three';
 export const KIND = { ground: 0, plain: 1, leaf: 2, window: 3, bush: 4, lamp: 5, wood: 6, wall: 7, reed: 8, cloth: 9, stone: 10, drift: 11 } as const;
 /** Linear red, green, blue and the kind. */
 export type Paint = readonly [r: number, g: number, b: number, kind: number];
-/** Four free numbers of a corner. Ground: hollow, sand, how far up from the shore, place along the shore (its paint is no colour but where it lies on the beach: metres along the water, metres inland, how much of the beach it is; 2 on a cay, which is one all round). Leaf: how far out, how far across, phase, how much the wind moves it. Window: the sun height at which it is lit. Bush: light of its group, metres across half, its own number (its paint is no colour but how the ground rises there along x and z, and 1 near a beach). Wall: metres along, metres under the roof, how far the roof stands out. Reed: metres along, metres down from the ridge, metres left to the eaves. Cloth: how far down, how far across (over 1.5 a net), phase, how much the wind moves it. Drift: metres along. */
+/** Four free numbers of a corner. Ground: hollow, sand, how far up from the shore, place along the shore (its paint is no colour but where it lies on the beach: metres along the water, metres inland, how much of the beach it is; 2 on a cay, which is one all round). Leaf: how far out, how far across, phase, how much the wind moves it. Window: the sun height at which it is lit. Bush: light of its group, metres across half, its own number (its paint is no colour but how the ground rises there along x and z, and 1 near a beach). Wall: metres along, metres under the roof, how far the roof stands out. Reed: metres along, metres down from the ridge, metres left to the eaves. Cloth: how far down, how far across (over 1.5 a net), phase, how much the wind moves it. Drift: metres along. Stone: its own number; place along the shore when it stands in the water, else 0. */
 export type More = readonly [number, number, number, number];
 const NONE: More = [0, 0, 0, 0];
 export interface P3 { x: number; y: number; z: number }
 
-/** Turns and moves what is added while it is set: a quarter of the way round is yaw PI / 2, from +x to +z. */
-export interface Stand { x: number; y: number; z: number; yaw: number; size: number }
+/** Turns and moves what is added while it is set: a quarter of the way round is yaw PI / 2, from +x to +z. `rise`, `roll`: how the ground climbs under it, metres to a metre along its own x and z. */
+export interface Stand { x: number; y: number; z: number; yaw: number; size: number; rise?: number; roll?: number }
 
 export class Shape {
   readonly pos: number[] = []; readonly nor: number[] = []; readonly paint: number[] = []; readonly more: number[] = []; readonly index: number[] = []; /** Faces only seen near by. */ readonly extra: number[] = []; /** New faces are such small things. */ small = false;
@@ -22,7 +22,7 @@ export class Shape {
   get count(): number { return this.pos.length / 3; }
   /** One corner; gives its number. */
   corner(x: number, y: number, z: number, nx: number, ny: number, nz: number, paint: Paint, more: More = NONE): number {
-    const s = this.stand; if (s) { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), k = s.size; [x, z] = [(x * c - z * n) * k + s.x, (x * n + z * c) * k + s.z]; y = y * k + s.y; [nx, nz] = [nx * c - nz * n, nx * n + nz * c]; }
+    const s = this.stand; if (s) { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), k = s.size; y += x * (s.rise ?? 0) + z * (s.roll ?? 0); [x, z] = [(x * c - z * n) * k + s.x, (x * n + z * c) * k + s.z]; y = y * k + s.y; [nx, nz] = [nx * c - nz * n, nx * n + nz * c]; }
     const o = this.count; this.pos.push(x, y, z); this.nor.push(nx, ny, nz); this.paint.push(...paint); this.more.push(...more); return o;
   }
   face(a: number, b: number, c: number): void { (this.small ? this.extra : this.index).push(a, b, c); }

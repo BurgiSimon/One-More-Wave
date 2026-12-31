@@ -8,7 +8,7 @@
 
 import { ClampToEdgeWrapping, DataTexture, HalfFloatType, LinearFilter, RepeatWrapping, RGBAFormat, Vector4, WebGLRenderTarget, type ShaderMaterial, type WebGLRenderer } from 'three';
 import data from '../../data/shore.json' with { type: 'json' };
-import { smooth } from '../core/math.ts';
+import { clamp01, smooth } from '../core/math.ts';
 import { shortest } from '../sea/field.ts';
 import type { Ground, Isle } from '../sea/ground.ts';
 import { ahead, passed, SWASH, works } from '../sea/runup.ts';
@@ -39,7 +39,7 @@ export function* survey(i: Isle, sea: Sea): Generator<void, Survey, void> {
 
 /** What the paint of the water needs of it. */
 export const COAST = SWASH + /* glsl */ `
-uniform sampler2D uShore, uMirror; uniform vec4 uIsle; uniform float uSwell; // the nearest island: its middle, 1 / the side of its picture, how much of all this is drawn; the lines of swell that have passed it
+uniform sampler2D uShore, uMirror; uniform vec4 uIsle; uniform float uSwell, uAfloat; // the nearest island: its middle, 1 / the side of its picture, how much of all this is drawn; the lines of swell that have passed it; 1 where the eye looks from the sea, 0 from the beach
 /** How far the shore is and what it is like (see Survey), 99 metres where there is none to speak of. */
 vec4 shoreAt(vec2 p) { vec2 q = (p - uIsle.xy) * uIsle.z + .5; return uIsle.w > .004 && uBelow < .5 && max(abs(q.x - .5), abs(q.y - .5)) < .496 ? textureLod(uShore, q, 0.) : vec4(99., 0., 0., 0.); }
 /** The low surf d metres before the edge of the water, px metres of it in one point of the picture, so that from far away it is one calm line and never dashes: how much foam; how fresh it is; the shade (less than 0) and the light on the small wave that carries it. */
@@ -92,14 +92,14 @@ export class Coast {
   constructor(r: WebGLRenderer, s: Shared, ground: Ground) {
     this.r = r; this.isles = ground.islands; const none = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat); none.needsUpdate = true;
     this.seen = new WebGLRenderTarget(M.columns, M.rows, { type: HalfFloatType, format: RGBAFormat, wrapS: RepeatWrapping, wrapT: ClampToEdgeWrapping, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
-    this.u = { uShore: { value: none }, uMirror: { value: this.seen.texture }, uIsle: { value: new Vector4(0, 0, 1, 0) }, uSwell: { value: 0 } }; this.glass = passMaterial(s, GLASS, { uLand: { value: none }, uIsle: this.u.uIsle! });
+    this.u = { uShore: { value: none }, uMirror: { value: this.seen.texture }, uIsle: { value: new Vector4(0, 0, 1, 0) }, uSwell: { value: 0 }, uAfloat: { value: 1 } }; this.glass = passMaterial(s, GLASS, { uLand: { value: none }, uIsle: this.u.uIsle! });
   }
   /** Chooses the island nearest to (x, z) and goes on measuring it; (ox, oz) is the origin of the picture, `dt` the seconds since the last one. */
   update(sea: Sea, x: number, z: number, ox: number, oz: number, dt: number): void {
     let near: Isle | null = null, least = S.seen[0]!; for (const i of this.isles) { const d = Math.max(Math.abs(shortest(i.x - x)) - i.rx, Math.abs(shortest(i.z - z)) - i.rz); if (d < least) { least = d; near = i; } }
     if (near && !this.known.has(near)) this.measure(near, sea, least < S.at && this.here !== near);
     const known = near ? this.known.get(near) : undefined, first = !this.here || this.much <= 0.004; if (near !== this.here) { this.much = Math.max(0, this.much - dt / S.seconds); if (this.much <= 0 && known) { this.here = near; this.u.uShore!.value = known.shore; this.glass.uniforms.uLand!.value = known.land; if (first && least < S.at) this.much = 1; } } else if (known) this.much = Math.min(1, this.much + dt / S.seconds);
-    const at = this.u.uIsle!.value as Vector4, i = this.here; if (!i) { at.w = 0; return; } const dx = shortest(i.x - x), dz = shortest(i.z - z), d = Math.max(Math.abs(dx) - i.rx, Math.abs(dz) - i.rz); at.set(x + dx - ox, z + dz - oz, 0.5 / reachOf(i), this.much * smooth(S.seen[0]!, S.seen[1]!, d)); this.u.uSwell!.value = passed(sea, i.z);
+    const at = this.u.uIsle!.value as Vector4, i = this.here; if (!i) { at.w = 0; return; } const dx = shortest(i.x - x), dz = shortest(i.z - z), d = Math.max(Math.abs(dx) - i.rx, Math.abs(dz) - i.rz); at.set(x + dx - ox, z + dz - oz, 0.5 / reachOf(i), this.much * smooth(S.seen[0]!, S.seen[1]!, d)); this.u.uSwell!.value = passed(sea, i.z); this.u.uAfloat!.value = clamp01((this.u.uAfloat!.value as number) + (this.afloat ? dt : -dt) * 4);
   }
   private measure(isle: Isle, sea: Sea, now: boolean): void {
     if (this.work?.isle !== isle) this.work = { isle, go: survey(isle, sea) }; for (;;) { const s = this.work.go.next(); if (s.done) { this.known.set(isle, { shore: picture(s.value.shore), land: picture(s.value.land) }); this.work = null; return; } if (!now) return; }

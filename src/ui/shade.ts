@@ -31,6 +31,10 @@ export const toneFor = (b: Behind): Tone => (b.light <= S.paperUnder ? 'paper' :
 
 /** Do big words of this tone still stand out from what is behind them? Those on a shade always do: it follows. */
 export const stands = (tone: Tone, b: Behind): boolean => tone === 'shade' || (tone === 'ink' ? b.dark >= S.inkOver : b.light <= S.paperUnder);
+/** The tone of words that stand there already: paper gets its shade where it no longer stands out; ink stays ink, `litFor` helps it. So no word turns from dark to light while it is read. */
+export const toneThen = (tone: Tone, b: Behind): Tone => (tone === 'paper' && !stands(tone, b) ? 'shade' : tone);
+/** How strong the light around ink words must be, 0 to 1: over a clear sky none, all of it where something dark (the crown of a palm) comes behind them. */
+export const litFor = (b: Behind): number => clamp((S.litFrom - b.dark) / (S.litFrom - S.inkOver), 0, 1);
 
 /** Reads a box out of a copy: rows from the bottom up, four bytes a place (mean colour, grey of the lighter parts), box in shares of the picture from top left. */
 export function behind(copy: ArrayLike<number>, x: number, y: number, w: number, h: number): Behind {

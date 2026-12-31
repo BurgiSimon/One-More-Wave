@@ -49,14 +49,14 @@ export class Sheet {
   private step = 1; /** The columns that are asked for: all, or every second and the last. */ private row: Row;
   /** Looks up what the lines in `ks` do now, for columns around `mid` (world x). */
   fill(sea: Sea, ks: readonly number[], mid: number, ox: number, oz: number): void {
-    const { cols } = this.d, { data, warp, x, step, row } = this, end = cols - 1, { n, c: mids, b: wide, a: bend, sx, sz, amp, phase, hollow, base, d, side } = row;
+    const { cols } = this.d, { data, warp, x, step, row } = this, end = cols - 1, { n, c: mids, b: wide, a: bend, sx, sz, amp, phase, hollow, base, shine, turn } = row;
     for (let c = 0; c < cols; c++) x[c] = mid + warp[c]! - ox; for (let i = 0; i < n; i++) row.x[i] = mid + warp[Math.min(end, i * step)]!; sea.place(row);
     let first = Infinity, last = -Infinity; for (let l = 0; l < ks.length; l++) { first = Math.min(first, ks[l]!); last = Math.max(last, ks[l]!); }
     for (let k = first; k <= last; k++) { // one after the other: each begins where the last one ends
       const l = ks.indexOf(k); if (l < 0) continue; const a = l * 3 * cols * 4, b = a + cols * 4, e = b + cols * 4; sea.row(row, k);
       for (let j = 0; j < n; j++) {
         const c = Math.min(end, j * step), p = a + c * 4, q = b + c * 4, r = e + c * 4; data[p] = x[c]!; data[p + 1] = mids[j]! - oz; data[p + 2] = wide[j]!; data[p + 3] = bend[j]!;
-        data[q] = amp[j]!; data[q + 1] = phase[j]!; data[q + 2] = hollow[j]!; data[q + 3] = base[j]!; data[r] = sx[j]!; data[r + 1] = sz[j]!; data[r + 2] = d[j]!; data[r + 3] = side[j]!;
+        data[q] = amp[j]!; data[q + 1] = phase[j]!; data[q + 2] = hollow[j]!; data[q + 3] = base[j]!; data[r] = sx[j]!; data[r + 1] = sz[j]!; data[r + 2] = shine[j]!; data[r + 3] = turn[j]!;
       }
       if (step > 1) for (let c = 1; c < end; c += step) for (const row of [a, b, e]) for (let i = 0; i < 4; i++) { const at = row + c * 4 + i; data[at] = row === a && i === 0 ? x[c]! : (data[at - 4]! + data[at + 4]!) / 2; } // only the slopes read these
     }

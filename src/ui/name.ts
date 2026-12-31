@@ -75,14 +75,14 @@ export class NameWalk {
   /** Where it stands now; null before the first step. */ place: NamePlace | null = null;
   /** Which side of the picture it has: -1 left, 1 right. */ side = -1;
   /** Where each word begins, em, on its way there. */ readonly words: [number, number][] = [[0, 0], [0, 0], [0, 0]];
-  private at = NaN; private big = 0; private edge = 0;
+  private at = NaN; private big = 0; private edge = 0; private shape = 0;
   /** Forgets the place. */
   still(): void { this.at = NaN; this.place = null; }
   step(m: Pick<Moment, 'dt' | 'lens' | 'light' | 'board'>): NamePlace {
-    const { lens: l, light, board: b, dt } = m, look = { aspect: l.aspect, fov: l.fov * RAD, pitch: l.pitch, down: l.eye.y + LOOK.sunk }, dir = light.sunUp > light.moonUp ? light.sunDir : light.moonDir, up = Math.asin(clamp(dir.y, -1, 1)), fresh = Number.isNaN(this.at), halfW = Math.tan(look.fov / 2) * l.aspect;
+    const { lens: l, light, board: b, dt } = m, look = { aspect: l.aspect, fov: l.fov * RAD, pitch: l.pitch, down: l.eye.y + LOOK.sunk }, dir = light.sunUp > light.moonUp ? light.sunDir : light.moonDir, up = Math.asin(clamp(dir.y, -1, 1)), first = Number.isNaN(this.at), /* a turned phone: whole in the first picture, as on a new page */ fresh = first || l.aspect !== this.shape, halfW = Math.tan(look.fov / 2) * l.aspect;
     const view = seen(Math.atan2(dir.z, dir.x), clamp(up, 0, 14 * RAD), l.yaw, l.pitch), disc = view && Math.abs(view.x) < halfW ? view : null;
     // she: how far she reaches toward the name, and the sky she keeps free
-    const dx = b.p.x - l.eye.x, dz = b.p.z - l.eye.z, she = seen(Math.atan2(dz, dx), Math.atan2(b.p.y + 0.9 - l.eye.y, Math.hypot(dx, dz)), l.yaw, l.pitch), reach = LOOK.arms / Math.max(3, Math.hypot(dx, dz)) + LOOK.clear * 2 * halfW, off = she ? she.x : 0; if (fresh || Math.abs(off) > 0.12 * halfW) this.side = off < 0 ? 1 : -1;
+    const dx = b.p.x - l.eye.x, dz = b.p.z - l.eye.z, she = seen(Math.atan2(dz, dx), Math.atan2(b.p.y + 0.9 - l.eye.y, Math.hypot(dx, dz)), l.yaw, l.pitch), reach = LOOK.arms / Math.max(3, Math.hypot(dx, dz)) + LOOK.clear * 2 * halfW, off = she ? she.x : 0; this.shape = l.aspect; if (fresh) this.place = null; if (first || Math.abs(off) > 0.12 * halfW) this.side = off < 0 ? 1 : -1;
     const free = l.aspect < 1.1 && she !== null && she.y + 1.15 / Math.hypot(dx, dz) < (this.place?.y ?? -l.pitch) + (LOOK.line - 0.12) * (this.place?.em ?? 0), wall = free ? -this.side * halfW : off + this.side * reach; // in an upright picture the eye stands high: she rides under the letters, and there is room for her hat beside "Wave"
     this.edge = fresh ? wall : damp(this.edge, wall, 3, dt); const p = placeName(look, disc, this.side, this.place?.lit, this.edge);
     const cp = Math.cos(l.pitch), turn = (x: number): number => l.yaw + Math.atan(x / cp), near = halfW * (1 - 2 * LOOK.near); this.big = fresh ? p.em / look.fov : damp(this.big, p.em / look.fov, 1.5, dt); p.em = this.big * look.fov;

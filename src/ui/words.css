@@ -27,6 +27,9 @@
 .oversea .says { position: absolute; inset: 76% max(24px, 50vw - 84vh) 0; padding: 0 var(--right) var(--bottom) var(--left); display: grid; place-content: safe center end; justify-items: center; }
 .oversea .says[data-side='left'] { justify-content: start; }
 .oversea .hint { position: relative; max-width: 17.2em; text-wrap: balance; opacity: 0; translate: 0 var(--travel); transition: opacity .6s ease-in, translate .6s ease-in; }
+/* low in the picture the letters reach the margin, not their box: more room beside her */
+.oversea:not([data-touch]) .says:not([data-side='middle']) .hint { left: var(--spare, 0px); }
+.oversea:not([data-touch]) .says[data-side='left'] .hint { left: calc(-1 * var(--spare, 0px)); }
 .oversea .hint .line { font-weight: 600; }
 .oversea .hint .hand { margin-top: calc(.4 * var(--u)); }
 .oversea .hint[data-open] { opacity: 1; translate: none; transition: opacity .4s var(--ease), translate .4s var(--ease); }
@@ -39,7 +42,7 @@
 .oversea .name { position: absolute; left: 0; top: 0; max-width: min(60vw, 12em); font: 400 calc(2 * var(--u)) / 1.08 'Young Serif', Georgia, serif; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity 1.2s ease-in; will-change: translate; }
 .oversea .name { color: var(--paper); }
 .oversea .name[data-open] { opacity: 1; transition: opacity .8s var(--ease), color .3s; }
-.oversea .name[data-tone='ink'] { color: var(--ink); } .oversea .name[data-tone='ink'] p { text-shadow: none; }
+.oversea .name[data-tone='ink'] { color: var(--ink); } .oversea .name[data-tone='ink'] p { --glow: rgb(255 246 230 / var(--lit, 0)); text-shadow: 0 0 .1em var(--glow), 0 0 .1em var(--glow), 0 0 .25em var(--glow); transition: text-shadow .3s; }
 
 /* what was heard: in the lower corner across from the hint, with a hint at the top under it */
 .oversea .caption { position: absolute; left: calc(var(--left) + .6 * var(--u)); bottom: calc(var(--bottom) + 16px + .3 * var(--u)); white-space: nowrap; opacity: 0; transition: opacity .6s ease-in; }

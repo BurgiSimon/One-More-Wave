@@ -1,9 +1,11 @@
 // White water: the weather side foams, the lee is quiet, and a rip shows as a lane that runs out to sea.
 import { describe, expect, test } from 'vitest';
 import data from '../../../data/places.json' with { type: 'json' };
-import { Lane, works } from '../../../src/places/shore.ts';
+import { JETTY, postsAt } from '../../../src/places/made.ts';
+import { Lane, Piles, works } from '../../../src/places/shore.ts';
+import { pier } from '../../../src/places/sites.ts';
 import { SEA } from '../../../src/world/layout.ts';
-import { islandOf, stage } from './stage.ts';
+import { islandOf, type Mark, stage } from './stage.ts';
 
 const head = islandOf('head'), SECONDS = 15; // one line of swell passes everywhere
 /** The rip on her flank foams at its edges, whatever the swell does. */ const inRip = (x: number, z: number): boolean => SEA.rips.some(({ path, wide }) => path.slice(1).some(([bx, bz], k) => { const [ax, az] = path[k]!, ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - ax - t * ux, z - az - t * uz) < wide / 2 + 5; }));
@@ -15,6 +17,12 @@ describe('the shore', () => {
   test('sends spray up the cliffs now and then', () => { expect(weather.splashes).toBeGreaterThan(1); expect(weather.splashes).toBeLessThan(40); expect(lee.splashes).toBeLessThan(weather.splashes / 2); });
   test('keeps within its share of the foam map', () => { expect(weather.most).toBeLessThanOrEqual(data.shore.marks + 2 * data.rips.flecks); });
   test('works between nothing and everything', () => { s.stand(head.x, head.z + 300); s.run(0.1); const { sea } = s.game.world; for (const i of SEA.islands) for (const nz of [-1, 0, 1]) { const w = works(sea, i.x, i.z + nz * (i.rz + 5), nz); expect(w).toBeGreaterThanOrEqual(0); expect(w).toBeLessThanOrEqual(1); } });
+});
+
+test('the sea foams a little round the posts of the jetty when she is near, and only there (S9)', () => {
+  const s = stage(), i = islandOf('cay'), p = SEA.rocks.map((r) => pier(i, r)).find((q) => !!q)!, x = i.x + p.x, z = i.z + p.z, end = z + p.way * p.long, piles = new Piles(x, z, p.long, p.way), m = s.game.moment, posts = postsAt(p.long).flatMap((d) => [-JETTY, JETTY].map((k) => [x + k, z + p.way * d] as const));
+  const marked = (): Mark[] => { s.marks = []; m.dt = 1 / 60; for (let k = 0; k < 120; k++) piles.update(m); return s.marks; }; s.stand(x + 14, end); s.run(0.1); const near = marked();
+  expect(near.length).toBeGreaterThan(20); expect(near.length / 120).toBeLessThan(2); for (const q of near) { expect(q.foam).toBeGreaterThan(0); expect(Math.min(...posts.map(([a, b]) => Math.hypot(a - q.x, b - q.z)))).toBeLessThan(2.5); } s.stand(x + 400, end); s.run(0.1); expect(marked().length).toBe(0);
 });
 
 describe.each(SEA.rips.map((r, k) => [k, r] as const))('rip %i', (k, r) => {

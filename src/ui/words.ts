@@ -11,7 +11,7 @@ import { shortest } from '../sea/field.ts';
 import type { Named } from '../world/layout.ts';
 import type { World } from '../world/world.ts';
 import { Hints, hushed, inPicture, roomFor, throwsSoon, whereIs, Witness, type HandId, type HintId } from './hints.ts';
-import { shadeFor, stands, toneFor, type Behind, type Tone } from './shade.ts';
+import { litFor, shadeFor, toneFor, toneThen, type Behind, type Tone } from './shade.ts';
 import './words.css';
 
 const P = data.place, C = data.caption;
@@ -56,7 +56,7 @@ const NEWS: readonly News[] = ['lip', 'wave', 'bell', 'whale', 'dolphin', 'gull'
 const NAMED: Partial<Record<Heard['what'], News>> = { bell: 'bell', gull: 'gull', dolphin: 'dolphin', whale: 'whale', whaleSong: 'whale' };
 /** Says what was heard, and where from. The more urgent news goes first, the others wait a moment. */
 export class Captions {
-  words = ''; private t = 0; private left = 0; private readonly last = new Map<string, number>(); private readonly waiting = new Map<News, { words: string; until: number }>(); private lip = false; private fire = ''; private wave = ''; private look = 0; private readonly at = { x: 0, y: 0 };
+  words = ''; private t = 0; private left = 0; private readonly last = new Map<string, number>(); private readonly waiting = new Map<News, { words: string; until: number }>(); private lip = false; private fire = ''; /** The last eight waves that were told, and where the next one is written. */ private readonly waved: string[] = Array(8).fill(''); private wave = 0; private look = 0; private readonly at = { x: 0, y: 0 };
   step(m: Moment): string {
     this.t += m.dt; if (this.left > 0) { this.left -= m.dt; if (this.left <= 0) this.words = ''; } const { p } = m.board, near = (x: number, z: number, what: keyof typeof C.far): boolean => Math.hypot(shortest(x - p.x), shortest(z - p.z)) < C.far[what];
     for (const h of m.heard) { const what = NAMED[h.what]; if (what && near(h.x, h.z, what as keyof typeof C.far)) this.tell(what, whereIs(m.lens, h.x, h.z)); }
@@ -64,12 +64,12 @@ export class Captions {
     if (this.left <= 0) for (const n of NEWS) { const w = this.waiting.get(n); if (!w) continue; this.waiting.delete(n); if (w.until < this.t) continue; this.words = w.words; this.left = C.stay; this.last.set(n, this.t); break; }
     return this.words;
   }
-  private tell(n: News, where?: keyof typeof C.where): void { if (this.t - (this.last.get(n) ?? -1e9) < C.again) return; this.waiting.set(n, { words: where ? `${C.words[n]} ${C.where[where]}` : C.words[n], until: this.t + C.patience }); }
+  private tell(n: News, where?: keyof typeof C.where): void { if (this.t - (this.last.get(n) ?? -1e9) < (n === 'wave' ? C.waveAgain : C.again)) return; this.waiting.set(n, { words: where ? `${C.words[n]} ${C.where[where]}` : C.words[n], until: this.t + C.patience }); }
   /** A fire is said once when she comes near. */
   private fires(m: Moment, near: (x: number, z: number, what: 'fire') => boolean): void { const b = m.world.layout.beaches.find((a) => near(a.x, a.z, 'fire')); if (b && b.name !== this.fire && !m.clock.carried) this.tell('fire', whereIs(m.lens, b.x, b.z)); if (!m.clock.carried) this.fire = b?.name ?? ''; }
-  /** A wave that starts to break outside the picture is said once; the one she rides never. */
+  /** A wave that starts to break outside the picture is said once, and only to somebody without one: a ride is there. */
   private waves(m: Moment, near: (x: number, z: number, what: 'wave') => boolean): void {
-    for (const b of m.sea.breaks) { if (!b.born || b === m.board.o.st.brk) continue; for (const right of [true, false]) { if ((right ? b.powerR : b.powerL) < 0.5) continue; const x = right ? b.xr : b.xl, z = m.sea.crestZ(b.line, x), key = `${b.reef.id}:${b.line}:${right}`; if (key === this.wave || !near(x, z, 'wave') || (inPicture(m.lens, x, 1, z, this.at) && this.at.x > 0 && this.at.x < 1)) continue; this.wave = key; this.tell('wave', whereIs(m.lens, x, z)); } }
+    if (!m.clock.carried) for (const b of m.sea.breaks) { if (!b.born || b === m.board.o.st.brk) continue; for (const right of [true, false]) { if ((right ? b.powerR : b.powerL) < 0.5) continue; const x = right ? b.xr : b.xl, z = m.sea.crestZ(b.line, x), key = `${b.reef.id}:${b.line}`; if (this.waved.includes(key) || !near(x, z, 'wave') || (inPicture(m.lens, x, 1, z, this.at) && this.at.x > 0 && this.at.x < 1)) continue; this.waved[this.wave++ % this.waved.length] = key; this.tell('wave', whereIs(m.lens, x, z)); } }
   }
 }
 
@@ -93,8 +93,8 @@ class Voice {
   /** Moves the words to a side of the picture. */ side(to: string): void { this.el.parentElement!.parentElement!.dataset.side = to; this.stale = 0; }
   /** Where the words themselves stand, shares of the picture. Measured twice a second: asking the page costs time. */
   where(dt: number): { x: number; y: number; w: number; h: number } {
-    const b = this.box; if ((this.stale -= dt) > 0) return b; this.stale = 0.5; const r = this.el.getBoundingClientRect(); let wide = 0; for (const p of [this.words, this.hand]) { this.range.selectNodeContents(p); wide = Math.max(wide, this.range.getBoundingClientRect().width); }
-    const spare = Math.max(0, (r.width - wide) / 2); this.el.style.setProperty('--spare', `${spare.toFixed(0)}px`); b.x = (r.left + spare) / innerWidth; b.y = r.top / innerHeight; b.w = wide / innerWidth; b.h = r.height / innerHeight; return b;
+    const b = this.box; if ((this.stale -= dt) > 0) return b; this.stale = 0.5; let wide = 0; for (const p of [this.words, this.hand]) { this.range.selectNodeContents(p); wide = Math.max(wide, this.range.getBoundingClientRect().width); }
+    const spare = Math.max(0, (this.el.offsetWidth - wide) / 2); this.el.style.setProperty('--spare', `${spare.toFixed(0)}px`); const r = this.el.getBoundingClientRect(); b.x = (r.left + spare) / innerWidth; b.y = r.top / innerHeight; b.w = wide / innerWidth; b.h = r.height / innerHeight; return b;
   }
   /** Makes the ink as strong as the picture behind asks for: a third of it as a wide shade, the rest as a halo around the letters. It comes three times as fast as it goes: light water must not catch the words. */
   under(alpha: number, dt: number, fresh = false): void { this.alpha = fresh ? alpha : damp(this.alpha, alpha, (alpha > this.alpha ? 9 : 3) / data.shade.ease, dt); const s = (this.alpha * data.shade.wide).toFixed(2); if (this.shade.style.opacity === s) return; this.shade.style.opacity = s; this.el.style.setProperty('--halo', Math.min(1, this.alpha / data.shade.most).toFixed(2)); }
@@ -122,8 +122,8 @@ export class Words implements Part {
     const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !hushed(w) && !m.clock.pulled && w.mode === 'ride', this.size) : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
     if (n) {
       const { size } = this, el = this.place.el; if (fresh) { const b = el.getBoundingClientRect(); size.w = b.width / innerWidth; size.h = b.height / innerHeight; size.markW = MARK / innerWidth; size.markH = MARK / innerHeight; this.look = 0; }
-      // the sky behind it moves on: words that no longer stand out from it get their shade
-      if ((this.look -= dt) <= 0) { this.look = P.look; const b = bright(n.x - size.w / 2, n.y - size.h / 2, size.w, size.h); if (fresh) el.dataset.tone = toneFor(b); else if (!stands(el.dataset.tone as Tone, b)) el.dataset.tone = 'shade'; }
+      // the sky behind it moves on: paper that no longer stands out from it gets a shade, ink a little light around it
+      if ((this.look -= dt) <= 0) { this.look = P.look; const b = bright(n.x - size.w / 2, n.y - size.h / 2, size.w, size.h); el.dataset.tone = fresh ? toneFor(b) : toneThen(el.dataset.tone as Tone, b); el.style.setProperty('--lit', litFor(b).toFixed(2)); }
       el.style.translate = `calc(${(n.x * 100).toFixed(2)}vw - 50%) calc(${(n.y * 100).toFixed(2)}vh - 50%)`; if (el.dataset.tone === 'shade') this.shadeFor(this.place, dt, fresh); else this.place.under(0, dt, true);
     }
     const c = s.captions && (w.playing || m.flow.stage === 'watch') ? this.captions.step(m) : ''; this.caption.say(c || null, '', dt); if (c) this.shadeFor(this.caption, dt);

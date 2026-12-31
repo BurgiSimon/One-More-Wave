@@ -7,7 +7,7 @@
   "chargeTime": 0.35, "surge": 3.6, "surgeMax": 5.5, "surgeTime": 0.28, "loadMemory": 0.2,
   "hold": { "giant": 0.9, "tube": -4.7, "near": -2.4, "far": -5.8, "pull": 1.6, "calm": 1, "firm": 3 },
   "floorSpeed": 5.5, "floorPush": 1.6, "ripFloor": 9.5, "ripPush": 3.2,
-  "open": { "cruise": 8.5, "stroke": 30, "carve": 0.5, "rest": 1.4, "bank": 2.2, "bankFor": 3, "shy": 26 },
+  "open": { "cruise": 8.5, "stroke": 30, "carve": 0.5, "rest": 1.4, "bank": 2.2, "bankFor": 3, "bankLow": 0.6, "shy": 26 },
   "round": { "turn": 0.8, "wait": 1.5, "ease": 1.5, "calm": 5 },
   "along": { "after": 5, "least": 0.08, "near": 130, "past": 25, "behind": 50, "time": 4, "soon": 2.5, "curl": 34, "bank": 1.8, "most": 6, "push": 6, "suck": 6, "cone": 90, "away": 130 },
   "lowDown": 9, "lowUp": 14,

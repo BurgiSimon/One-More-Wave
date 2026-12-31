@@ -3,8 +3,8 @@ import data from '../../../data/words.json' with { type: 'json' };
 import { keepIn } from '../../../src/core/store.ts';
 import { Game } from '../../../src/game/game.ts';
 import type { Moment } from '../../../src/game/moment.ts';
-import { hushed, inPicture, roomFor, whereIs, Witness } from '../../../src/ui/hints.ts';
-import { behind, COLS, contrast, INK, luminance, PAPER, ROWS, shaded, shadeFor, stands, toneFor } from '../../../src/ui/shade.ts';
+import { hushed, inPicture, roomFor, throwsSoon, whereIs, Witness } from '../../../src/ui/hints.ts';
+import { behind, COLS, contrast, INK, litFor, luminance, PAPER, ROWS, shaded, shadeFor, stands, toneFor, toneThen, type Tone } from '../../../src/ui/shade.ts';
 import { Captions, farFrom, PlaceNames, type Shown } from '../../../src/ui/words.ts';
 import { SEA } from '../../../src/world/layout.ts';
 
@@ -16,6 +16,9 @@ describe('shade: every word has its contrast', () => {
   test('never more shade than needed: the numbers of the design', () => { expect(shadeFor(255)).toBeCloseTo(0.64, 2); expect(shadeFor(20)).toBe(0.12); expect(shadeFor(112)).toBe(0.12); expect(shadeFor(190)).toBeCloseTo(0.5, 2); });
   test('names of places: 3 to 1, whatever lies behind', () => {
     for (let a = 0; a <= 255; a += 5) for (let b = a; b <= 255; b += 5) { const tone = toneFor({ dark: grey(a), light: grey(b), p95: b }); if (tone === 'shade') { expect(contrast(PAPER, grey(shaded(b, shadeFor(b))))).toBeGreaterThanOrEqual(3); continue; } const own = tone === 'ink' ? INK : PAPER; expect(Math.min(contrast(own, grey(a)), contrast(own, grey(b)))).toBeGreaterThanOrEqual(3); }
+  });
+  test('no name turns from dark to light while it is read: paper gets a shade, ink a light around it that is whole where ink alone is lost, and none under a clear sky', () => {
+    for (let a = 0; a <= 255; a += 5) for (let b = a; b <= 255; b += 5) { const sky = { dark: grey(a), light: grey(b), p95: b }; for (const was of ['ink', 'paper', 'shade'] as Tone[]) expect(toneThen(was, sky) === 'ink').toBe(was === 'ink'); if (!stands('ink', sky)) expect(litFor(sky)).toBe(1); if (sky.dark >= 0.25) expect(litFor(sky)).toBe(0); if (!stands('paper', sky)) expect(toneThen('paper', sky)).toBe('shade'); }
   });
   test('ink or paper that no longer stands out from the sky is found out: at exactly 3 to 1', () => { for (let g = 0; g <= 255; g++) { const b = { dark: grey(g), light: grey(g), p95: g }; for (const [tone, own] of [['ink', INK], ['paper', PAPER]] as const) if (stands(tone, b)) expect(contrast(own, grey(g))).toBeGreaterThanOrEqual(2.99); expect(stands(toneFor(b), b)).toBe(true); } expect(stands('ink', { dark: 0.03, light: 0.05, p95: 60 })).toBe(false); expect(stands('shade', { dark: 0, light: 1, p95: 255 })).toBe(true); });
   test('a box is read from the right rows: the copy begins at the bottom', () => {
@@ -38,6 +41,7 @@ describe('left, right, ahead, behind', () => {
 
 test('words stand on the side of the picture where she is not; above her where it is upright', () => {
   const g = at(500, 500, 0), side = (off: number, aspect = 16 / 9): string => { g.lens.aspect = aspect; g.lens.eye.x = 490; g.lens.yaw = -off; return roomFor(g.moment); }; expect(side(0)).toBe('right'); expect(side(-0.3)).toBe('right'); expect(side(0.3)).toBe('left'); expect(side(0.3, 390 / 844)).toBe('middle');
+  expect(side(0.05), 'she stands at 0.53, and her board reaches further').toBe('left'); // at rest the lens has her just right of the middle: the words at the right lay on her tail
   const d = g.light.at(17.4).sunDir, sun = Math.atan2(d.z, d.x), top = (off: number): string => { Object.assign(g.lens, { aspect: 844 / 390, yaw: sun - off, pitch: 0 }); return roomFor(g.moment, true); }; expect([top(0.3), top(-0.3)]).toEqual(['left', 'right']);
 });
 
@@ -77,6 +81,10 @@ describe('captions', () => {
     const g = new Game(SEA, 7); g.flow.stage = 'play'; expect(g.startOnWave(600, 700, 300)).toBe(true); const b = g.world.sea.breaks.find((q) => q.born && (q.powerR >= 0.5 || q.powerL >= 0.5))!, right = b.powerR >= 0.5, x = right ? b.xr : b.xl, z = g.world.sea.crestZ(b.line, x); g.board.o.st.brk = null;
     g.world.sea.breaks.length = 0; g.world.sea.breaks.push(b); look(g, x - 60, z, Math.PI); g.board.o.st.brk = null; expect(say(g, new Captions(), 1)).toEqual([`A wave breaks behind you`]); look(g, x - 60, z, 0); if (right !== b.powerL >= 0.5) expect(say(g, new Captions(), 1)).toEqual([]);
   });
+  test('waves that go on breaking in turn are each told once, 20 s apart, and never to who has one', () => {
+    const g = new Game(SEA, 7); g.flow.stage = 'play'; expect(g.startOnWave(600, 700, 300)).toBe(true); const b = g.world.sea.breaks.find((q) => q.born && (q.powerR >= 0.5 || q.powerL >= 0.5))!, x = b.powerR >= 0.5 ? b.xr : b.xl; g.world.sea.breaks.length = 0; for (let i = 0; i < 3; i++) g.world.sea.breaks.push(Object.assign(Object.create(b), { reef: { ...b.reef, id: `twin${i}` } })); look(g, x - 60, g.world.sea.crestZ(b.line, x), Math.PI); g.board.o.st.brk = null;
+    const told = (carried: boolean): number => { const c = new Captions(); let n = 0, was = ''; g.clock.carried = carried; for (let t = 0; t < 120; t += DT) { const w = c.step(g.moment); if (w && w !== was) n++; was = w; } return n; }; expect(told(false)).toBe(1); expect(told(true)).toBe(0); // three that stay: before, one every 6 s for as long as they stood
+  });
   test('a fire near her is told once', () => { const b = SEA.beaches[0]!, g = at(b.x - 80, b.z, 0), c = new Captions(); g.world.sea.breaks.length = 0; const said: string[] = []; for (let i = 0; i < 3; i++) said.push(...say(g, c, 8)); expect(said).toEqual(['A fire ahead']); });
 });
 
@@ -99,5 +107,16 @@ describe('the witness', () => {
     for (const b of SEA.beaches) { const sea = (d: number): [number, number] => [b.x + d * Math.cos(b.yaw), b.z + d * Math.sin(b.yaw)]; expect(ask(...sea(200), b.yaw + Math.PI, 'beach'), b.name).toBe(true); expect(ask(...sea(200), b.yaw, 'beach')).toBe(false); expect(ask(...sea(-200), b.yaw, 'beach')).toBe(false); expect(ask(...sea(300), b.yaw + Math.PI, 'beach')).toBe(false); }
     const [[ax, az], [bx, bz]] = SEA.rips[1]!.path as unknown as [number, number][] as [[number, number], [number, number]], to = Math.atan2(bz - az, bx - ax); expect(ask(ax - 30 * Math.cos(to), az - 30 * Math.sin(to), to, 'rip')).toBe(true); expect(ask(ax - 30 * Math.cos(to), az - 30 * Math.sin(to), to + Math.PI, 'rip')).toBe(false);
   });
+  test('"left" is left for the board and in the picture, or nothing is said', () => {
+    const g = at(500, 500, 0), w = new Witness(), ask = (yaw: number, nose: number): string | null => { Object.assign(g.board.nose, { x: Math.cos(nose), y: 0, z: Math.sin(nose) }); g.lens.yaw = yaw; for (let t = 0; t < 0.6; t += DT) w.look(g.moment); return w.next(); }; g.world.next = (x, z, _least, out) => { out.x = x + 80; out.z = z; return true; }; g.board.mode = 'ride';
+    expect(ask(1.5, 1.6)).toBe('left'); expect(ask(-1.5, -1.6)).toBe('right'); expect(ask(3, 3)).toBe('behind'); expect(ask(0.2, 0.3)).toBeNull(); expect(ask(-1.5, 1.6)).toBeNull(); expect(ask(0, 1.6)).toBeNull();
+  });
+  test('a coming wave counts for who sits, and for who glides only in front of her nose', () => {
+    const g = at(500, 500, 0), w = new Witness(), ask = (nose: number, sitting: number): number => { Object.assign(g.board.nose, { x: Math.cos(nose), y: 0, z: Math.sin(nose) }); g.board.sitting = sitting; for (let t = 0; t < 0.4; t += DT) w.look(g.moment); return w.coming(); }; g.world.meet = (x, z) => ({ x: x + 80, z, t: 6, side: 1, reef: SEA.reefs[0]! });
+    expect(ask(0.3, 0)).toBe(6); expect(ask(2, 0)).toBe(-1); expect(ask(2, 1)).toBe(6); g.world.meet = () => null; expect(ask(0, 1)).toBe(-1);
+  });
+  test('on her way to a beach: near it, on its open side, nose at it', () => { for (const b of SEA.beaches) { const ask = (d: number, off: number): boolean => { const g = at(b.x + d * Math.cos(b.yaw), b.z + d * Math.sin(b.yaw), 0), w = new Witness(), a = b.yaw + Math.PI + off; Object.assign(g.board.nose, { x: Math.cos(a), y: 0, z: Math.sin(a) }); for (let t = 0; t < 0.4; t += DT) w.look(g.moment); return w.homing(); }; expect([ask(200, 0), ask(200, 0.3), ask(200, 1), ask(200, Math.PI), ask(600, 0)], b.name).toEqual([true, true, false, false, false]); } });
+  test('under the lip of a wave that has gone on without her nothing is about to throw', () => { let ahead = 0, behind = 0; ride(12, (w, m) => { if (!throwsSoon(m, 3)) return; ahead++; const { o } = m.board, { r } = o; o.r = data.hintWhen.tubeBack + 1; if (throwsSoon(m, 3)) behind++; o.r = r; }, 'Organ Pipes'); expect(ahead).toBeGreaterThan(10); expect(behind).toBe(0); });
+  test('the search for a wave begins anew after a beach', () => { const g = at(500, 500, 0), w = new Witness(); for (let t = 0; t < 30; t += DT) w.look(g.moment); expect(w.without).toBeGreaterThan(29); g.flow.stage = 'beach'; w.look(g.moment); expect(w.away).toBe(true); g.flow.stage = 'play'; w.look(g.moment); expect([w.away, w.without < 1]).toEqual([false, true]); });
   test('nothing counts while the menu is open', () => { const g = new Game(SEA, 7), w = new Witness(); g.flow.stage = 'play'; g.flow.over = 'menu'; g.moment.dt = 1; w.look(g.moment); expect([w.playing, w.menu, w.since]).toEqual([false, true, -1]); });
 });

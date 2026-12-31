@@ -91,32 +91,35 @@ export class Row {
   readonly n: number; readonly x: Float64Array;
   /** As in LineShape. */ readonly c: Float64Array; readonly b: Float64Array; readonly a: Float64Array; readonly sx: Float64Array; readonly sz: Float64Array;
   /** As in LineState; `brk` counts the waves of the line from 1. */ readonly amp: Float64Array; readonly phase: Float64Array; readonly hollow: Float64Array; readonly base: Float64Array; readonly d: Float64Array; readonly near: Float64Array; readonly side: Float64Array; readonly brk: Uint8Array;
+  /** For the picture alone, which must not end light at a line: `d`, only that a curl does not stop to count where its power is spent but moves away, up to SPENT metres; and `side`, only that it goes from 1 to -1 through 0 where one curl hands over to the next. She knows nothing of either. */ readonly shine: Float64Array; readonly turn: Float64Array;
   /** `Sea.over` for this line, the next and the last. */ readonly own: Float64Array; readonly next: Float64Array; readonly last: Float64Array;
   /** The ground along these places and 3 m to the right and left of them, how tall it lets the sea stand, and where their z lie on its grid. */ ground: { readonly here: Strip; readonly right: Comb; readonly left: Comb } | null = null; readonly z: Comb;
-  /** What one wave does at each place: `amount`, its size, power and hollowness there, metres to its curl as they are and for a wave of size 1, which curl, how far it is spent. */
-  readonly much: Float64Array; readonly size: Float64Array; readonly power: Float64Array; readonly hol: Float64Array; readonly far: Float64Array; readonly nigh: Float64Array; readonly way: Float64Array; readonly spent: Float64Array;
+  /** What one wave does at each place: `amount`, its size, power and hollowness there, metres to its curl as they are and for a wave of size 1, which curl, how much of the right one (0..1), how far it is spent. */
+  readonly much: Float64Array; readonly size: Float64Array; readonly power: Float64Array; readonly hol: Float64Array; readonly far: Float64Array; readonly nigh: Float64Array; readonly way: Float64Array; readonly half: Float64Array; readonly spent: Float64Array;
   /** The phase `r` was worked out for; NaN: none. */ to = NaN; /** Sums on the way. */ readonly f: Float64Array; readonly r: Float64Array; readonly v: Float64Array; readonly lee: Float64Array; readonly quiet: Float64Array; readonly many: Uint8Array; readonly sum: Float64Array; readonly phases: Float64Array; readonly hollows: Float64Array;
   constructor(n: number) {
-    const a = (): Float64Array => new Float64Array(n); this.n = n; this.x = a(); this.c = a(); this.b = a(); this.a = a(); this.sx = a(); this.sz = a(); this.amp = a(); this.phase = a(); this.hollow = a(); this.base = a(); this.d = a(); this.near = a(); this.side = a(); this.brk = new Uint8Array(n); this.own = a(); this.next = a(); this.last = a(); this.z = new Comb(n);
-    this.much = a(); this.size = a(); this.power = a(); this.hol = a(); this.far = a(); this.nigh = a(); this.way = a(); this.spent = a(); this.f = a(); this.r = a(); this.v = a(); this.lee = a(); this.quiet = a(); this.many = new Uint8Array(n); this.sum = a(); this.phases = a(); this.hollows = a();
+    const a = (): Float64Array => new Float64Array(n); this.n = n; this.x = a(); this.c = a(); this.b = a(); this.a = a(); this.sx = a(); this.sz = a(); this.amp = a(); this.phase = a(); this.hollow = a(); this.base = a(); this.d = a(); this.near = a(); this.side = a(); this.brk = new Uint8Array(n); this.shine = a(); this.turn = a(); this.own = a(); this.next = a(); this.last = a(); this.z = new Comb(n);
+    this.much = a(); this.size = a(); this.power = a(); this.hol = a(); this.far = a(); this.nigh = a(); this.way = a(); this.half = a(); this.spent = a(); this.f = a(); this.r = a(); this.v = a(); this.lee = a(); this.quiet = a(); this.many = new Uint8Array(n); this.sum = a(); this.phases = a(); this.hollows = a();
   }
 }
+/** Metres a curl without any power seems further away than it is: there its light is gone. Full power begins at half. */ const SPENT = 110;
 /** How a breaking wave stands at the places p to q of a row, before land has its say. */
 function stand(b: Break, r: Row, p: number, q: number): void {
-  const { x, much, size, power, hol, far, nigh, way, spent } = r, { xl, xr, sizeL, sizeR, powerL, powerR, hollowL, hollowR, hill, last } = b, wide = 34 * Math.max(1, b.size), born = b.born ? 1 : 0;
+  const { x, much, size, power, hol, far, nigh, way, half: right, spent } = r, { xl, xr, sizeL, sizeR, powerL, powerR, hollowL, hollowR, hill, last } = b, wide = 34 * Math.max(1, b.size), born = b.born ? 1 : 0;
   for (let c = p; c < q; c++) {
     const ahead = x[c]! - xr, before = xl - x[c]!, d = Math.max(ahead, before), half = smooth(-wide, wide, ahead - before), whole = lerp(sizeL, sizeR, half), g = Math.max(1, whole), l = g === 1 ? d : d / g ** LONGER, m = l / 62, reach = d > 0 ? (1 / (1 + m * m)) * (1 - smooth(110, 185, l)) : 1 - 0.3 * smooth(-20, -110, l), pow = lerp(powerL, powerR, half), gone = smooth(-16, -34, d / g);
-    much[c] = whole * reach * smooth(0, 1, Math.max(hill, pow) + 0.5 * gone * born) * (1 - 0.9 * smooth(-70, -170, l)) * last; size[c] = whole; power[c] = pow; hol[c] = lerp(hollowL, hollowR, half); far[c] = d; nigh[c] = d / g; way[c] = ahead > before ? 1 : -1 /* halfway between the two curls one side turns into the other */; spent[c] = gone;
+    much[c] = whole * reach * smooth(0, 1, Math.max(hill, pow) + 0.5 * gone * born) * (1 - 0.9 * smooth(-70, -170, l)) * last; size[c] = whole; power[c] = pow; hol[c] = lerp(hollowL, hollowR, half); far[c] = d; nigh[c] = d / g; way[c] = ahead > before ? 1 : -1 /* halfway between the two curls one side turns into the other */; right[c] = half; spent[c] = gone;
   }
 }
 /** Lets the `nr`th wave of the line into the places p to q of a row, after `stand`. */
 function join(nr: number, r: Row, p: number, q: number, giants: boolean): void {
-  const { amp, phase, hollow, d, near, side, brk, lee, many, sum, phases, hollows, much, size, power, hol, far, nigh, way, spent } = r;
+  const { amp, phase, hollow, d, near, side, brk, lee, many, sum, phases, hollows, much, size, power, hol, far, nigh, way, half, spent, shine, turn } = r;
   for (let c = p; c < q; c++) {
     const w = lee[c]!; if (w < 0.01) continue; const high = much[c]! * w, pow = power[c]!, m = far[c]!, more = giants ? r.own[c]! : 0, least = more > 0.3 ? 0.6 * (1 + more) : 0; // on a giant the curl of a small wave running into it is only foam: it must not count as the curl she rides
     // (the sums are begun by the second wave: a power is the dearest thing here) deep in the white water the wave is spent whatever the reef does; near the curl it follows the reef's power. Water too low for a tube throws none
     const full = phaseAt(nigh[c]!, hol[c]!), ph = lerp(full * smooth(0, 0.8, pow), full, spent[c]!), ho = hol[c]! * smooth(0.45, 0.95, pow) * smooth(0.4, 0.6, size[c]! * w); if (many[c]!++) { if (many[c] === 2) { const u = amp[c]! ** 4; sum[c] = u; phases[c] = u * phase[c]!; hollows[c] = u * hollow[c]!; } const u = high ** 4; sum[c]! += u; phases[c]! += u * ph; hollows[c]! += u * ho; }
     const curl = pow > 0.35 && m < d[c]! && high > least; if (curl) { d[c] = m; near[c] = nigh[c]!; }
+    const gone = Math.max(smooth(0.5, 0, pow), smooth(0.35, 0.05, much[c]!), more && smooth(0.15, 0.45, more) * smooth(0.8 * (1 + more), 0.5 * (1 + more), much[c]!)), light = Math.min(m, 0) * (1 - gone) + Math.max(m, 0) + SPENT * gone, over = shine[c]! - light; turn[c] = lerp(turn[c]!, clamp(4 * half[c]! - 2, -1, 1), smooth(-12, 12, over)); if (over > 0) shine[c] = light;
     if (brk[c]! && high <= amp[c]!) { if (curl) side[c] = way[c]!; continue; } phase[c] = ph; hollow[c] = ho; amp[c] = high; side[c] = way[c]!; brk[c] = nr;
   }
 }
@@ -196,13 +199,13 @@ export class Sea {
   }
   /** LineState at every place, for a crest at c; `beside` comes before it. */
   private stir(r: Row, k: number): void {
-    const { n, x, c: mid, v: open, lee, quiet, amp, phase, hollow, base, d, near, side, brk, many, sum, phases, hollows } = r, { maps, few, long, short } = this, giants = this.tall > 0;
+    const { n, x, c: mid, v: open, lee, quiet, amp, phase, hollow, base, d, near, side, shine, turn, brk, many, sum, phases, hollows } = r, { maps, few, long, short } = this, giants = this.tall > 0;
     if (k !== this.fewK || this.fewOf !== this.breaks.length) { this.fewK = k; this.fewOf = this.breaks.length; this.some = 0; for (const b of this.breaks) if (b.line === k) few[this.some++] = b; this.group = noise1(k * 0.37 + 5.1, this.seed); }
     if (maps && r.ground && maps.swellAt === this.swellAt) { maps.tall.comb(mid, 0, r.z); maps.tall.spots(r.ground.here.x, r.z, open); } else for (let c = 0; c < n; c++) open[c] = this.swellAt(x[c]!, mid[c]!);
     long.along(x, k, sum); short.along(x, k, phases); const tall = this.tallness(k), group = 0.72 + 0.28 * this.group; // swell comes in groups: some lines stand taller, and along a line it is never even
     for (let c = 0; c < n; c++) {
       const beside = giants ? 1 - smooth(1.15, 2.1, Math.max(r.last[c]!, r.next[c]!)) : 1; base[c] = 0.34 * (group + 0.2 * sum[c]! + 0.1 * phases[c]!) * open[c]! * tall * beside; quiet[c] = beside; lee[c] = smooth(0.12, 0.5, open[c]!); // an island in the way takes a breaking wave out as well
-      amp[c] = phase[c] = hollow[c] = 0; d[c] = near[c] = 999; side[c] = 1; brk[c] = 0; many[c] = 0; sum[c] = phases[c] = hollows[c] = 0;
+      amp[c] = phase[c] = hollow[c] = 0; d[c] = near[c] = shine[c] = 999; side[c] = turn[c] = 1; brk[c] = 0; many[c] = 0; sum[c] = phases[c] = hollows[c] = 0;
     }
     for (let i = 0; i < this.some; i++) {
       const b = few[i]!, reach = 190 * Math.max(1, b.size) ** LONGER, lo = b.xl - reach, hi = b.xr + reach; let p = 0; while (p < n && x[p]! < lo) p++; let q = p; while (q < n && x[q]! <= hi) q++; if (p === q) continue; stand(b, r, p, q); join(i + 1, r, p, q, giants);

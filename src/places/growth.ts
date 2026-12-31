@@ -4,7 +4,7 @@ import data from '../../data/places.json' with { type: 'json' };
 import { lerp, TAU } from '../core/math.ts';
 import { between, type Rng } from '../core/rng.ts';
 import type { Casts } from './shade.ts';
-import { KIND, type More, type P3, type Paint, type Shape } from './shape.ts';
+import { KIND, type More, type P3, type Paint, type Shape } from '../gfx/shape.ts';
 
 const P = { ...data.palms, crownUp: data.groves.up }, BARK: Paint = [0.23, 0.155, 0.105, KIND.wood], NUT: Paint = [0.13, 0.075, 0.035, KIND.wood];
 /** Greens of the leaves, from old to young. */
@@ -26,9 +26,9 @@ function palm(s: Shape, rng: Rng, x: number, y: number, z: number, way: number, 
     }
   } s.small = false;
 }
-/** Three or five palms around (x, z), all leaning the same way but none like the other. `high` is the ground, `casts` takes their shadows. */
-export function palms(s: Shape, rng: Rng, x: number, z: number, n: number, way: number, high: (x: number, z: number) => number, casts: Casts | null = null): void {
-  for (let k = 0; k < n; k++) { const a = k * 2.4 + rng(), r = k ? P.apart * Math.sqrt(k) * between(rng, 0.75, 1.1) : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = high(px, pz); if (y > 0.7) palm(s, rng, px, y, pz, way + between(rng, -0.55, 0.55), k ? rng() * 0.8 : 1, casts); }
+/** Three or five palms around (x, z), all leaning the same way but none like the other. `high` is the ground, `floor` the same as it is drawn, `casts` takes their shadows. */
+export function palms(s: Shape, rng: Rng, x: number, z: number, n: number, way: number, high: (x: number, z: number) => number, casts: Casts | null = null, floor = high): void {
+  for (let k = 0; k < n; k++) { const a = k * 2.4 + rng(), r = k ? P.apart * Math.sqrt(k) * between(rng, 0.75, 1.1) : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = high(px, pz); if (y > 0.7) palm(s, rng, px, floor(px, pz), pz, way + between(rng, -0.55, 0.55), k ? rng() * 0.8 : 1, casts); }
 }
 /** A bush or the crown of a tree, `r` metres across half: a card that always faces the eye, on which the paint works out seven clumps of leaf (paint.ts). So its outline is torn from everywhere, and it costs two triangles. It stands on the ground at (x, z); the paint knows how that slopes (`high`), so it is dark along its foot; `near` the beach, where the drawn ground is fine enough, the lowest leaves are torn along it, elsewhere they go on into the hill, and no underside is seen. `light` 0..1 is the tone of the grove it belongs to. */
 export function bush(s: Shape, rng: Rng, x: number, z: number, r: number, light: number, high: (x: number, z: number) => number, near = false): void {

@@ -8,15 +8,15 @@ import { SKY_READ } from '../gfx/chunks.ts';
 import type { Shared } from '../gfx/shared.ts';
 
 /** Kinds of light. Each says what `size`, `to` and `wide` mean for it. */
-export const GLOW = { /** size: radius; number 1: a lamp that is seen from far away. */ halo: 0, /** size: height. */ flame: 1, /** size: height, wide: width at the top. */ smoke: 2, /** From here to `to`, `wide` there. */ beam: 3, /** size: how high it flies. */ spark: 4, /** The light stands at the place, `to` is where its water begins, `wide` how broad. */ path: 5 } as const;
+export const GLOW = { /** size: radius; number 1: a lamp that is seen from far away. toY and wide: over the ground at that height it comes up within so many metres, for the ground would cut it off in a line. */ halo: 0, /** size: height. */ flame: 1, /** size: height, wide: width at the top. */ smoke: 2, /** From here to `to`, `wide` there. */ beam: 3, /** size: how high it flies. */ spark: 4, /** The light stands at the place, `to` is where its water begins, `wide` how broad. */ path: 5 } as const;
 const MOST = 160;
 
 const VERTEX = /* glsl */ `
 in vec4 aAt, aTo, aHow, aTint; // place, size; second place, width; kind, number, strength, share of the warm colours; colour
-out vec2 vUv; out vec3 vP; flat out vec4 vHow; flat out vec3 vTint; flat out float vSize; out float vFar;
+out vec2 vUv; out vec3 vP; flat out vec4 vHow; flat out vec3 vTint; flat out float vSize; out float vFar, vOver;
 void main() {
-  int kind = int(aHow.x + .5); vec2 q = position.xy; vec3 right = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x), up = vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y), at = aAt.xyz, p; float far = distance(at, uEye), size = aAt.w, pull = 0.; vec2 side = normalize(vec2(uEye.z - at.z, -(uEye.x - at.x)) + 1e-5); vUv = q;
-  if (kind == 0) { size = max(size, far * mix(.009, .028, aHow.y)); p = at + (right * q.x + up * q.y) * size; pull = min(size * .5, 3.); }
+  int kind = int(aHow.x + .5); vec2 q = position.xy; vec3 right = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x), up = vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y), at = aAt.xyz, p; float far = distance(at, uEye), size = aAt.w, pull = 0.; vec2 side = normalize(vec2(uEye.z - at.z, -(uEye.x - at.x)) + 1e-5); vUv = q; vOver = 1.;
+  if (kind == 0) { size = max(size, far * mix(.009, .028, aHow.y)); p = at + (right * q.x + up * q.y) * size; pull = min(size * .5, 3.); if (aTo.w > 0.) { vec3 to = uEye - p; float l = length(to); vOver = (p.y + to.y / l * min(pull, l * .7) - aTo.y) / aTo.w; } }
   else if (kind == 1) { size = max(size, far * .0075); p = at + vec3(side.x, 0., side.y) * q.x * size * .62 + vec3(0., (q.y * .5 + .5) * size * 1.15 - .06 * size, 0.); pull = .4; }
   else if (kind == 2) { float f = q.y * .5 + .5; p = at + vec3(side.x, 0., side.y) * q.x * aTo.w * .5 + vec3(aTo.x * f * f, f * size, aTo.z * f * f); }
   else if (kind == 4) { float n = aHow.y, life = 1.5 + 1.9 * hash(vec2(n, 3.)), c = uT / life + n * .618, a = fract(c), k = floor(c); float r = hash(vec2(k, n * 3.1)), s = hash(vec2(k * 1.7, n + 9.)), dot_ = max(.035, far * .00115); vec3 o = vec3((r - .5) * .4 + sin(a * 6. + r * 6.) * .35 * a + a * a * .6, .5 + a * size * (.5 + s), (s - .5) * .4 + cos(a * 5. + s * 6.) * .35 * a + a * a * .9); p = at + o + (right * q.x + up * q.y) * dot_; vHow = aHow; vHow.z = aHow.z * smoothstep(0., .1, a) * smoothstep(1., .5, a) * step(.3, r); }
@@ -27,13 +27,13 @@ void main() {
 }`;
 
 const FRAGMENT = SKY_READ + /* glsl */ `
-in vec2 vUv; in vec3 vP; flat in vec4 vHow; flat in vec3 vTint; flat in float vSize; in float vFar; uniform float uDay;
+in vec2 vUv; in vec3 vP; flat in vec4 vHow; flat in vec3 vTint; flat in float vSize; in float vFar, vOver; uniform float uDay;
 /** Inside of one tongue of fire: over 0; 1 in its heart. */
 float tongue(vec2 p, float seed, float tall, float wide) { float y = p.y / tall; if (y < -.1 || y > 1.3) return -1.; float s = uT * 1.9 + seed * 9.; p.x += (.10 * sin(y * 5. - uT * 5.3 + seed * 4.) + .16 * (noise(vec2(y * 2.2 - s * 1.5, seed)) - .5)) * y * wide * 2.6; float w = wide * pow(sat(1. - y), .62) * smoothstep(-.10, .22, y) * (.86 + .28 * noise(vec2(y * 3.4 - s * 1.7, seed + 5.))); return (w - abs(p.x)) / wide; }
 float thin(float d) { return 1. - .88 * (1. - exp(-pow(d / 900., 1.3))); }
 void main() {
   int kind = int(vHow.x + .5); float a = 0., k = vHow.z; vec3 c = vec3(0.);
-  if (kind == 0) { float r = length(vUv); if (r > 1.) discard; c = vTint * k * (pow(1. - r, 3.) * .55 + .9 * smoothstep(.10, .04, r)) * mix(smoothstep(-.60, -.10, vUv.y), 1., min(vHow.y * 4., 1.)) * thin(vFar); } /* a fire or a window has no light under it: the ground would cut it off in a line */
+  if (kind == 0) { float r = length(vUv); if (r > 1.) discard; c = vTint * k * (pow(1. - r, 3.) * .55 + .9 * smoothstep(.10, .04, r)) * mix(smoothstep(-.60, -.10, vUv.y), 1., min(vHow.y * 4., 1.)) * smoothstep(0., 1., vOver) * thin(vFar); } /* a fire or a window has no light under it: the ground would cut it off in a line */
   else if (kind == 1) {
     vec2 p = vec2(vUv.x * .62, (vUv.y * .5 + .5) * 1.1 - .05); float big = .84 + .24 * noise(vec2(uT * 3.1, vHow.y)) + .10 * noise(vec2(uT * 6.7, 4.)), f = tongue(p, .3 + vHow.y, .86 * big, .24); f = max(f, tongue(p - vec2(-.19, 0.), 1.7, .5 * (.75 + .5 * noise(vec2(uT * 2.7, 9.))), .13)); f = max(f, tongue(p - vec2(.19, 0.), 2.9, .58 * (.7 + .55 * noise(vec2(uT * 2.3, 17.))), .14));
     float e = fwidth(f) + .015, solid = smoothstep(0., e, f); if (solid < .004) discard; vec3 rim = mix(vec3(1., .20, .035), vec3(.90, .085, .02), sat(p.y)), body = vec3(1.2, .40, .08), heart = vec3(1.7, 1., .36); c = mix(rim, body, smoothstep(.18, .18 + e, f)); c = mix(c, heart, smoothstep(.48, .48 + e, f - .2 * p.y)); a = solid; c *= a * mix(1., thin(vFar), .6); }

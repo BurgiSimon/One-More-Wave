@@ -8,7 +8,7 @@ import { clamp01, lerp, smooth } from '../core/math.ts';
 import { hash2, noise1 } from '../core/rng.ts';
 import { rockOf, type Island } from '../world/terrain.ts';
 import type { Land, Shore } from './land.ts';
-import { KIND, type Shape } from './shape.ts';
+import { KIND, type Shape } from '../gfx/shape.ts';
 
 /** Soft minimum: two solids grow together over `k` metres. */
 const join = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };

@@ -46,6 +46,11 @@ describe.each(SEA.beaches)('$name is only for who wants it', (sand) => {
   const out = (o: Out): number => { const { p } = o.game.board; return shortest(p.x - sand.x) * Math.cos(sand.yaw) + shortest(p.z - sand.z) * Math.sin(sand.yaw); };
   test.each([5.5, 9].flatMap((v) => [1, -1].flatMap((way) => [90, 65].map((off) => [v, way * off] as const))))('gliding by three metres off at %f m/s, %d degrees from straight in, never ends the day', (v, off) => { const o = put(3, Math.sign(off) * 20, off, v); let least = 99; o.step(11, () => { least = Math.min(least, out(o)); }, 1 / 30); expect(o.ashore.state).toBe('sea'); expect(least).toBeGreaterThan(2.5); });
   test.each([300, 305, 310].flatMap((t) => [-45, 0, 45].map((off) => [t, off] as const)))('aimed at from 28 m and let go, it takes her (second %d, %d degrees)', (t, off) => { const o = put(28 * Math.cos(off * RAD), 28 * Math.sin(off * RAD), off, 7, t); o.step(16, undefined, 1 / 30); expect(o.ashore.state).not.toBe('sea'); });
+  test.each([1, -1].flatMap((way) => [60, 70].map((off) => [way, off] as const)))('fast from beside it, weaving along (side %d, %d degrees off straight in), she runs neither under the sand nor into the rock at its end', (way, off) => {
+    const o = put(8, -38 * way, -off * way, 13), { board: b, world: w, hands } = o.game; let t = 0, ground = -9, least = 9; // before, she was 0.15 to 0.6 m under Gull Sand and Palm Cay's, and up to 3 m deep in the cliff of Long Sand
+    o.step(4, () => { const e = wrapAngle(sand.yaw + Math.PI - off * way * RAD + way * 30 * RAD * Math.sin(2.5 * t) - Math.atan2(b.nose.z, b.nose.x)); t += 1 / 60; hands.lean = Math.max(-1, Math.min(1, 6 * e)); hands.low = t % 1.4 < 0.5; if (o.ashore.state !== 'sea' || b.mode === 'under') return; const y = w.land(b.p.x, b.p.z); ground = Math.max(ground, y); least = Math.min(least, b.p.y - y); });
+    expect(least).toBeGreaterThan(-0.03); expect(ground).toBeLessThan(0.3);
+  });
   test('somebody whom the sea has turned toward it is taken along the shore', () => { const o = put(12, 0, 90, 5.5); o.step(0.5); o.game.board.veer(-80 * RAD); o.step(14, undefined, 1 / 30); expect(o.ashore.state).toBe('sea'); });
   test('nor does drifting in twenty seconds after the last touch: she sits down in deeper water', () => { const o = put(26, 0, 0, 5.5), b = o.game.board; o.step(0.1); b.quiet = 20; let least = 99; o.step(25, () => { least = Math.min(least, out(o)); }, 1 / 30); expect(o.ashore.state).toBe('sea'); expect(least).toBeGreaterThan(4); expect(b.sitting).toBe(1); expect(o.game.world.land(b.p.x, b.p.z)).toBeLessThan(-1.2); });
   test('the key that wakes her points nowhere: one press beside the sand ends no day, a lean toward it does', () => {
@@ -53,6 +58,29 @@ describe.each(SEA.beaches)('$name is only for who wants it', (sand) => {
     const o = rest(); o.game.hands.press = true; o.step(15, undefined, 1 / 30); expect(o.ashore.state).toBe('sea');
     const p = rest(), b = p.game.board, { hands } = p.game; hands.low = true; p.step(1, undefined, 1 / 30); hands.low = false; p.step(25, () => { if (p.ashore.state !== 'sea') return; const want = Math.atan2(sand.z - b.p.z, sand.x - b.p.x), e = wrapAngle(want - Math.atan2(b.nose.z, b.nose.x)); hands.lean = Math.abs(e) > 0.1 || !b.aimed ? Math.sign(e) : 0; }, 1 / 30); expect(p.ashore.state).not.toBe('sea');
   });
+});
+
+describe('on her way home', () => {
+  /** She is `far` metres off the middle of a beach, `side` degrees beside straight out, her nose `off` degrees from it (positive: the sand lies to her left); it is `t` seconds of sea time. */
+  const from = (sand: Beach, far: number, side: number, off: number, t: number): Out => { const a = sand.yaw + side * RAD, x = sand.x + far * Math.cos(a), z = sand.z + far * Math.sin(a), o = near(x, z, a + Math.PI + off * RAD, 8, { layout: SEA }); o.game.start(x, z, a + Math.PI + off * RAD, t); return o; };
+  /** Radians the middle of the sand lies to the right of her nose. */
+  const way = (o: Out, sand: Beach): number => { const b = o.game.board; return wrapAngle(Math.atan2(shortest(sand.z - 6 * Math.sin(sand.yaw) - b.p.z), shortest(sand.x - 6 * Math.cos(sand.yaw) - b.p.x)) - Math.atan2(b.nose.z, b.nose.x)); };
+  const turnTo = (o: Out, sand: Beach): void => { const { hands } = o.game; for (let i = 0; i < 120 && Math.abs(way(o, sand)) > 0.12; i++) { hands.lean = Math.sign(way(o, sand)); o.step(1 / 30, undefined, 1 / 30); } hands.lean = 0; };
+  test('turned toward the fire of Long Sand, where waves stand in the way, hands off: two of three land', () => {
+    const sand = SEA.beaches.find((b) => b.name === 'Long Sand')!; let landed = 0, all = 0; for (const far of [115, 130, 145]) for (const [side, off] of [[-20, 60], [10, -70], [25, 80], [0, -50]] as const) for (const t of [300, 514]) { const o = from(sand, far, side, off, t); turnTo(o, sand); o.step(32, undefined, 1 / 30); all++; if (o.ashore.state !== 'sea') landed++; }
+    expect(landed / all).toBeGreaterThan(0.65); // it was half of them; the others climb over a standing crest, or a wave takes them along
+  }, 60000);
+  test.each(SEA.beaches)('short leans toward the sand of $name add up, also beside its rock', (sand) => {
+    for (const s of [1, -1]) for (const t of [300, 450]) { const o = from(sand, 35, 50 * s, -105 * s, t), { hands } = o.game; let sec = 0; for (; sec < 25 && o.ashore.state === 'sea'; sec += 1.1) { hands.lean = Math.abs(way(o, sand)) > 0.26 ? Math.sign(way(o, sand)) : 0; o.step(0.35, undefined, 1 / 30); hands.lean = 0; o.step(0.75, undefined, 1 / 30); } expect(sec).toBeLessThan(25); }
+  });
+  test('it is her own turn that begins it, and turning away ends it', () => {
+    const sand = SEA.beaches[0]!, o = from(sand, 100, 0, 0, 300), { board: b, hands } = o.game; o.step(1); expect(b.homeward).toBe(false); // nobody has turned toward anything
+    const p = from(sand, 100, 0, 50, 300), q = p.game.board; turnTo(p, sand); p.step(0.6); expect(q.homeward).toBe(true); p.game.hands.lean = 1; p.step(1.2); expect(q.homeward).toBe(false); p.game.hands.lean = 0; p.step(12, () => expect(q.homeward).toBe(false)); expect(hands.lean).toBe(0);
+  });
+});
+
+test('however long the print is looked at, her back never comes under the button beside her', () => { // .ui .deeds in src/ui/style.css ends at 34% of the width less 15.4% of the height and 14 px
+  for (const [w, h] of [[640, 360], [844, 390], [1280, 720]] as const) { const o = near(900, 890, Math.PI / 2, 9, { hour: 18, aspect: w / h }); land(o); o.step(60, () => {}, 1 / 30); const s = o.game.moment.seat!, l = o.game.lens, back = seen(o.game, s.x + 0.27 * Math.sin(l.yaw), s.y + 0.2, s.z - 0.27 * Math.cos(l.yaw))!; expect(back.x * w, `${w} x ${h}`).toBeGreaterThan(0.34 * w - 0.154 * h - 14 + 7); }
 });
 
 describe('the look into the sky', () => {

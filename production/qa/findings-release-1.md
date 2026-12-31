@@ -56,3 +56,57 @@
 - The proposed lens repair of QA-01 on long cutbacks: in my scratch copy it kept the picture off the wave longer while the ghost rode, so it needs its own test before it goes in.
 - The speed governor on a real screen that is not 60 Hz (30, 48, 50, 120 Hz) and with a phone's battery saver; so far only simulated.
 - People: nobody but scripts and agents played this build. How it feels, and whether a newcomer finds the beach, is open.
+
+## Second round
+
+> Six AI testers on the frozen build 5ade692: two went through every finding above again, one played it as a newcomer, one rode boards and giants, one the shores, one a long visit. A sceptic then tried to refute what they found. Reports: `playtests/2026-12-31-*.md`.
+> Of the findings above none had come back: each was gone or better. New: 0 S1, 1 S2, 12 S3, 20 S4. A = regression A, B = regression B, N = newcomer, G = giants and boards, S = shores, L = long visit. "Wanted" is what a design document asks for; the sceptic read it there.
+
+| Id | Severity | Finding | Outcome |
+|---|---|---|---|
+| G1, B1 | S2 | The eye loses her behind the wave | **Repaired** but for rare moments, a19ddb8, 0172857 (decision 73). 135 rides on giants the eye was not tuned on: hidden longer than 0.3 s 51 times before, 3 now, lying; 52 and 3 upright; the longest 3.0 and 0.55 s. Calm lens: 53 and 4 lying, 67 and 12 upright, the longest 2.55 and 0.8 s. What is left needs wild hands under a closing roof |
+| A2 | S3 | Warm light on a big wave ends at a hard straight line | **Repaired**, 14cc506. The light runs out along the wave over metres; how the wave carries her did not change by a bit |
+| A3 | S3 | The fallen lip stands as a white slab with a straight edge | **Left**, with a reason (decision 81): the edge is the outline of the sheet of water itself. The eye stands there less often since a19ddb8 |
+| S2, B7 | S3 | The sea ends on sand or clear water in a hard cut line | **Repaired**, bfc63b1 (decision 77). The last 13 cm of water thin out unevenly |
+| S3, B2, S8 | S3 | Boulders hang on the rock, she stands among them, no wet line at their foot | **Repaired**, b527b8f. Every stone, trunk and boat lies on the ground as it is drawn; a test looks at all of them on all six islands |
+| S1 | S3 | The board runs under the sand, and at Long Sand through the foot of the cliff | **Repaired**, 46c9558. Of 443 fast rides along the beaches 60 went under the ground before, 1 now, for 0.03 s; none goes into the rock (5 before) |
+| N2 | S3 | Close to a beach the board turns away from the sand | **Better**, 2586f26 (decision 75). The sceptic could not repeat it as told, but from 80 to 150 m a rider who only pushes was turned away in 22% of the tries, now in 11 to 13%, and lands in the end |
+| N3 | S3 | "Turn left / right. The next one comes from there" goes out of date | **Repaired**, 374a99f. "Turn left" was untrue for 91 of 166 s before, for 9 of 42 s now: it stands until it can be read |
+| L2, B4 | S3 | An old hint comes back after "One more wave" | **Repaired**, 374a99f. A word that stood at the landing is gone after the beach |
+| L1 | S3 | "Just watch" gets stuck between two neighbouring reefs | **Repaired**, 66498e4 (decision 79). The longest row on one or two reefs: 8 rides before, 4 now |
+| L3 | S3 | The shelf loses the chosen print when the window changes size | **Repaired**, 079c999. The chosen print stays in the middle through every change of size |
+| S5 | S3 | The camp shows a trunk the beach does not have | **Repaired**, 2647dd3 (decision 80) |
+| B3 | S3 | The eye enters the rock when she steers on into it | Written down, not repaired: the eye touches rock only while she steers on into it, 0.4 s in 12 minutes of doing so on purpose (rest of QA-19) |
+| A1 | S4 | The tube hint speaks to somebody who has left the wave | **Repaired**, 374a99f. The hint about the tube begins only beside the curl and goes when she leaves the wave |
+| A4 | S4 | With Space held, the tube's roof never gives the soft fall | Wanted: whoever holds low ducks any lip and is safe until she lets go (riding.md rule 10). The moment in which she is hidden belongs to G1 |
+| A5 | S4 | The next-wave hint often leads to nothing for who never pumps | Known: the long tail of riding.md criterion 14 and decision 68. Without pushing, 47% had no ride within 50 s, 70% before this release |
+| A6 | S4 | With wild hands the lens stays over 90 degrees off her course | Wanted: the picture changes sides only when she really goes the other way. About 1% of the time with wild hands |
+| A7, B8 | S4 | Words touch the board or the hat | **Repaired**, 4aa0211. Words over her or her board for 4.6% of their time at 640x360 before, 0 now |
+| B5, S15 | S4 | In a fall and on coming up she is seen twice for a moment | Wanted: the wet lens of decision 72, 0.06 to 0.15 s |
+| B6 | S4 | Her wake across white water is a dotted line | **Repaired**, b89c14e |
+| B9 | S4 | Upright, in a jump, hand and board are cut by the right edge | **Better**, d8fa852. An end of the board is cut in 4% of the time in the air, 16% before |
+| B10 | S4 | Blue glow at night as rows of even beads | **Repaired**, 53f3eb9 |
+| G2 | S4 | With a giant ahead the hints point elsewhere | Wanted: the hint never sends anybody onto a giant (decision 54). The part where words were stale belongs to N3 |
+| G3 | S4 | The spin hint appears on a giant long after the last hop | **Repaired**, 374a99f, 59cf044. The word about turning in the air comes 1 to 4 s after a flight or not at all |
+| G4 | S4 | The glow behind the board begins with a straight edge | **Repaired**, 9571795 |
+| G5 | S4 | Straight seams in the noon clouds | **Repaired**, 754464a |
+| N1 | S4 | A surfer who has stopped is never picked up by a wave | Wanted, but now it is said (decision 74), 374a99f: 68 of 71 who did what the hint says were riding within 25 s |
+| N4 | S4 | "A fire waits ahead of you" with no fire in sight | Wanted: the hint names the way to the nearest fire, however far it is |
+| N5 | S4 | Without steering every ride is the same short wave | Wanted: hands off the board comes round to the next wave, and that is the same reef (riding.md rule 8) |
+| N6 | S4 | "See the sun?" with no sun in the picture | Wanted: a hint begins with its moment and then keeps its reading time |
+| N7 | S4 | "Watch for the hat" reads like a task | **Changed**, 374a99f (decision 76): "Nothing lost. The sea brings you back, hat first." |
+| N8 | S4 | The moon rises where the sun went down | Wanted: sun and moon share one bearing (clock-and-light.md rule 5) |
+| N9, S10 | S4 | White threads and dots where the sea meets dark rock | **Repaired**, d924e64. Torn foam close by, an even pale line from 50 m on |
+| N10 | S4 | She stands in the wave face or foam up to the hat | Wanted: a spilling crest may cover her for a third of a second (decision 64) |
+| N11 | S4 | The button "One more wave" touches her back | **Repaired**, d77d57c |
+| S4 | S4 | The fire's light ends in a straight line across the sand | **Repaired**, 8f9b6ce |
+| S6 | S4 | A smooth dark green patch without leaves at Long Sand | **Repaired**, 8f9b6ce |
+| S7 | S4 | The nets at Long Sand are solid boards from afar, then jump to a mesh | **Repaired**, 8f9b6ce |
+| S9 | S4 | The jetty's posts are cut flat on the water, its land end hangs in the air | **Repaired**, 8f9b6ce, but the posts have no mirror image in the water |
+| S11 | S4 | The fire seen from the sea is a bare flame | **Repaired**, 8f9b6ce |
+| S12 | S4 | The sand changes colour between beach and camp | **Repaired**, 7355d67. One colour for the beach and the camp |
+| S13 | S4 | A palm's shadow on Long Sand's cliff is a hard dark feather | **Repaired**, 8f9b6ce. A palm's shadow fades on a steep wall |
+| S14 | S4 | The name "Palm Cay" is dark on dark leaves, then turns white | **Repaired**, 3c3d7f1. 5 of 9 passes changed colour before; now one choice stands as long as the name |
+| L4 | S4 | A wave ridden straight to the shore leaves no print and no word why | Wanted: a ride counts from 3 s and 25 m on, and a day without one gives no print (beach-and-print.md rule 5) |
+| L5 | S4 | The title's name is cut by the edge after the phone is turned | **Repaired**, aa6c660 |
+| L6 | S4 | Captions repeat "A wave breaks ..." all the time | **Repaired**, 92f8ebc. About 90 an hour in "Just watch", 270 before |

@@ -39,6 +39,10 @@ function evening(aspect: number, sec: number, hour = GOLD, calm = false): { clea
 describe('while the title is up', () => {
   test.each([4 / 3, 16 / 9, 844 / 390])('at %f to 1 she never stands behind or before a letter', (aspect) => { const e = evening(aspect, 45); expect(e.clear).toBeGreaterThan(0); expect(e.first).toBeGreaterThan(0.052); }); // 50 px of 960
   test.each([390 / 844, 0.6, 0.75, 1, 1.2])('upright and square, at %f to 1, neither', (aspect) => { expect(evening(aspect, 45).clear).toBeGreaterThan(0.01); });
+test('after a turn of the phone it is whole in the first picture, there and back, and stays so', () => {
+  const g = new Game(SEA, 7), host = new Host(g, { steering: true, rides: 0, keep: () => [], restore() {} }), walk = new NameWalk(), { lens: l } = g; host.keeper.off = true; host.begin(null, SEA.start); g.clock.hour = GOLD; l.aspect = 844 / 390; let least = 1; g.parts.push({ update(m) { const p = walk.step(m), full = 2 * Math.tan((l.fov * RAD) / 2) * l.aspect; for (const [i, w] of WORDS.entries()) { const from = p.x + walk.words[i]![0] * p.em; least = Math.min(least, 0.5 + from / full, 0.5 - (from + w.wide * p.em) / full); } } });
+  for (const aspect of [844 / 390, 390 / 844, 844 / 390]) { l.aspect = aspect; for (let i = 0; i < 240; i++) { host.drive(1 / 60, () => {}); g.step(1 / 60); } expect(least, `${aspect}`).toBeGreaterThan(0.01); }
+});
 test('nor at night, nor with the calm lens', () => { expect(evening(16 / 9, 30, 22).clear).toBeGreaterThan(0); expect(evening(16 / 9, 30, GOLD, true).clear).toBeGreaterThan(0); });
   test.each([16 / 9, 844 / 390])('at %f to 1 the first gold sun stands inside the O for ten seconds', (aspect) => { expect(evening(aspect, 10).inO).toBeGreaterThan(0.95); });
 });

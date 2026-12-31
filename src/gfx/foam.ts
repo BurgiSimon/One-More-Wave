@@ -3,7 +3,7 @@
 // the water at rest around the rider, so every wave that passes under it lifts
 // and stretches it with the water.
 
-import { AddEquation, BufferAttribute, CustomBlending, DynamicDrawUsage, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, MaxEquation, Mesh, OneFactor, OrthographicCamera, RGBAFormat, Scene, WebGLRenderTarget, Vector2, Vector4, type WebGLRenderer } from 'three';
+import { AddEquation, BufferAttribute, CustomBlending, DynamicDrawUsage, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, MaxEquation, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, RGBAFormat, Scene, WebGLRenderTarget, ZeroFactor, Vector2, Vector4, type WebGLRenderer } from 'three';
 import { pass, passMaterial, type Shared, type Uniforms } from './shared.ts';
 import { WAVE, type Water } from './water.ts';
 
@@ -26,8 +26,8 @@ export class Foam {
     const white: Uniforms = { ...water.nearU, uAt: this.at };
     const paint = s.material(WAVE + /* glsl */ `uniform vec4 uAt; out vec4 vW; out vec2 vR; void main() { int c = int(position.x); float s = position.y; Line l = line(c); vec4 p = lift(l, s, aU.y); float zr = l.c + s * (l.b + l.a * s);
         vW = vec4(p.w, l.amp, l.phase, l.hollow); vR = vec2(l.x, zr) + uOrigin; vec2 q = (vec2(l.x, zr) - uAt.xy) / uAt.z * 2.; gl_Position = vec4(q, 0., 1.); }`,
-      /* glsl */ `in vec4 vW; in vec2 vR; void main() { float w = vW.x * smoothstep(.12, .5, vW.y) * smoothstep(4.15, 4.8, vW.z + (1. - vW.w) * .9); if (w < .02) discard; float n = noise(vR * .55) * .6 + noise(vR * 1.9 + uT) * .4; float f = w * mix(.70, 1.05, n); outColor = vec4(f, w * .95, w * .55, 0.); }`,
-      white, { depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, side: 2 });
+      /* glsl */ `in vec4 vW; in vec2 vR; void main() { float w = vW.x * smoothstep(.12, .5, vW.y) * smoothstep(4.15, 4.8, vW.z + (1. - vW.w) * .9); if (w < .02) discard; float n = noise(vR * .55) * .6 + noise(vR * 1.9 + uT) * .4; float f = w * mix(.70, 1.05, n); outColor = vec4(f, w * .95, w * .55, .035 * smoothstep(.3, .8, w)); }`, // the last channel: how much of her track the white water washes out with every picture
+      white, { depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor, blendEquationAlpha: AddEquation, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor, side: 2 });
     const m = new Mesh(water.near.coarse, paint); m.frustumCulled = false; this.wave = new Scene(); this.wave.add(m);
     // everything else draws soft spots and strokes
     this.geo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]);

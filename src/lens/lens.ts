@@ -6,22 +6,31 @@ import data from '../../data/lens.json' with { type: 'json' };
 import { clamp, clamp01, damp, lerp, smooth, TAU, wrapAngle, type Vec3 } from '../core/math.ts';
 import type { Board } from '../ride/board.ts';
 import { CELERITY, spot, type Sea } from '../sea/sea.ts';
+import { Sight } from './sight.ts';
 
 type Shot = readonly [back: number, out: number, up: number, yaw: number, pitch: number, fov: number];
 /** Where on the face of the wave the eye looks for the wall, metres behind the crest. */
 const WALL = -3.6;
+/** The steepest edge of the picture the leash reckons with, radians: past the plumb line there is no upper and lower any more, and the leash ran away. */
+const STEEP = 1.35;
 /** Metres between the eye and her, at least. */
 const CLOSEST = 2;
 /** Where on the way from the eye to her the wall is looked at; how far it must stand from that line there, per metre still to go; the furthest step out for it, metres. */
 const SIGHT = [0.35, 0.6, 0.8] as const, FREE: number = data.free, FREE_UPRIGHT: number = data.freeUpright, STEP_OUT: number = data.stepOut;
 const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180, /** Degrees the title's picture turns away from the wave, toward the light. */ TITLE_WAY: number = data.titleWay;
-const C = data.course, B = data.box, V = data.view, W = data.wet;
+const C = data.course, B = data.box, V = data.view, W = data.wet, Q = data.clear;
 export type LensMode = 'play' | 'title' | 'beach';
 /** The land as far as the eye cares: its height above the water at rest, far below it on the open sea. */
 export type Land = (x: number, z: number) => number;
 
 /** Leaves an angle alone up to `knee` parts of `most`, and lets it come near `most` but never past it. */
 const hem = (a: number, most: number, knee: number): number => { const m = Math.abs(a) / most; return m <= knee ? a : Math.sign(a) * most * (knee + (1 - knee) * Math.tanh((m - knee) / (1 - knee))); };
+
+/** Swings `e` round (cx, cy, cz), as far from it as before, until at least `share` of the way there runs along n; `much` of that, 0..1. */
+function swing(e: Vec3, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, share: number, much: number): void {
+  const x = e.x - cx, y = e.y - cy, z = e.z - cz, long = Math.hypot(x, y, z), a = x * nx + y * ny + z * nz, want = share * long; if (a >= want) return;
+  const tx = x - a * nx, ty = y - a * ny, tz = z - a * nz, k = (Math.sqrt(1 - share * share) * long) / (Math.hypot(tx, ty, tz) || 1); e.x = cx + lerp(x, tx * k + nx * want, much); e.y = cy + lerp(y, ty * k + ny * want, much); e.z = cz + lerp(z, tz * k + nz * want, much);
+}
 
 export class Lens {
   readonly eye: Vec3 = { x: 0, y: 3, z: 0 };
@@ -48,12 +57,12 @@ export class Lens {
   update(dt: number, b: Board, sea: Sea): void {
     if (this.held) { const h = this.held; this.eye.x = h.x; this.eye.y = h.y; this.eye.z = h.z; this.yaw = h.yaw; this.pitch = h.pitch; this.fov = h.fov; this.under = 0; this.fresh = true; return; }
     const snap = this.fresh, /* the picture has another shape: the phone was turned */ turned = this.shape > 0 && Math.abs(this.aspect / this.shape - 1) > V.turned, now = snap || turned; this.fresh = false; this.shape = this.aspect; const go = (from: number, to: number, rate: number): number => (now ? to : damp(from, to, this.calm ? rate * 0.7 : rate, dt));
-    const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.near < 60 && b.r > -22 && b.r < 9 && b.foam < 0.8; this.lost = onWave ? 0 : this.lost + dt;
+    const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.near < 60 && b.r > -22 && b.r < 9 && (b.foam < 0.8 || b.big > 1.6); this.lost = onWave ? 0 : this.lost + dt;
     this.wave = go(this.wave, onWave || (b.mode === 'air' && this.lost < 2) ? 1 : 0, onWave ? 2.2 : 1.1); this.air = go(this.air, b.mode === 'air' && b.airTime > 0.12 ? 1 : 0, 3.2); this.title = go(this.title, this.mode === 'title' ? 1 : 0, 1.5);
     const going = b.mode === 'ride' && b.wants.comfort < 0 && st.hollow > 0.35 && st.near < 7, inside = b.mode === 'ride' && b.sitting < 0.5 && !snap && b.r < 3 && this.behindLip(sea, b.line); this.tube = go(this.tube, b.cover > 0.3 || going || inside ? 1 : 0, going || inside || b.cover > 0.3 ? 2.9 : b.r > 1 || b.mode === 'air' ? 4 : 1.8); // it goes in early, and comes out by the mouth
     // near the curl there is no room behind her: the eye steps out toward the beach
     const room = b.d - 1.5; this.grand = go(this.grand, onWave ? smooth(1.15, 3.4, b.big) : this.grand * 0.98, 1.4); const grand = this.grand; this.wide = go(this.wide, onWave && b.mode === 'ride' && room < 4.2 && b.foam < 0.5 && Math.abs(this.swing) < 0.5 ? smooth(4.2, 2, room) : 0, Math.abs(this.swing) < 0.5 ? 2.4 : 5);
-    this.face(dt, b, snap);
+    this.face(dt, b, snap); this.eye.y = this.high;
     // fast on open water: lower, nearer and wider, so that the water runs. A push shoots her ahead of the eye for a moment
     this.run = go(this.run, b.mode === 'ride' || b.mode === 'air' ? smooth(data.runAt[0]!, data.runAt[1]!, b.speed) : 0, data.runIn); this.kick = go(this.kick, this.calm ? 0 : data.kick * b.surge * clamp01(b.won / 2), 5);
     // the framing, as a mix of the ones in the table
@@ -77,16 +86,33 @@ export class Lens {
     // before rock it goes round her to where there is room, and draws its arm in meanwhile; before a wall of white water too high to look over it only comes nearer
     { const { land } = this; let free = this.wall > V.most ? Math.max(0.55, V.most / this.wall) : 1, to = 0; if (land && this.title < 0.5 && (land(e.x, e.z) > -9 || land(b.p.x, b.p.z) > -9)) { let best = this.room(b, 0); const first = this.dodge < 0 ? -1 : 1; for (let k = 2; k < 10 && best < 0.9; k++) { const a = (k >> 1) * (k & 1 ? -first : first) * 0.4, r = this.room(b, a); if (r > best + (k & 1 && Math.abs(this.dodge) > 0.1 ? 0.4 : 0.1) /* rather on than back */) { best = r; to = a; } } free = Math.min(free, Math.max(0.45, this.room(b, this.dodge))); }
       this.dodge = go(this.dodge, to, 2.2); this.arm = go(this.arm, free, free < this.arm ? 10 : 1.2); const a = this.dodge, dx = e.x - b.p.x, dz = e.z - b.p.z; e.x = b.p.x + (dx * Math.cos(a) - dz * Math.sin(a)) * this.arm; e.z = b.p.z + (dx * Math.sin(a) + dz * Math.cos(a)) * this.arm; }
-    e.x += this.leash.x; e.z += this.leash.z;
     // never in her face: whoever turns wildly right at the eye goes round it
     { const dx = e.x - b.p.x, dz = e.z - b.p.z, l = Math.hypot(dx, dz), more = CLOSEST - l; if (more > 0) { e.x += (l > 0.05 ? dx / l : -cx) * more; e.z += (l > 0.05 ? dz / l : -cz) * more; } }
-    const rise = lerp(0.8, 0.34, this.wave) * (this.at.y - lerp(0, 1.4, this.wave)); this.dipV += (-this.dip * 90 - this.dipV * 14) * dt; this.dip += this.dipV * dt; let y = up + rise * (1 - 0.4 * this.tube) + this.dip + this.leash.y;
+    const rise = lerp(0.8, 0.34, this.wave) * (this.at.y - lerp(0, 1.4, this.wave)); this.dipV += (-this.dip * 90 - this.dipV * 14) * dt; this.dip += this.dipV * dt; let y = up + rise * (1 - 0.4 * this.tube) + this.dip;
     // over the water, not in it: also over what will be here in a moment
-    const sunk = b.mode === 'under' && b.under < 1.5 ? 1 : 0; let need = Math.max(this.water(sea, e.x, e.z), this.water(sea, e.x + b.v.x * 0.3, e.z + b.v.z * 0.3 + CELERITY * 0.3) - 0.2, this.water(sea, e.x + b.v.x * 0.6, e.z + b.v.z * 0.6 + CELERITY * 0.6) - 0.6) + 0.75 - y;
+    const sunk = b.mode === 'under' && b.under < 1.5 ? 1 : 0; const on = 0.3 * (1 - this.tube) /* under the roof that place may lie behind the wall */, dx = b.v.x * on, dz = (b.v.z + CELERITY) * on; let need = Math.max(this.water(sea, e.x, e.z), this.water(sea, e.x + dx, e.z + dz) - 0.2, this.water(sea, e.x + 2 * dx, e.z + 2 * dz) - 0.6) + 0.75 - y;
     // and over whatever water stands between them, never through it: white water, the back of a wave that has passed. Under a roof it looks out by the mouth
     const top = b.r > 1 && e.y > sea.heightAt(e.x, e.z) - 0.2 /* both are up on the crest or behind it: the lip counts */, open = (1 - smooth(0.05, 0.4, b.cover)) * (top ? 1 : (1 - this.tube) * (1 - this.hold)) /* on the face it steps out before the wave instead: higher up is the lip */ * (1 - this.title) * (1 - this.under) * (1 - b.sitting) /* who sits lets the swell pass */; if (open > 0.01 && b.mode !== 'under') { const h = b.p.y + V.chest * (1 - 0.3 * b.low); let over = 0; for (const t of V.look) over = Math.max(over, ((top ? sea.heightAt(lerp(e.x, b.p.x, t), lerp(e.z, b.p.z, t)) : this.water(sea, lerp(e.x, b.p.x, t), lerp(e.z, b.p.z, t))) - h * t) / (1 - t) + V.clear - y); this.wall = go(this.wall, (over * open) / Math.sqrt(b.big) / this.arm, 6); need = Math.max(need, Math.min(over, V.most * Math.sqrt(b.big)) * open); } else this.wall = 0;
     this.lift = go(this.lift, Math.max(0, need) * (1 - this.under), need > this.lift ? 11 : 1.6); y += this.lift; this.under = go(this.under, sunk, sunk ? 7 : 4); if (!sunk && this.under < W.gone) this.under = 0; y = lerp(y, Math.min(y, b.p.y - 0.4), this.under); e.y = now ? y : damp(e.y, y, 10, dt); if (this.under < 0.1) e.y = Math.max(e.y, Math.min(this.water(sea, e.x, e.z) + 0.3, e.y + (now ? 99 : 14 * dt))); // rather a wet picture for a moment than a leap
-    this.fov = clamp(fov + (this.calm ? 0 : 2.5 * smooth(10, 16, b.speed) * (1 - this.tube)), 24, 82); this.keep(dt, b, this.way + this.dodge + yaw * RAD * sway, pitch * RAD, now);
+    this.high = e.y; this.clear(dt, b, sea, now); e.x += this.leash.x; e.y += this.leash.y; e.z += this.leash.z;
+    this.fov = clamp(fov + (this.calm ? 0 : 2.5 * smooth(10, 16, b.speed) * (1 - this.tube)), 24, 82); this.keep(dt, b, this.way + this.dodge + yaw * RAD * sway + this.round * (this.calm ? 1 : upright) /* a narrow picture, and the slow one of the calm lens, have no room for that: they turn along */, pitch * RAD, now);
+  }
+  /** The height of the eye before all that follows. */ private high = 3;
+  /** What a breaking wave does to its place. 0..1 how much it keeps to the side her hat is on, and which side that is; 0..1 the wave stands between her and the place the eye would have without all this; 0..1 how far the curl has left her behind in the tube; how much of its arm it has. */ private aside = 0; private readonly up: Vec3 = { x: 0, y: 1, z: 0 }; private cut = 0; private deep = 0; private free = 1;
+  /** Metres all this has moved it, and radians round her. */ private readonly mend: Vec3 = { x: 0, y: 0, z: 0 }; private round = 0; private readonly sight = new Sight();
+  /** The last word on a breaking wave: whatever the wall does under her board, the eye is on the side her hat is on; and where wall, lip or white water cut her off it comes nearer on the straight way to her. */
+  private clear(dt: number, b: Board, sea: Sea, now: boolean): void {
+    const { eye: e, mend: m, sight, up: n } = this, { x: x0, y: y0, z: z0 } = e, st = b.o.st, on = b.mode !== 'under' && this.title < 0.5 && st.amp > 0.3 && st.phase > 0.8 && b.r > -20 && b.r < 14, own = on && b.mode === 'ride', go = (from: number, to: number, rate: number): number => (now ? to : damp(from, to, rate, dt));
+    const h = 1.5 - 0.5 * b.low, l = Math.hypot(b.up.x, b.up.y + 1, b.up.z) || 1, ux = (b.up.x / l) * h, uy = ((b.up.y + 1) / l) * h, uz = (b.up.z / l) * h /* from her soles to her hat */, cx = b.p.x + ux * 0.8, cy = b.p.y + uy * 0.8, cz = b.p.z + uz * 0.8;
+    const seen = (): number => { let free = 2; sight.look(sea, b.line, b.p.x, e.x); for (let at = 0.7 /* chest */; at < 1.1; at += 0.3 /* hat */) { const f = sight.free(b.p.x + ux * at, b.p.y + uy * at, b.p.z + uz * at, e.x, e.y, e.z, Q.skip); if (f >= 0) free = Math.min(free, f); } return free; };
+    n.x = go(n.x, own ? b.up.x : 0, 8); n.y = go(n.y, own ? b.up.y : 1, 8); n.z = go(n.z, own ? b.up.z : 0, 8); this.aside = go(this.aside, own ? smooth(0.9, 0.6, n.y) : 0, own ? 5 : 2.5); this.deep = go(this.deep, own ? smooth(Q.deep[0]!, Q.deep[1]!, st.near) * smooth(0.05, 0.4, b.cover) : 0, 6);
+    let free = on ? seen() : 1; this.cut = go(this.cut, free < 1 ? 1 : 0, free < 1 ? 14 : 2.5); const much = Math.max(this.aside * this.cut, this.deep), ny = lerp(n.y, Math.min(n.y, 0), this.deep) /* where the tube closes the lip comes down from above */, a = Math.hypot(n.x, ny, n.z);
+    if (much > 0.01 && a > 0.05) { swing(e, cx, cy, cz, n.x / a, ny / a, n.z / a, lerp(Q.aside, Q.shut, this.deep), much); if (on) free = seen(); }
+    const long = Math.hypot(e.x - cx, e.y - cy, e.z - cz) || 1; if (free > 1) free = this.free; /* the water has closed over her: nothing to be gained */ else if (free < 1) free -= Q.short / long;
+    this.free = go(this.free, Math.max(free, Math.min(1, Q.least / long)), free < this.free ? Q.in : Q.out);
+    // it goes there quickly, but never leaps
+    const dx = lerp(cx, e.x, this.free) - x0 - m.x, dy = lerp(cy, e.y, this.free) - y0 - m.y, dz = lerp(cz, e.z, this.free) - z0 - m.z, k = now ? 1 : Math.min(1 - Math.exp(-Q.in * dt), (Q.fast * dt) / (Math.hypot(dx, dy, dz) || 1)); m.x += dx * k; m.y += dy * k; m.z += dz * k; e.x = x0 + m.x; e.y = y0 + m.y; e.z = z0 + m.z;
+    this.round = Math.hypot(m.x, m.z) > 0.01 ? clamp(wrapAngle(Math.atan2(e.z - cz, e.x - cx) - Math.atan2(z0 - cz, x0 - cx)), -1.2, 1.2) : 0;
   }
   /** How much of the way from her to the eye is free of land when the eye goes `a` radians round her, 0..1: here, and where she will be in a moment. */
   private room(b: Board, a: number): number { const { eye: e, land } = this, dx = e.x - b.p.x, dz = e.z - b.p.z, c = Math.cos(a), s = Math.sin(a), h = b.p.y + V.chest; let free = 1; for (const soon of V.soon) for (let i = 1; i <= 6; i++) { const t = i / 6; if (land!(b.p.x + b.v.x * soon + (dx * c - dz * s) * t, b.p.z + b.v.z * soon + (dx * s + dz * c) * t) > lerp(h, Math.max(e.y, b.p.y + 2), t) - V.rock) { free = Math.min(free, (i - 1) / 6); break; } } return free; }
@@ -94,7 +120,7 @@ export class Lens {
   private keep(dt: number, b: Board, yaw: number, pitch: number, now: boolean): void {
     const e = this.eye, { nose } = b, half = Math.tan((this.fov * RAD) / 2), wide = half * this.aspect, dx = b.p.x - e.x, dz = b.p.z - e.z, dist = Math.max(0.5, Math.hypot(dx, dz)), calm = this.calm, quick = (calm ? B.panCalm : B.pan) * RAD * dt, slow = (calm ? B.nodCalm : B.nod) * RAD * dt, soon = b.v.y * B.ahead, follow = (from: number, to: number, rate: number): number => (now ? to : damp(from, to, rate, dt));
     // across: her body well inside, and both ends of her board
-    const ax = wrapAngle(Math.atan2(dz, dx) - yaw), put = ax - hem(ax, Math.atan(wide * B.side), 0.9), end = (k: number): number => wrapAngle(Math.atan2(dz + k * nose.z, dx + k * nose.x) - yaw) - put, a = end(B.board), c = end(-B.board), rim = Math.atan(wide * B.rim), right = Math.max(0, Math.max(a, c) - rim), left = Math.min(0, Math.min(a, c) + rim);
+    const ax = wrapAngle(Math.atan2(dz, dx) - yaw), put = ax - hem(ax, Math.atan(wide * lerp(B.side, B.sideAir, this.air * smooth(1.05, 0.72, this.aspect))), 0.9), end = (k: number): number => wrapAngle(Math.atan2(dz + k * nose.z, dx + k * nose.x) - yaw) - put, a = end(B.board), c = end(-B.board), rim = Math.atan(wide * B.rim), right = Math.max(0, Math.max(a, c) - rim), left = Math.min(0, Math.min(a, c) + rim);
     this.rim = follow(this.rim, right && left ? (Math.max(a, c) + Math.min(a, c)) / 2 : right + left, 5); this.fix.x = follow(this.fix.x, put, B.follow); const wantX = yaw + this.fix.x + this.rim; this.yaw = now ? wantX : this.seen.x + clamp(wrapAngle(wantX - this.seen.x), -quick, quick); this.seen.x = this.yaw;
     // up and down: her chest between two lines, her hat under the upper edge, the nearer end of her board over the lower one; also where she will be in a moment
     const near = nose.x * dx + nose.z * dz > 0 ? -1 : 1, deep = Math.max(1, (dx + near * nose.x) * Math.cos(this.yaw) + (dz + near * nose.z) * Math.sin(this.yaw)), chest = Math.atan2(b.p.y + 0.8 + Math.max(0, soon) - e.y, dist) - pitch, low = Math.atan2(b.p.y + 0.8 + Math.min(0, soon) - e.y, dist) - pitch, foot = Math.atan2(b.p.y + near * nose.y - 0.1 + Math.min(0, soon) - e.y, deep) - pitch;
@@ -102,12 +128,12 @@ export class Lens {
     // the rest is the leash
     const L = this.leash, loose = Math.exp(-B.loose * dt); L.x *= loose; L.y *= loose; L.z *= loose; if (now) { L.x = L.y = L.z = 0; return; } if (this.title > 0.5 || this.under > 0.1) return;
     const cx = Math.cos(this.yaw), cz = Math.sin(this.yaw), straight = dx * cx + dz * cz, back = Math.max(0, B.near - straight) /* never over her head */, ahead = straight + back, beside = dz * cx - dx * cz, edge = Math.max(0.2, ahead * wide * B.hard - B.wide), pull = beside - clamp(beside, -edge, edge); const mx = -cz * pull - cx * back, mz = cx * pull - cz * back; L.x += mx; L.z += mz; e.x += mx; e.z += mz;
-    const top = b.p.y + 1.5 - e.y - ahead * Math.tan(this.pitch + Math.atan(half * B.hard)), bottom = b.p.y - 0.1 - e.y - ahead * Math.tan(this.pitch - Math.atan(half * B.hard)), lift = top > 0 ? top : Math.min(0, bottom); L.y += lift; e.y += lift;
+    const top = b.p.y + 1.75 /* the top of her hat */ - e.y - ahead * Math.tan(Math.min(STEEP, this.pitch + Math.atan(half * B.hard))), bottom = b.p.y + Math.min(-0.1, 1.6 * b.up.y) /* head down under the roof */ - e.y - ahead * Math.tan(Math.max(-STEEP, this.pitch - Math.atan(half * B.hard))), lift = top > 0 ? top : Math.min(0, bottom); L.y += lift; e.y += lift;
   }
   /** Turns the picture. On a wave it looks along the wave, the way she runs on it; as the wave lets go it comes round to where her nose points, the short way. */
   private face(dt: number, b: Board, snap: boolean): void {
     const { st, sh } = b.o, title = this.mode === 'title', way = b.mode === 'air' ? b.v : b.nose /* a turn in the air is hers alone */, heading = Math.atan2(way.z, way.x), line = title ? 0 : Math.atan2(-sh.sx, sh.sz), H = C.hold;
-    if (title) this.hold = this.wave > 0.5 ? 1 : 0; else if (b.mode === 'ride') this.hold = smooth(H.amp[0]!, H.amp[1]!, st.amp) * smooth(H.near[0]!, H.near[1]!, st.near) * smooth(H.over[0]!, H.over[1]!, b.r) * smooth(H.foot[0]!, H.foot[1]!, b.r) * smooth(H.foam[0]!, H.foam[1]!, b.foam); else if (b.mode === 'under' || this.lost > 2) this.hold = 0; // a leap off the lip comes back to the wave
+    if (title) this.hold = this.wave > 0.5 ? 1 : 0; else if (b.mode === 'ride') this.hold = smooth(H.amp[0]!, H.amp[1]!, st.amp) * smooth(H.near[0]!, H.near[1]!, st.near) * smooth(H.over[0]!, H.over[1]!, b.r) * smooth(H.foot[0]!, H.foot[1]!, b.r) * Math.max(smooth(H.foam[0]!, H.foam[1]!, b.foam), smooth(1.4, 2, b.big)); else if (b.mode === 'under' || this.lost > 2) this.hold = 0; // a leap off the lip comes back to the wave
     // the wave may turn to its other end, and she may turn back for a moment: the picture changes sides only when she really goes there
     const goes = Math.cos(heading - line), to = Math.abs(goes) > 0.25 ? Math.sign(goes) : 0; if (title) this.side = b.side; else if (this.hold < 0.02 && b.mode === 'ride') { this.side = 0; this.against = 0; } else if (!this.side) this.side = to || b.side; else { this.against = to && to !== this.side ? this.against + dt : 0; if (this.against > (to === b.side ? C.after : C.wrong)) { this.side = to; this.against = 0; } }
     const along = line + (this.side >= 0 ? 0 : Math.PI) + (title ? TITLE_WAY * RAD * (this.side >= 0 ? 1 : -1) : 0); /* on the title the picture stands still, so that the sun stays in its letter */ let e = this.bend + wrapAngle(along - heading - this.bend); if (Math.abs(e) > 3.9) e -= Math.sign(e) * TAU; this.bend = e; const want = heading + e * this.hold;
@@ -120,7 +146,7 @@ export class Lens {
   /** The water below (x, z); the lip over the eye does not count. */
   private water(sea: Sea, x: number, z: number): number { const o = this.o, h = sea.heightAt(x, z, o), st = o.st; if (st.hollow > 0.25 && st.phase > 1.35 && st.phase < 4.75 && st.amp > 0.4 && o.r > (st.phase < 1.5 ? 6 : -1) && z < o.sh.c + 1.5) return o.big > 1.1 ? this.floor(sea, x, z, h) : Math.min(h, 0.4); return h; }
   /** Under a giant's roof: the wall climbs high beside the eye, so the water below is looked up, from the beach side. */
-  private floor(sea: Sea, x: number, z: number, roof: number): number { const { o, spare: q } = this, k = o.line; let pz = NaN, py = 0; for (let i = 0; i <= 26; i++) { sea.at(x, k, sea.sOf(-16 + i * 0.7, o.st, o.sh), q); if (q.p.z >= z && !Number.isNaN(pz)) return lerp(py, q.p.y, (z - pz) / (q.p.z - pz || 1)); pz = q.p.z; py = q.p.y; } return Math.min(roof, py); }
+  private floor(sea: Sea, x: number, z: number, roof: number): number { const { o, spare: q } = this, k = o.line; let pz = NaN, py = 0; for (let i = 0; i <= 26; i++) { sea.at(x, k, sea.sOf(-16 + i * 0.7, o.st, o.sh), q); if (q.p.z >= z && !Number.isNaN(pz)) return lerp(py, q.p.y, clamp01((z - pz) / (q.p.z - pz || 1))); if (q.p.y - py > 1.2 * (q.p.z - pz)) return py; pz = q.p.z; py = q.p.y; } return Math.min(roof, py); }
   private readonly spare = spot();
   private readonly o = spot();
   /** A point well ahead in the middle of the picture. */

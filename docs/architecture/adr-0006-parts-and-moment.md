@@ -36,6 +36,7 @@ The old game had grown into one file that knew everything.
 
 ## Decision
 `Moment` (`src/game/moment.ts`) carries the board, sea, light, clock, lens, stage and settings, plus the few things parts may write; `architecture.md` lists them. One exception: from the last metres to the sand until she steers again, the beach owns board, lens and sleep (`board.deaf`, `game.asleep`, `lens.held`). The order of parts is fixed in one list.
+What two parts draw alike (the colour of sand, the trunk on the beach) stands below both, in `src/gfx`.
 
 ## Alternatives Considered
 - Event bus only: state gets lost between events.

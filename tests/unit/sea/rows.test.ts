@@ -43,8 +43,8 @@ describe('the sums of the sea', () => {
   });
   test('the drawn sheet holds the same numbers', () => {
     const off = new Off(), d = { cols: 65, rows: 4, flatFront: 2, flatBack: 2, lines: 5, crowd: 5.3 }; for (const { name, sea, x, z } of all) for (const thin of [false, true]) {
-      const sheet = new Sheet(d), ks = linesAround(sea, x, z, 5); sheet.thin = thin; sheet.fill(sea, ks, x, 0, 0); const data = sheet.state.image.data as Float32Array, wide = d.cols * 4;
-      ks.forEach((k, l) => { for (let c = 0; c < d.cols; c += thin ? 2 : 1) { const at = x + (sheet as unknown as { warp: Float32Array }).warp[c]!, sh = plainShape(sea, at, k), st = plainState(sea, SEED, at, k, sh.c); [[at, sh.c, sh.b, sh.a], [st.amp, st.phase, st.hollow, st.base], [sh.sx, sh.sz, st.d, st.side]].forEach((four, r) => four.forEach((v, i) => off.same(`${name}, line ${k}, column ${c}, ${r}.${i}`, data[(l * 3 + r) * wide + c * 4 + i]!, Math.fround(v)))); } });
+      const sheet = new Sheet(d), one = new Row(1) /* the light has its own way to the curl: tests/unit/sea/shine.test.ts */, ks = linesAround(sea, x, z, 5); sheet.thin = thin; sheet.fill(sea, ks, x, 0, 0); const data = sheet.state.image.data as Float32Array, wide = d.cols * 4;
+      ks.forEach((k, l) => { for (let c = 0; c < d.cols; c += thin ? 2 : 1) { const at = x + (sheet as unknown as { warp: Float32Array }).warp[c]!, sh = plainShape(sea, at, k), st = plainState(sea, SEED, at, k, sh.c); one.x[0] = at; sea.place(one); sea.row(one, k); [[at, sh.c, sh.b, sh.a], [st.amp, st.phase, st.hollow, st.base], [sh.sx, sh.sz, one.shine[0]!, one.turn[0]!]].forEach((four, r) => four.forEach((v, i) => off.same(`${name}, line ${k}, column ${c}, ${r}.${i}`, data[(l * 3 + r) * wide + c * 4 + i]!, Math.fround(v)))); } });
     }
     expect(off.first).toBe(''); expect(off.seen).toBeGreaterThan(10000);
   });

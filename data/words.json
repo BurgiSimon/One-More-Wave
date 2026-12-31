@@ -4,7 +4,7 @@
     "lean": { "words": "Turn toward the wave to climb, away to drop.", "hand": "lean" },
     "low": { "words": "Get low at the bottom, stand up into the turn.", "hand": "low" },
     "tube": { "words": "It is about to throw. Stay low, stay close.", "hand": "tube" },
-    "fall": { "words": "Nothing lost. Watch for the hat." },
+    "fall": { "words": "Nothing lost. The sea brings you back, hat first." },
     "sand": { "words": "See the fire? Ride onto the sand when you are done for today.", "day": "See the smoke? Ride onto the sand when you are done for today." },
     "glide": { "words": "No wave? Get low, stand up, and again. She runs.", "hand": "low" },
     "sun": { "words": "The sun stands still now. It only moves while a wave carries you.", "night": "The night stands still now. It only moves on while a wave carries you.", "see": "See the sun? It only moves while a wave carries you.", "seeNight": "See the moon? It only moves while a wave carries you." },
@@ -14,28 +14,29 @@
     "spin": { "words": "Next time you fly, lean to turn. Stay low to hold the board." },
     "home": { "words": "The sun is down. Done for today? A fire waits {where}." },
     "near": { "words": "{turn}" },
+    "wake": { "words": "Here comes a wave. Get low, stand up, and it carries you.", "hand": "low" },
     "menu": { "words": "Need a moment?", "hand": "menu" }
   },
-  "nearTurn": { "ahead": "Straight ahead. The next one comes toward you.", "behind": "Turn round. The next one comes from behind you.", "left": "Turn left. The next one comes from there.", "right": "Turn right. The next one comes from there." },
+  "nearTurn": { "behind": "Turn round. The next one comes from behind you.", "left": "Turn left. The next one comes from there.", "right": "Turn right. The next one comes from there." },
   "nearWhere": { "ahead": "ahead of you", "behind": "behind you", "left": "to your left", "right": "to your right" },
-  "hintTime": { "base": 2, "word": 0.45, "least": 5, "most": 9, "learned": 1.5, "quiet": 20, "hush": 4, "stand": 5, "again": 45, "times": 3, "over": 1, "steady": 0.5, "glance": 0.8, "glanceWord": 0.25 },
+  "hintTime": { "base": 2, "word": 0.45, "least": 5, "most": 9, "learned": 1.5, "quiet": 20, "hush": 4, "stand": 5, "again": 45, "times": 3, "over": 1, "off": 0.3, "steady": 0.5, "glance": 0.8, "glanceWord": 0.25 },
   "hintWhen": {
     "leanAfter": 1.5, "leanFrom": 3, "leanTo": 40, "leanHeight": 1.5, "lowThird": 0.333, "lowLoad": 1.4, "lowDug": 0.3,
-    "tubeFrom": 2, "tubeTo": 14, "tubeHollow": 0.6, "tubeIn": 3, "tubeStay": 1,
+    "tubeFrom": 2, "tubeTo": 14, "tubeHollow": 0.6, "tubeIn": 3, "tubeStay": 1, "tubeBack": 3,
     "fallAfter": 0.5, "fallUntil": 2.4, "sunAfter": 4, "paleAfter": 10, "paleFar": 300, "clearSun": 3, "paleSun": 15,
     "glideOpen": 5, "glideAfter": 8, "glideSlow": 10, "glideFast": 11, "glideStay": 3, "glidePushes": 2, "ripNear": 90, "ripCarried": 40,
-    "flyRide": 4, "flyFirst": 12, "lentFor": 0.5, "flyStay": 0.5, "spinAfter": 1, "spinGrab": 0.3,
-    "sandRides": 1, "sandFar": 250, "sandFaces": 0.25, "sandDay": 6, "sandHere": 70, "homeSun": -1, "menuAfter": 4,
-    "nearAfter": 5, "nearIn": 12, "nearLost": 30, "nearFar": 45, "nearOff": 60, "nearAgain": 18, "nearOften": 3, "nearRest": 60, "nearKnown": 12, "nearLater": 12, "nearSat": 12, "nearLook": 0.5, "rideCounts": 3
+    "flyRide": 4, "flyFirst": 12, "lentFor": 0.5, "flyStay": 0.5, "spinAfter": 1, "spinUntil": 4, "spinGrab": 0.3,
+    "sandRides": 1, "sandFar": 250, "sandFaces": 0.25, "sandDay": 6, "sandHere": 70, "homeSun": -1, "homeNear": 400, "homeNose": 30, "menuAfter": 4,
+    "nearAfter": 5, "nearIn": 12, "nearLost": 30, "nearFar": 45, "nearOff": 60, "nearAgain": 18, "nearOften": 3, "nearRest": 60, "nearKnown": 12, "nearLater": 12, "nearLook": 0.5, "wakeSat": 4, "wakeFrom": 4.5, "wakeTo": 10, "wakeAgain": 30, "wakeTimes": 2, "rideCounts": 3
   },
   "place": { "after": 2, "near": 220, "tall": 9, "sky": 0.07, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25, "steady": 0.6, "lost": 0.3, "look": 0.25 },
-  "seat": { "wide": 0.9, "right": 0.55 },
+  "seat": { "wide": 0.9, "right": 0.51 },
   "caption": {
-    "stay": 3, "again": 6, "patience": 2, "ahead": 35, "behind": 145,
+    "stay": 3, "again": 6, "waveAgain": 20, "patience": 2, "ahead": 35, "behind": 145,
     "where": { "ahead": "ahead", "behind": "behind you", "left": "to the left", "right": "to the right" },
     "words": { "lip": "The lip is throwing", "wave": "A wave breaks", "bell": "Bell", "whale": "Whale", "dolphin": "Dolphins", "gull": "Birds", "fire": "A fire" },
     "far": { "wave": 150, "bell": 220, "whale": 500, "dolphin": 150, "gull": 160, "fire": 120 },
     "lipIn": 1.2
   },
-  "shade": { "times": 4, "grey": 112, "ink": 33, "least": 0.12, "most": 0.65, "wide": 0.35, "ease": 0.3, "paperUnder": 0.27, "inkOver": 0.15 }
+  "shade": { "times": 4, "grey": 112, "ink": 33, "least": 0.12, "most": 0.65, "wide": 0.35, "ease": 0.3, "paperUnder": 0.27, "inkOver": 0.15, "litFrom": 0.25 }
 }
