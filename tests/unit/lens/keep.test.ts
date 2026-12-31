@@ -37,7 +37,7 @@ describe.each([['lying', LYING], ['upright', UPRIGHT]] as const)('screen %s', (_
     let lost = 0, cut = 0, hidden = 0, longest = 0; for (const seed of [8, 9]) {
       const g = new Game(SEA, seed), { board: b, lens: l, world: w } = g, reef = SEA.reefs[(7 * (seed - 7) + 7) % SEA.reefs.length]!, hands = clumsy(g, 700 + seed); l.aspect = aspect; g.flow.go('play'); g.ghostly = false; g.startOnWave(reef.x, reef.z, 300 + 13 * (seed - 7)); let run = 0;
       for (let i = 0; i < 80 * 60; i++) { hands(); g.step(1 / 60); if (b.mode === 'under' || i < 5) continue; const h = herInPicture(l, b); if (h !== 'whole') cut++; if (h === 'lost') lost++; if (i % 3) continue; run = b.cover < 0.05 && between(w.sea, l, b) > 0.3 ? run + 0.05 : 0; hidden += run ? 0.05 : 0; longest = Math.max(longest, run); }
-    } expect(lost).toBe(0); expect(cut).toBeLessThan(30); expect(longest).toBeLessThan(0.3); expect(hidden).toBeLessThan(1);
+    } expect(lost).toBe(0); expect(cut).toBeLessThan(30); expect(longest).toBeLessThan(0.5) /* what players noticed was half a second and more */; expect(hidden).toBeLessThan(1);
   }, LONG);
   test('off a cliff the eye stays before the rock, and sees her', () => {
     const g = new Game(SEA, 7), { board: b } = g; g.flow.go('play'); g.ghostly = false; g.start(1000, 2200, Math.PI / 2); const l = new Lens(), wall = b.p.z - 4; l.aspect = aspect; l.land = (_x, z) => (z < wall ? 40 : -20);
