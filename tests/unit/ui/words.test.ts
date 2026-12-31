@@ -4,7 +4,7 @@ import { keepIn } from '../../../src/core/store.ts';
 import { Game } from '../../../src/game/game.ts';
 import type { Moment } from '../../../src/game/moment.ts';
 import { hushed, inPicture, roomFor, throwsSoon, whereIs, Witness } from '../../../src/ui/hints.ts';
-import { behind, COLS, contrast, INK, luminance, PAPER, ROWS, shaded, shadeFor, stands, toneFor } from '../../../src/ui/shade.ts';
+import { behind, COLS, contrast, INK, litFor, luminance, PAPER, ROWS, shaded, shadeFor, stands, toneFor, toneThen, type Tone } from '../../../src/ui/shade.ts';
 import { Captions, farFrom, PlaceNames, type Shown } from '../../../src/ui/words.ts';
 import { SEA } from '../../../src/world/layout.ts';
 
@@ -16,6 +16,9 @@ describe('shade: every word has its contrast', () => {
   test('never more shade than needed: the numbers of the design', () => { expect(shadeFor(255)).toBeCloseTo(0.64, 2); expect(shadeFor(20)).toBe(0.12); expect(shadeFor(112)).toBe(0.12); expect(shadeFor(190)).toBeCloseTo(0.5, 2); });
   test('names of places: 3 to 1, whatever lies behind', () => {
     for (let a = 0; a <= 255; a += 5) for (let b = a; b <= 255; b += 5) { const tone = toneFor({ dark: grey(a), light: grey(b), p95: b }); if (tone === 'shade') { expect(contrast(PAPER, grey(shaded(b, shadeFor(b))))).toBeGreaterThanOrEqual(3); continue; } const own = tone === 'ink' ? INK : PAPER; expect(Math.min(contrast(own, grey(a)), contrast(own, grey(b)))).toBeGreaterThanOrEqual(3); }
+  });
+  test('no name turns from dark to light while it is read: paper gets a shade, ink a light around it that is whole where ink alone is lost, and none under a clear sky', () => {
+    for (let a = 0; a <= 255; a += 5) for (let b = a; b <= 255; b += 5) { const sky = { dark: grey(a), light: grey(b), p95: b }; for (const was of ['ink', 'paper', 'shade'] as Tone[]) expect(toneThen(was, sky) === 'ink').toBe(was === 'ink'); if (!stands('ink', sky)) expect(litFor(sky)).toBe(1); if (sky.dark >= 0.25) expect(litFor(sky)).toBe(0); if (!stands('paper', sky)) expect(toneThen('paper', sky)).toBe('shade'); }
   });
   test('ink or paper that no longer stands out from the sky is found out: at exactly 3 to 1', () => { for (let g = 0; g <= 255; g++) { const b = { dark: grey(g), light: grey(g), p95: g }; for (const [tone, own] of [['ink', INK], ['paper', PAPER]] as const) if (stands(tone, b)) expect(contrast(own, grey(g))).toBeGreaterThanOrEqual(2.99); expect(stands(toneFor(b), b)).toBe(true); } expect(stands('ink', { dark: 0.03, light: 0.05, p95: 60 })).toBe(false); expect(stands('shade', { dark: 0, light: 1, p95: 255 })).toBe(true); });
   test('a box is read from the right rows: the copy begins at the bottom', () => {

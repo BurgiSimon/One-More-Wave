@@ -38,5 +38,5 @@
     "far": { "wave": 150, "bell": 220, "whale": 500, "dolphin": 150, "gull": 160, "fire": 120 },
     "lipIn": 1.2
   },
-  "shade": { "times": 4, "grey": 112, "ink": 33, "least": 0.12, "most": 0.65, "wide": 0.35, "ease": 0.3, "paperUnder": 0.27, "inkOver": 0.15 }
+  "shade": { "times": 4, "grey": 112, "ink": 33, "least": 0.12, "most": 0.65, "wide": 0.35, "ease": 0.3, "paperUnder": 0.27, "inkOver": 0.15, "litFrom": 0.25 }
 }

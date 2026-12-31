@@ -11,7 +11,7 @@ import { shortest } from '../sea/field.ts';
 import type { Named } from '../world/layout.ts';
 import type { World } from '../world/world.ts';
 import { Hints, hushed, inPicture, roomFor, throwsSoon, whereIs, Witness, type HandId, type HintId } from './hints.ts';
-import { shadeFor, stands, toneFor, type Behind, type Tone } from './shade.ts';
+import { litFor, shadeFor, toneFor, toneThen, type Behind, type Tone } from './shade.ts';
 import './words.css';
 
 const P = data.place, C = data.caption;
@@ -122,8 +122,8 @@ export class Words implements Part {
     const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !hushed(w) && !m.clock.pulled && w.mode === 'ride', this.size) : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
     if (n) {
       const { size } = this, el = this.place.el; if (fresh) { const b = el.getBoundingClientRect(); size.w = b.width / innerWidth; size.h = b.height / innerHeight; size.markW = MARK / innerWidth; size.markH = MARK / innerHeight; this.look = 0; }
-      // the sky behind it moves on: words that no longer stand out from it get their shade
-      if ((this.look -= dt) <= 0) { this.look = P.look; const b = bright(n.x - size.w / 2, n.y - size.h / 2, size.w, size.h); if (fresh) el.dataset.tone = toneFor(b); else if (!stands(el.dataset.tone as Tone, b)) el.dataset.tone = 'shade'; }
+      // the sky behind it moves on: paper that no longer stands out from it gets a shade, ink a little light around it
+      if ((this.look -= dt) <= 0) { this.look = P.look; const b = bright(n.x - size.w / 2, n.y - size.h / 2, size.w, size.h); el.dataset.tone = fresh ? toneFor(b) : toneThen(el.dataset.tone as Tone, b); el.style.setProperty('--lit', litFor(b).toFixed(2)); }
       el.style.translate = `calc(${(n.x * 100).toFixed(2)}vw - 50%) calc(${(n.y * 100).toFixed(2)}vh - 50%)`; if (el.dataset.tone === 'shade') this.shadeFor(this.place, dt, fresh); else this.place.under(0, dt, true);
     }
     const c = s.captions && (w.playing || m.flow.stage === 'watch') ? this.captions.step(m) : ''; this.caption.say(c || null, '', dt); if (c) this.shadeFor(this.caption, dt);

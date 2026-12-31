@@ -42,7 +42,7 @@
 .oversea .name { position: absolute; left: 0; top: 0; max-width: min(60vw, 12em); font: 400 calc(2 * var(--u)) / 1.08 'Young Serif', Georgia, serif; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity 1.2s ease-in; will-change: translate; }
 .oversea .name { color: var(--paper); }
 .oversea .name[data-open] { opacity: 1; transition: opacity .8s var(--ease), color .3s; }
-.oversea .name[data-tone='ink'] { color: var(--ink); } .oversea .name[data-tone='ink'] p { text-shadow: none; }
+.oversea .name[data-tone='ink'] { color: var(--ink); } .oversea .name[data-tone='ink'] p { --glow: rgb(255 246 230 / var(--lit, 0)); text-shadow: 0 0 .1em var(--glow), 0 0 .1em var(--glow), 0 0 .25em var(--glow); transition: text-shadow .3s; }
 
 /* what was heard: in the lower corner across from the hint, with a hint at the top under it */
 .oversea .caption { position: absolute; left: calc(var(--left) + .6 * var(--u)); bottom: calc(var(--bottom) + 16px + .3 * var(--u)); white-space: nowrap; opacity: 0; transition: opacity .6s ease-in; }
