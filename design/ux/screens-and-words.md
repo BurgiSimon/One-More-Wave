@@ -84,7 +84,7 @@ Changed keys show their new names. When two hints want to speak, the upper row d
 
 - **A hint ends with its moment.** When what it speaks of has been over for 1 s it goes, but never before it could be read: 0.8 s + 0.25 s a word. What it points at (**sand**, **pale**, **rip**) must have been in the picture for 0.5 s before it begins.
 - **What has become untrue goes at once.** *Gone* in the table: after 0.3 s, as soon as its first sentence could be read ("Turn left": 1.3 s). A way to turn that is no longer the way is worse than silence. On a beach, in the print and in "Just watch" whatever stood is over; it does not come back with "One more wave".
-- **tube** and **sand** are of use only in their moment. They wait neither for the quiet nor for the name of a place, and replace another hint once that one has stood 5 s; the replaced hint does not count as shown. So nobody passes a fire in silence who has not been on a beach yet.
+- **tube**, **sand** and **spin** are of use only in their moment. They wait neither for the quiet nor for the name of a place, and replace another hint once that one has stood 5 s; the replaced hint does not count as shown. So nobody passes a fire in silence who has not been on a beach yet.
 - **home** says it once more, as the sun goes down: the way to the nearest fire.
 - **glide** is the first thing said on open water. **sun** and **pale** wait for it. **near** follows it, before **sun**: which way to face is what somebody new needs first (a stranger looks after the wave that has gone).
 - For 4 s after a wave lets go no hint begins but **fall**, and no place says its name; the next wave ends the silence.

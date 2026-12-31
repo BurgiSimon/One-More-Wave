@@ -137,6 +137,7 @@ describe('words that are true: they go as soon as they are not', () => {
   test('a word that stood at the landing is gone after the beach', () => { for (const [id, o] of [['sand', { rides: 1, beach: () => true }], ['near', near]] as [HintId, Partial<Seen>][]) { const h = only(id); play(h, 1, o); expect(h.voice?.id).toBe(id); expect(h.step(calm({ playing: false, away: true, sand: true }), hand)).toBeNull(); expect(h.step(calm(), hand)).toBeNull(); } });
   test('the tube is not promised to somebody whose wave has gone on', () => { const tube = { standing: true, throwing: () => true }; expect(after('tube', tube, { behind: true }, 3)).toBeLessThan(soon); expect(after('tube', tube, { covered: true, behind: true }, 3)).toBeGreaterThan(1); });
   test('the word about turning in the air belongs to the flight just over', () => { expect(play(only('spin'), 5, { riding: true, face: true, sinceFlight: W.spinUntil })).toEqual([]); expect(play(only('spin'), 1, { riding: true, face: true, sinceFlight: W.spinUntil - 1 }).length).toBe(1); });
+  test('and it does not wait for the quiet: three seconds later its moment is over', () => { const h = only('fly', 'spin'); play(h, 6, { riding: true, rides: 3, ride: 1 }); expect(h.voice?.id).toBe('fly'); expect(play(h, 2, { riding: true, face: true, sinceFlight: 2 }).some((v) => v.id === 'spin')).toBe(true); });
   test('nobody is comforted long after she stands again', () => { expect(after('fall', { sinceFall: 1, mode: 'under' }, {}, 3)).toBeLessThan(T.over + 3 * DT); });
 });
 

@@ -136,7 +136,7 @@ const TABLE: readonly (readonly [HintId, Row])[] = [
   ['pale', { when: (s, past) => free(s) && s.clear && s.without >= W.paleAfter && past.spoke('glide') && s.reef(), holds: (s) => free(s) && s.reef(), done: (s) => s.rides >= 2, points: true, early: true }],
   ['rip', { when: (s, past) => free(s) && s.clear && s.rides >= 1 && (past.learned('sun') || s.still) && s.rip(), holds: (s) => free(s) && s.rip(), done: (s) => s.carried >= W.ripCarried, points: true }],
   ['fly', { when: (s) => s.riding && s.rides >= W.flyRide - 1 && s.ride < W.flyFirst, holds: (s) => s.riding, done: (s) => s.inAir >= W.flyStay }],
-  ['spin', { when: (s) => s.face && s.riding && s.sinceFlight >= W.spinAfter && s.sinceFlight < W.spinUntil, holds: (s) => s.riding, done: (s) => s.spun >= Math.PI || s.held >= W.spinGrab }],
+  ['spin', { when: (s) => s.face && s.riding && s.sinceFlight >= W.spinAfter && s.sinceFlight < W.spinUntil, holds: (s) => s.riding, done: (s) => s.spun >= Math.PI || s.held >= W.spinGrab, soon: true }],
   ['home', { when: (s) => free(s) && s.rides >= W.sandRides && s.dark && !s.still, holds: (s, { where }) => free(s) && s.fire() === where, done: (s) => s.sand, once: true, quiet: T.hush, early: true }],
   ['menu', { when: (s) => free(s) && s.rides >= 2 && s.without >= W.menuAfter, holds: free, done: (s) => s.menu, once: true }],
 ];
