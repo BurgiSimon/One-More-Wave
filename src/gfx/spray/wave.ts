@@ -9,7 +9,7 @@
 // One look at the sea (`sea.at`) serves a whole tear of water, because it is dear.
 
 import type { Moment } from '../../game/moment.ts';
-import { clamp01, lerp, smooth } from '../../core/math.ts';
+import { clamp01, flat, lerp, smooth } from '../../core/math.ts';
 import { hash2, noise1 } from '../../core/rng.ts';
 import { CELERITY, phaseAt, spot, type Break, type Sea } from '../../sea/sea.ts';
 import { grown } from '../../sea/profile.ts';
@@ -41,7 +41,7 @@ export class WaveSpray {
     for (const b of sea.breaks) {
       if (!b.born && Math.max(b.powerL, b.powerR) < 0.3) continue;
       for (let side = 1; side >= -1; side -= 2) {
-        const right = side > 0, x = right ? b.xr : b.xl, z = sea.crestZ(b.line, x), power = (right ? b.powerR : b.powerL) * Math.min(1.1, b.size), g = Math.max(1, right ? b.sizeR : b.sizeL), away = Math.hypot(x - eye.x, z - eye.z) / Math.sqrt(g); if (power < 0.3 || away > end) continue; this.eye.by = (z - eye.z) * this.eye.az; this.eye.far = 5 * g;
+        const right = side > 0, x = right ? b.xr : b.xl, z = sea.crestZ(b.line, x), power = (right ? b.powerR : b.powerL) * Math.min(1.1, b.size), g = Math.max(1, right ? b.sizeR : b.sizeL), away = flat(x - eye.x, z - eye.z) / Math.sqrt(g); if (power < 0.3 || away > end) continue; this.eye.by = (z - eye.z) * this.eye.az; this.eye.far = 5 * g;
         let two = this.curls.get(b); if (!two) { two = { r: new Curl(this.t.in(S.spit.every)), l: new Curl(this.t.in(S.spit.every)) }; this.curls.set(b, two); }
         const c = right ? two.r : two.l, hers = b === she.o.st.brk && side === she.side; this.within = hers && she.cover > 0.1; if (out && hers) c.wait = 0; const hollow = right ? b.hollowR : b.hollowL, run = right ? b.vr : b.vl, fade = 1 - smooth(end * 0.75, end, away), coarse = smooth(S.reach.fine, S.reach.coarse, away);
         // a point break has one curl; the other end stays where it is and only crumbles

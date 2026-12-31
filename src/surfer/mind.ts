@@ -33,6 +33,10 @@ export class Mind {
   /** One pose alone, for the picture of a pose. */
   only(name: PoseName): void { this.pose.set(POSES[name]); }
 
+  /** Every pose as much as it is wanted, one laid over the other. (By itself, so that the engine writes the sums out: inside `update` every number would be put in a box.) */
+  private blend(dt: number): void {
+    const { want: w, much, goal } = this; goal.set(POSES.trim); for (const k of ORDER) { const v = (much[k] = damp(much[k], w[k], 3 / data.poses[k].in, dt)); if (v < 0.003) continue; const p = POSES[k]; for (let i = 0; i < goal.length; i++) goal[i]! += (p[i]! - goal[i]!) * v; }
+  }
   update(dt: number, b: Board, t: number, calm: boolean): void {
     const { want: w, much, goal } = this, st = b.o.st, es = b.o.es, n = b.up, f = b.nose; this.lip += dt; this.landed += dt; for (const k of ORDER) w[k] = 0;
     const across = (f.y * n.z - f.z * n.y) * es.x + (f.z * n.x - f.x * n.z) * es.y + (f.x * n.y - f.y * n.x) * es.z; if (Math.abs(across) > 0.12 * Math.hypot(es.x, es.y, es.z)) this.toWave = across > 0 ? 1 : -1; this.facing = this.toWave;
@@ -46,7 +50,7 @@ export class Mind {
       w.land = this.landed < 0.5 ? this.hit * (1 - smooth(0.12, 0.5, this.landed)) : 0;
     } else if (b.mode === 'air') { const down = smooth(0.5, 0.85, b.airTime / Math.max(0.1, b.airTime + b.airLeft)); w.air = smooth(0, 0.06, b.airTime) * (1 - 0.85 * down); w.stand = 0.8 * down; /* folded over the board on the way up, open again before she lands */ w.grab = Math.max(b.grab, Math.abs(b.flip) > 0.05 ? 0.8 : 0); w.land = 0; }
     else { const F = data.fall; w.tumble = b.under < F.head - 0.45 ? 1 : 0; w.rise = b.under >= F.head - 0.45 && b.under < F.head + 0.3 ? 1 : 0; w.low = b.under > F.head + 0.1 ? 1 : 0; }
-    goal.set(POSES.trim); for (const k of ORDER) { const v = (much[k] = damp(much[k], w[k], 3 / data.poses[k].in, dt)); if (v < 0.003) continue; const p = POSES[k]; for (let i = 0; i < goal.length; i++) goal[i]! += (p[i]! - goal[i]!) * v; }
+    this.blend(dt);
     // what no pose says: shoulders start a turn before the hips, eyes before both; the legs take the load; she breathes
     this.follow = damp(this.follow, lean, 4.5, dt); const add = (k: Word, v: number): void => { goal[W[k]]! += v; }, life = calm ? 0.5 : 1, ride = b.mode === 'ride' ? 1 : 0, busy = 1 - 0.7 * Math.max(b.low, turning);
     add('twist', -34 * (lean - this.follow) * ride); add('gaze', 26 * lean * ride * (1 - Math.max(much.cutToe, much.cutHeel, much.lipToe, much.lipHeel))); add('open', -10 * lean * ride);
@@ -58,7 +62,7 @@ export class Mind {
     const breath = Math.sin(t * 1.9); add('bend', (0.9 * breath + 1.6 * noise1(t * 0.7, 3)) * life); add('side', 2.6 * noise1(t * 0.8, 5) * life * busy); add('hx', 0.03 * noise1(t * 0.7, 8) * life * busy); add('twist', 4 * noise1(t * 0.55, 6) * life * busy); add('kb', 8 * noise1(t * 0.6, 17) * life * busy); add('hip', 0.012 * noise1(t * 1.3, 9) * life);
     add('fy', (0.045 * noise1(t * 1.1, 11) + 0.012 * breath) * life * busy); add('fz', 0.04 * noise1(t * 0.9, 12) * life * busy); add('by', (0.05 * noise1(t * 1.0, 13) - 0.01 * breath) * life * busy); add('bx', 0.035 * noise1(t * 0.8, 14) * life * busy); add('gaze', 7 * noise1(t * 0.45, 15) * life * busy * (1 - b.cover));
     // chop under the board goes into the arms, not the head
-    const steps = Math.max(1, Math.ceil(dt * 90)), h = dt / steps; for (let s = 0; s < steps; s++) for (let i = 0; i < goal.length; i++) { const [k, c] = SPRING[i]! as [number, number]; this.speed[i]! += ((goal[i]! - this.pose[i]!) * k - this.speed[i]! * c) * h; this.pose[i]! += this.speed[i]! * h; }
+    const steps = Math.max(1, Math.ceil(dt * 90)), h = dt / steps; for (let s = 0; s < steps; s++) for (let i = 0; i < goal.length; i++) { const own = SPRING[i]!, k = own[0]!, c = own[1]!; this.speed[i]! += ((goal[i]! - this.pose[i]!) * k - this.speed[i]! * c) * h; this.pose[i]! += this.speed[i]! * h; }
     for (const k of ['hat', 'rail', 'dragB', 'wall', 'dragF', 'heelF', 'heelB'] as const) if (this.pose[W[k]]! < 0) this.pose[W[k]] = 0; for (const k of ['hat', 'rail', 'dragB', 'wall', 'dragF'] as const) this.pose[W[k]] = clamp01(this.pose[W[k]]!);
   }
 }

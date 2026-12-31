@@ -10,7 +10,7 @@
 
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute } from 'three';
 import type { Moment } from '../../game/moment.ts';
-import { clamp01, lerp, mod, smooth, vec } from '../../core/math.ts';
+import { clamp01, flat, lerp, mod, smooth, vec } from '../../core/math.ts';
 import { grown, readProfile, restS } from '../../sea/profile.ts';
 import { lineShape, lineState, phaseAt, type Break, type Sea } from '../../sea/sea.ts';
 import { SPRAY_LIGHT } from './look.ts';
@@ -70,14 +70,14 @@ class Strip {
 
 export class Veil {
   readonly near = new Strip(SPRAY.veil.places[0]!, 3, 9); readonly far = new Strip(SPRAY.veil.places[1]!, 1, 4, AFAR);
-  private readonly st = lineState(); private readonly sh = lineShape(); private readonly p = vec(); private readonly end = new Float32Array(HELD); private readonly row = new Float64Array(HELD * MOST); private readonly flat = new Float64Array(MOST);
+  private readonly st = lineState(); private readonly sh = lineShape(); private readonly p = vec(); private readonly end = new Float64Array(HELD); private readonly row = new Float64Array(HELD * MOST); private readonly flat = new Float64Array(MOST);
 
   /** Lays the strips along every crest that breaks within reach. */
   update(m: Moment, much: number): void {
     this.near.n = this.far.n = 0; const { sea } = m, { eye, yaw } = m.lens, ax = Math.cos(yaw), az = Math.sin(yaw), ahead = (x: number, line: number): number => (x - eye.x) * ax + (sea.crestZ(line, x) - eye.z) * az;
     for (const b of sea.breaks) for (let side = 1; side >= -1; side -= 2) {
       const right = side > 0, power = right ? b.powerR : b.powerL; if (power < 0.2 || (!b.born && power < 0.3)) continue;
-      const cx = right ? b.xr : b.xl, g = Math.max(1, right ? b.sizeR : b.sizeL), hollow = right ? b.hollowR : b.hollowL, away = Math.hypot(cx - eye.x, sea.crestZ(b.line, cx) - eye.z) / Math.sqrt(g), seen = 1 - smooth(S.reach[1]! * 0.7, S.reach[1]!, away); if (seen <= 0 || (ahead(cx + side * g * S.behind[1]!, b.line) < -AROUND * g && ahead(cx + side * g * S.ahead[1]!, b.line) < -AROUND * g)) continue;
+      const cx = right ? b.xr : b.xl, g = Math.max(1, right ? b.sizeR : b.sizeL), hollow = right ? b.hollowR : b.hollowL, away = flat(cx - eye.x, sea.crestZ(b.line, cx) - eye.z) / Math.sqrt(g), seen = 1 - smooth(S.reach[1]! * 0.7, S.reach[1]!, away); if (seen <= 0 || (ahead(cx + side * g * S.behind[1]!, b.line) < -AROUND * g && ahead(cx + side * g * S.ahead[1]!, b.line) < -AROUND * g)) continue;
       const k = smooth(0.25, 0.85, power) * seen * much * lerp(S.soft, 1, hollow) * (right ? (b.reef.right ? 1 : 0.4) : b.reef.left ? 1 : 0.4), close = 1 - smooth(S.reach[0]! * 0.75, S.reach[0]!, away);
       if (close > 0) this.lay(this.near, m, b, side, cx, hollow, k * close, g, S.step[0]!); if (close < 1) this.lay(this.far, m, b, side, cx, hollow, k * (1 - close), g, S.step[1]!);
     }
@@ -86,7 +86,7 @@ export class Veil {
   /** One strip along one crest; its columns stand on a grid that never moves. */
   private lay(to: Strip, m: Moment, b: Break, side: number, cx: number, hollow: number, k: number, g: number, one: number): void {
     const { sea } = m, { end: e, row: h } = this, step = one * scaleOf(b), d0 = g * S.behind[1]!, d1 = g * S.ahead[1]!, i0 = Math.floor((side > 0 ? cx + d0 : cx - d1) / step), n = Math.min(MOST - 1, Math.ceil((d1 - d0) / step) + 1);
-    const find = (i: number): void => { const x = (i0 + i) * step, d = side * (x - cx), s = k * taken(d / g); if (s > 0.004 && this.place(sea, b, x, d / g, hollow, s)) h.set(e, i * HELD); else h[i * HELD + 3] = 0; };
+    const find = (i: number): void => { const x = (i0 + i) * step, d = (side * (x - cx)) / g, wind = taken(d), s = k * wind; if (s > 0.004) { e[0] = x; e[1] = d; e[2] = s; e[4] = wind; sea.both(e, b.line, this.sh, this.st); if (this.place(sea, b, hollow)) { h.set(e, i * HELD); return; } } h[i * HELD + 3] = 0; }; // by the list, not one by one: numbers handed over are put in boxes, some hundred a picture
     // where the columns stand close, every other one is the mean of its neighbours: the line is smoothed anyway, and finding the top of the wave is what costs time. Which ones is counted along the sea, so that it is always the same
     const each = one < 1.5 ? 2 : 1, first = mod(i0, each); for (let i = first; i <= n; i += each) find(i);
     if (each > 1) for (let i = 1 - first; i <= n; i += 2) { const o = i * HELD, p = o - HELD, q = o + HELD; if (i > 0 && i < n && h[p + 3] && h[q + 3]) for (let j = 0; j < HELD; j++) h[o + j] = (h[p + j]! + h[q + j]!) / 2; else find(i); }
@@ -106,13 +106,14 @@ export class Veil {
   }
   /** Which way the crest runs at a column, so that round the curl a sheet turns away from the eye bit by bit and not from one piece to the next. */
   private run(q: Float32Array, at: number, i: number, from: number, last: number, wide: number): void {
-    const h = this.row, a = Math.max(from, i - wide) * HELD, b = Math.min(last, i + wide) * HELD, x = h[b]! - h[a]!, z = h[b + 2]! - h[a + 2]!, l = Math.hypot(x, z); q[at] = l ? x / l : 1; q[at + 1] = l ? z / l : 0;
+    const h = this.row, a = Math.max(from, i - wide) * HELD, b = Math.min(last, i + wide) * HELD, x = h[b]! - h[a]!, z = h[b + 2]! - h[a + 2]!, l = flat(x, z); q[at] = l ? x / l : 1; q[at + 1] = l ? z / l : 0;
   }
-  /** Finds the top of the wave at x, `d` metres ahead of the curl as counted on a wave of size 1, and how high the wind takes it there; false when this wave does not stand there. */
-  private place(sea: Sea, b: Break, x: number, d: number, hollow: number, s: number): boolean {
-    const { st, sh, p, end: e } = this; sea.shape(x, b.line, sh); sea.state(x, b.line, sh.c, st); const lost = st.brk && st.brk !== b ? Math.abs(d) - Math.abs(st.near) : 0; if (st.amp < 0.12 || lost >= SHARED) return false; // where another curl is nearer the veil is that one's: this one fades into it
-    const top = topOf(st.phase, st.hollow), rest = st.amp > 1 ? sea.sOf(top, st, sh) : top * grown(st.amp, st.phase); sea.point(x, sh.c + rest * (sh.b + sh.a * rest), p); const lean = 0.7 * st.amp * smooth(0.4, 0.95, st.phase) * smooth(2.7, 1.1, st.phase); /* the lip as the water draws it (drawn in water.ts) */ e[0] = p.x - sh.sx * lean; e[1] = p.y - S.sunk + 0.1 * lean; e[2] = p.z - sh.sz * lean;
-    const stands = smooth(0.12, 0.5, st.amp), ripe = lerp(S.early, 1, smooth(0.35, 1.7, phaseAt(d, hollow))); e[3] = s * stands * ripe * smooth(SHARED, 0, lost); e[4] = lerp(S.high[0]!, S.high[1]!, ripe * taken(d)) * Math.sqrt(st.amp); return true;
+  /** Finds the top of the wave at x, `d` metres ahead of the curl as counted on a wave of size 1, and how high the wind takes it there; false when this wave does not stand there. x, d, how much veil there is and how much the wind takes are in `end`, where the answer goes, and how the wave stands there is known. */
+  private place(sea: Sea, b: Break, hollow: number): boolean {
+    const { st, sh, p, end: e } = this, d = e[1]!, s = e[2]!, lost = st.brk && st.brk !== b ? Math.abs(d) - Math.abs(st.near) : 0; if (st.amp < 0.12 || lost >= SHARED) return false; // where another curl is nearer the veil is that one's: this one fades into it
+    const top = topOf(st.phase, st.hollow), rest = st.amp > 1 ? sea.sOf(top, st, sh) : top * grown(st.amp, st.phase); e[1] = rest; const lean = 0.7 * st.amp * smooth(0.4, 0.95, st.phase) * smooth(2.7, 1.1, st.phase); /* the lip as the water draws it (drawn in water.ts) */
+    const stands = smooth(0.12, 0.5, st.amp), ripe = lerp(S.early, 1, smooth(0.35, 1.7, phaseAt(d, hollow))); e[3] = s * stands * ripe * smooth(SHARED, 0, lost); e[4] = lerp(S.high[0]!, S.high[1]!, ripe * e[4]!) * Math.sqrt(st.amp);
+    sea.rise(e, sh, st, p); e[0] = p.x - sh.sx * lean; e[1] = p.y - S.sunk + 0.1 * lean; e[2] = p.z - sh.sz * lean; return true;
   }
 }
 

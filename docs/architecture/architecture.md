@@ -40,14 +40,17 @@ Parts never import each other. What one needs from another goes through the mome
 | | laptop, integrated graphics | three year old phone |
 |---|---|---|
 | a picture | 16 ms | 16 ms at a lower resolution |
-| simulation and parts (CPU) | 3 ms | 6 ms |
+| all JavaScript of a picture, the water sheets included | 4.5 ms | 9 ms |
+| of that simulation and parts | 3 ms | 6 ms |
 | of that surfer / places / life / spray / sound / screens | .5 / .3 / .3 / .5 / .3 / .1 ms | twice that |
 | draw calls | 90 | 70 |
 | triangles without water | 60,000 | 40,000 |
 | start to first picture | 1.5 s | 3 s |
 | the whole page, compressed | 700 KB | |
 
-Hot paths keep scratch objects: the simulation may leave 200 KB of garbage a picture at most (`node tools/probe/heap.mjs`).
+Hot paths keep scratch objects: a picture may leave 200 KB of garbage at most, everything counted (about 100 today). `node tools/probe/heap.mjs` measures that and the milliseconds in the real page, on an ordinary wave and on a giant, with the drawing itself swallowed; every push runs it.
+
+**Numbers travel in lists.** The engine puts a number that one function hands to another in a box, unless it melts the two together, and in long functions it soon stops doing that. Whoever works out thousands of numbers a picture writes them into a `Float64Array` and hands that over. The water is the place where it counts: `Sea.row()` works out what a line of swell does at hundreds of places at once (`Row`), and a single place is a row of one, so the board and the picture stand on the same sums. `tests/helpers/plain-sea.ts` holds the same sums written plainly, one place at a time; `tests/unit/sea/rows.test.ts` compares the two to the last bit.
 
 **Speed governor** (`src/gfx/governor.ts`). Seven levels, from full pixels with 4 samples down to fewer pixels, one sample and every second column of the water. It goes down when pictures take longer than 18.2 ms on average for a while and up again, more slowly, when they stay under 17.4 ms. A step that brings nothing may only have missed the next beat of the screen, so it goes on to the fifth level before it gives the pixels back. The level is kept between visits (`omw.picture`); `?level=` sets it for a check. Small devices (touch, or fewer than 4 cores) start with a lighter sea and a foam map of 512.
 

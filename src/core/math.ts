@@ -9,7 +9,9 @@ export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 /** 0 at `a`, 1 at `b`, straight in between, held outside. Works for a > b too. */
 export const ramp = (a: number, b: number, v: number): number => clamp01((v - a) / (b - a));
 /** Like `ramp`, eased at both ends (GLSL smoothstep, also for a > b). */
-export const smooth = (a: number, b: number, v: number): number => { const t = ramp(a, b, v); return t * t * (3 - 2 * t); };
+export const smooth = (a: number, b: number, v: number): number => { let t = (v - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }; // written out: it is called thousands of times a picture
+/** The length of (x, z). Math.hypot does more, but makes a list of its numbers every time. */
+export const flat = (x: number, z: number): number => Math.sqrt(x * x + z * z);
 /** Moves `v` toward `to` at `rate` per second whatever the step length. */
 export const damp = (v: number, to: number, rate: number, dt: number): number => to + (v - to) * Math.exp(-rate * dt);
 /** Moves `v` toward `to` by at most `step`. */

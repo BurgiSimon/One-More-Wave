@@ -46,7 +46,7 @@ export class Terns implements Kind {
   private go(b: Bird, doing: Doing, left: number): void { b.doing = doing; b.left = left; }
 
   private fly(m: Moment, s: Senses, c: Colony, b: Bird): void {
-    const { dt } = m, { rng } = this, o = b.pose, h = m.board.p, hx = b.x - h.x, hy = b.y - h.y, hz = b.z - h.z, her = Math.hypot(hx, hy, hz), ex = b.x - m.lens.eye.x, ez = b.z - m.lens.eye.z, far = Math.hypot(ex, ez); b.left -= dt; let want = 0, fold = 0, pitch = 0, beat: number = N.beat;
+    const { dt } = m, { rng } = this, h = m.board.p, hx = b.x - h.x, hy = b.y - h.y, hz = b.z - h.z, her = Math.hypot(hx, hy, hz), ex = b.x - m.lens.eye.x, ez = b.z - m.lens.eye.z, far = Math.hypot(ex, ez); b.left -= dt; let want = 0, fold = 0, pitch = 0, beat: number = N.beat;
     if (b.doing === 'dive') {
       const p = this.p; m.sea.point(b.tx, b.tz, p); const dx = p.x - b.x, dz = p.z - b.z, down = Math.max(0.3, b.y - p.y), t = down / Math.max(5, -b.vy); b.vx = damp(b.vx, clamp(dx / t, -7, 7), 5, dt); b.vz = damp(b.vz, clamp(dz / t, -9, 9), 5, dt); b.vy = Math.max(-15, b.vy - G * 1.3 * dt); fold = smooth(0, 0.3, -b.left); pitch = Math.atan2(b.vy, Math.hypot(b.vx, b.vz) + 1.5);
       if (b.y <= p.y + 0.12) { b.y = p.y - 0.1; s.splash(p.x, p.y, p.z, b.tx, b.tz, 0.35, 1.9); if (far < 90) s.say('splash', p.x, p.y, p.z, 0.25); this.go(b, 'under', between(rng, 0.35, 0.7)); }
@@ -63,7 +63,11 @@ export class Terns implements Kind {
       if (her < N.shy) { const k = (1 - her / N.shy) * 34 * dt, l = Math.hypot(hx, hz) || 1; b.vx += (hx / l) * k; b.vz += (hz / l) * k; b.vy += k * 0.7; want = 1; if (still) { this.aim(m, c, b); this.go(b, 'wheel', 5); } if (her < N.shy * 0.7 && this.scold < 18) { this.scold = range(rng, N.call); s.say('gull', b.x, b.y, b.z, 1, 3); } }
     }
     if (b.doing !== 'under') { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.doing !== 'dive' && b.y < 9) { const low = s.water(b.x, b.z); if (b.y < low + 2.4) b.vy += (low + 2.4 - b.y) * 24 * dt; b.y += Math.min(16 * dt, Math.max(0, low + 0.4 - b.y)); } }
-    const v = Math.hypot(b.vx, b.vz), yaw = v > 1.2 ? Math.atan2(b.vz, b.vx) : b.yaw, turn = dt > 0 ? wrapAngle(yaw - b.yaw) / dt : 0; b.yaw = wrapAngle(b.yaw + wrapAngle(yaw - b.yaw) * (1 - Math.exp(-7 * dt)));
+    this.wings(s, b, dt, want, beat, fold, pitch, far);
+  }
+  /** How it holds itself, and where it is drawn. (By itself, so that the engine writes the sums out: inside `fly` every number would be put in a box.) */
+  private wings(s: Senses, b: Bird, dt: number, want: number, beat: number, fold: number, pitch: number, far: number): void {
+    const o = b.pose, v = Math.hypot(b.vx, b.vz), yaw = v > 1.2 ? Math.atan2(b.vz, b.vx) : b.yaw, turn = dt > 0 ? wrapAngle(yaw - b.yaw) / dt : 0; b.yaw = wrapAngle(b.yaw + wrapAngle(yaw - b.yaw) * (1 - Math.exp(-7 * dt)));
     o.stroke = damp(o.stroke, want, 6, dt); o.beat += dt * Math.PI * 2 * beat * (0.94 + 0.12 * b.own); o.fold = damp(o.fold, fold, 9, dt); o.roll = damp(o.roll, b.doing === 'dive' ? 0 : bank(v, clamp(turn, -2, 2), 0.9), 4, dt); o.pitch = damp(o.pitch, pitch || Math.atan2(b.vy, v + 3) * 0.7, 6, dt); o.lift = b.doing === 'hover' ? 0.1 : 0;
     const a = this.at; a.x = b.x; a.y = b.y; a.z = b.z; if (b.doing !== 'under') { s.over(a, N.fromLine); s.apart(a, N.fromHer, N.fromLens, 1); } o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = b.yaw;
     // a long lens remembers far birds larger than they were, and beyond sight there are none

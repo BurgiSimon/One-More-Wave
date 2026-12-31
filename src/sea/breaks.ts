@@ -23,7 +23,7 @@ export class Breaks {
   constructor(sea: Sea) { this.sea = sea; }
 
   /** Does line k break on this reef? Outer reefs wait for a tall line. What lies in the lane of a giant is swallowed by it, and on the lines before and after it the water beside a giant is flat: nothing breaks there either. */
-  brings(r: Reef, k: number, all: readonly Reef[]): boolean { const tall = (n: number): number => this.sea.tallness(n); if (r.deep) return tall(k) >= r.deep; for (const g of all) if (g.deep) for (let j = -1; j <= 1; j++) if (tall(k - j) >= g.deep && this.swallows(g, r, j)) return false; return true; }
+  brings(r: Reef, k: number, all: readonly Reef[]): boolean { const { sea } = this; if (r.deep) return sea.tallness(k) >= r.deep; for (const g of all) if (g.deep) for (let j = -1; j <= 1; j++) if (sea.tallness(k - j) >= g.deep && this.swallows(g, r, j)) return false; return true; }
   private readonly pairs = new Map<number, boolean>();
   /** Would the giant of `g`, `j` lines ahead of a wave on `r`, lie in its way? On the same line it swallows what comes onto its shoulder; on the lines beside it the water is flat wherever it stands taller than 2.3. */
   private swallows(g: Reef, r: Reef, j: number): boolean {
@@ -38,7 +38,7 @@ export class Breaks {
     for (const r of reefs) {
       const run = longest(r), hold = sea.delay(r.x, r.z);
       // every line whose crest is between the lead-in and the end of the foam
-      const k0 = Math.ceil((r.z - run - fade(r) - LINGER - hold + CELERITY * sea.t) / GAP), k1 = Math.floor((r.z + rise(r) - hold + CELERITY * sea.t) / GAP);
+      const k0 = Math.ceil((r.z - run - fade(r) - LINGER - hold + CELERITY * sea.t) / GAP) | 0, k1 = Math.floor((r.z + rise(r) - hold + CELERITY * sea.t) / GAP) | 0;
       for (let k = k0; k <= k1; k++) if (!runs(live, r, k) && this.brings(r, k, reefs)) live.push(this.start(r, k));
     }
     for (let i = live.length - 1; i >= 0; i--) { const b = live[i]!; this.move(b, dt); if (Math.max(b.zetaL, b.zetaR) > longest(b.reef) + fade(b.reef) + LINGER || !reefs.includes(b.reef)) live.splice(i, 1); }

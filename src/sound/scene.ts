@@ -4,7 +4,7 @@
 
 import data from '../../data/audio.json' with { type: 'json' };
 import type { Heard, Moment } from '../game/moment.ts';
-import { clamp, clamp01, damp, lerp, smooth, wrapAngle } from '../core/math.ts';
+import { clamp, clamp01, damp, flat, lerp, smooth, wrapAngle } from '../core/math.ts';
 import { makeRng, noise1, type Rng } from '../core/rng.ts';
 import { shortest } from '../sea/field.ts';
 import { CELERITY, GAP, type Break } from '../sea/sea.ts';
@@ -69,7 +69,7 @@ export class Scene {
     this.inside = b.cover > 0.5 ? this.inside + dt : 0; this.air = damp(this.air, b.mode === 'air' ? 1 : 0, 1 / B.air.tau, dt); x.sea = db(B.air.sea * this.air); x.under = under; this.surface = under ? 0 : this.surface + dt;
     const loud = this.curls(dt, m, home); this.quiet = loud > db(S.lull.below + 23) ? 0 : this.quiet + dt; x.lull = this.quiet > S.lull.after;
     // the bed: far lines, wind, foam, the breath of the swell
-    let sum = 0; for (const q of m.sea.breaks) for (const side of [1, -1]) { const power = side > 0 ? q.powerR : q.powerL; if (!q.born || power < 0.02 || !(side > 0 ? q.reef.right : q.reef.left)) continue; if (x.curls.some((k) => k.brk === q && k.side === side)) continue; const cx = side > 0 ? q.xr : q.xl, d = Math.hypot(shortest(cx - e.x), shortest(m.sea.crestZ(q.line, cx) - e.z)); sum += (power * q.size) / (1 + (d / S.far.ref) ** 2); }
+    let sum = 0; const [one, two] = x.curls; for (const q of m.sea.breaks) for (let side = 1; side >= -1; side -= 2) { const power = side > 0 ? q.powerR : q.powerL; if (!q.born || power < 0.02 || !(side > 0 ? q.reef.right : q.reef.left)) continue; if ((one.brk === q && one.side === side) || (two.brk === q && two.side === side)) continue; const cx = side > 0 ? q.xr : q.xl, d = flat(shortest(cx - e.x), shortest(m.sea.crestZ(q.line, cx) - e.z)); sum += (power * q.size) / (1 + (d / S.far.ref) ** 2); }
     x.far = db(Math.min(S.far.most, S.far.gain + 10 * Math.log10(1 + 4 * sum)) + S.live.far[0]! * noise1(this.t * S.live.far[1]!, 3) + S.far.nearDip * smooth(S.far.nearCurl, S.far.nearCurl * 0.5, Math.min(x.curls[0].d, x.curls[1].d)));
     const steep = ride || b.mode === 'air' ? smooth(S.face.tilt[0]!, S.face.tilt[1]!, 1 - b.o.n.y) * (1 - 0.7 * this.air) : 0, wall = -Math.cos(e.yaw); x.face = home ? 0 : db(lerp(S.face.gain[0]!, S.face.gain[1]!, steep)); x.facePan = S.face.pan * wall * steep;
     this.foam(m); x.fresh = db(S.fresh) * this.white; x.old = db(m.clock.carried ? S.old[1]! : S.old[0]!);
@@ -95,7 +95,7 @@ export class Scene {
   /** Chooses the two curls that are heard in their place and says how. Returns the louder one's gain. */
   private curls(dt: number, m: Moment, home: boolean): number {
     const { sea } = m, e = this.ear, [a, b] = this.mix.curls; let one: Break | null = null, oneSide = 1, near = 1e9, two: Break | null = null, twoSide = 1, second = 1e9, oneDx = 0;
-    const seek = (skip: Break | null, skipSide: number, away: number): void => { for (const q of sea.breaks) for (const side of [1, -1]) { if (!q.born || !(side > 0 ? q.reef.right : q.reef.left) || (side > 0 ? q.powerR : q.powerL) < 0.05 || (q === skip && side === skipSide)) continue; const dx = shortest((side > 0 ? q.xr : q.xl) - e.x), dz = shortest(sea.crestZ(q.line, side > 0 ? q.xr : q.xl) - e.z), held = [a, b].some((k) => k.brk === q && k.side === side), d = Math.hypot(dx, dz) * (held ? S.curl.stay : 1) + (away && dx * away > 0 ? 160 : 0); if (away ? d < second : d < near) { if (away) { second = d; two = q; twoSide = side; } else { near = d; one = q; oneSide = side; oneDx = dx; } } } };
+    const seek = (skip: Break | null, skipSide: number, away: number): void => { for (const q of sea.breaks) for (let side = 1; side >= -1; side -= 2) { if (!q.born || !(side > 0 ? q.reef.right : q.reef.left) || (side > 0 ? q.powerR : q.powerL) < 0.05 || (q === skip && side === skipSide)) continue; const dx = shortest((side > 0 ? q.xr : q.xl) - e.x), dz = shortest(sea.crestZ(q.line, side > 0 ? q.xr : q.xl) - e.z), held = (a.brk === q && a.side === side) || (b.brk === q && b.side === side), d = flat(dx, dz) * (held ? S.curl.stay : 1) + (away && dx * away > 0 ? 160 : 0); if (away ? d < second : d < near) { if (away) { second = d; two = q; twoSide = side; } else { near = d; one = q; oneSide = side; oneDx = dx; } } } };
     seek(null, 1, 0); if (one) seek(one, oneSide, Math.sign(oneDx) || 1);
     // each keeps its own voice when the two change rank
     const first = b.brk === one && b.side === oneSide && one ? b : a, other = first === a ? b : a; this.follow(first, one, oneSide, dt); this.follow(other, two, twoSide, dt); let loud = 0; this.dip = damp(this.dip, this.heave > 0 ? db(S.heave.dip) : 1, 8, dt);

@@ -20,7 +20,7 @@ export class World implements Around {
   /** Copies of the reefs around her: the sea repeats, a wave does not know that. */
   reefs: Reef[] = []; private readonly copies = new Map<string, Reef>(); private cx = NaN; private cz = NaN;
   constructor(layout: Layout, seed = 7) {
-    this.layout = layout; this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.sea.set = layout.set ?? [1]; this.breaks = new Breaks(this.sea); this.sea.delay = (x, z) => this.ground.held.read(x, z); this.sea.swellAt = (x, z) => this.ground.tall.read(x, z);
+    this.layout = layout; this.ground = new Ground(layout.reefs, layout.islands.map((i) => ({ x: i.x, z: i.z, rx: i.rx, rz: i.rz, away: (x, z) => away(i, x, z), cove: i.beach && { x: i.beach.x + 12 * Math.cos(i.beach.yaw), z: i.beach.z + 12 * Math.sin(i.beach.yaw) } }))); this.sea = new Sea(seed); this.sea.set = layout.set ?? [1]; this.breaks = new Breaks(this.sea); this.sea.lie(this.ground.held, this.ground.tall);
   }
   /** Chooses the copies near (x, z). */
   settle(x: number, z: number): void {

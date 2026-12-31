@@ -96,12 +96,12 @@ export const restS = (u: number): number => alongU((i) => REST[i]!, u);
 export const S_FRONT = restS(0), S_BACK = restS(1);
 
 const REST_TABLE = Float32Array.from({ length: 1025 }, (_, i) => restS(i / 1024));
+/** Where to begin looking in that table: its last entry before every eighth of a metre. */
+const NEARLY = Int16Array.from({ length: Math.ceil((S_BACK - S_FRONT) * 8) + 1 }, (_, i) => { let lo = 0; while (lo < 1023 && REST_TABLE[lo + 1]! < S_FRONT + i / 8) lo++; return lo; });
 /** The `u` of the water resting at `s`. */
 export function uAtRest(s: number): number {
-  if (s <= S_FRONT) return 0; if (s >= S_BACK) return 1;
-  let lo = 0, hi = 1024;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (REST_TABLE[m]! < s) lo = m; else hi = m; }
-  return (lo + (s - REST_TABLE[lo]!) / (REST_TABLE[hi]! - REST_TABLE[lo]!)) / 1024;
+  if (s <= S_FRONT) return 0; if (s >= S_BACK) return 1; let lo = NEARLY[((s - S_FRONT) * 8) | 0]!; while (lo < 1023 && REST_TABLE[lo + 1]! < s) lo++;
+  return (lo + (s - REST_TABLE[lo]!) / (REST_TABLE[lo + 1]! - REST_TABLE[lo]!)) / 1024;
 }
 
 const uTip = uAtRest(LIP), uTop = uAtRest(12), uToe = uAtRest(-13.6), uFoot = uAtRest(-12), uShoulder = uAtRest(3);
@@ -178,8 +178,10 @@ export function onTable(m: number, g: number): number {
 export const FRONT = 8, BACK = 10.6, MOST = 4.15;
 
 /** Reads the table: `out` gets dz, dy, whiteness for a wave of amplitude 1. */
-export function readProfile(u: number, phase: number, hollow: number, out: Float64Array): void {
-  const x = clamp01(u) * (COLS - 1), y = clamp(phase, 0, PHASES - 1) * 8, k = clamp01(hollow) * (FAMILIES - 1);
+export function readProfile(u: number, phase: number, hollow: number, out: Float64Array): void { out[0] = u; out[1] = phase; out[2] = hollow; lookUp(out); }
+/** The same for u, phase and hollow in the list itself: numbers handed over one by one are put in boxes. */
+export function lookUp(out: Float64Array): void {
+  const x = clamp01(out[0]!) * (COLS - 1), y = clamp(out[1]!, 0, PHASES - 1) * 8, k = clamp01(out[2]!) * (FAMILIES - 1);
   const i = Math.min(COLS - 2, x | 0), j = Math.min(ROWS - 2, y | 0), first = Math.min(FAMILIES - 2, k | 0), fx = x - i, fy = y - j, h = k - first;
   for (let c = 0; c < 3; c++) {
     let v = 0;
@@ -189,5 +191,13 @@ export function readProfile(u: number, phase: number, hollow: number, out: Float
       v += w * ((TABLE[o]! * (1 - fx) + TABLE[o + 4]! * fx) * (1 - fy) + (TABLE[up]! * (1 - fx) + TABLE[up + 4]! * fx) * fy);
     }
     out[c] = v;
+  }
+}
+/** The first of these three, dz, for many places on the table at once: `at` are metres behind the crest of a wave of size 1. */
+export function pushes(at: Float64Array, phase: number, hollow: number, out: Float64Array): void {
+  const y = clamp(phase, 0, PHASES - 1) * 8, k = clamp01(hollow) * (FAMILIES - 1), j = Math.min(ROWS - 2, y | 0), first = Math.min(FAMILIES - 2, k | 0), fy = y - j, h = k - first, near = 1 - h, row = COLS * 4, a = (j + first * ROWS) * row, b = a + ROWS * row;
+  for (let n = 0; n < at.length; n++) {
+    const u = uAtRest(at[n]!); if (u <= 0 || u >= 1) { out[n] = 0; continue; } const x = u * (COLS - 1), i = Math.min(COLS - 2, x | 0), fx = x - i, p = a + i * 4, q = b + i * 4; let v = 0;
+    if (near !== 0) v += near * ((TABLE[p]! * (1 - fx) + TABLE[p + 4]! * fx) * (1 - fy) + (TABLE[p + row]! * (1 - fx) + TABLE[p + row + 4]! * fx) * fy); if (h !== 0) v += h * ((TABLE[q]! * (1 - fx) + TABLE[q + 4]! * fx) * (1 - fy) + (TABLE[q + row]! * (1 - fx) + TABLE[q + row + 4]! * fx) * fy); out[n] = v;
   }
 }
