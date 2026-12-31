@@ -73,6 +73,11 @@ test('without WebGL 2 the page says so instead of staying empty', async ({ page 
   await page.goto(page0); await expect(page.getByRole('alert')).toContainText('This sea needs WebGL 2'); await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
+test('it says so also when the graphics card keeps the first picture back', async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind as '2d', ...(rest as [])); } as typeof get; window.requestAnimationFrame = () => 0; });
+  await page.goto(page0); await expect(page.getByRole('alert')).toContainText('This sea needs WebGL 2');
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   test('upright: nothing hangs over the edge, and a thumb starts and steers', async ({ page }) => {

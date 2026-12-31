@@ -66,6 +66,8 @@ function begin(): void {
   // the first evening on the page stays until everything can be drawn; meanwhile the screen shows its beat
   let ready = false; void view.prepare().then(() => { ready = true; }); const wait = (now: number): void => { governor.learn(now - before); before = now; if (ready && governor.knows) { shown = true; loop(now + 16); } else requestAnimationFrame(wait); }; requestAnimationFrame(wait);
 }
-const start = (): void => { if (canDraw()) begin(); else noPicture(page); };
+let begun = false; const start = (): void => { if (begun) return; begun = true; if (canDraw()) begin(); else noPicture(page); };
 // one picture later: until this script is through the browser shows nothing, and in the one-file page not even the first evening
 if (document.hidden) start(); else requestAnimationFrame(() => setTimeout(start));
+// a graphics card in trouble may keep that picture back for half a minute, and just then the page has something to say
+setTimeout(() => { if (!begun && !canDraw()) start(); }, 500);

@@ -69,6 +69,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The glow behind the board at night no longer begins with a straight edge, and that of fleeing fish is a streak, not a string of beads.
 - The shelf keeps the print you chose when the window changes its shape, and the name of the game is whole right after the phone is turned.
 - "One more wave" keeps clear of her back, however long you look at the print.
+- A browser that cannot draw the sea says so after half a second, also when a busy graphics card keeps the first picture back.
 - With "Low: Press" a second press in the air stands her up instead of flipping her, and a pad that is unplugged in the middle of a ride no longer leaves her low.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
 - Spray no longer covers her.
