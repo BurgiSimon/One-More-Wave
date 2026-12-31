@@ -11,7 +11,7 @@ import type { Board } from '../ride/board.ts';
 import { shortest } from '../sea/field.ts';
 import type { Beach } from '../world/layout.ts';
 import { Recorder } from '../print/recorder.ts';
-import { lensFor, ripStart, spotFor, type Pose, type Spot } from './spot.ts';
+import { lensFor, backToSea, spotFor, type Pose, type Spot } from './spot.ts';
 
 const { contact: C, arrive: A, leave: L, calm: Q } = data, RAD = Math.PI / 180;
 const ease = (span: readonly number[], t: number): number => smooth(span[0]!, span[1]!, t), pose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 40 });
@@ -37,7 +37,7 @@ export class Ashore {
 
   update(m: Moment): void {
     if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); else m.board.homeward = false; return; } this.t += m.dt;
-    if (this.state === 'slide') this.slide(m); else if (this.state === 'sit' && m.flow.stage === 'play') { this.state = 'back'; this.t = 0; Object.assign(this.from, this.held); this.peak = steep(this.from.fov); this.goal = ripStart(m.world, this.spot!.beach, m.board.p.x, m.board.p.z); }
+    if (this.state === 'slide') this.slide(m); else if (this.state === 'sit' && m.flow.stage === 'play') { this.state = 'back'; this.t = 0; Object.assign(this.from, this.held); this.peak = steep(this.from.fov); this.goal = backToSea(m.world, this.spot!.beach, m.board.p.x, m.board.p.z); }
     if (this.state === 'sit') this.sit(m); else if (this.state === 'back') this.back(m);
   }
 

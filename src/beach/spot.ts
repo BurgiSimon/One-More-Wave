@@ -40,4 +40,4 @@ export function lensFor(w: World, s: Spot, aspect: number, out: Pose): Pose {
 }
 
 /** Where she is put to sea again, and which way: beside the island, clear of land and rock, nose at the next breaking wave (`World.afresh`). */
-export const ripStart = (w: World, beach: Beach, x: number, z: number): { x: number; z: number; yaw: number } => w.afresh(beach, x, z, data.leave.near, data.leave.far, data.leave.soon);
+export const backToSea = (w: World, beach: Beach, x: number, z: number): { x: number; z: number; yaw: number } => w.afresh(beach, x, z, data.leave.near, data.leave.far, data.leave.soon);
