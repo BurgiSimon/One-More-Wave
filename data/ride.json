@@ -22,7 +22,7 @@
   "fallTime": 3, "fallSpeed": 6.5,
   "rockLeast": 0.3,
   "kind": 0.15,
-  "sit": { "after": 20, "free": 3, "breath": 10, "aim": 0.2, "slow": 0.8, "below": 1, "pose": 0.6, "push": 3, "calm": 1, "rise": 2.5, "lift": 0.5, "near": 0.1, "rock": 12, "deep": 1.2, "off": 0.5 },
+  "sit": { "after": 20, "free": 3, "breath": 10, "aim": 0.2, "slow": 0.8, "below": 1, "pose": 0.6, "push": 3, "calm": 1, "rise": 2.5, "lift": 0.5, "swell": 4, "ease": 4, "quick": 8, "near": 0.1, "rock": 12, "deep": 1.2, "off": 0.5 },
   "lean": { "soft": 0.75, "even": 1, "quick": 1.2 },
   "boards": { "egg": { "turn": 1, "drag": 1, "spin": 1 }, "fish": { "turn": 1.12, "drag": 1.06, "spin": 1.15 }, "log": { "turn": 0.8, "drag": 0.85, "spin": 0.7 } }
 }
