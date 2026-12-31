@@ -128,7 +128,7 @@ export class Lens {
     // the rest is the leash
     const L = this.leash, loose = Math.exp(-B.loose * dt); L.x *= loose; L.y *= loose; L.z *= loose; if (now) { L.x = L.y = L.z = 0; return; } if (this.title > 0.5 || this.under > 0.1) return;
     const cx = Math.cos(this.yaw), cz = Math.sin(this.yaw), straight = dx * cx + dz * cz, back = Math.max(0, B.near - straight) /* never over her head */, ahead = straight + back, beside = dz * cx - dx * cz, edge = Math.max(0.2, ahead * wide * B.hard - B.wide), pull = beside - clamp(beside, -edge, edge); const mx = -cz * pull - cx * back, mz = cx * pull - cz * back; L.x += mx; L.z += mz; e.x += mx; e.z += mz;
-    const top = b.p.y + 1.75 /* the top of her hat */ - e.y - ahead * Math.tan(Math.min(STEEP, this.pitch + Math.atan(half * B.hard))), bottom = b.p.y - 0.1 - e.y - ahead * Math.tan(Math.max(-STEEP, this.pitch - Math.atan(half * B.hard))), lift = top > 0 ? top : Math.min(0, bottom); L.y += lift; e.y += lift;
+    const top = b.p.y + 1.75 /* the top of her hat */ - e.y - ahead * Math.tan(Math.min(STEEP, this.pitch + Math.atan(half * B.hard))), bottom = b.p.y + Math.min(-0.1, 1.6 * b.up.y) /* head down under the roof */ - e.y - ahead * Math.tan(Math.max(-STEEP, this.pitch - Math.atan(half * B.hard))), lift = top > 0 ? top : Math.min(0, bottom); L.y += lift; e.y += lift;
   }
   /** Turns the picture. On a wave it looks along the wave, the way she runs on it; as the wave lets go it comes round to where her nose points, the short way. */
   private face(dt: number, b: Board, snap: boolean): void {
