@@ -36,7 +36,7 @@ Every one is on by default or found under "Comfort", "Sound" or "How to ride", a
 | sound | what it tells | seen as well | caption |
 |---|---|---|---|
 | bell buoy | a rip comes out here, a reef is beside it | the buoy, 2.4 m tall, rocking | "Bell to the left" |
-| wave breaking outside the picture, within 150 m | a ride is there | spray over the back of the line | "A wave breaks behind you" |
+| wave breaking outside the picture, within 150 m, while no wave carries her | a ride is there | spray over the back of the line | "A wave breaks behind you" |
 | terns or pelicans | reef or fish | birds over the spot | "Birds ahead" |
 | whale | look | blow, 5 m | "Whale to the right" |
 | dolphins | company | fins | "Dolphins to the left" |

@@ -56,7 +56,7 @@ const NEWS: readonly News[] = ['lip', 'wave', 'bell', 'whale', 'dolphin', 'gull'
 const NAMED: Partial<Record<Heard['what'], News>> = { bell: 'bell', gull: 'gull', dolphin: 'dolphin', whale: 'whale', whaleSong: 'whale' };
 /** Says what was heard, and where from. The more urgent news goes first, the others wait a moment. */
 export class Captions {
-  words = ''; private t = 0; private left = 0; private readonly last = new Map<string, number>(); private readonly waiting = new Map<News, { words: string; until: number }>(); private lip = false; private fire = ''; private wave = ''; private look = 0; private readonly at = { x: 0, y: 0 };
+  words = ''; private t = 0; private left = 0; private readonly last = new Map<string, number>(); private readonly waiting = new Map<News, { words: string; until: number }>(); private lip = false; private fire = ''; /** The last eight waves that were told, and where the next one is written. */ private readonly waved: string[] = Array(8).fill(''); private wave = 0; private look = 0; private readonly at = { x: 0, y: 0 };
   step(m: Moment): string {
     this.t += m.dt; if (this.left > 0) { this.left -= m.dt; if (this.left <= 0) this.words = ''; } const { p } = m.board, near = (x: number, z: number, what: keyof typeof C.far): boolean => Math.hypot(shortest(x - p.x), shortest(z - p.z)) < C.far[what];
     for (const h of m.heard) { const what = NAMED[h.what]; if (what && near(h.x, h.z, what as keyof typeof C.far)) this.tell(what, whereIs(m.lens, h.x, h.z)); }
@@ -64,12 +64,12 @@ export class Captions {
     if (this.left <= 0) for (const n of NEWS) { const w = this.waiting.get(n); if (!w) continue; this.waiting.delete(n); if (w.until < this.t) continue; this.words = w.words; this.left = C.stay; this.last.set(n, this.t); break; }
     return this.words;
   }
-  private tell(n: News, where?: keyof typeof C.where): void { if (this.t - (this.last.get(n) ?? -1e9) < C.again) return; this.waiting.set(n, { words: where ? `${C.words[n]} ${C.where[where]}` : C.words[n], until: this.t + C.patience }); }
+  private tell(n: News, where?: keyof typeof C.where): void { if (this.t - (this.last.get(n) ?? -1e9) < (n === 'wave' ? C.waveAgain : C.again)) return; this.waiting.set(n, { words: where ? `${C.words[n]} ${C.where[where]}` : C.words[n], until: this.t + C.patience }); }
   /** A fire is said once when she comes near. */
   private fires(m: Moment, near: (x: number, z: number, what: 'fire') => boolean): void { const b = m.world.layout.beaches.find((a) => near(a.x, a.z, 'fire')); if (b && b.name !== this.fire && !m.clock.carried) this.tell('fire', whereIs(m.lens, b.x, b.z)); if (!m.clock.carried) this.fire = b?.name ?? ''; }
-  /** A wave that starts to break outside the picture is said once; the one she rides never. */
+  /** A wave that starts to break outside the picture is said once, and only to somebody without one: a ride is there. */
   private waves(m: Moment, near: (x: number, z: number, what: 'wave') => boolean): void {
-    for (const b of m.sea.breaks) { if (!b.born || b === m.board.o.st.brk) continue; for (const right of [true, false]) { if ((right ? b.powerR : b.powerL) < 0.5) continue; const x = right ? b.xr : b.xl, z = m.sea.crestZ(b.line, x), key = `${b.reef.id}:${b.line}:${right}`; if (key === this.wave || !near(x, z, 'wave') || (inPicture(m.lens, x, 1, z, this.at) && this.at.x > 0 && this.at.x < 1)) continue; this.wave = key; this.tell('wave', whereIs(m.lens, x, z)); } }
+    if (!m.clock.carried) for (const b of m.sea.breaks) { if (!b.born || b === m.board.o.st.brk) continue; for (const right of [true, false]) { if ((right ? b.powerR : b.powerL) < 0.5) continue; const x = right ? b.xr : b.xl, z = m.sea.crestZ(b.line, x), key = `${b.reef.id}:${b.line}`; if (this.waved.includes(key) || !near(x, z, 'wave') || (inPicture(m.lens, x, 1, z, this.at) && this.at.x > 0 && this.at.x < 1)) continue; this.waved[this.wave++ % this.waved.length] = key; this.tell('wave', whereIs(m.lens, x, z)); } }
   }
 }
 

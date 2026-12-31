@@ -78,6 +78,10 @@ describe('captions', () => {
     const g = new Game(SEA, 7); g.flow.stage = 'play'; expect(g.startOnWave(600, 700, 300)).toBe(true); const b = g.world.sea.breaks.find((q) => q.born && (q.powerR >= 0.5 || q.powerL >= 0.5))!, right = b.powerR >= 0.5, x = right ? b.xr : b.xl, z = g.world.sea.crestZ(b.line, x); g.board.o.st.brk = null;
     g.world.sea.breaks.length = 0; g.world.sea.breaks.push(b); look(g, x - 60, z, Math.PI); g.board.o.st.brk = null; expect(say(g, new Captions(), 1)).toEqual([`A wave breaks behind you`]); look(g, x - 60, z, 0); if (right !== b.powerL >= 0.5) expect(say(g, new Captions(), 1)).toEqual([]);
   });
+  test('waves that go on breaking in turn are each told once, 20 s apart, and never to who has one', () => {
+    const g = new Game(SEA, 7); g.flow.stage = 'play'; expect(g.startOnWave(600, 700, 300)).toBe(true); const b = g.world.sea.breaks.find((q) => q.born && (q.powerR >= 0.5 || q.powerL >= 0.5))!, x = b.powerR >= 0.5 ? b.xr : b.xl; g.world.sea.breaks.length = 0; for (let i = 0; i < 3; i++) g.world.sea.breaks.push(Object.assign(Object.create(b), { reef: { ...b.reef, id: `twin${i}` } })); look(g, x - 60, g.world.sea.crestZ(b.line, x), Math.PI); g.board.o.st.brk = null;
+    const told = (carried: boolean): number => { const c = new Captions(); let n = 0, was = ''; g.clock.carried = carried; for (let t = 0; t < 120; t += DT) { const w = c.step(g.moment); if (w && w !== was) n++; was = w; } return n; }; expect(told(false)).toBe(1); expect(told(true)).toBe(0); // three that stay: before, one every 6 s for as long as they stood
+  });
   test('a fire near her is told once', () => { const b = SEA.beaches[0]!, g = at(b.x - 80, b.z, 0), c = new Captions(); g.world.sea.breaks.length = 0; const said: string[] = []; for (let i = 0; i < 3; i++) said.push(...say(g, c, 8)); expect(said).toEqual(['A fire ahead']); });
 });
 

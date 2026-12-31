@@ -72,7 +72,7 @@ Where she is not. Low at the right, or at the left while she stands right of the
 2 `u`, in the sky over the place, 6% of the height above its top; follows it with a 0.25 s lag, stays inside the margins and out of the corner of the mark (76 px). 0.8 s in, 4 s, 1.2 s out. Out of the picture for 0.3 s: 1.2 s out, where it stands. Ink or paper is chosen as it appears: paper if the brightest luminance behind it is 0.27 or less; else ink if the darkest is 0.15 or more; else paper with a shade. Read again 4 times a second: if the sky behind it no longer lets it stand out, it becomes paper with a shade, once. Always 3:1. `role="status"`.
 
 ## Caption
-Like a hint, 0.85 `u`, in the lower corner on the other side (touch: under the hint). 3 s, one at a time, 6 s before the same one. Form: what, then where: "Bell to the left". Where: within 35 degrees "ahead", past 145 "behind you", else "to the left", "to the right".
+Like a hint, 0.85 `u`, in the lower corner on the other side (touch: under the hint). 3 s, one at a time, 6 s before the same one. Waves break all the time: each is told once, only while no wave carries her, 20 s apart. Form: what, then where: "Bell to the left". Where: within 35 degrees "ahead", past 145 "behind you", else "to the left", "to the right".
 
 ## Saving without notices
 No notice, spinner or "saved" sign appears by itself.

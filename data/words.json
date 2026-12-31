@@ -32,7 +32,7 @@
   "place": { "after": 2, "near": 220, "tall": 9, "sky": 0.07, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25, "steady": 0.6, "lost": 0.3, "look": 0.25 },
   "seat": { "wide": 0.9, "right": 0.51 },
   "caption": {
-    "stay": 3, "again": 6, "patience": 2, "ahead": 35, "behind": 145,
+    "stay": 3, "again": 6, "waveAgain": 20, "patience": 2, "ahead": 35, "behind": 145,
     "where": { "ahead": "ahead", "behind": "behind you", "left": "to the left", "right": "to the right" },
     "words": { "lip": "The lip is throwing", "wave": "A wave breaks", "bell": "Bell", "whale": "Whale", "dolphin": "Dolphins", "gull": "Birds", "fire": "A fire" },
     "far": { "wave": 150, "bell": 220, "whale": 500, "dolphin": 150, "gull": 160, "fire": 120 },
