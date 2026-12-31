@@ -74,7 +74,7 @@ Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Do
 - *Out:* no wave takes her any more. `V` stays until 10 s after the ride (a breath costs no speed), then sinks to 0 at 0.8 m/s² along her nose. No trim, floor, slope or foam pushes her; a rip lets go of her as she slows. Below 1 m/s she sits astride (art bible, pose 13), blended in 0.6 s; glide framing.
 - *There:* swell lifts her where she is, and white water too: her height follows the top of the water at 4 m/s plus four times what is missing, per second, 8 at most, so a crest that spills over her covers her for a third of a second. Only a lip that throws (hollow 0.45) goes over her as in the duck of rule 10, at 2.5 m/s plus half of what is missing. She stays over her resting place. No wave moves her, fells her or counts as `pulled`.
 - *Off:* within 12 m of rock and in water under 2.4 m deep her way toward it is braked and she drifts away, fully at 6 m and at 1.2 m deep, by 0.5 m/s.
-- *Up:* any input, at once: on her feet in 0.6 s, 3 m/s² to 8.5, up the back of a swell too. The hands steer from the first moment. The input that wakes her aims at nothing: a beach takes her only after a lean of 0.2 on her feet.
+- *Up:* any input, at once: on her feet in 0.6 s, 3 m/s² to 8.5, up the back of a swell too. The hands steer from the first moment. The input that wakes her aims at nothing: a beach takes her only after a lean of 0.2 on her feet. Nor has she a way of her own any more: the board comes round to the next wave (rule 8) as it does hands off, so that one push is enough to be carried ("Hints", **wake**).
 
 The ghost never sits.
 

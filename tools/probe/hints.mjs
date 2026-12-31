@@ -12,9 +12,13 @@ const disc = (m) => { const l = m.light, d = l.sunUp > l.moonUp ? l.sunDir : l.m
 const fire = (m, far) => SEA.beaches.some((b) => { const dx = shortest(m.board.p.x - b.x), dz = shortest(m.board.p.z - b.z), d = Math.hypot(dx, dz); return d < far && dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw) > 0.25 * d && inside(m.lens, m.lens.eye.x + shortest(b.x - m.lens.eye.x), 1, m.lens.eye.z + shortest(b.z - m.lens.eye.z)); });
 const lane = (m) => m.light.sunUp > 3 && SEA.rips.some((r) => r.path.some(([x, z], i) => { const q = r.path[i + 1]; if (!q) return false; for (let k = 0; k <= 10; k++) { const px = x + (q[0] - x) * k / 10, pz = z + (q[1] - z) * k / 10; if (dist(m.board.p, px, pz) < 90 && inside(m.lens, px, 0, pz)) return true; } return false; }));
 const face = (b) => b.mode !== 'under' && b.o.st.amp > 0.3 && b.r > -16 && b.r < 6 && b.o.st.near < 60, free = (m) => !m.clock.carried && !(m.board.cover > 0.3);
+/** Her nose points at a beach she is in front of: she is on her way there. */
+const homing = (m) => SEA.beaches.some((b) => dist(m.board.p, b.x, b.z) < 400 && Math.abs(toward(m.board, b.x, b.z)) < 0.5 && -Math.cos(b.yaw) * shortest(b.x - m.board.p.x) - Math.sin(b.yaw) * shortest(b.z - m.board.p.z) > 0);
+/** Does the next wave come from where the words say, measured from her nose and with room for doubt? */
+const place = { x: 0, z: 0 }, comes = (m, w) => { const b = m.board; if (!m.world.next(b.p.x, b.p.z, 0, place, 30)) return false; const e = toward(b, place.x, place.z); return /^Turn left/.test(w) ? e < -0.5 : /^Turn right/.test(w) ? e > 0.5 : /^Turn round/.test(w) ? Math.abs(e) > 1.5 : Math.abs(e) < 1.1; };
 const right = {
-  lean: (m) => face(m.board), low: (m) => face(m.board) && m.board.cover < 0.4, tube: (m) => m.board.cover > 0.2 || (face(m.board) && m.board.o.st.near < 22 && m.board.foam < 0.6), fall: () => true, sun: (m, w) => !/^See/.test(w) || disc(m), pale: (m) => free(m) && m.light.sunUp > 0,
-  glide: (m) => free(m) && !m.world.beach(m.board.p.x, m.board.p.z, 60), rip: (m) => free(m) && lane(m), fly: (m) => m.clock.carried || m.board.mode === 'air', spin: (m, w) => (/^Next/.test(w) ? m.clock.carried : false) || m.board.mode === 'air', sand: (m) => free(m) && fire(m, 280), home: (m) => free(m) && m.light.sunUp < 0, menu: free, near: free,
+  lean: (m) => face(m.board), low: (m) => face(m.board) && m.board.cover < 0.4, tube: (m) => m.board.cover > 0.2 || (face(m.board) && m.board.r < 4 && m.board.o.st.near < 22 && m.board.foam < 0.6), fall: () => true, sun: (m, w) => !/^See/.test(w) || disc(m), pale: (m) => free(m) && m.light.sunUp > 0,
+  glide: (m) => free(m) && !m.world.beach(m.board.p.x, m.board.p.z, 60), rip: (m) => free(m) && lane(m), fly: (m) => m.clock.carried || m.board.mode === 'air', spin: (m, w) => (/^Next/.test(w) ? m.clock.carried : false) || m.board.mode === 'air', sand: (m) => free(m) && fire(m, 280), home: (m) => free(m) && m.light.sunUp < 0, menu: free, near: (m, w) => free(m) && !homing(m) && comes(m, w), wake: (m) => !(m.board.sitting > 0) || m.world.meet(m.board.p.x, m.board.p.z, 8.5, 14, null, 0, false, 0) !== null,
 };
 // --- the players ---
 const toward = (b, x, z) => wrap(Math.atan2(shortest(z - b.p.z), shortest(x - b.p.x)) - Math.atan2(b.nose.z, b.nose.x)), steer = (e) => (Math.abs(e) < 0.1 ? 0 : Math.sign(e));
@@ -24,6 +28,8 @@ const players = {
   /** Rides well and looks for waves. */ rides: () => (g, h) => { g.ghost.think(g.board, g.world, h, DT); h.lean = Math.abs(h.lean) < 0.3 ? 0 : Math.sign(h.lean); },
   /** Rides, and between two waves goes to look at a beach without landing there. */ visits: () => { let on = 0; return (g, h) => { const { board: b, clock: c } = g; if (c.carried || b.mode !== 'ride' || (on += DT) % 100 < 30) { g.ghost.think(b, g.world, h, DT); return; } const s = SEA.beaches.reduce((p, q) => (dist(b.p, q.x, q.z) < dist(b.p, p.x, p.z) ? q : p)), d = dist(b.p, s.x, s.z), ox = s.x + 60 * Math.cos(s.yaw), oz = s.z + 60 * Math.sin(s.yaw); h.low = false; h.lean = steer(d < 70 ? -toward(b, s.x, s.z) || 1 : toward(b, ox, oz)); }; },
 };
+/** Does nothing but what the words say, a second and a half after they begin. */
+players.obeys = () => { let heard = null, since = 0; return (g, h, v) => { if (v !== heard) { heard = v; since = 0; } since += DT; if (!v || since < 1.5) return; if (v.id === 'near') { const m = /^Turn (left|right|round)/.exec(v.words); h.lean = m ? (m[1] === 'left' ? -1 : 1) : 0; if (!m) h.low = since < 1.9; } else if (/low/i.test(v.words)) h.low = (since - 1.5) % 1.4 < 0.5 && since < 4; }; };
 const all = {}, notes = { fires: 0, told: 0, late: [], first: [] };
 for (const [name, make] of Object.entries(players)) for (const seed of [11, 12, 23]) {
   const kept = new Map(); keepIn({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } });
@@ -35,7 +41,7 @@ for (const [name, make] of Object.entries(players)) for (const seed of [11, 12, 
     // a beach that can be seen, while nothing holds her: is it spoken of?
     const f = !m.clock.carried && w.rides >= 1 && (w.sinceWave < 0 || w.sinceWave > 4) && b.mode === 'ride' && !(b.sitting > 0) && fire(m, 250); if (f && !w.sand && !seen) { waits += dt; if (v?.id === 'sand') { seen = true; notes.told++; notes.late.push(waits); } } if (!f && waits > 0) { if (waits > 2) notes.fires++; if (!seen && waits > 2) lines.push(`(fire ${waits.toFixed(0)} s, nothing)`); waits = 0; }
   } });
-  for (; t < minutes * 60; t += DT) { if (t > 4 && g.flow.stage === 'title') g.flow.go('play'); if (g.flow.stage === 'print' && g.flow.since > 1) g.flow.go('play'); mine.lean = 0; mine.low = false; if (g.flow.playing) play(g, mine); host.drive(DT, (to) => Object.assign(to, { lean: mine.lean, low: mine.low, follow: 12 })); g.step(DT); }
+  for (; t < minutes * 60; t += DT) { if (t > 4 && g.flow.stage === 'title') g.flow.go('play'); if (g.flow.stage === 'print' && g.flow.since > 1) g.flow.go('play'); mine.lean = 0; mine.low = false; if (g.flow.playing) play(g, mine, was); host.drive(DT, (to) => Object.assign(to, { lean: mine.lean, low: mine.low, follow: 12 })); g.step(DT); }
   if (say) console.log(`${name} ${seed}: ${lines.join(', ')}`);
 }
 /** Do the words lie over her or her board? The box of two lines and a hand line, 344 x 86 of 1280 x 720. */

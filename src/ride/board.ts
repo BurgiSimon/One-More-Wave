@@ -266,7 +266,7 @@ export class Board {
   /** Who asks nothing of her for a while gets the evening to look at; whoever asks again finds her on her feet. */
   private rest(h: number, asked: boolean): void {
     const S = K.sit, { p, u, v } = this, was = this.resting; this.quiet = asked || !this.rests ? 0 : this.taken && !was ? this.quiet : this.quiet + h; if (this.quiet <= h || this.mode !== 'ride') this.set(this.meant, this.nose); this.since = this.carried ? 0 : this.since + h; if (this.carried) { this.own = !this.rests; this.asks = 0; this.rode = this.o.st.brk; } else if (this.still === 0 && Math.abs(this.lean) > S.aim) this.own = true;
-    this.resting = this.rests && this.mode === 'ride' && this.quiet >= S.after && this.since >= S.free && (was || (this.cover < 0.1 && this.floating === 0 && this.ducking === 0)); if (was && !this.resting) this.rising = true; if (this.resting) this.aimed = false; else if (asked && this.sitting === 0 && Math.abs(this.lean) > S.aim) this.aimed = true;
+    this.resting = this.rests && this.mode === 'ride' && this.quiet >= S.after && this.since >= S.free && (was || (this.cover < 0.1 && this.floating === 0 && this.ducking === 0)); if (was && !this.resting) this.rising = true; if (this.resting) this.aimed = this.own = false; /* who has sat down follows no way of her own any more: the board may come round to the wave she is told of */ else if (asked && this.sitting === 0 && Math.abs(this.lean) > S.aim) this.aimed = true;
     if (this.resting && !this.adrift) { this.adrift = true; this.speed = len(u); this.swept.x = v.x - u.x; this.swept.z = v.z - u.z; this.x = p.x; this.anchor(p.z); }
     this.sitting = approach(this.sitting, this.resting && this.speed <= S.below ? 1 : 0, h / S.pose);
   }
