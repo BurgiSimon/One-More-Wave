@@ -37,7 +37,7 @@ function begin(): void {
   const words = new Words(page, { settings, handLine: (id) => input.handLine(id), bright: shade.bright }), host = new Host(game, beach);
   const screens = new Screens(page, { flow, settings, input, shelf, press: { paint, png, fileName, altText }, sound, hurry: () => beach.hurry(), hintsAgain: () => words.hintsAgain(), menuTold: () => words.speaking === 'menu' });
   for (const p of [beach, places, life, surfer, name]) picture.world.add(p.group); view.scene.add(spray.group);
-  game.parts.push(beach, places, life, surfer, spray, name, sound, screens, words, shade, picture); picture.listen(moment); // the picture is drawn last
+  game.parts.push(beach, places, life, surfer, spray, name, sound, screens, words, picture, shade); picture.listen(moment); // the picture is drawn last, and then the small copy of it: what a picture draws is counted from its beginning
 
   // --- how many pixels -------------------------------------------------------------------------------------------------------
   const LEVEL = 'omw.picture', kept = load(LEVEL, 1, (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < LEVELS.length ? v : null)); if (kept !== null && !manual) governor.level = kept; if (params.has('level')) governor.level = Math.min(LEVELS.length - 1, Math.max(0, num('level', 0) | 0));
@@ -66,4 +66,6 @@ function begin(): void {
   // the first evening on the page stays until everything can be drawn; meanwhile the screen shows its beat
   let ready = false; void view.prepare().then(() => { ready = true; }); const wait = (now: number): void => { governor.learn(now - before); before = now; if (ready && governor.knows) { shown = true; loop(now + 16); } else requestAnimationFrame(wait); }; requestAnimationFrame(wait);
 }
-if (canDraw()) begin(); else noPicture(page);
+const start = (): void => { if (canDraw()) begin(); else noPicture(page); };
+// one picture later: until this script is through the browser shows nothing, and in the one-file page not even the first evening
+if (document.hidden) start(); else requestAnimationFrame(() => setTimeout(start));
