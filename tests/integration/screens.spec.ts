@@ -108,6 +108,12 @@ test('letting a day go asks once, in its own words', async ({ page }) => {
   await open(page, 'days=0'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'The shelf' }).click(); await expect(page.getByText('Ride onto the sand and the day will stand here.')).toBeVisible();
 });
 
+for (const how of ['keys', 'thumb']) test(`shelf: the print chosen by ${how} stays the chosen one, in the middle, in a window of another shape`, async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 }); await open(page, 'days=8'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'The shelf' }).click(); await page.waitForTimeout(500); const third = page.locator('.day').nth(2);
+  if (how === 'keys') { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); } else await page.evaluate(() => { const r = document.querySelector('.days')!, d = r.children[2] as HTMLElement; r.scrollTo({ left: d.offsetLeft + d.offsetWidth / 2 - r.clientWidth / 2, behavior: 'instant' }); }); await expect(third).toHaveAttribute('data-near', '');
+  for (const [width, height] of [[390, 844], [1280, 720], [640, 360]]) { await page.setViewportSize({ width: width!, height: height! }); await page.waitForTimeout(400); await expect(third, `${width} x ${height}`).toHaveAttribute('data-near', ''); expect(await third.evaluate((d) => { const r = d.parentElement!.getBoundingClientRect(), b = d.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - r.left - r.width / 2); }), `${width} x ${height}`).toBeLessThan(20); }
+});
+
 test('a hidden tab stops the sea; any key goes on and steers', async ({ page }) => {
   await open(page, 'stage=play'); const hide = (on: boolean): Promise<void> => page.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, on); await hide(true); expect(await flow(page)).toBe('play hidden'); await hide(false); await expect(page.getByText('Take a breath.')).toBeVisible(); await expect(page.getByText('Any key to go on')).toBeVisible(); await page.keyboard.down('ArrowLeft'); expect(await flow(page)).toBe('play none'); await page.waitForTimeout(60); expect(await page.evaluate(() => window.look.input.hands.lean)).toBe(-1); await expect(page.getByText('Take a breath.')).toBeHidden();
   await open(page); await hide(true); await hide(false); expect(await flow(page)).toBe('title none');
