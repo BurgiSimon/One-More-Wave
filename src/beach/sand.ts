@@ -9,7 +9,7 @@ import { makeRng } from '../core/rng.ts';
 import { SKY_READ } from '../gfx/chunks.ts';
 import type { Shared } from '../gfx/shared.ts';
 import type { World } from '../world/world.ts';
-import { DOWN, PERIOD, TONGUES, UP } from './runup.ts';
+import { DOWN, PERIOD, TONGUES, UP } from '../sea/runup.ts';
 import { sandAt, type Spot } from './spot.ts';
 
 const RINGS = 60, SEGS = 112, NEAR = 1.4, FAR = 80, ROUND = 1.9, PRINTS = 512, PRINT_M = 15;

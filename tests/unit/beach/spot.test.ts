@@ -1,6 +1,6 @@
 // Where the evening stands: design/gdd/beach-and-print.md, rule 3; framing: art bible, section 2.
 import { describe, expect, test } from 'vitest';
-import { sinceCrest, PERIOD, reachAt, tongue } from '../../../src/beach/runup.ts';
+import { sinceCrest, PERIOD, reachAt, tongue } from '../../../src/sea/runup.ts';
 import { Sand } from '../../../src/beach/sand.ts';
 import { Shared } from '../../../src/gfx/shared.ts';
 import { wrapAngle } from '../../../src/core/math.ts';

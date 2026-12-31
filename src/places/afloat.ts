@@ -33,13 +33,15 @@ export class Bell {
 }
 
 export class Boat {
-  readonly at: Afloat = { x: 0, y: 0, z: 0, yaw: 0, leanX: 0, leanZ: 0, far: 1e9 }; readonly course: Course; private fresh = true; private readonly way = { x: 0, z: 0, yaw: 0 };
+  readonly at: Afloat = { x: 0, y: 0, z: 0, yaw: 0, leanX: 0, leanZ: 0, far: 1e9 }; readonly course: Course; private fresh = true; private wait = 0; private readonly way = { x: 0, z: 0, yaw: 0 };
   constructor(c: Course) { this.course = c; }
   update(m: Moment): void {
     const { at, way } = this, e = m.lens.eye; along(this.course, m.t, way); at.x = e.x + shortest(way.x - e.x); at.z = e.z + shortest(way.z - e.z); at.yaw = way.yaw; at.far = Math.hypot(at.x - e.x, at.z - e.z); if (at.far > C.seen) { this.fresh = true; return; }
     const near = at.far < NEAR, sea = m.sea; if (at.far > FAR && !this.fresh) { const k = m.t * 0.9 + this.course.from; at.y = damp(at.y, water(sea, at.x, at.z, false), 5, m.dt); at.leanX = 0.05 * Math.sin(k); at.leanZ = 0.06 * Math.sin(k * 0.8 + 2); return; } const c = Math.cos(at.yaw), n = Math.sin(at.yaw), bow = water(sea, at.x + c * 2.6, at.z + n * 2.6, false), stern = water(sea, at.x - c * 2.6, at.z - n * 2.6, false), right = water(sea, at.x - n * 1.4, at.z + c * 1.4, false), left = water(sea, at.x + n * 1.4, at.z - c * 1.4, false), mid = water(sea, at.x, at.z, near);
     const pitch = clamp((bow - stern) / 5.2, -0.4, 0.4), roll = clamp((right - left) / 2.8, -0.4, 0.4) * 0.7 - (this.course.pace ? 0.10 : 0.02), y = (mid * 2 + bow + stern) / 4 - 0.06, go = (from: number, to: number, rate: number): number => (this.fresh ? to : damp(from, to, rate, m.dt));
     const lx = -(pitch * c - roll * n), lz = -(pitch * n + roll * c); at.leanX = go(at.leanX, lx, 2.6); at.leanZ = go(at.leanZ, lz, 2.6); at.y = go(at.y, y, 5); this.fresh = false;
+    // the water breaks a little along the hull, so it lies in the sea and not on it
+    this.wait -= m.dt; if (at.far < C.lap && this.wait <= 0) { this.wait = 0.3; sea.point(at.x, at.z, p0); const x = 2 * at.x - p0.x - c * 0.3, z = 2 * at.z - p0.z - n * 0.3; for (const q of [1, -1]) m.mark(x - n * q * 1.0, z + c * q * 1.0, 3.1, 0.34, at.yaw, 0.4, 0.05, 0.05); }
   }
 }
 export const fleet = (l: Layout, seed: number): Boat[] => courses(l, seed).map((c) => new Boat(c));

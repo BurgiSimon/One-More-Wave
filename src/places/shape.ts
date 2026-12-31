@@ -55,6 +55,17 @@ export class Shape {
     for (let i = face; i < index.length; i += 3) { const a = index[i]! * 3, b = index[i + 1]! * 3, c = index[i + 2]! * 3, ux = pos[b]! - pos[a]!, uy = pos[b + 1]! - pos[a + 1]!, uz = pos[b + 2]! - pos[a + 2]!, vx = pos[c]! - pos[a]!, vy = pos[c + 1]! - pos[a + 1]!, vz = pos[c + 2]! - pos[a + 2]!, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const o of [a, b, c]) { nor[o] = nor[o]! + nx; nor[o + 1] = nor[o + 1]! + ny; nor[o + 2] = nor[o + 2]! + nz; } }
     for (let o = from * 3; o < nor.length; o += 3) { const l = Math.hypot(nor[o]!, nor[o + 1]!, nor[o + 2]!); if (l < 1e-9) { nor[o + 1] = 1; continue; } /* a summit where rays meet */ nor[o] = nor[o]! / l; nor[o + 1] = nor[o + 1]! / l; nor[o + 2] = nor[o + 2]! / l; }
   }
+  /** Places are numbered all the way round a shore (`more[3]`), so a face between the last and the first would hold every one of them: its corners at the start get a twin whose number goes on. `rounds`: where each shore begins and how many places it has. To be called when the normals are done. */
+  unwrap(faces: number[], rounds: readonly { from: number; long: number }[]): void {
+    const { pos, nor, paint, more } = this, twins = new Map<number, number>(), at = (v: number): number => more[v * 4 + 3]!;
+    for (let i = 0; i < faces.length; i += 3) {
+      const most = Math.max(at(faces[i]!), at(faces[i + 1]!), at(faces[i + 2]!)), r = rounds.find((q) => most >= q.from && most <= q.from + q.long); if (!r) continue;
+      for (let k = i; k < i + 3; k++) {
+        const v = faces[k]!; if (at(v) < r.from || most - at(v) < r.long / 2) continue; let t = twins.get(v);
+        if (t === undefined) { t = this.count; twins.set(v, t); for (const [list, n] of [[pos, 3], [nor, 3], [paint, 4], [more, 4]] as const) for (let o = 0; o < n; o++) list.push(list[v * n + o]!); more[t * 4 + 3] = Math.min(at(v) + r.long, r.from + r.long); } faces[k] = t;
+      }
+    }
+  }
   /** The finished mesh. */
   geometry(): BufferGeometry {
     const g = new BufferGeometry(), put = (name: string, v: number[], n: number): void => { g.setAttribute(name, new BufferAttribute(new Float32Array(v), n)); }; put('position', this.pos, 3); put('normal', this.nor, 3); put('aPaint', this.paint, 4); put('aMore', this.more, 4);

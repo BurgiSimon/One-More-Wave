@@ -36,6 +36,11 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 
 ### Repaired
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
+- After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
+- Foam at rocks and beaches moves with the swell. The stiff white collar and the white spikes on the sand are gone.
+- The light of a fire and of a lamp breaks into glints on the water; it lay there like planks. The lighthouse beam thins out instead of ending bluntly.
+- Boats have a waterline and a closed hull, huts have steps that stand in the sand, and the jetty a real ladder.
+- Fish that glow at night swim as a shoal; together they looked like an arrow.
 - Foam close to the eye had folds like paper, the back of a crest a dark stripe, and flat water before a wave a pale sheet with straight edges.
 - Foam no longer cuts her board into pieces; she rides over it.
 - Turning the phone during a ride showed an empty orange picture.

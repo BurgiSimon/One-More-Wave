@@ -152,13 +152,13 @@ The board lies in the water, not on it. Trimming: within 5° of the face, wave r
 | log | 2.85 x .58, round nose | `#F7EAD0`, stringer `#8A5A34` | two bands `#B98552` |
 
 ## 7 Places
-Rock `#8E7B6E`, basalt `#5B5D66`, green `#5E7F4A`, sand `#F0DDB8`. Known by outline at 40 px; no detail under 1/25 of its height. At a cliff's foot the swell washes white in one line, ragged at its upper edge only: never cut through by upright gaps.
+Rock `#8E7B6E`, basalt `#5B5D66`, green `#5E7F4A`, sand `#F0DDB8`. Known by outline at 40 px; no detail under 1/25 of its height. At a cliff's foot the swell washes white in one line, ragged at its upper edge only: never cut through by upright gaps. It stands where the water stands: it climbs with the swell, 3 m/s at most, and drains at .5 m/s; at night it is as dark as the foam of the sea. On sand it comes in tongues with the crests and leaves lace. All land and every post goes down past the 24 m one can see under water: nobody finds an underside. With the eye under water there is only water: its colour, brighter above, shafts of light, solids fading over 8 m.
 
 - **Islands**: Gull Island 60 m high, 248 wide; Long Head 44 high, 296 wide; Palm Cay low, 13 high, 148 wide. The two high ones: peak at a third, one steep side.
 - **Arch** 24 m, opening 14 x 11, one foot twice the other. **Stacks** 22, 13, 6 m, leaning 6° together.
-- **Lighthouse** 19 m, cream, one ink band, lamp `#FFD98A` when stars > .1, 9 s a turn.
-- **Palms** in 3 or 5, 9 to 13 m, bent, 9 fronds. **Huts** 2 to 4, stilts, steep grass roofs, windows `#FFB85C` after sunset.
-- **Buoy** 2.4 m cage, `#E0A03A`, leans 15°. **Boats** 6 to 9 m, one cream sail.
+- **Lighthouse** 19 m, cream, one ink band, lamp `#FFD98A` when stars > .1, 9 s a turn. The beam is strong at the lamp and thins out to nothing: no blunt end, none of it at the lens. **Lights on the water** (lamps, fires) are many small glints that touch, wider with distance: never bars.
+- **Palms** in 3 or 5, 9 to 13 m, bent, 9 fronds. **Huts** 2 to 4, stilts, steep grass roofs, windows `#FFB85C` after sunset; steps between two beams that go into the sand.
+- **Buoy** 2.4 m cage, `#E0A03A`, leans 15°. **Boats** 6 to 9 m, one cream sail, a cream waterline over a red keel, closed at bow and stern, a little foam along the hull within 70 m.
 - **Pelicans** 2.3 m, lines of 5 to 9, 1 m over the lip. **Whales** 13 m: back, 5 m blow, 4 m fluke; drawn up to 2.1 times larger far away.
 - **Terns** 8 over each of the 3 nearest reefs, 5.5 to 12 m up, pale grey, ink cap and wing tips, never white; drawn up to 3.6 times larger far away. **Dolphins** 2 to 5, dark back, pale belly, riding along 24 to 42 s.
 

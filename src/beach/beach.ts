@@ -11,7 +11,7 @@ import type { RideLine } from '../print/print.ts';
 import { Ashore } from './ashore.ts';
 import { Fire } from './fire.ts';
 import { Growth } from './growth.ts';
-import { sinceCrest } from './runup.ts';
+import { sinceCrest } from '../sea/runup.ts';
 import { Sand } from './sand.ts';
 import { lensFor, type Pose, type Spot } from './spot.ts';
 

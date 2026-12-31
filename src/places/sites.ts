@@ -39,7 +39,7 @@ export function furnish(i: Island, s: Shape, rng: Rng, rocks: readonly Rock[] = 
   });
   for (const q of f.palms) { const p = at(q); if (p) palms(s, rng, p.x, p.z, q.n!, q.beach ? out + between(rng, -0.9, 0.9) : wind, high); }
   if (i.look === 'lamp') { const h = i.hills[0]!, x = (h.x + h.peak[0] * h.r) * i.turn, z = h.z + h.peak[1] * h.r, y = high(x, z) - 0.3; s.stand = { x, y, z, yaw: 0.6, size: 1 }; lighthouse(s); s.stand = null; (lights as { lamp: P3 | null }).lamp = { x, y: y + LAMP_UP, z }; }
-  for (const r of rocks) { const p = pier(i, r); if (p) jetty(s, p.x, p.z, p.long, p.way); }
+  for (const r of rocks) { const p = pier(i, r); if (p) jetty(s, p.x, p.z, p.long, p.way, high); }
   if (b) { const p = fireAt(i, b); (lights as { fire: P3 | null }).fire = { x: p.x - i.x, y: p.y, z: p.z - i.z }; }
   // bushes where the ground is not too steep: some on the ridge against the sky, most in the folds, a few behind the sand
   for (let k = 0, tries = 0; k < f.bushes && tries < f.bushes * 12; tries++) {
