@@ -19,10 +19,10 @@ const SEEN = 0.65, SHARE = 0.6, ROUND = 1.9;
 /** The way of line `t`, -1..1 across the fan: even and close where the eye rests, wide apart where it only passes. */
 export const fan = (t: number): number => { const q = Math.abs(t); return Math.sign(t) * (q < SHARE ? (q / SHARE) * SEEN : SEEN + (ROUND - SEEN) * ((q - SHARE) / (1 - SHARE)) ** 1.35); };
 
-/** Tufts of grass and the trunk: only their feet and a streak of shadow. */
-export const FEET = 14;
-/** What stands in the light: thick lines, from a to b with a radius. Hers, the board's; filled by `Sand.set`. */
-export const BLOCKERS = 7;
+/** Tufts of grass: only their feet and a streak of shadow. */
+export const FEET = 9;
+/** What stands in the light: thick lines, from a to b with a radius. Hers and the board's, filled by `Sand.set`; the last is the trunk's (growth.ts). */
+export const BLOCKERS = 8;
 /** Light of the fire on something at p, with the shadows of her and the board in it. */
 export const WARM = /* glsl */ `
 uniform vec4 uBlaze; // place in the picture's world, strength
@@ -61,8 +61,8 @@ void main() {
   vec2 rip = vec2(0.); if (near > .01) { float bend = noise(q * .5) * 2.2 + noise(q * 1.9) * .5, w = (out_ * .82 + along * .57) * 38. + bend * 6.; float patchy = smoothstep(.46, .66, noise(q * .42 + 8.)); rip = (uShore.xy * .82 + uShore.zw * .57) * cos(w) * .22 * patchy * smoothstep(11., 4., dist); vec2 e = vec2(.08, 0.); float b0 = noise(q * 2.3); rip += vec2(noise((q + e.xy) * 2.3) - b0, noise((q + e.yx) * 2.3) - b0) * .55; rip *= dry; }
   vec2 dent = (pr.rg - .5) * 2.4 * (1. - .75 * film) * step(abs(q.x - uPrintAt.x), uPrintAt.z * .495) * step(abs(q.y - uPrintAt.y), uPrintAt.z * .495); n = normalize(n + vec3(rip.x * near + dent.x, 0., rip.y * near + dent.y));
   float nl = dot(n, uKeyDir), low = smoothstep(.02, .16, uKeyDir.y), t = .35 * smoothstep(-.06, .10, nl) + .40 * smoothstep(.30, .46, nl);
-  float shut = 1.; if (length(q) < 16.) shut = past(vP + vec3(0., .01, 0.), uKeyDir, 99., .035);
-  if (dist < 40.) { vec2 k = normalize(uKeyDir.xz + 1e-5); float flat_ = length(uKeyDir.xz) / max(uKeyDir.y, .06); for (int i = 0; i < ${FEET}; i++) { vec4 o = uFeet[i]; vec2 d = q - o.xy; float a = -dot(d, k), b = dot(d, vec2(-k.y, k.x)), len = o.w * flat_, f = a / len; float blades = i < 9 ? .55 + .6 * noise(vec2(b * 24. + float(i) * 9., f * 1.5)) : 1.1; shut = min(shut, 1. - sat(blades) * smoothstep(1., .75, abs(b) / (o.z * (1. + .5 * f))) * smoothstep(-.05, .02, a) * smoothstep(1., .3, f)); shut = min(shut, .35 + .65 * smoothstep(.5, 1.25, length(d) / o.z)); } }
+  float shut = 1.; if (length(q) < 24.) shut = past(vP + vec3(0., .01, 0.), uKeyDir, 99., .035);
+  if (dist < 40.) { vec2 k = normalize(uKeyDir.xz + 1e-5); float flat_ = length(uKeyDir.xz) / max(uKeyDir.y, .06); for (int i = 0; i < ${FEET}; i++) { vec4 o = uFeet[i]; vec2 d = q - o.xy; float a = -dot(d, k), b = dot(d, vec2(-k.y, k.x)), len = o.w * flat_, f = a / len; float blades = .55 + .6 * noise(vec2(b * 24. + float(i) * 9., f * 1.5)); shut = min(shut, 1. - sat(blades) * smoothstep(1., .75, abs(b) / (o.z * (1. + .5 * f))) * smoothstep(-.05, .02, a) * smoothstep(1., .3, f)); shut = min(shut, .35 + .65 * smoothstep(.5, 1.25, length(d) / o.z)); } }
   vec3 sand = mix(vec3(.871, .723, .479), vec3(.80, .62, .41), .55 * smoothstep(.35, .7, fbm(q * .21 + 4.))); sand *= 1. - .10 * smoothstep(.58, .66, noise(q * 1.1 + 31.)) * near; sand *= 1. + .16 * (hash(floor(vL.xz * 70.)) - .5) * smoothstep(9., 3., dist);
   sand *= mix(1., .42, pr.b); vec3 ground = mix(sand, sand * vec3(.50, .47, .50), wet); vec3 L = uKey.rgb * uKey.a * mix(1., .60, smoothstep(.2, .75, uKeyDir.y)); vec3 c = ground * (.7 * uAmbient + L * shut * (t * 1.12 + (1. - wet * .6) * .42 * pow(sat(dot(-V, normalize(uKeyDir * vec3(1., .3, 1.)))), 5.) * smoothstep(.5, .1, uKeyDir.y)));
   // the fire
@@ -84,7 +84,7 @@ const HERS: readonly (readonly [readonly [number, number, number], readonly [num
 
 export class Sand {
   readonly mesh: Mesh; /** Shared with everything that stands here. */ readonly u: Record<string, IUniform>;
-  private readonly at = new Vector3(); private readonly a = Array.from({ length: BLOCKERS }, () => new Vector4()); private readonly b = Array.from({ length: BLOCKERS }, () => new Vector3()); private readonly la = this.a.map((v) => v.clone()); private readonly lb = this.b.map((v) => v.clone());
+  private readonly at = new Vector3(); private readonly a = Array.from({ length: BLOCKERS }, () => new Vector4()); private readonly b = Array.from({ length: BLOCKERS }, () => new Vector3()); private readonly la = this.a.slice(1).map((v) => v.clone()); private readonly lb = this.b.slice(1).map((v) => v.clone());
   private readonly dents: Uint8Array; private readonly map: DataTexture; private readonly pos: Float32Array; private readonly nor: Float32Array; private readonly rings: number; private readonly segs: number;
   constructor(s: Shared, small = false) {
     const [R, S] = small ? FEWER : [RINGS, SEGS], n = (R + 1) * (S + 1); this.rings = R; this.segs = S; this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); const index = new Uint16Array(R * S * 6); let k = 0; for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; index.set([a, a + 1, b, a + 1, b + 1, b], k); k += 6; }
@@ -122,6 +122,6 @@ export class Sand {
   }
   /** `x`, `z`: where she sits, in the picture's world. */
   update(x: number, z: number, crest: { t: number; line: number }): void {
-    this.at.set(x, 0, z); this.mesh.position.copy(this.at); (this.u.uCrest!.value as Vector3).set(crest.t, crest.line % 512, 0); for (let i = 0; i < BLOCKERS; i++) { const a = this.la[i]!, b = this.lb[i]!; this.a[i]!.set(a.x + x, a.y, a.z + z, a.w); this.b[i]!.set(b.x + x, b.y, b.z + z); }
+    this.at.set(x, 0, z); this.mesh.position.copy(this.at); (this.u.uCrest!.value as Vector3).set(crest.t, crest.line % 512, 0); for (let i = 0; i < this.la.length; i++) { const a = this.la[i]!, b = this.lb[i]!; this.a[i]!.set(a.x + x, a.y, a.z + z, a.w); this.b[i]!.set(b.x + x, b.y, b.z + z); }
   }
 }

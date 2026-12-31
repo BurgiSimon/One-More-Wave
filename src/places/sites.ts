@@ -8,7 +8,7 @@ import { between, makeRng, type Rng } from '../core/rng.ts';
 import { shortest, SIZE } from '../sea/field.ts';
 import type { Beach, Layout, Rock } from '../world/layout.ts';
 import { heightOf, rockOf, type Island } from '../world/terrain.ts';
-import { cairn, canoe, driftwood, hearth, ladder, line, nets, posts, rack, skiff, stone, sunshade, tuft } from './dress.ts';
+import { cairn, canoe, driftwood, hearth, ladder, line, nets, posts, rack, skiff, stone, sunshade, TRUNK, tuft } from './dress.ts';
 import { floorOf, lying, under, type Floor } from './floor.ts';
 import { bush, palms } from './growth.ts';
 import { hut, type HutKind } from './huts.ts';
@@ -86,7 +86,7 @@ function place(s: Shape, rng: Rng, q: Thing, p: { x: number; z: number }, out: n
   }
   if (q.what === 'stone') { const flat = q.flat ?? 0.8; stone(s, rng, p.x, y, p.z, size, flat, n > 4, true, floor); dim(casts, p.x, y, p.z, size, flat); return; } const long = { canoe: [2.6, 1.2], skiff: [1.4, 0.5], trunk: [1.9, 0.3] }[q.what as string]; s.stand = long ? lying(floor, p.x, p.z, yaw, long[0]! * size, long[1]! * size, size) : { ...p, y, yaw, size };
   if (q.what === 'canoe') { canoe(s, q.paint); box(0, 0.75, 3.2, 0.42); } else if (q.what === 'skiff') { skiff(s); box(0, 0.6, 1.8, 0.65); } else if (q.what === 'rack') { rack(s, n); box(0, 2.4, 0.28, n * 0.42); } else if (q.what === 'line') { line(s, rng, 6.6, n); box(0.95, 2.05, 0.05, 2.8); } else if (q.what === 'nets') { nets(s, rng, 4.4); box(0.8, 2.1, 0.06, 2.1); }
-  else if (q.what === 'sunshade') { sunshade(s); casts.crown(p.x, y, p.z, p.x, y + 2.4 * size, p.z, 1.9 * size, false); } else if (q.what === 'trunk') { driftwood(s, rng, 5.2, 0.42, !!q.paint); box(0, 0.6, 2.5, 0.4); } else if (q.what === 'posts') posts(s, rng, n, 2.6, (l) => floor(p.x + c * l, p.z + w * l) - y); else cairn(s, rng, n); s.stand = null;
+  else if (q.what === 'sunshade') { sunshade(s); casts.crown(p.x, y, p.z, p.x, y + 2.4 * size, p.z, 1.9 * size, false); } else if (q.what === 'trunk') { driftwood(s, rng, TRUNK.long, TRUNK.thick, !!q.paint); box(0, 0.6, 2.5, 0.4); } else if (q.what === 'posts') posts(s, rng, n, 2.6, (l) => floor(p.x + c * l, p.z + w * l) - y); else cairn(s, rng, n); s.stand = null;
 }
 /** Tufts with their feet in the border of the grass, and stones where the sand drifts against the rock at both ends. */
 function edge(i: Island, s: Shape, rng: Rng, f: Furniture, spot: (u: number, v: number) => { x: number; z: number }, high: (x: number, z: number) => number, floor: Floor, casts: Casts): void {

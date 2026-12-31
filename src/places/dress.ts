@@ -46,6 +46,8 @@ export function nets(s: Shape, rng: Rng, long: number): void { const H = 2.1, ha
 export function sunshade(s: Shape): void { const H = 2.25, R = 1.9, n = 9; pole(s, at(0, -0.5, 0), at(0, H + 0.8, 0), 0.09); for (let k = 0; k < n; k++) { const p = (j: number, r: number, y: number): P3 => at(Math.cos((j / n) * TAU) * r, y, Math.sin((j / n) * TAU) * r), w = (TAU * R) / n; s.plate(p(k, 0.04, H + 0.95), p(k + 1, 0.04, H + 0.95), p(k + 1, R, H - 0.1), p(k, R, H - 0.1), REEDS, [[k * w, 0, 2.1, 0], [k * w + w, 0, 2.1, 0], [k * w + w, 2.1, 0, 0], [k * w, 2.1, 0, 0]]); } s.box(0.9, 0.42, 0, 0.2, 0.04, 0.9, BOARDS); for (const z of [-0.7, 0.7]) s.plate(at(0.9, -0.2, z - 0.12), at(0.9, -0.2, z + 0.12), at(0.9, 0.4, z + 0.12), at(0.9, 0.4, z - 0.12), POLE); }
 /** Old wood, linear: greyer and darker than any sand. */
 const DRIFT: Paint = [0.275, 0.245, 0.225, KIND.drift], SPLIT: Paint = [0.40, 0.33, 0.26, KIND.drift];
+/** Length and thickness of such a trunk at size 1, metres. */
+export const TRUNK = { long: 5.2, thick: 0.42 };
 /** A trunk the sea has left, half sunk in the sand, `long` metres along x and `r` thick at the root: knotted, never evenly tapered, all its branches broken off short. `forked`: a crown of two limbs without a root. */
 export function driftwood(s: Shape, rng: Rng, long: number, r: number, forked: boolean): void {
   const bow = (rng() < 0.5 ? -1 : 1) * between(rng, 0.10, 0.16), F = [0, 0.09, 0.27, 0.44, 0.62, 0.86, 1], R = forked ? [0.74, 0.9, 0.78, 0.98, 0.70, 0.54, 0.22] : [1.3, 1.02, 0.84, 1.0, 0.76, 0.70, 0.26], p = (f: number): P3 => at((f - 0.5) * long, r * (0.52 + 0.30 * Math.sin(f * 7 + 1)), long * bow * Math.sin(f * 3.4 + 0.3)), my = (at0: number, l: number) => (f: number): More => [at0 + f * l, 0, 0, 0];
