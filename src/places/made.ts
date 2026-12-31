@@ -1,24 +1,13 @@
-// What people have built: huts on stilts, the lighthouse with its keeper's room,
-// a boat with one sail, a bell in a cage. Few big shapes, exact where it counts.
+// What people have built in and by the water: a jetty, the lighthouse with its
+// keeper's room, a boat with one sail, a bell in a cage. Few big shapes, exact
+// where it counts. The huts are in huts.ts, what lies about in dress.ts.
 
 import { clamp01, TAU } from '../core/math.ts';
 import { KIND, type P3, type Paint, Shape } from './shape.ts';
 
 /** Paint in the colours of the art bible, linear. */
-const CREAM: Paint = [0.80, 0.70, 0.52, KIND.plain], INK: Paint = [0.0137, 0.0290, 0.0467, KIND.plain], PLANK: Paint = [0.25, 0.155, 0.095, KIND.plain], POST: Paint = [0.115, 0.075, 0.052, KIND.plain], REED: Paint = [0.40, 0.27, 0.11, KIND.plain], RIDGE: Paint = [0.235, 0.15, 0.07, KIND.plain], AMBER: Paint = [0.745, 0.352, 0.042, KIND.plain], PANE: Paint = [0.035, 0.04, 0.055, KIND.window], GLASS: Paint = [0.30, 0.34, 0.33, KIND.lamp], BELL: Paint = [0.20, 0.115, 0.04, KIND.plain];
+const CREAM: Paint = [0.80, 0.70, 0.52, KIND.plain], INK: Paint = [0.0137, 0.0290, 0.0467, KIND.plain], PLANK: Paint = [0.25, 0.155, 0.095, KIND.plain], POST: Paint = [0.115, 0.075, 0.052, KIND.plain], AMBER: Paint = [0.745, 0.352, 0.042, KIND.plain], PANE: Paint = [0.035, 0.04, 0.055, KIND.window], GLASS: Paint = [0.30, 0.34, 0.33, KIND.lamp], BELL: Paint = [0.20, 0.115, 0.04, KIND.plain];
 const at = (x: number, y: number, z: number): P3 => ({ x, y, z });
-
-/** Steps of a hut; the lowest lie in the sand where it does not fall away. */ const STEPS = 6;
-/** A hut that looks along +x, 5 m wide; its door and windows light up when the sun is `lamp` degrees high. Stands with its floor 1.7 m over (0, 0, 0). */
-export function hut(s: Shape, lamp: number): void {
-  const F = 1.7, W = 2.5, D = 2, H = 2.2; for (const x of [-D, D]) for (const z of [-W + 0.1, 0, W - 0.1]) s.box(x * 0.92, F / 2 - 0.9, z, 0.1, F / 2 + 0.9, 0.1, POST); s.box(0.35, F, 0, D + 0.85, 0.09, W + 0.25, PLANK); s.box(0, F + H / 2, 0, D, H / 2, W, PLANK);
-  // a steep roof of grass, wider than the hut, its ridge a little longer than its eaves
-  const e = F + H - 0.35, r = F + H + 2.9, ew = W + 0.75, ed = D + 1, rw = W + 0.35; s.plate(at(ed, e, ew), at(ed, e, -ew), at(0.12, r, -rw), at(0.12, r, rw), REED); s.plate(at(-ed, e, -ew), at(-ed, e, ew), at(-0.12, r, rw), at(-0.12, r, -rw), REED); for (const k of [1, -1]) s.plate(at(-ed * k, e, ew * k), at(ed * k, e, ew * k), at(0.12 * k, r, rw * k), at(-0.12 * k, r, rw * k), RIDGE); s.box(0, r + 0.04, 0, 0.24, 0.16, rw + 0.3, RIDGE);
-  s.plate(at(ed, e, -ew), at(ed, e, ew), at(-ed, e, ew), at(-ed, e, -ew), POST);
-  const x = D + 0.02, pane = (z: number, y: number, w: number, h: number): void => s.plate(at(x, y - h, z + w), at(x, y - h, z - w), at(x, y + h, z - w), at(x, y + h, z + w), PANE, [lamp, 0, 0, 0]); pane(-1.35, F + 1.2, 0.5, 0.42); pane(1.35, F + 1.2, 0.5, 0.42); pane(0, F + 0.98, 0.42, 0.88); for (const k of [1, -1]) { const z = (W + 0.02) * k; s.plate(at(-0.55 * k, F + 0.8, z), at(0.55 * k, F + 0.8, z), at(0.55 * k, F + 1.6, z), at(-0.55 * k, F + 1.6, z), PANE, [lamp - 0.5, 0, 0, 0]); }
-  // steps down to the sand, between two boards that go on into it wherever it lies
-  s.small = true; for (let k = 0; k < STEPS; k++) s.box(D + 1.05 + k * 0.32, F - 0.25 - k * 0.42, 0.9, 0.17, 0.05, 0.55, PLANK); for (const z of [0.32, 1.48]) s.tube([{ p: at(D + 0.80, F - 0.02, z), r: 0.10, paint: POST }, { p: at(D + 0.80 + STEPS * 0.32, F - 0.02 - STEPS * 0.42, z), r: 0.10, paint: POST }], 4, undefined, false); s.small = false;
-}
 
 /** A jetty from (x, z), `long` metres toward +z when `way` is 1: planks 2.2 m wide, 1.1 m over the water, a pair of posts every 4 m that stand on the `ground`, a ladder and two bollards at its end. */
 export function jetty(s: Shape, x: number, z: number, long: number, way: 1 | -1, ground: (x: number, z: number) => number): void {

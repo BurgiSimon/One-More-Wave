@@ -7,7 +7,7 @@ import data from '../../data/places.json' with { type: 'json' };
 import { clamp, clamp01, lerp, smooth, TAU } from '../core/math.ts';
 import { hash2, noise1 } from '../core/rng.ts';
 import { heightOf, sandOf, type Hill, type Island } from '../world/terrain.ts';
-import { KIND, type Shape } from './shape.ts';
+import { KIND, type Paint, type Shape } from './shape.ts';
 
 const L = data.land;
 /** Shares of the way from the shore to the summit at which corners lie: many at the cliff, few on the slopes. */
@@ -21,6 +21,8 @@ export function beachAt(i: Island, x: number, z: number): { u: number; v: number
   const b = i.beach; if (!b) return { u: 0, v: 0, w: 0 }; const dx = x + i.x - b.x, dz = z + i.z - b.z, v = -(dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw)), u = -dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw);
   return { u, v, w: smooth(b.wide / 2 + 11, b.wide / 2 - 1, Math.abs(u)) * smooth(52, 36, v) * smooth(-90, -50, v) };
 }
+/** What the paint of the ground is told about a place on or beside a beach: where it lies there, and how much of the beach it is; a cay is one all round. */
+const onBeach = (i: Island, w: { u: number; v: number; w: number }): Paint => [w.u, w.v, i.look === 'cay' ? 2 : w.w, KIND.ground];
 /** Does this hill stand by itself, or on the flank of a bigger one? */
 export const alone = (h: Hill, all: readonly Hill[]): boolean => !all.some((o) => { if (o === h || o.r <= h.r) return false; const ax = o.ax ?? 0, az = o.az ?? 0, l = ax * ax + az * az, dx = h.x - o.x, dz = h.z - o.z, t = l ? clamp((dx * ax + dz * az) / l, -1, 1) : 0; return Math.hypot(dx - t * ax, dz - t * az) < o.r; });
 
@@ -43,8 +45,8 @@ export function land(i: Island, s: Shape): Land {
     };
     /** Metres from the start of a ray to the water. */
     const reach = (r: { ox: number; oz: number; dx: number; dz: number }): number => { let a = h.r * 0.35, b = a; while (b < h.r * 2.4 + 60 && high(r.ox + r.dx * b, r.oz + r.dz * b) > 0) { a = b; b += Math.max(1, h.r * 0.05); } for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (high(r.ox + r.dx * m, r.oz + r.dz * m) > 0) a = m; else b = m; } return a; };
-    // rays stand closer where there is sand, and nowhere evenly: chiselled, not turned on a lathe
-    const steps = 360, sum = new Float64Array(steps + 1); for (let k = 0; k < steps; k++) { const r = ray((k + 0.5) / steps), d = h.r * 0.9, w = beachAt(i, r.ox + r.dx * d, r.oz + r.dz * d), b = i.beach ? smooth(i.beach.wide / 2 + 26, i.beach.wide / 2, Math.abs(w.u)) * (w.v < 60 ? 1 : 0) : 0; sum[k + 1] = sum[k]! + 1 + 0.9 * b; }
+    // rays stand closer where there is sand, closest where it ends and the land rises beside it, and nowhere evenly: chiselled, not turned on a lathe
+    const steps = 360, sum = new Float64Array(steps + 1); for (let k = 0; k < steps; k++) { const r = ray((k + 0.5) / steps), d = h.r * 0.9, w = beachAt(i, r.ox + r.dx * d, r.oz + r.dz * d), off = i.beach ? Math.abs(w.u) - i.beach.wide / 2 : 99, b = w.v < 60 ? smooth(26, 0, off) * L.onSand + smooth(-9, -1, off) * smooth(19, 11, off) * L.atEnds : 0; sum[k + 1] = sum[k]! + 1 + b; }
     const shareAt = (f: number): number => { const want = f * sum[steps]!; let k = 0; while (sum[k + 1]! < want) k++; return (k + (want - sum[k]!) / (sum[k + 1]! - sum[k]!)) / steps; };
     const fs = [...CLIFF, ...Array.from({ length: slopes }, (_, k) => lerp(CLIFF.at(-1)!, 1, ((k + 1) / slopes) ** 0.92))], M = fs.length + 2, from = s.count, slot = edge.length, spots = Math.max(6, Math.round(around / 26)), steps1 = Math.max(12, Math.round(around / L.edge)), amp = Math.min(L.chiselMost, L.chisel * h.r), rows: { x: number; z: number; r: number }[] = [];
     for (let j = 0; j < N; j++) {
@@ -53,10 +55,10 @@ export function land(i: Island, s: Shape): Land {
         const out = k === 0 ? lerp(L.under, L.shelf, flat) : k === 1 ? lerp(2, L.shelf * 0.6, flat) : 0, f = k < 2 ? 0 : fs[k - 2]!, d = R * (1 - f) + out; let x = r.ox + r.dx * d, z = r.oz + r.dz * d; const w = beachAt(i, x, z); let y = k === 2 ? 0 : high(x, z); if (k === 0) y = L.deep;
         const rocky = 1 - w.w, chip = amp * rocky * (0.55 + 0.45 * noise1(j * 0.37, seed + 5)) * hash2(j, k, seed + 1) * smooth(0, 0.02, f) * smooth(0.3, 0.09, f); x -= r.dx * chip; z -= r.dz * chip;
         if (f > 0) y = carve(i, h, x, z, y, f, Math.atan2(r.dz, r.dx), (r.ox - tx) * ux + (r.oz - tz) * uz, seed, rocky);
-        const sand = sandOf(i, w.w, y); s.corner(x, y, z, 0, 1, 0, [0, 0, 0, KIND.ground], [0, sand, f, place]);
+        const sand = sandOf(i, w.w, y); s.corner(x, y, z, 0, 1, 0, onBeach(i, w), [0, sand, f, place]);
       }
     }
-    s.corner(tx, high(tx, tz), tz, 0, 1, 0, [0, 0, 0, KIND.ground], [0, 0, 1, slot]); if (half) for (let j = 0; j < N; j++) { const q = (from + j * M + M - 1) * 3; s.pos[q + 1] = high(s.pos[q]!, s.pos[q + 2]!); }
+    s.corner(tx, high(tx, tz), tz, 0, 1, 0, onBeach(i, beachAt(i, tx, tz)), [0, 0, 1, slot]); if (half) for (let j = 0; j < N; j++) { const q = (from + j * M + M - 1) * 3; s.pos[q + 1] = high(s.pos[q]!, s.pos[q + 2]!); }
     const at = (j: number, k: number): number => from + (j % N) * M + k;
     for (let j = 0; j < N; j++) for (let k = 0; k < M - 1; k++) { const a = at(j, k), b = at(j + 1, k), c = at(j + 1, k + 1), d = at(j, k + 1); if ((j + k) % 2) { s.face(a, d, b); s.face(b, d, c); } else { s.face(a, d, c); s.face(a, c, b); } }
     const ks = [0, 2, 4, 6]; for (let k = 8; k < M - 1; k += 2) ks.push(k); ks.push(M - 1); for (let j = 0; j < N; j += 2) for (let q = 0; q < ks.length - 1; q++) { const a = at(j, ks[q]!), b = at(j + 2, ks[q]!), c = at(j + 2, ks[q + 1]!), d = at(j, ks[q + 1]!); coarse.push(a, d, c, a, c, b); }

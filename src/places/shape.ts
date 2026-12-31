@@ -5,10 +5,10 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 
 /** What a corner belongs to. */
-export const KIND = { ground: 0, plain: 1, leaf: 2, window: 3, bush: 4, lamp: 5, wood: 6 } as const;
+export const KIND = { ground: 0, plain: 1, leaf: 2, window: 3, bush: 4, lamp: 5, wood: 6, wall: 7, reed: 8, cloth: 9, stone: 10 } as const;
 /** Linear red, green, blue and the kind. */
 export type Paint = readonly [r: number, g: number, b: number, kind: number];
-/** Four free numbers of a corner. Ground: hollow, sand, wetness of its shore, place along the shore. Leaf: how far out, how far across, phase, how much the wind moves it. Window: the sun height at which it is lit. */
+/** Four free numbers of a corner. Ground: hollow, sand, how far up from the shore, place along the shore (its paint is no colour but where it lies on the beach: metres along the water, metres inland, how much of the beach it is; 2 on a cay, which is one all round). Leaf: how far out, how far across, phase, how much the wind moves it. Window: the sun height at which it is lit. Bush: light of its group, how high in the bush, phase. Wall: metres along, metres under the roof, how far the roof stands out. Reed: metres along, metres down from the ridge, metres left to the eaves. Cloth: how far down, how far across (over 1.5 a net), phase, how much the wind moves it. */
 export type More = readonly [number, number, number, number];
 const NONE: More = [0, 0, 0, 0];
 export interface P3 { x: number; y: number; z: number }
@@ -26,10 +26,10 @@ export class Shape {
     const o = this.count; this.pos.push(x, y, z); this.nor.push(nx, ny, nz); this.paint.push(...paint); this.more.push(...more); return o;
   }
   face(a: number, b: number, c: number): void { (this.small ? this.extra : this.index).push(a, b, c); }
-  /** A flat four-cornered plate with its own normal. */
-  plate(a: P3, b: P3, c: P3, d: P3, paint: Paint, more: More = NONE): void {
+  /** A flat four-cornered plate with its own normal; `more` for all four corners or for each. */
+  plate(a: P3, b: P3, c: P3, d: P3, paint: Paint, more: More | readonly [More, More, More, More] = NONE): void {
     const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, vx = d.x - a.x, vy = d.y - a.y, vz = d.z - a.z; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const o = [a, b, c, d].map((p) => this.corner(p.x, p.y, p.z, nx, ny, nz, paint, more)); this.face(o[0]!, o[1]!, o[2]!); this.face(o[0]!, o[2]!, o[3]!);
+    const each = typeof more[0] === 'number' ? null : (more as readonly More[]), o = [a, b, c, d].map((p, k) => this.corner(p.x, p.y, p.z, nx, ny, nz, paint, each ? each[k]! : (more as More))); this.face(o[0]!, o[1]!, o[2]!); this.face(o[0]!, o[2]!, o[3]!);
   }
   /** A box around (x, y, z) with half sizes. */
   box(x: number, y: number, z: number, hx: number, hy: number, hz: number, paint: Paint, more: More = NONE): void {

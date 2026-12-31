@@ -4,7 +4,7 @@
 // eye; far ones sink behind the horizon into the haze. Design: art bible 7,
 // clock-and-light rule 9. Numbers: data/places.json.
 
-import { Group, Mesh, Vector3, Vector4 } from 'three';
+import { Group, Mesh, Vector2, Vector3, Vector4 } from 'three';
 import data from '../../data/places.json' with { type: 'json' };
 import { clamp01, smooth, TAU } from '../core/math.ts';
 import { hash2, makeRng, noise1 } from '../core/rng.ts';
@@ -21,6 +21,7 @@ import { Glow, GLOW } from './glow.ts';
 import { land } from './land.ts';
 import { boat, BOAT_LAMP, boulder, buoy } from './made.ts';
 import { solid } from './paint.ts';
+import { Casts } from './shade.ts';
 import { Shape } from './shape.ts';
 import { Lane, Surf } from './shore.ts';
 import { furnish, type Lights } from './sites.ts';
@@ -37,10 +38,10 @@ export class Places implements Part {
   private readonly standing: Standing[] = []; private readonly glow: Glow; private readonly buoys: Crowd; private readonly hulls: Crowd; private readonly rocks: Crowd; private readonly lanes: Lane[]; private readonly world: World;
   /** The lamps come up slowly when the stars are out, 0..1. */ private lamp = -1; /** Far land keeps to the haze behind the name of the game and comes out of it when the name goes, 0..1. */ private hazy = 0; private readonly common: Uniforms = { uUp: { value: 10 }, uLamp: { value: 0 }, uGale: { value: 1 } };
   constructor(shared: Shared, world: World, seed = 7) {
-    this.world = world; const { layout } = world, calmly = { uGone: { value: 0 }, uHigh: { value: 5 }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGround: { value: new Vector3(0, 0, 1) } };
+    this.world = world; const { layout } = world, calmly = { ...new Casts().uniforms, uPath: { value: new Vector4(0, 0, 0, -1) }, uInland: { value: new Vector2(1, 0) }, uGone: { value: 0 }, uHigh: { value: 5 }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGround: { value: new Vector3(0, 0, 1) } };
     for (const i of layout.islands) {
-      const s = new Shape(), g = i.look === 'eye' || i.look === 'sisters' ? carved(i, s) : land(i, s); const lights = furnish(i, s, makeRng(seed * 101 + i.id), layout.rocks); s.index.splice(g.fine, 0, ...s.extra); const near = s.index.length, bare = g.fine + s.extra.length; for (const k of g.coarse) s.index.push(k); if (g.edge.length > TIDES) throw new Error(`${i.name}: ${g.edge.length} places on its shore, ${TIDES} fit`);
-      const tide = new Tide(g.edge), u: Uniforms = { ...this.common, uTide: { value: tide.at }, uAshore: { value: new Vector4() }, uGround: { value: new Vector3(data.ashore.sandDown, data.ashore.greenUp, g.step) }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGone: { value: 0 }, uHigh: { value: i.height } }, mesh = new Mesh(s.geometry(), solid(shared, u));
+      const s = new Shape(), g = i.look === 'eye' || i.look === 'sisters' ? carved(i, s) : land(i, s); const casts = new Casts(), lights = furnish(i, s, makeRng(seed * 101 + i.id), layout.rocks, casts, g.shore); s.index.splice(g.fine, 0, ...s.extra); const near = s.index.length, bare = g.fine + s.extra.length; for (const k of g.coarse) s.index.push(k); if (g.edge.length > TIDES) throw new Error(`${i.name}: ${g.edge.length} places on its shore, ${TIDES} fit`);
+      const tide = new Tide(g.edge), u: Uniforms = { ...this.common, uTide: { value: tide.at }, uAshore: { value: new Vector4() }, uGround: { value: new Vector3(data.ashore.sandDown, data.ashore.greenUp, g.step) }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGone: { value: 0 }, uHigh: { value: i.height }, uPath: { value: new Vector4(...(lights.way ?? [0, 0, 0, -1])) }, uInland: { value: new Vector2(-Math.cos(i.beach?.yaw ?? 0), -Math.sin(i.beach?.yaw ?? 0)) }, ...casts.uniforms }, mesh = new Mesh(s.geometry(), solid(shared, u));
       this.group.add(mesh); this.standing.push({ isle: i, beach: i.beach, mesh, u, near, far: [bare, near - bare + g.coarse.length], lights, surf: new Surf(i, g.shore, new Float32Array(g.shore.length), seed), tide, x: i.x, z: i.z, gone: 0 });
     }
     this.bells = layout.buoys.map((b, k) => new Bell(b, k, seed)); this.boats = fleet(layout, seed); this.lanes = layout.rips.map((r, k) => new Lane(r, k, seed)); const u = { ...this.common, ...calmly };
