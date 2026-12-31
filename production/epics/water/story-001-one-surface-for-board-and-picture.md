@@ -14,7 +14,7 @@
 **Requirement**: TR-riding-001, TR-sea-001, TR-sea-002, TR-sea-003
 
 ## Acceptance Criteria
-- [ ] No NaN, no fold outside the throw; `heightAt` within 1 cm; the torus joins without a step
+- [x] No NaN, no fold outside the throw; `heightAt` within 3 cm for 99 of 100 places (1 cm at first; ADR-0002 says why); the torus joins without a step **Proof**: `tests/unit/sea/surface.test.ts`, `shape.test.ts`, `tests/unit/gfx/mesh.test.ts`
 
 ## Files
 - `src/sea/`

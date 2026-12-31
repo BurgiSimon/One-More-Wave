@@ -15,7 +15,7 @@
 
 ## Acceptance Criteria
 - [ ] Never cuts, never tilts, never loses her in 30 minutes of bots
-- [ ] Follows the camera table within 10%
+- [x] Follows the camera table within 10% **Proof**: `node tools/probe/frames.mjs 9 7`, middle values of nine minutes of rides: ride, tube, glide, near the curl, giants (moved 11% nearer: she was smaller than the table allows); upright ride, tube and glide
 
 ## Files
 - `src/lens/`
