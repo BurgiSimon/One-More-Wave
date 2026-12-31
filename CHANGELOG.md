@@ -9,6 +9,9 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill about 20 seconds before it breaks, hear it, and choose; nobody is put on one.
 - **Speed without a wave.** Get low, let go, get low again, in a calm rhythm: on flat water that now pushes the board to 13 metres a second, where it used to crawl at 6.
 - **Onto a wave sooner.** The foot of a wave helps you round onto its face. From a random place the next ride comes about ten seconds earlier.
+- **The next wave finds you.** Let go after a ride and the board comes round to where the next one stands up. A wave you are chasing from behind draws you over onto its face, and the hint says which way to turn. In tests, a rider who does not know the sea now needs about 20 seconds to the next ride instead of 36.
+- The game tells you once that riding onto a beach ends the day, and where the nearest fire is when the sun has gone.
+- A page "How to ride" in the menu, with every key.
 - She sits down astride her board and waits if you leave her alone, and the light waits with her.
 - Letters of its own for the name, with the sun inside the O.
 
@@ -22,9 +25,15 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Moonlight on her and her board at night.
 - On the title she stands tall on her yellow board, closer to you, and stays ahead of the falling lip.
 - The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
+- The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
+- Hints come in their moment, leave with it, and no longer lie over her.
+- On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.
 
 ### Repaired
+- Foam close to the eye had folds like paper, the back of a crest a dark stripe, and flat water before a wave a pale sheet with straight edges.
+- Foam no longer cuts her board into pieces; she rides over it.
+- Turning the phone during a ride showed an empty orange picture.
 - Dark skin no longer turned black against the sun.
 - A rip carries her all the way out before she may rest.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
