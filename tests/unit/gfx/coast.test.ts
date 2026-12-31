@@ -1,0 +1,36 @@
+// The shore as the water before it knows it: measured where the land really ends, and in time with the tongues on the sand (places-001).
+import { beforeAll, describe, expect, test } from 'vitest';
+import data from '../../../data/shore.json' with { type: 'json' };
+import { mod } from '../../../src/core/math.ts';
+import { CELLS, COAST, reachOf, survey, type Survey } from '../../../src/gfx/coast.ts';
+import { FRAGMENT } from '../../../src/gfx/water.ts';
+import type { Isle } from '../../../src/sea/ground.ts';
+import { ahead, crestAge, passed, PERIOD } from '../../../src/sea/runup.ts';
+import { SEA } from '../../../src/world/layout.ts';
+import { World } from '../../../src/world/world.ts';
+
+const world = new World(SEA, 7), { sea } = world, isles = world.ground.islands, /** Lines of swell in the whole sea. */ LINES = 24;
+const measured = new Map<Isle, { s: Survey; steps: number }>();
+beforeAll(() => { for (const i of isles) { const go = survey(i, sea); let steps = 0; for (;;) { const r = go.next(); steps++; if (r.done) { measured.set(i, { s: r.value, steps }); break; } } } });
+/** Every cell of an island's picture: its middle in the world, and where its four numbers begin. */
+const cells = (i: Isle, each: (x: number, z: number, o: number) => void): void => { const R = reachOf(i), c = (2 * R) / CELLS; for (let j = 0; j < CELLS; j++) for (let k = 0; k < CELLS; k++) each(i.x + (k + 0.5) * c - R, i.z + (j + 0.5) * c - R, (j * CELLS + k) * 4); };
+
+describe('an island as the water before it knows it', () => {
+  test('is measured a little in every picture, never at once', () => { for (const { steps } of measured.values()) expect(steps).toBeGreaterThan(CELLS / data.survey.rows); });
+  test('has its edge where the land comes out of the water', () => { for (const i of isles) { const { shore, land } = measured.get(i)!.s; let dry = 0, wet = 0; cells(i, (x, z, o) => { const h = i.high(x, z); if (h > 0) dry++; else wet++; expect(h > 0 ? -shore[o]! : shore[o]!).toBeGreaterThanOrEqual(0); /* nought where a cell lies right on the edge */ expect(land[o]).toBeCloseTo(Math.max(h, -3), 4); }); expect(dry).toBeGreaterThan(20); expect(wet).toBeGreaterThan(20); } });
+  test('says how far that edge is: walking so far toward it one stands at it', () => {
+    for (const i of isles) { const { shore } = measured.get(i)!.s, cell = (2 * reachOf(i)) / CELLS; let worst = 0; cells(i, (_x, _z, o) => { const q = o / 4, k = q % CELLS, j = (q - k) / CELLS; if (k < 1 || j < 1 || k > CELLS - 2 || j > CELLS - 2) return; for (const n of [o + 4, o + CELLS * 4]) worst = Math.max(worst, Math.abs(shore[n]! - shore[o]!)); }); expect(worst).toBeLessThan(cell * 1.6); } // two neighbours never differ by more than the way between them
+  });
+  test('knows sand from rock: a beach has both numbers right in front of it', () => { for (const b of SEA.beaches) { const isle = SEA.islands.findIndex((q) => q.name === b.island), i = isles[isle]!, { shore } = measured.get(i)!.s; let best = 1e9, soft = -1; cells(i, (x, z, o) => { const d = Math.hypot(x - b.x, z - b.z); if (d < best) { best = d; soft = shore[o + 2]!; } }); expect(soft, b.name).toBeGreaterThan(0.95); } });
+});
+
+describe('the low surf comes in with the tongue that runs up the sand', () => {
+  test('both count the lines of swell alike, wherever the sea has come to', () => { for (const t of [0, 5.3, 200.1, 1234.5]) { sea.t = t; for (const i of isles) for (const [dx, dz] of [[0, i.rz], [i.rx, 0], [-i.rx, -i.rz]] as const) { const x = i.x + dx, z = i.z + dz, past = passed(sea, i.z) + ahead(sea, x, z, i.z), off = Math.abs(mod(past, 1) * PERIOD - crestAge(sea, x, z)); expect(Math.min(off, PERIOD - off)).toBeLessThan(1e-6); } } });
+  test('a copy of an island beyond the end of the sea has the same surf', () => { sea.t = 77; const i = isles[0]!, far = 2496; expect(passed(sea, i.z + far)).toBeCloseTo(passed(sea, i.z), 6); expect(passed(sea, i.z)).toBeLessThan(LINES); });
+});
+
+describe('what it costs the paint of the water', () => {
+  test('two looks into pictures near a shore, both behind a gate that the open sea never passes', () => {
+    expect(COAST.match(/texture(Lod)?\(/g)).toHaveLength(2); expect(COAST).toMatch(/uIsle\.w > \.004 [^;]*\? textureLod\(uShore/); expect(FRAGMENT).toMatch(/if \(shoal > \.004\) \{ vec4 land = landAt/); expect(FRAGMENT.match(/[^4] ?landAt\(/g)!.length).toBeLessThanOrEqual(2); expect(FRAGMENT.match(/= shoreAt\(/g)).toHaveLength(1);
+  });
+});

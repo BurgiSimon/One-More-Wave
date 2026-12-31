@@ -6,17 +6,18 @@
 import { DoubleSide, type ShaderMaterial } from 'three';
 import { SKY_READ } from '../gfx/chunks.ts';
 import type { Shared, Uniforms } from '../gfx/shared.ts';
+import { DOWN, SWASH, UP } from '../sea/runup.ts';
 import { TIDES } from './tide.ts';
 
 const VERTEX = (floats: boolean): string => /* glsl */ `
-in vec4 aPaint, aMore; out vec3 vP, vL, vN; out vec4 vC, vM; out vec2 vTide; // vTide: height of the water here, and of the wash that has just climbed
+in vec4 aPaint, aMore; out vec3 vP, vL, vN; out vec4 vC, vM, vTide; // vTide: height of the water here, and of the wash that has just climbed; lines of swell that have passed; how much the sea works here
 uniform float uGale;
 ${floats ? /* glsl */ `in vec4 aAt, aTurn; in vec4 aLong; // place and size; attitude; stretched along (x, z), the water beside it, its own number
-vec3 turned(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }` : /* glsl */ `uniform vec4 uTide[${TIDES / 2}]; vec2 tide(int k) { vec4 t = uTide[k >> 1]; return (k & 1) == 0 ? t.xy : t.zw; } uniform vec4 uAshore; uniform vec3 uGround; // where she sits (x, z), how near, how far; sand goes down, green comes up, metres between two places of the shore`}
+vec3 turned(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }` : /* glsl */ `uniform vec4 uTide[${TIDES}]; uniform vec4 uAshore; uniform vec3 uGround; // where she sits (x, z), how near, how far; sand goes down, green comes up, metres between two places of the shore`}
 void main() {
-  vec3 p = position, n = normal; vC = aPaint; vM = aMore; vTide = vec2(0.);
-  ${floats ? /* glsl */ `vec3 q = p * aAt.w; q.xz += aLong.xy * clamp(p.x * aLong.x + p.z * aLong.y > 0. ? 1. : -1., -1., 1.) * smoothstep(0., .35, abs(dot(p.xz, normalize(aLong.xy + 1e-5)))); vL = q + vec3(aLong.w * 17., 0., aLong.w * 29.); vTide = aLong.zz; p = turned(aTurn, q); n = turned(aTurn, n); vec4 w = vec4(p + aAt.xyz, 1.);` : /* glsl */ `
-  if (aPaint.w < .5) { int k = int(aMore.w); vTide = mix(tide(k), tide(min(k + 1, ${TIDES - 1})), fract(aMore.w)); }
+  vec3 p = position, n = normal; vC = aPaint; vM = aMore; vTide = vec4(0.);
+  ${floats ? /* glsl */ `vec3 q = p * aAt.w; q.xz += aLong.xy * clamp(p.x * aLong.x + p.z * aLong.y > 0. ? 1. : -1., -1., 1.) * smoothstep(0., .35, abs(dot(p.xz, normalize(aLong.xy + 1e-5)))); vL = q + vec3(aLong.w * 17., 0., aLong.w * 29.); vTide = vec4(aLong.zz, 0., 0.); p = turned(aTurn, q); n = turned(aTurn, n); vec4 w = vec4(p + aAt.xyz, 1.);` : /* glsl */ `
+  if (aPaint.w < .5) { int k = int(aMore.w); vTide = mix(uTide[k], uTide[min(k + 1, ${TIDES - 1})], fract(aMore.w)); }
   float bends = aPaint.w > 1.5 && aPaint.w < 2.5 || aPaint.w > 5.5 ? aMore.w : 0.; // palms: the trunk gives way slowly, the leaves flutter
   if (bends > 0.) { float ph = aMore.z; vec2 gust = vec2(.35, 1.) * (sin(uT * .9 + ph) * .55 + sin(uT * 2.3 + ph * 2.7) * .22 + .5); p.xz += gust * bends * uGale; if (aPaint.w < 2.5) { float f = aMore.x * aMore.x * uGale; p.y += (sin(uT * 3.1 + ph * 5. + aMore.x * 2.) * .20 + sin(uT * 1.7 + ph * 9.) * .16) * f; } }
   if (aPaint.w > 5.5 || abs(aPaint.w - 2.) < .5) p += n * clamp(distance((modelMatrix * vec4(p, 1.)).xyz, uEye) * .0005 - .1, 0., .35) * (aPaint.w > 5.5 ? 1. : 1.6 * aMore.x); // a far trunk stays a line, a far crown a tuft
@@ -26,7 +27,7 @@ void main() {
 }`;
 
 const FRAGMENT = SKY_READ + /* glsl */ `
-in vec3 vP, vL, vN; in vec4 vC, vM; in vec2 vTide;
+in vec3 vP, vL, vN; in vec4 vC, vM, vTide;
 uniform vec4 uBlaze; uniform float uUp, uLamp, uGone, uHigh; uniform vec3 uGround; // fire: place, strength; height of the sun, degrees; lamps, 0..1; 0 here .. 1 over the horizon; how high the island is
 const vec3 ROCK = vec3(.270, .198, .156), BASALT = vec3(.105, .109, .133), GREEN = vec3(.112, .212, .068), SAND = vec3(.871, .723, .479);
 // Hash without Sine, Copyright (c) 2014 David Hoskins, MIT, shadertoy.com/view/4djSRW (three-dimensional)
@@ -39,20 +40,22 @@ vec3 crown(vec3 p, out vec2 how) { vec3 b = floor(p - .5), way = vec3(0.); float
 vec3 lit(vec3 a, vec3 n, float open, float soft) { float l = dot(n, uKeyDir); soft = clamp(fwidth(l) * 1.4, soft * .5, soft); float t = .35 * smoothstep(-soft, soft, l) + .40 * smoothstep(.4 - soft, .4 + soft, l); return a * (.7 * uAmbient * open + uKey.rgb * uKey.a * t); }
 vec3 warm(vec3 p, vec3 n) { vec3 l = uBlaze.xyz - p; float d = length(l); return vec3(1., .36, .09) * uBlaze.w * sat(dot(n, l / d) * 1.3 + .45) / (1. + d * d * .045); }
 
+${SWASH}
 /** A net of foam, 1 on its threads. */
 float web(vec2 p) { p += .35 * vec2(noise(p * 1.3), noise(p * 1.3 + 40.)); return max(1. - abs(noise(p * 2.1) - .5) * 8., .8 - abs(noise(p * 4.3 + 13.) - .5) * 8.); }
-/** White water on the ground, h metres high: rgb and how much of it. On rock one line that is never even, over it the lace of what has climbed and drains; on sand the tongue that runs up, its torn edge and the threads behind it. q goes up a wall as well as along it. */
-vec4 white(vec2 q, float h, float px, vec3 N, float sandy) { // (one of two patterns, never a mixture: between coordinates that far apart it would be hatched)
+/** White water on the ground, h metres high: rgb and how much of it. On rock one line that is never even, over it the lace of what has climbed and drains; q goes up a wall as well as along it. On sand (sandy 1) the torn rim of the sheet that runs up and the threads behind it: run is what swash() says, px metres of height and pm metres of sand in one point of the picture; from far away it is one calm line, never dashes. */
+vec4 white(vec2 q, float h, float px, float pm, vec3 N, float slope, float sandy, vec4 run) { // (one of two patterns, never a mixture: between coordinates that far apart it would be hatched)
   float slow = noise(q * .19 + 7.), mid = noise(q * 1.3 + vec2(0., uT * .3)), fine = noise(q * 4.3 - vec2(uT * .2, 0.)), net = web(q * .8), rise = vTide.y - vTide.x, on = 0.;
   if (sandy < .99) {
     float thick = (.03 + .34 * slow * slow + .20 * (mid - .3)) * (.55 + .9 * smoothstep(.1, .8, rise)) + px, solid = smoothstep(.05 + px, -.05, h - vTide.x - thick - .06 * (fine - .5)), up = (h - vTide.x - thick) / max(rise, .1);
     on = max(solid, smoothstep(.10, .45, rise) * smoothstep(-px * 1.5, .35 + px * 2.5, net * .55 + mid * .6 + fine * .25 - .30 - .85 * up) * step(0., 1.2 - up) * .92);
   }
   if (sandy > .01) {
-    float along = vM.w * uGround.z, far_ = max(vTide.x * .6 + .04 * (mid - .5), vTide.y * (.62 + .55 * noise(vec2(along * .22, 3.)) + .12 * noise(vec2(along * .9, 9.)))), behind = (far_ - h) * 12., edge = smoothstep(-px * 6., .03, behind) * smoothstep(.18 + .5 * mid * mid + px * 9., .05, behind), lace = smoothstep(.25, .6, net - .55 * smoothstep(.2, 3.2, behind) - .1) * step(0., behind) * .8, seam = smoothstep(.07, .0, h - vTide.x * .6) * smoothstep(.2, .5, net + .25);
-    on = mix(on, max(max(edge, lace), seam * .9), sandy);
+    float young = smoothstep(${(UP + DOWN).toFixed(1)}, 1.2, run.y), behind = (run.x - h) / slope + .35 * (fine - .5), rim = (.09 + .42 * young * mid + .10 * slow) * (1. + .7 * min(pm, 1.5)), w = max(pm, .05), edge = sat((min(behind + w * .5, rim) - max(behind - w * .5, 0.)) / w) * mix(.55, 1., young);
+    float lace = smoothstep(.22, .62, net - .75 * smoothstep(.1, 2.2 + 1.6 * young, behind) + .22 * young) * smoothstep(0., .1, behind) * (.30 + .60 * young), calm = .50 * young * (.75 + .5 * mid) * exp(-max(behind, 0.) / 1.4) * smoothstep(-.5 * w, .5 * w, behind), left = smoothstep(.016, .002, abs(h - run.z + .012 * (fine - .5))) * smoothstep(.46, .62, noise(q * 3.1)) * .45 * run.w * smoothstep(0., -.05, behind) * smoothstep(.12, .04, pm);
+    on = mix(on, max(max(edge, mix(lace, calm, smoothstep(.05, .30, pm))), left), sandy);
   }
-  vec3 fn = normalize(N + vec3(mid - .5, .35, fine - .5) * .9); float light = sat(dot(fn, uKeyDir) * .5 + .5), lump = mid * .55 + fine * .45;
+  vec3 fn = normalize(mix(N, vec3(0., 1., 0.), .75 * sandy) + vec3(mid - .5, .35, fine - .5) * .9); float light = sat(dot(fn, uKeyDir) * .5 + .5), lump = mid * .55 + fine * .45;
   vec3 foam = mix(mix(uFoamShade, uFoamTint, .20), uFoamTint, smoothstep(.30, .95, light * .75 + (lump - .5) * .9)) * mix(vec3(1.), vec3(.40, .48, .58), uNight); return vec4(foam + warm(vP, fn) * .5, on * .94);
 }
 /** The ground: what grows and lies here, and its light. */
@@ -70,15 +73,22 @@ vec3 ground(vec3 V, float dist) {
   float grown = smoothstep(.60, .66, up + (rough - .5) * .34 + .10 * vM.z) * smoothstep(.03, .10, vM.z) * smoothstep(2.4, 3.6, h + (n2 - .5) * 2.); { float e = fwidth(grown) * .7 + .06; grown = smoothstep(.5 - e, .5 + e, grown); }
   vec3 a = mix(stone, plant, grown), n = normalize(mix(R, G, grown)); float open = mix(.80 + .24 * n.y, .72 + .34 * up - .22 * wood, grown);
   vec3 sand = SAND * mix(1., .90, smoothstep(.45, .6, n2)); a = mix(a, sand, sandy); n = normalize(mix(n, N, sandy)); open = mix(open, 1.02, sandy);
-  // the water's edge: wet as high as the swell climbs, and a line of salt above it, broken
-  float wet = smoothstep(.05 + px, -.05 - px, h - (sandy > .5 ? .38 + .2 * n1 : 1.35 + .8 * n1)), crust = noise(vec2(vM.w * uGround.z * .55, h * 2.6)), salt = smoothstep(.42, .0, abs(h - 1.75 - .8 * n1 - .7 * n2)) * smoothstep(.46, .78, crust * .62 + noise(vec2(vM.w * uGround.z * 1.7, h * 7.)) * .42) * (1. - sandy) * (1. - grown);
+  // the water's edge on sand: a sheet of water that runs up and slides back, and behind it wet sand that dries from above, its border never a line
+  vec4 run = vec4(0., 9., 0., 0.); vec2 here = vP.xz + uOrigin; float sheet = 0., damp = 0., slope = max(length(N.xz) / max(N.y, .3), .05), ph = fwidth(h), pm = max(ph / slope, .6 * max(length(dFdx(vP.xz)), length(dFdy(vP.xz))));
+  if (sandy > .01 && h < 2.2) {
+    run = swash(here, vTide.z); float stands = max(vTide.x * .85, 0.), more = 1. + .8 * vTide.w; run.x = run.x * more + stands; run.z = run.z * more + stands * .5 + .25 * vTide.w;
+    sheet = smoothstep(-.3 * ph, .010 + .7 * ph, run.x - h); damp = smoothstep(.11 + ph, -.06 - ph, h - run.z - .10 * (n1 - .4) - .07 * (noise(here * .6) - .5) - .04 * (noise(here * 2.3) - .5));
+  }
+  // on rock: wet as high as the swell climbs, and a line of salt above it, broken
+  float wet = mix(smoothstep(.05 + px, -.05 - px, h - 1.35 - .8 * n1), max(sheet, damp), sandy), crust = noise(vec2(vM.w * uGround.z * .55, h * 2.6)), salt = smoothstep(.42, .0, abs(h - 1.75 - .8 * n1 - .7 * n2)) * smoothstep(.46, .78, crust * .62 + noise(vec2(vM.w * uGround.z * 1.7, h * 7.)) * .42) * (1. - sandy) * (1. - grown);
   a = mix(a, mix(a * .36, a * vec3(.50, .47, .50), sandy), wet); a = mix(a, vec3(.60, .56, .50), salt * .42);
   vec3 c = lit(a, n, open, mix(.16, .06 + far * .05, max(grown, sandy)));
   // light that comes back from the water at its foot, and a rim where the light stands behind
   c += a * uFace * .55 * exp(-max(h, 0.) / 7.) * (1. - up) * (1. - wet * .5); float edge = 1. - sat(dot(N, V)), behind = smoothstep(.1, .95, dot(-V, normalize(uKeyDir * vec3(1., .4, 1.)))); c += (a * .7 + .06) * uKey.rgb * uKey.a * behind * smoothstep(.55, .95, edge) * mix(.55, 1.15, grown) * smoothstep(-.35, .25, dot(N, uKeyDir));
-  float gloss = pow(1. - sat(dot(n, V)), 3.) * wet; vec3 mirror = reflect(-V, n); mirror.y = abs(mirror.y) + .04; c = mix(c, skyAt(normalize(mirror), 3.), gloss * mix(.35, .75, sandy));
+  c = mix(c, uShallowTint * (.7 * uAmbient + uKey.rgb * uKey.a * .55) * .9, sat((run.x - h) * 5.) * sheet * sandy * .5);
+  float gloss = mix(pow(1. - sat(dot(n, V)), 3.) * wet * .35, (.03 + .97 * pow(1. - sat(dot(N, V)), 3.6)) * max(sheet, damp * (.35 + .65 * run.w)), sandy); vec3 mirror = reflect(-V, mix(n, N + vec3(noise(here * 1.3 + uT * .4) - .5, 0., noise(here * 1.3 + 50. - uT * .4) - .5) * .06 * sheet, sandy)); mirror.y = abs(mirror.y) + mix(.04, .16, sandy); vec3 glass = skyAt(normalize(mirror), 3.); if (sandy > .01) glass = mix(glass, lit(SAND * .8, vec3(0., 1., 0.), 1., .1), .42 * sandy * smoothstep(0., .5, dot(normalize(V.xz), N.xz / max(length(N.xz), .01)))); /* seen from the sea it shows the warm beach behind it as well */ c = mix(c, glass, gloss);
   c += a * warm(vP, N) * mix(1., 1.3, sandy);
-  if (h < max(vTide.y, vTide.x) + .8) { vec4 w = white(N.y > .68 ? vL.xz : vec2(vM.w * uGround.z, h * 1.2), h, px, N, sandy); c = mix(c, w.rgb, w.a); }
+  if (h < max(vTide.y, vTide.x) + .8) { vec4 w = white(sandy > .5 ? here : N.y > .68 ? vL.xz : vec2(vM.w * uGround.z, h * 1.2), h, px, pm, N, slope, sandy, run); c = mix(c, w.rgb, w.a); }
   return c;
 }
 void main() {

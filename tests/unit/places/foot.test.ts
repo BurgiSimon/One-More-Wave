@@ -6,7 +6,7 @@ import { carved } from '../../../src/places/carve.ts';
 import { land } from '../../../src/places/land.ts';
 import { boat, hut, jetty } from '../../../src/places/made.ts';
 import { Shape } from '../../../src/places/shape.ts';
-import { Tide, TIDES } from '../../../src/places/tide.ts';
+import { EACH, Tide, TIDES } from '../../../src/places/tide.ts';
 import { Game } from '../../../src/game/game.ts';
 import { reachAt } from '../../../src/sea/runup.ts';
 import { SEA } from '../../../src/world/layout.ts';
@@ -27,12 +27,12 @@ describe('the foot of the land', () => {
 describe('the white line at the shore', () => {
   const game = new Game(SEA, 7), sea = game.world.sea, lamp = grounds.find((g) => g.i.look === 'lamp')!, cay = grounds.find((g) => g.i.look === 'cay')!; game.ghostly = false; game.flow.go('watch'); game.start(lamp.i.x + 60, lamp.i.z + 20);
   /** Runs a tide for some seconds and hands over place `k` in every picture. */
-  const run = (g: typeof lamp, k: number, seconds: number, each: (level: number, wash: number, place: number) => void): void => { const t = new Tide(g.g.edge); for (let n = 0; n < seconds * 60; n++) { game.step(1 / 60); t.update(sea, g.i.x, g.i.z, g.i.x + 50, g.i.z, 1 / 60); each(t.at[k * 2]!, t.at[k * 2 + 1]!, k); } };
+  const run = (g: typeof lamp, k: number, seconds: number, each: (level: number, wash: number, place: number) => void): void => { const t = new Tide(g.g.edge); for (let n = 0; n < seconds * 60; n++) { game.step(1 / 60); t.update(sea, g.i.x, g.i.z, g.i.x + 50, g.i.z, 1 / 60); each(t.at[k * EACH]!, t.at[k * EACH + 1]!, k); } };
   test('rises and falls with the swell against a rock, and drains slower than it climbs', () => {
     let low = 9, high = -9, was = NaN, up = 0, down = 0; const k = lamp.g.edge.findIndex((p) => p.nz > 0.95); run(lamp, k, 40, (level, wash) => { low = Math.min(low, level); high = Math.max(high, level); expect(wash).toBeGreaterThanOrEqual(level - 1e-6); if (!Number.isNaN(was)) { up = Math.max(up, wash - was); down = Math.max(down, was - wash); } was = wash; });
     expect(high - low).toBeGreaterThan(0.3); expect(down * 60).toBeLessThan(data.tide.drain + 1e-3); expect(up).toBeGreaterThan(down);
   });
-  test('stands where the water stands', () => { const p = { x: 0, y: 0, z: 0 }, t = new Tide(lamp.g.edge); let worst = 0; for (let n = 0; n < 600; n++) { game.step(1 / 60); t.update(sea, lamp.i.x, lamp.i.z, lamp.i.x + 50, lamp.i.z, 1 / 60); if (n > 120 && n % 20 === 0) for (const [k, s] of lamp.g.edge.entries()) { const x = lamp.i.x + s.x + s.nx * 0.6, z = lamp.i.z + s.z + s.nz * 0.6; sea.point(x, z, p); const y = sea.heightAt(x, z); if (Math.abs(p.y - y) < 0.1) worst = Math.max(worst, Math.abs(t.at[k * 2]! - Math.min(6, Math.max(-2.5, y)))); } } expect(worst).toBeLessThan(0.6); });
+  test('stands where the water stands', () => { const p = { x: 0, y: 0, z: 0 }, t = new Tide(lamp.g.edge); let worst = 0; for (let n = 0; n < 600; n++) { game.step(1 / 60); t.update(sea, lamp.i.x, lamp.i.z, lamp.i.x + 50, lamp.i.z, 1 / 60); if (n > 120 && n % 20 === 0) for (const [k, s] of lamp.g.edge.entries()) { const x = lamp.i.x + s.x + s.nx * 0.6, z = lamp.i.z + s.z + s.nz * 0.6; sea.point(x, z, p); const y = sea.heightAt(x, z); if (Math.abs(p.y - y) < 0.1) worst = Math.max(worst, Math.abs(t.at[k * EACH]! - Math.min(6, Math.max(-2.5, y)))); } } expect(worst).toBeLessThan(0.6); });
   test('on sand it comes in tongues and goes back between them', () => { let least = 9, most = 0; const k = cay.g.edge.findIndex((p) => p.sand > 0); expect(k).toBeGreaterThanOrEqual(0); run(cay, k, 20, (_l, wash) => { least = Math.min(least, wash); most = Math.max(most, wash); }); expect(least).toBeLessThan(0.05); expect(most).toBeCloseTo(Math.max(...Array.from({ length: 200 }, (_, q) => reachAt(q * 0.08))), 1); });
   test('asks the sea for only a few places in one picture', () => { const t = new Tide(grounds[0]!.g.edge); let asked = 0; const real = sea.point.bind(sea), count = { ...{ t: sea.t } }; t.update(sea, 0, 0, 0, 0, 1 / 60); sea.point = (x, z, o) => { asked++; return real(x, z, o); }; t.update(sea, 0, 0, 0, 0, 1 / 60); sea.point = real; expect(asked).toBeLessThanOrEqual(data.tide.perPicture * 2); expect(asked).toBeGreaterThan(0); expect(sea.t).toBe(count.t); });
 });

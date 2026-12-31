@@ -8,7 +8,7 @@ import { Field, shortest } from './field.ts';
 import { shallowness, type Reef } from './reef.ts';
 
 /** An island as far as the swell cares: where it stands, half its width and depth, and how many metres of water lie before it. */
-export interface Isle { readonly x: number; readonly z: number; readonly rx: number; readonly rz: number; away(x: number, z: number): number; /** The still water in front of its sand. */ readonly cove?: { readonly x: number; readonly z: number } | null }
+export interface Isle { readonly x: number; readonly z: number; readonly rx: number; readonly rz: number; away(x: number, z: number): number; /** Height of its ground above the water at rest, metres, negative under water; 0 rock or green .. 1 sand. */ high(x: number, z: number): number; soft(x: number, z: number): number; /** The still water in front of its sand. */ readonly cove?: { readonly x: number; readonly z: number } | null }
 
 
 const CELLS = 156; // 16 m

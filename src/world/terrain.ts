@@ -50,6 +50,8 @@ export function heightOf(i: Island, x: number, z: number): number {
   for (const h of i.hills) { const o = on(h, dx, dz, i.id * 7), up = o.k; if (o.d >= 0) { y = Math.max(y, -o.d * (h.cliff < 1 ? 0.12 : 0.45)); continue; } const ridge = 1 + h.rough * 1.4 * noise1(Math.atan2(o.nz, o.nx) * 2.4 + 7, i.id * 7 + 3) * smooth(0, 0.25, up) * smooth(1, 0.6, up); y = Math.max(y, h.cliff * smooth(0, 0.05, up) + (h.high - h.cliff) * Math.pow(up, h.soft) * ridge); }
   const s = sandy(i.beach, x, z); return s.w > 0 ? lerp(y, s.h, s.w) : y;
 }
+/** The same at a place: 0 rock or grass .. 1 sand. */
+export const softAt = (i: Island, x: number, z: number): number => { const y = heightOf(i, x, z); return sandOf(i, sandy(i.beach, x, z).w, y); };
 /** Metres from (x, z) to where the nearest hill of an island comes out of the water, negative inside, the way out, and whether that shore is `soft`: sand (`sandOf`). A beach is none: it lets her up. */
 export function rockOf(i: Island, x: number, z: number, out: { d: number; x: number; z: number; soft?: boolean }): void {
   const dx = shortest(x - i.x) * i.turn, dz = shortest(z - i.z); if (Math.abs(dx) > i.rx + 60 || Math.abs(dz) > i.rz + 60) return; const w = i.beach ? sandy(i.beach, x, z).w : 0; if (w > 0.4) return;
