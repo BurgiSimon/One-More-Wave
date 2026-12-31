@@ -61,20 +61,19 @@ ${TURF}${SHADE}
 /** Feet have gone this way: small hollows left and right of the middle of the path, and all round the fire. 0..1, only near by. */
 float treads(float u, float v, float off) { float s = v / .62, k = floor(s), foot = mod(k, 2.) * 2. - 1.; vec2 d = vec2(off - foot * .17 - .10 * (hash(vec2(k, 4.)) - .5), (fract(s) - .5) * .62) / vec2(.085, .17); float r = dot(d, d); vec2 q = vec2(u, v) * 1.25, c = floor(q); float turn = hash(c + 5.) * 3.14; vec2 e = fract(q) - .5 - (vec2(hash(c), hash(c + 7.)) - .5) * .7; e = vec2(e.x * cos(turn) + e.y * sin(turn), e.y * cos(turn) - e.x * sin(turn)) / vec2(.10, .20); return max(smoothstep(1.3, .6, r), smoothstep(1.3, .6, dot(e, e)) * step(.5 + .12 * distance(vec2(u, v), uPath.xy), hash(c + 3.) + .25)); }
 
-/** A net of foam, 1 on its threads. */
-float web(vec2 p) { p += .35 * vec2(noise(p * 1.3), noise(p * 1.3 + 40.)); return max(1. - abs(noise(p * 2.1) - .5) * 8., .8 - abs(noise(p * 4.3 + 13.) - .5) * 8.); }
-/** The same net as a covering, 0..1, for the parts of it above cut: a thread thinner than one point of the picture is drawn one point wide and as much fainter, so that it fades and never breaks into dots. dx, dy: metres of p from one point to the next. */
+/** A net of foam as a covering, 0..1, for the parts of it above cut: a thread thinner than one point of the picture is drawn one point wide and as much fainter, so that it fades and never breaks into dots. dx, dy: metres of p from one point to the next. */
 float threads(vec2 p, float cut, vec2 dx, vec2 dy) {
   p += .35 * vec2(noise(p * 1.3), noise(p * 1.3 + 40.)); float o = 0.;
   for (int i = 0; i < 2; i++) { float k = i == 0 ? 2.1 : 4.3, high = i == 0 ? 1. : .8; vec3 n = noised(p * k + float(i) * 13.); float w0 = (high - cut) / 8., w1 = w0 - .05, px = .9 * k * (abs(dot(n.yz, dx)) + abs(dot(n.yz, dy))) + 1e-4; if (w0 <= 0.) continue; o = max(o, smoothstep(w0 + px, w1 - px, abs(n.x - .5)) * min(1., (w0 + max(w1, 0.)) / px)); }
   return o;
 }
-/** White water on the ground, h metres high: rgb and how much of it. On rock one line that is never even, over it the lace of what has climbed and drains; q goes up a wall as well as along it. On sand (sandy 1) the torn rim of the sheet that runs up and the threads behind it: run is what swash() says, px metres of height and pm metres of sand in one point of the picture, dx and dy the way over the ground from one point to the next; from far away it is one calm line, never dashes. */
+/** White water on the ground, h metres high: rgb and how much of it. On rock one line that is never even, over it what has climbed and drains, torn at its upper edge, from some 50 m on an even pale line; q goes up a wall as well as along it. On sand (sandy 1) the torn rim of the sheet that runs up and the threads behind it: run is what swash() says, px metres of height and pm metres of sand in one point of the picture, dx and dy the way over the ground from one point to the next; from far away it is one calm line, never dashes. */
 vec4 white(vec2 q, float h, float px, float pm, vec3 N, float slope, float sandy, vec4 run, vec2 dx, vec2 dy) { // (one of two patterns, never a mixture: between coordinates that far apart it would be hatched)
-  float slow = noise(q * .19 + 7.), mid = noise(q * 1.3 + vec2(0., uT * .3)), fine = noise(q * 4.3 - vec2(uT * .2, 0.)), rise = vTide.y - vTide.x, on = 0.;
+  float slow = noise(q * .19 + 7.), mid = noise(q * 1.3 + vec2(0., uT * .3)), calm1 = smoothstep(.040, .075, px) * (1. - sandy), fine = mix(noise(q * 4.3 - vec2(uT * .2, 0.)), .5, calm1), rise = vTide.y - vTide.x, on = 0.;
   if (sandy < .99) {
-    float net = web(q * .8), thick = (.03 + .34 * slow * slow + .20 * (mid - .3)) * (.55 + .9 * smoothstep(.1, .8, rise)) + px, solid = smoothstep(.05 + px, -.05, h - vTide.x - thick - .06 * (fine - .5)), up = (h - vTide.x - thick) / max(rise, .1);
-    on = max(solid, smoothstep(.10, .45, rise) * smoothstep(-px * 1.5, .35 + px * 2.5, net * .55 + mid * .6 + fine * .25 - .30 - .85 * up) * step(0., 1.2 - up) * .92);
+    float thick = (.03 + .34 * slow * slow + .20 * (mid - .3)) * (.55 + .9 * smoothstep(.1, .8, rise)) + px, solid = smoothstep(.05 + px, -.05, h - vTide.x - thick - .06 * (fine - .5)), up = (h - vTide.x - thick) / max(rise, .1);
+    float torn = smoothstep(-.04 - px, .30 + px * 2.5, mid * .72 + fine * .34 - .14 - .74 * up), line1 = smoothstep(1.1, .1, up); // it hangs together below and is torn above: single threads are scribble on dark rock
+    on = max(solid, smoothstep(.10, .45, rise) * mix(torn * .92, .60 * line1, calm1) * step(0., 1.2 - up)); // from some 50 m on an even pale line, never dots
   }
   if (sandy > .01) {
     float young = smoothstep(${(UP + DOWN).toFixed(1)}, 1.2, run.y), behind = (run.x - h) / slope + .35 * (fine - .5), rim = (.09 + .42 * young * mid + .10 * slow) * (1. + .7 * min(pm, 1.5)), w = max(1.7 * pm, .05), edge = sat((min(behind + w * .5, rim) - max(behind - w * .5, 0.)) / w) * mix(.55, 1., young);
