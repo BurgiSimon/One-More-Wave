@@ -29,6 +29,16 @@ describe('the low surf comes in with the tongue that runs up the sand', () => {
   test('a copy of an island beyond the end of the sea has the same surf', () => { sea.t = 77; const i = isles[0]!, far = 2496; expect(passed(sea, i.z + far)).toBeCloseTo(passed(sea, i.z), 6); expect(passed(sea, i.z)).toBeLessThan(LINES); });
 });
 
+describe('on sand the sea thins out and never ends at a line (S2, B7)', () => {
+  const { edge, swash } = data;
+  /** What the shader makes of it: how deep the water is over the sand, from the picture of the shore. */ const deep = (far: number, high: number): number => far * swash.slope + high;
+  test('it knows how deep it is over the sand, to a few centimetres, on every beach', () => {
+    for (const b of SEA.beaches) { const i = isles[SEA.islands.findIndex((q) => q.name === b.island)]!, { shore } = measured.get(i)!.s; let many = 0; cells(i, (x, z, o) => { if (shore[o + 2]! < 0.95 || Math.hypot(x - b.x, z - b.z) > 22 || Math.abs(shore[o]!) > 5) return; many++; expect(Math.abs(deep(shore[o]!, 0) + i.high(x, z)), b.name).toBeLessThan(0.12); }); expect(many, b.name).toBeGreaterThan(8); }
+  });
+  test('where the water meets the sand nothing of it is left, whatever the lace does, and it is whole again within a board and a half', () => { expect(edge.from).toBeGreaterThanOrEqual(0); /* the lace only ever takes away */ expect(FRAGMENT).toMatch(/float ends = deep1 - [\d.]+ \* \(noise\(rest \* \.9\) \* \.45 \+ f2\.g \* \.3 \+ f3\.g \* \.25\)/); expect((edge.full + edge.uneven) / swash.slope).toBeLessThan(3.6); expect(edge.uneven).toBeGreaterThan(edge.full * 0.5); });
+  test('the paint says so in its cover, and foam does not end at the line either', () => { const said = FRAGMENT.match(/float ends = deep1[^\n]*/)![0]; expect(FRAGMENT).toContain(`deep1 = sh.x * ${swash.slope.toFixed(4)} + vP.y`); expect(said).toMatch(/cover1 = min\(cover1, mix\(1\., max\(smoothstep\([\d.]+, [\d.]+, ends\), \.9 \* mask \* smoothstep\(0\., [\d.]+, ends\)\), clear1\)\)/); });
+});
+
 describe('what it costs the paint of the water', () => {
   test('two looks into pictures near a shore, both behind a gate that the open sea never passes', () => {
     expect(COAST.match(/texture(Lod)?\(/g)).toHaveLength(2); expect(COAST).toMatch(/uIsle\.w > \.004 [^;]*\? textureLod\(uShore/); expect(FRAGMENT).toMatch(/if \(shoal > \.004\) \{ vec4 land = landAt/); expect(FRAGMENT.match(/[^4] ?landAt\(/g)!.length).toBeLessThanOrEqual(2); expect(FRAGMENT.match(/= shoreAt\(/g)).toHaveLength(1);
