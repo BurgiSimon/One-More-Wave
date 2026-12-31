@@ -23,7 +23,7 @@ vec3 turned(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w
 void main() {
   vec3 p = position, n = normal; vC = aPaint; vM = aMore; vTide = vec4(0.);
   ${floats ? /* glsl */ `vec3 q = p * aAt.w; q.xz += aLong.xy * clamp(p.x * aLong.x + p.z * aLong.y > 0. ? 1. : -1., -1., 1.) * smoothstep(0., .35, abs(dot(p.xz, normalize(aLong.xy + 1e-5)))); vL = q + vec3(aLong.w * 17., 0., aLong.w * 29.); vTide = vec4(aLong.zz, 0., 0.); p = turned(aTurn, q); n = turned(aTurn, n); vec4 w = vec4(p + aAt.xyz, 1.);` : /* glsl */ `
-  if (aPaint.w < .5) { int k = int(aMore.w); vTide = mix(uTide[k], uTide[min(k + 1, ${TIDES - 1})], fract(aMore.w)); }
+  if (aPaint.w < .5 || abs(aPaint.w - 10.) < .5 && aMore.w > 0.) { int k = int(aMore.w); vTide = mix(uTide[k], uTide[min(k + 1, ${TIDES - 1})], fract(aMore.w)); }
   bool leaf = abs(aPaint.w - 2.) < .5, wood = abs(aPaint.w - 6.) < .5, cloth = abs(aPaint.w - 9.) < .5; float bends = leaf || wood || cloth ? aMore.w : 0.; // palms: the trunk gives way slowly, the leaves flutter; cloth swings on its line
   if (bends > 0.) { float ph = aMore.z; vec2 gust = vec2(.35, 1.) * (sin(uT * .9 + ph) * .55 + sin(uT * 2.3 + ph * 2.7) * .22 + .5); p.xz += gust * bends * uGale; if (leaf) { float f = aMore.x * aMore.x * uGale; p.y += (sin(uT * 3.1 + ph * 5. + aMore.x * 2.) * .20 + sin(uT * 1.7 + ph * 9.) * .16) * f; } }
   if (wood || leaf) p += n * clamp(distance((modelMatrix * vec4(p, 1.)).xyz, uEye) * .0005 - .1, 0., .35) * (wood ? 1. : 1.6 * aMore.x); // a far trunk stays a line, a far crown a tuft
@@ -162,7 +162,7 @@ void main() {
         float close = smoothstep(150., 45., dist), row = vM.y / .66 + .22 * noise(vec2(vM.x * 1.9, floor(vM.y / .66))), id = floor(row); a *= mix(.93, .66 + .42 * smoothstep(0., .45, fract(row)), close) * mix(1., .84 + .32 * noise(vec2(vM.x * 1.3, id * 7.)), close) * mix(1.06, .88, smoothstep(.9, .1, vM.z)); a = mix(a, a * vec3(1.18, 1.22, 1.45), smoothstep(.5, .75, noise(vec2(vM.x * .5, vM.y * .7 + 9.))) * .6);
       } else if (kind == 9 && vM.y > 1.5 && dist < 40.) { vec2 g = abs(fract(vec2(vM.y * 14. + vM.x * 5., vM.y * 14. - vM.x * 5.)) - .5); if (max(g.x, g.y) < .40) discard; } // a net, not a cloth
       else if (kind == 11) { float top = smoothstep(-.1, .55, n.y + .3 * (noise(vL.xz * 2.3) - .5)); a *= mix(.55, 1.25, top) * mix(1., .72, smoothstep(.52, .60, noise(vec2(vM.x * 3.1, dot(n, vec3(2., 5., 3.)) + 7.))) * smoothstep(90., 40., dist)); } // old wood: silver above, dark below, cracked along the grain
-      else if (kind == 10) a *= mix(.50, 1.22, smoothstep(.05, .85, dot(n, normalize(uKeyDir + vec3(0., .35, 0.))))) * mix(.84, 1.06, smoothstep(.46, .54, noise(vL.xz * .9 + vec2(vL.y * 1.7, vM.x)))) * mix(.78, 1., sat(n.y + .4)) * mix(.42, 1., smoothstep(.55, .75, vL.y + .5 * noise(vL.xz * .7)));
+      else if (kind == 10) a *= mix(.50, 1.22, smoothstep(.05, .85, dot(n, normalize(uKeyDir + vec3(0., .35, 0.))))) * mix(.84, 1.06, smoothstep(.46, .54, noise(vL.xz * .9 + vec2(vL.y * 1.7, vM.x)))) * mix(.78, 1., sat(n.y + .4)) * mix(.42, 1., smoothstep(.55, .75, vL.y + .5 * noise(vL.xz * .7) - (vM.w > 0. ? max(vTide.y, 0.) : 0.)));
       c = lit(a, n, open, .06); float edge = 1. - sat(dot(n, V)); c += (a * .6 + .03) * uKey.rgb * uKey.a * smoothstep(.1, .95, dot(-V, uKeyDir)) * smoothstep(.6, .95, edge) * .6 * gSun;
       if (kind == 9) c += a * uKey.rgb * uKey.a * .45 * smoothstep(-.05, .55, -dot(n, uKeyDir));
     }
@@ -170,7 +170,7 @@ void main() {
     if (kind != 4) c = kind == 10 || kind == 11 ? lee(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)}), kind == 10 ? smoothstep(-.05, .3, dot(n, uKeyDir)) : 0.) : kind == 2 ? plane(c, ${list(P.green)}, ${num((P.gain[1]! + 1) / 2)}, ${num((P.gainNight[1]! + 1) / 2)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})) : uCasts > 0 ? plane(c, ${list(P.made)}, ${num(P.gain[3]!)}, ${num(P.gainNight[3]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})) : c;
     if (kind == 3) c = mix(c, vec3(1.35, .62, .17), smoothstep(vM.x + .35, vM.x - .35, uUp)); // somebody lights a lamp
     if (kind == 5) c = mix(c, vec3(1.9, 1.25, .55), uLamp);
-    c += a * warm(vP, kind == 4 ? V : n);
+    c += a * warm(vP, kind == 4 ? V : n); if (kind == 10 && vM.w > 0. && vL.y < max(vTide.y, vTide.x) + .8) { vec4 w = white(vL.xz + vec2(vL.y, -vL.y) * .8, vL.y, dist * .0013, 1., n, 1., 0., vec4(0.), vec2(0.), vec2(0.)); c = mix(c, w.rgb, w.a); } // the line of white at a rock's foot goes round the stones that lie there
   }
   c = airy(c, to, 900.); { float veil = ${num(P.veil)} * mix(1., ${num(P.veilGold)}, smoothstep(${num(P.goldFrom[0]!)}, ${num(P.goldFrom[1]!)}, uUp)) * smoothstep(${num(P.low[0]!)}, ${num(P.low[1]!)}, uUp) * smoothstep(${num(P.veilFrom[0]!)}, ${num(P.veilFrom[1]!)}, dist) * smoothstep(${num(P.veilTo[1]!)}, ${num(P.veilTo[0]!)}, dist) * (1. - uBelow); c = mix(c, mix(uFar, uAmbient, .4) * .7, veil); } /* what stands behind the beach steps back */ if (uGone > 0.) { vec3 d = -V; c = mix(c, skyAt(normalize(vec3(d.x, max(d.y, .012), d.z)), 1.), uGone); }
   outColor = vec4(c, 1.);
