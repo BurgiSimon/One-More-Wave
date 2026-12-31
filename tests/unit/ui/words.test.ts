@@ -38,6 +38,7 @@ describe('left, right, ahead, behind', () => {
 
 test('words stand on the side of the picture where she is not; above her where it is upright', () => {
   const g = at(500, 500, 0), side = (off: number, aspect = 16 / 9): string => { g.lens.aspect = aspect; g.lens.eye.x = 490; g.lens.yaw = -off; return roomFor(g.moment); }; expect(side(0)).toBe('right'); expect(side(-0.3)).toBe('right'); expect(side(0.3)).toBe('left'); expect(side(0.3, 390 / 844)).toBe('middle');
+  expect(side(0.05), 'she stands at 0.53, and her board reaches further').toBe('left'); // at rest the lens has her just right of the middle: the words at the right lay on her tail
   const d = g.light.at(17.4).sunDir, sun = Math.atan2(d.z, d.x), top = (off: number): string => { Object.assign(g.lens, { aspect: 844 / 390, yaw: sun - off, pitch: 0 }); return roomFor(g.moment, true); }; expect([top(0.3), top(-0.3)]).toEqual(['left', 'right']);
 });
 

@@ -27,6 +27,9 @@
 .oversea .says { position: absolute; inset: 76% max(24px, 50vw - 84vh) 0; padding: 0 var(--right) var(--bottom) var(--left); display: grid; place-content: safe center end; justify-items: center; }
 .oversea .says[data-side='left'] { justify-content: start; }
 .oversea .hint { position: relative; max-width: 17.2em; text-wrap: balance; opacity: 0; translate: 0 var(--travel); transition: opacity .6s ease-in, translate .6s ease-in; }
+/* low in the picture the letters reach the margin, not their box: more room beside her */
+.oversea:not([data-touch]) .says:not([data-side='middle']) .hint { left: var(--spare, 0px); }
+.oversea:not([data-touch]) .says[data-side='left'] .hint { left: calc(-1 * var(--spare, 0px)); }
 .oversea .hint .line { font-weight: 600; }
 .oversea .hint .hand { margin-top: calc(.4 * var(--u)); }
 .oversea .hint[data-open] { opacity: 1; translate: none; transition: opacity .4s var(--ease), translate .4s var(--ease); }

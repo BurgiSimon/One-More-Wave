@@ -93,8 +93,8 @@ class Voice {
   /** Moves the words to a side of the picture. */ side(to: string): void { this.el.parentElement!.parentElement!.dataset.side = to; this.stale = 0; }
   /** Where the words themselves stand, shares of the picture. Measured twice a second: asking the page costs time. */
   where(dt: number): { x: number; y: number; w: number; h: number } {
-    const b = this.box; if ((this.stale -= dt) > 0) return b; this.stale = 0.5; const r = this.el.getBoundingClientRect(); let wide = 0; for (const p of [this.words, this.hand]) { this.range.selectNodeContents(p); wide = Math.max(wide, this.range.getBoundingClientRect().width); }
-    const spare = Math.max(0, (r.width - wide) / 2); this.el.style.setProperty('--spare', `${spare.toFixed(0)}px`); b.x = (r.left + spare) / innerWidth; b.y = r.top / innerHeight; b.w = wide / innerWidth; b.h = r.height / innerHeight; return b;
+    const b = this.box; if ((this.stale -= dt) > 0) return b; this.stale = 0.5; let wide = 0; for (const p of [this.words, this.hand]) { this.range.selectNodeContents(p); wide = Math.max(wide, this.range.getBoundingClientRect().width); }
+    const spare = Math.max(0, (this.el.offsetWidth - wide) / 2); this.el.style.setProperty('--spare', `${spare.toFixed(0)}px`); const r = this.el.getBoundingClientRect(); b.x = (r.left + spare) / innerWidth; b.y = r.top / innerHeight; b.w = wide / innerWidth; b.h = r.height / innerHeight; return b;
   }
   /** Makes the ink as strong as the picture behind asks for: a third of it as a wide shade, the rest as a halo around the letters. It comes three times as fast as it goes: light water must not catch the words. */
   under(alpha: number, dt: number, fresh = false): void { this.alpha = fresh ? alpha : damp(this.alpha, alpha, (alpha > this.alpha ? 9 : 3) / data.shade.ease, dt); const s = (this.alpha * data.shade.wide).toFixed(2); if (this.shade.style.opacity === s) return; this.shade.style.opacity = s; this.el.style.setProperty('--halo', Math.min(1, this.alpha / data.shade.most).toFixed(2)); }

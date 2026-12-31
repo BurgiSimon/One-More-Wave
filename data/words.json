@@ -30,7 +30,7 @@
     "nearAfter": 5, "nearIn": 12, "nearLost": 30, "nearFar": 45, "nearOff": 60, "nearAgain": 18, "nearOften": 3, "nearRest": 60, "nearKnown": 12, "nearLater": 12, "nearLook": 0.5, "wakeSat": 4, "wakeFrom": 4.5, "wakeTo": 10, "wakeAgain": 30, "wakeTimes": 2, "rideCounts": 3
   },
   "place": { "after": 2, "near": 220, "tall": 9, "sky": 0.07, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25, "steady": 0.6, "lost": 0.3, "look": 0.25 },
-  "seat": { "wide": 0.9, "right": 0.55 },
+  "seat": { "wide": 0.9, "right": 0.51 },
   "caption": {
     "stay": 3, "again": 6, "patience": 2, "ahead": 35, "behind": 145,
     "where": { "ahead": "ahead", "behind": "behind you", "left": "to the left", "right": "to the right" },
