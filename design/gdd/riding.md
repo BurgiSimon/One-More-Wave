@@ -31,7 +31,7 @@ Hands off it is already lovely; done well, it sings.
 
 **5. Tube.** Covered: `d` -1 to -14, hollow 0.45 or more, `s` -8 to 1. *Relaxed:* low and still on a breaking face is the stall: drag x 2.4 until covered, then drag trims itself to hold `d` -4.5 while the section stays hollow; standing up lets her out in 1 to 2.5 s. *Skilled:* any lean ends that help; high is fast and out, low is slow and deep. Behind `d` -10.5 the blast pushes 3 m/s²; behind -14.5 it falls in. *The end:* when the hollow part fades below 0.9 of its widest, the same blast breathes her out; low and still is never punished.
 
-**6. Out of place.** *Ahead* (`d` > 14): hands off sinks to slower water and the curl hurries; past 34 it is only a hill. *Foam* (`d` < -14 or whiteness > 0.5, not in a tube): shoved beachward at 4 m/s, `V` 8 at most; hands off it rolls under her within 4 s, leaning to the beach rides it. Never a fall.
+**6. Out of place.** *Ahead* (`d` > 14): hands off sinks to slower water and the curl hurries; past 34 it is only a hill. *Foam* (`d` < -14 or whiteness > 0.5, not in a tube): shoved beachward at 4 m/s, `V` 8 at most; hands off it rolls under her within 4 s, leaning to the beach rides it. Never a fall. *Out to sea through it* (nose more than 17° out): standing, she rides over it at 5.5 m/s, 3 m/s² more than its slope takes. Low at any moment while it is on her, she ducks it (`duck`): 0.9 of her speed stays, and for 0.8 s it neither shoves nor brakes her, 7.5 m/s at least; held low, as long as it lasts. No bore holds her longer than about 5 s.
 
 **7. Lip launch.** At `s` 0.5, nose 9° up, climbing 6 m/s or more against the wave, not leaning away: 1.0 to 1.7 s of air (Formula 6), down on the face at `s` -4.
 
@@ -46,7 +46,8 @@ Hands off it is already lovely; done well, it sings.
 **9. Air.** Lean spins toward `8 * lean` rad/s, following at 7/s. Low grabs, spin x 1.25. Up or Down: one full flip, back or forward, in 0.75 s, only with 0.8 s left; it finishes itself. In the last 0.3 s she turns up to 50° toward nose or tail first.
 **Landing** never fells. `e` degrees off keeps `1 - 0.4 * S(30, 90, e)` of `V`, 15 at most; over 60° halves lean for 0.5 s. Touchdown sets `L* = 1 + 0.28 * impact` for 0.35 s: low, let go, surge.
 
-**10. The soft fall.** Only: falling lip on her head (hollow 0.45 or more, edge within 0.5 m; under the roof only when she climbs into it, `s` above -1.2), tube falling in, rock above 6 m/s. Heading out to sea with low held she ducks any lip, `V` x 0.7, and stays safe until she is through or lets go. Rock is a wall, on the water and in the air: she is set beside it, never into it.
+**10. The soft fall.** Only: falling lip on her head (hollow 0.45 or more, edge within 0.5 m; under the roof only when she climbs into it, `s` above -1.2), tube falling in, the roof (below), rock above 6 m/s. Heading out to sea with low held she ducks any lip, `V` x 0.7, and stays safe until she is through or lets go. Rock is a wall, on the water and in the air: she is set beside it, never into it.
+*The roof* (`roof`): no board holds on water that leans over it. From 20° past upright (`n.y` under -0.35) she slides down the wall, 20 m/s² per unit of size, her nose turning down with it, back into the tube, and rides on. Only steering on up works against that: after 0.6 s of it the board drops off and she falls softly; 1 s is the end for everybody. Riding high in the tube is never punished, and from under the roof nobody is thrown over the top.
 
 | s | |
 |---|---|
@@ -77,7 +78,7 @@ Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Do
 
 The ghost never sits.
 
-**15. Giants.** A wave of size 1 is 5 to 6 m high, the biggest 4 times that (`sea-and-places.md`, "Heights"). It has the shape of a small one, so its rules are those of a small one, read in its own measure: `r = s / big`, `near = d / big`. What stays the same for the hands: where to stand, when it throws, how low holds her in the tube. What changes: `V` 12.4 to 13.9 on average and 19 to 23 at most, because water resists by `big^-0.5` of what it does; turns are as wide as `V` makes them, so a turn from trough to lip takes 3 to 4 s instead of 1.5; the curl waits over `big` times the distance. Only a curl of at least 0.6 of the giant's own size counts as hers. The foot of a giant does not bank her round as that of an ordinary wave does, its back does not draw her, and the board does not come round to one (rule 8): nobody is put on one, whoever wants it turns onto it.
+**15. Giants.** A wave of size 1 is 5 to 6 m high, the biggest 4 times that (`sea-and-places.md`, "Heights"). It has the shape of a small one, so its rules are those of a small one, read in its own measure: `r = s / big`, `near = d / big`. What stays the same for the hands: where to stand, when it throws, how low holds her in the tube. What changes: `V` 12.4 to 13.9 on average and 19 to 23 at most, because water resists by `big^-0.5` of what it does; turns are as wide as `V` makes them, so a turn from trough to lip takes 3 to 4 s instead of 1.5; the curl waits over `big` times the distance. Only a curl of at least 0.6 of the giant's own size counts as hers. The foot of a giant does not bank her round as that of an ordinary wave does, its back does not draw her, and the board does not come round to one (rule 8): nobody is put on one, whoever wants it turns onto it. Nor does its back keep her (`back`): it is steep and long enough to carry a board along for a quarter of a minute, so whoever is 8 to 60 m behind the crest of a wave of size 1.5 or more and has come no 3 m nearer to it for 2 s is let go, out to sea, at 6 m/s more.
 
 ## Formulas
 1. **Water.** Along: `dV/dt = gravity along - k V² + surge`, `k = mix(0.009, 0.022, S(0.15, 0.6, amp) * S(-13, -8, s)) * stall`. Sideways speed dies at 10/s, 97% of it returns along the board. Below the glide speed (8.5 on open water, 5.5 on a face or near rock): +1.6 m/s², after sitting +3. The drag of the face ends 5 to 11 m behind the crest: `k` x `S(11, 5, s)`. In a rip, nose within 60° of its way and no curl within 45 m on her side of the crest: below 9.5, +3.2 m/s²; hands off, the nose follows the rip (`ripFloor`, `ripPush`).
@@ -124,6 +125,10 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 | `along.behind`, `along.near` | 50 m, 130 m | 24 to 52, 80 to 150 | from how far behind a crest, and how far from its curl, a wave draws her |
 | `along.bank`, `along.most`, `along.suck` | 1.8 rad/s, 6 m/s, 6 m/s | 1.4 to 2.2, 4 to 7, 0 to 7 | how surely it takes her over |
 | `along.away` | 130° | 100 to 150 | turned further off a wave than this she keeps her way |
+| `duck.speed`, `duck.keep` | 7.5 m/s, 0.9 | 6 to 9, 0.8 to 0.95 | how fast she comes out under white water, and what it costs |
+| `roof.hold`, `roof.most` | 0.6 s, 1 s | 0.4 to 0.9, 0.8 to 1.4 | how long she may steer up the leaning wall; how long anybody hangs there |
+| `roof.slide` | 20 m/s² | 14 to 26 | how fast she slides back into the tube when she lets go |
+| `back.after`, `back.pull` | 2 s, 6 m/s | 1.5 to 4, 4 to 7 | when the back of a giant lets her go, and how fast |
 | `open.shy` | 26 m | 20 to 35 | where hands off turns along the shore |
 | `hold.tube` | -4.7 m | -5.2 to -4 | her line in the tube: higher is steeper and less calm |
 | `hold.calm`, `hold.firm` | 1, 3 | 0.6 to 1, 2 to 3 | less: she swings up and down the wall |

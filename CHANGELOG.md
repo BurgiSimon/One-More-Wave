@@ -52,6 +52,9 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The crest no longer swallows her head when she takes off from the lip.
 - Going through the falling lip into the tube, the water parts round you in fine threads. Torn patches and white cones like folded paper are gone.
 - The mist a tube blows out behind you is soft: no pale panes with straight edges stand on the wave any more.
+- Steering up into the falling lip she hung there head down. Now she slides back into the tube, or slips off softly if you insist.
+- White water held whoever headed out to sea, for minutes. Get low and she goes under it; standing she rides over it.
+- Behind a giant that has passed she is let go after a moment.
 
 ## 2.0.0: 30 December 2026
 
