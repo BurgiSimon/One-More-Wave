@@ -83,7 +83,7 @@ Disc radius 1.25°. Stars 1 to 2 px, above 3°.
 
 **Solids** = albedo * (.7*ambient + L*t); t = 0 / .35 / .75, steps at N·L 0 and .4, .08 soft. Haze `1 - exp(-pow(dist/900, 1.3))`, at most .88.
 
-**Clouds** move only with the clock. High ice: a few torn tufts, each bent its own way, at most 42% solid at gold, 30% at noon, 5% at night; never rays that run to one point. Day: 3 to 5 towers 3 to 11° up, foam colours, undersides `#FFE0C2`. Gold to dusk: bars 2 to 9° up, 30% cover, lit below by `near`.
+**Clouds** move only with the clock. High ice: a few torn tufts, each bent its own way, at most 42% solid at gold, 30% at noon, 5% at night; never rays that run to one point. Day: 3 to 5 towers 3 to 11° up, foam colours, undersides `#FFE0C2`, round heaps whose light goes over from one to the next, never a cut between them. Gold to dusk: bars 2 to 9° up, 30% cover, lit below by `near`.
 
 **Noon owns:** the reef through the water, light nets, her sharp shadow on the ground, cloud shadows 200 m wide at deep * .85.
 
