@@ -30,8 +30,12 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Hints come in their moment, leave with it, and no longer lie over her.
 - On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.
+- The game asks for about half as much of the processor, and leaves almost nothing behind that has to be cleared away in the middle of a ride.
+- On a slow device the picture gets lighter in less than half a second when a tube asks too much, and is sharp again six seconds later.
+- The game in one file shows its first evening at once instead of an empty page.
 
 ### Repaired
+- A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - Foam close to the eye had folds like paper, the back of a crest a dark stripe, and flat water before a wave a pale sheet with straight edges.
 - Foam no longer cuts her board into pieces; she rides over it.
 - Turning the phone during a ride showed an empty orange picture.
