@@ -17,8 +17,8 @@ import { lensFor, type Pose, type Spot } from './spot.ts';
 
 export class Beach implements Part {
   readonly group = new Group(); private readonly ashore: Ashore; private readonly fire: Fire; private readonly sand: Sand; private readonly growth: Growth; private ready: Spot | null = null; private readonly eye: Pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 40 };
-  constructor(shared: Shared, game: Game) {
-    this.ashore = new Ashore(game); this.sand = new Sand(shared); this.fire = new Fire(shared, this.sand.u); this.growth = new Growth(shared, this.sand.u); this.group.add(this.sand.mesh, this.growth.group, this.fire.group); this.group.visible = false;
+  constructor(shared: Shared, game: Game, small = false) {
+    this.ashore = new Ashore(game); this.sand = new Sand(shared, small); this.fire = new Fire(shared, this.sand.u); this.growth = new Growth(shared, this.sand.u); this.group.add(this.sand.mesh, this.growth.group, this.fire.group); this.group.visible = false;
   }
   /** A press on the beach: the print now, or as soon as she sits. */
   hurry(): void { this.ashore.hurry(); }

@@ -1,7 +1,7 @@
 // Where the evening stands: design/gdd/beach-and-print.md, rule 3; framing: art bible, section 2.
 import { describe, expect, test } from 'vitest';
 import { sinceCrest, PERIOD, reachAt, tongue } from '../../../src/sea/runup.ts';
-import { Sand } from '../../../src/beach/sand.ts';
+import { fan, Sand } from '../../../src/beach/sand.ts';
 import { Shared } from '../../../src/gfx/shared.ts';
 import { wrapAngle } from '../../../src/core/math.ts';
 import { lensFor, ripStart, sandAt, spotFor, type Pose } from '../../../src/beach/spot.ts';
@@ -31,3 +31,7 @@ describe('the water on the sand', () => {
 test('the sand is shaped bit by bit, whole and without holes', () => { const s = spotFor(world, sand, sand.x, sand.z, 0, 10, 16 / 9), l = lensFor(world, s, 16 / 9, pose()), ground = new Sand(new Shared()); expect(ground.work(9)).toBe(false); ground.set(world, s, l, { x: sand.x, z: sand.z + 2 }); let n = 0; while (ground.work(0)) n++; expect(n).toBeGreaterThan(40); const p = ground.mesh.geometry.attributes.position!, a = p.array as Float32Array; expect(a.every(Number.isFinite)).toBe(true); let low = 9, high = -9; for (let i = 1; i < a.length; i += 3) { low = Math.min(low, a[i]!); high = Math.max(high, a[i]!); } expect(low).toBeLessThan(-0.5); expect(high).toBeGreaterThan(1); });
 test('a disc the lens cannot bring in is left out: it turns 42 degrees to its side', () => { for (const [aspect, most] of [[16 / 9, 88], [0.46, 78]] as const) for (const side of [1, -1]) { const turn = (deg: number): number => Math.abs(wrapAngle(spotFor(world, sand, sand.x, sand.z, sand.yaw + side * deg * (Math.PI / 180), 8, aspect).view - sand.yaw)) * (180 / Math.PI); expect(turn(most - 1)).toBeGreaterThan(60); expect(turn(most + 1.5)).toBeCloseTo(42, 1); } });
 test('the rip starts 60 to 125 m off the sand, in water deep enough, away from rock', () => { for (let t = 300; t < 330; t += 5) { world.sea.t = t; const p = ripStart(world, sand, sand.x, sand.z), d = Math.hypot(shortest(p.x - sand.x), shortest(p.z - sand.z)), pull = { x: 0, z: 0 }; expect(d).toBeGreaterThan(55); expect(d).toBeLessThan(126); expect(world.land(p.x, p.z)).toBeLessThan(-0.5); world.rip(p.x, p.z, pull); expect(pull.z).toBeGreaterThan(1); } });
+test('the sand has its lines where the picture looks, and few enough of them (QA-35)', () => {
+  const step = (a: number): number => fan(a + 2 / 64) - fan(a); expect(fan(0)).toBe(0); expect(fan(-1)).toBeCloseTo(-1.9, 6); expect(fan(1)).toBeCloseTo(1.9, 6); for (let t = -1; t < 1; t += 0.05) expect(step(t)).toBeGreaterThan(0); for (let t = -0.55; t < 0.52; t += 0.05) expect(step(t)).toBeLessThan(0.036);
+  const faces = (small: boolean): number => new Sand(new Shared(), small).mesh.geometry.index!.count / 3; expect(faces(false)).toBeLessThan(6000); expect(faces(true)).toBeLessThan(3500);
+});

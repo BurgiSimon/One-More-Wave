@@ -58,8 +58,8 @@ export function hairline(p: Vec3): number { const z = p.z, line = z > 0.045 ? 1.
 const hairy: Field = (p) => { const h = hairline(p), wave = Math.sin(p.x * 95 + p.y * 30) * 0.0011; return melt(face(p) - (0.0125 + wave) * smooth(-0.004, 0.02, h), Math.hypot(p.x, p.y - 1.548, p.z + 0.083) - 0.026, 0.04); };
 
 /** Makes her. Takes a few hundredths of a second. */
-export function makeBody(): Shape {
-  const c = new Clay(), neck = trunk(NECK), neckF = fieldOf(neck);
+export function makeBody(fine = 1): Shape {
+  const c = new Clay(fine), neck = trunk(NECK), neckF = fieldOf(neck);
   for (const s of [0, 1] as const) { // skin
     const l = leg(s, LEG), f = foot(s), both = union(0.045, fieldOf(l), fieldOf(f)), skin = (p: Vec3): Skin => ({ bones: legBones(s, p), mat: MADE.skin, edge: -1, open: 0.55 + 0.45 * smooth(0.72, 0.6, p.y) }), flat: Field = (p) => Math.max(both(p), -p.y);
     c.mould({ l, s0: 0.055, s1: 0.7, rows: 19, segs: 14, field: both, skin, crowd: (t) => 0.7 * t + 0.3 * t * t }); c.mould({ l: f, s0: -0.0735, s1: 0.1985, rows: 13, segs: 12, field: flat, skin, endA: true, endB: true });

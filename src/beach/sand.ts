@@ -12,7 +12,12 @@ import type { World } from '../world/world.ts';
 import { DOWN, PERIOD, TONGUES, UP } from '../sea/runup.ts';
 import { sandAt, type Spot } from './spot.ts';
 
-const RINGS = 60, SEGS = 112, NEAR = 1.4, FAR = 80, ROUND = 1.9, PRINTS = 512, PRINT_M = 15;
+const RINGS = 44, SEGS = 64, /** The same for a small device. */ FEWER = [32, 40] as const, NEAR = 1.4, FAR = 80, PRINTS = 512, PRINT_M = 15;
+
+/** Ways out from under the eye, radians to either side of where it looks in the end: what the picture shows then, how much of all lines go there, and as far as anything is seen while the eye turns. */
+const SEEN = 0.65, SHARE = 0.6, ROUND = 1.9;
+/** The way of line `t`, -1..1 across the fan: even and close where the eye rests, wide apart where it only passes. */
+export const fan = (t: number): number => { const q = Math.abs(t); return Math.sign(t) * (q < SHARE ? (q / SHARE) * SEEN : SEEN + (ROUND - SEEN) * ((q - SHARE) / (1 - SHARE)) ** 1.35); };
 
 /** Tufts of grass and the trunk: only their feet and a streak of shadow. */
 export const FEET = 14;
@@ -80,9 +85,9 @@ const HERS: readonly (readonly [readonly [number, number, number], readonly [num
 export class Sand {
   readonly mesh: Mesh; /** Shared with everything that stands here. */ readonly u: Record<string, IUniform>;
   private readonly at = new Vector3(); private readonly a = Array.from({ length: BLOCKERS }, () => new Vector4()); private readonly b = Array.from({ length: BLOCKERS }, () => new Vector3()); private readonly la = this.a.map((v) => v.clone()); private readonly lb = this.b.map((v) => v.clone());
-  private readonly dents: Uint8Array; private readonly map: DataTexture; private readonly pos: Float32Array; private readonly nor: Float32Array;
-  constructor(s: Shared) {
-    const n = (RINGS + 1) * (SEGS + 1); this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); const index = new Uint16Array(RINGS * SEGS * 6); let k = 0; for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEGS; j++) { const a = i * (SEGS + 1) + j, b = a + SEGS + 1; index.set([a, a + 1, b, a + 1, b + 1, b], k); k += 6; }
+  private readonly dents: Uint8Array; private readonly map: DataTexture; private readonly pos: Float32Array; private readonly nor: Float32Array; private readonly rings: number; private readonly segs: number;
+  constructor(s: Shared, small = false) {
+    const [R, S] = small ? FEWER : [RINGS, SEGS], n = (R + 1) * (S + 1); this.rings = R; this.segs = S; this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3); const index = new Uint16Array(R * S * 6); let k = 0; for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; index.set([a, a + 1, b, a + 1, b + 1, b], k); k += 6; }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(this.pos, 3)); g.setAttribute('aNormal', new BufferAttribute(this.nor, 3)); g.setIndex(new BufferAttribute(index, 1));
     this.dents = new Uint8Array(PRINTS * PRINTS * 4); this.map = new DataTexture(this.dents, PRINTS, PRINTS, RGBAFormat, UnsignedByteType); this.map.magFilter = LinearFilter; this.map.minFilter = LinearMipmapLinearFilter; this.map.generateMipmaps = true; this.map.anisotropy = 4;
     this.u = { uPrints: { value: this.map }, uPrintAt: { value: new Vector4(0, 0, PRINT_M, 0) }, uShore: { value: new Vector4() }, uCrest: { value: new Vector3() }, uBlaze: (s.u as Record<string, IUniform>).uFire ?? { value: new Vector4(0, -9, 0, 0) }, uBlockA: { value: this.a }, uBlockB: { value: this.b }, uFeet: { value: Array.from({ length: FEET }, () => new Vector4(0, 999, 1, 1)) } };
@@ -94,8 +99,8 @@ export class Sand {
   work(ms: number): boolean { const end = performance.now() + ms; while (this.task) { if (this.task.next().done) this.task = null; else if (performance.now() > end) return true; } return false; }
   private task: Generator<void> | null = null;
   private *shape(w: World, s: Spot, eye: { x: number; z: number }, groove: { x: number; z: number }): Generator<void> {
-    const { seat, view } = s, { pos, nor } = this, high = (x: number, z: number): number => sandAt(w, x, z); let k = 0;
-    for (let i = 0; i <= RINGS; i++) { const r = NEAR * (FAR / NEAR) ** (i / RINGS), sink = 0.9 * smooth(55, FAR, r); for (let j = 0; j <= SEGS; j++, k += 3) { const a = view + ((j / SEGS) * 2 - 1) * ROUND, x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r, h = high(x, z), e = Math.max(0.12, r * 0.04); pos[k] = x - seat.x; pos[k + 1] = h - sink; pos[k + 2] = z - seat.z; const nx = (high(x - e, z) - high(x + e, z)) / (2 * e), nz = (high(x, z - e) - high(x, z + e)) / (2 * e), l = Math.hypot(nx, 1, nz); nor[k] = nx / l; nor[k + 1] = 1 / l; nor[k + 2] = nz / l; } yield; }
+    const { seat, view } = s, { pos, nor, rings: R, segs: S } = this, high = (x: number, z: number): number => sandAt(w, x, z); let k = 0;
+    for (let i = 0; i <= R; i++) { const r = NEAR * (FAR / NEAR) ** (i / R), sink = 0.9 * smooth(55, FAR, r); for (let j = 0; j <= S; j++, k += 3) { const a = view + fan((j / S) * 2 - 1), x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r, h = high(x, z), e = Math.max(0.12, r * 0.04); pos[k] = x - seat.x; pos[k + 1] = h - sink; pos[k + 2] = z - seat.z; const nx = (high(x - e, z) - high(x + e, z)) / (2 * e), nz = (high(x, z - e) - high(x, z + e)) / (2 * e), l = Math.hypot(nx, 1, nz); nor[k] = nx / l; nor[k + 1] = 1 / l; nor[k + 2] = nz / l; } yield; }
     const g = this.mesh.geometry; g.attributes.position!.needsUpdate = g.attributes.aNormal!.needsUpdate = true; (this.u.uShore!.value as Vector4).set(Math.cos(s.out), Math.sin(s.out), -Math.sin(s.out), Math.cos(s.out)); this.block(s); yield* this.tread(s, groove);
   }
   private block(s: Spot): void {
