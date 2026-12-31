@@ -28,6 +28,11 @@ Every one is on by default or found under "Comfort", "Sound" or "How to ride", a
 | 17 | Time to read | No word needs an answer in time; hints stay 5 s or longer while what they speak of lasts, and never shorter than reading takes (0.8 s + 0.25 s a word, 240 words a minute); all can be heard again, and "How to ride" keeps what the hands do in writing | log of hint times |
 | 18 | Stop anywhere | Menu opens in play, air, tube, fall and on the beach; hidden tab stops all | open in each state, 100 steps, state unchanged (`tests/unit/game/stop.test.ts`) |
 
+**Not kept or not known yet** (measured 2026-12-31, software renderer, 30 pictures a second):
+- **Row 2, a fall by day.** In the second after a fall at noon the lens stands close over white foam that sweeps past it: 30 to 39% of the cells change more than three times, 25% if the lens does not dip under water first. No quarter of the picture grows bright or dark together meanwhile. All else is far below: tube, sunset, night ride, lighthouse and fire 3% of the cells at most, a fall at night 2%.
+- **Row 9, by hand.** Nobody has listened with NVDA or VoiceOver yet.
+- **Row 16, by people.** The pictures in grey and with simulated colour blindness were looked at, but not by testers.
+
 ## Sounds that carry news
 | sound | what it tells | seen as well | caption |
 |---|---|---|---|
