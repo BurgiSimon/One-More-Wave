@@ -27,6 +27,7 @@ void main() {
   bool leaf = abs(aPaint.w - 2.) < .5, wood = abs(aPaint.w - 6.) < .5, cloth = abs(aPaint.w - 9.) < .5; float bends = leaf || wood || cloth ? aMore.w : 0.; // palms: the trunk gives way slowly, the leaves flutter; cloth swings on its line
   if (bends > 0.) { float ph = aMore.z; vec2 gust = vec2(.35, 1.) * (sin(uT * .9 + ph) * .55 + sin(uT * 2.3 + ph * 2.7) * .22 + .5); p.xz += gust * bends * uGale; if (leaf) { float f = aMore.x * aMore.x * uGale; p.y += (sin(uT * 3.1 + ph * 5. + aMore.x * 2.) * .20 + sin(uT * 1.7 + ph * 9.) * .16) * f; } }
   if (wood || leaf) p += n * clamp(distance((modelMatrix * vec4(p, 1.)).xyz, uEye) * .0005 - .1, 0., .35) * (wood ? 1. : 1.6 * aMore.x); // a far trunk stays a line, a far crown a tuft
+  if (abs(aPaint.w - 4.) < .5) { vec3 c = (modelMatrix * vec4(p, 1.)).xyz, f = normalize(uEye - c), a = normalize(vec3(f.z, 0., -f.x)); vec4 w = vec4(c + (a * n.x * 1.32 + cross(f, a) * (n.y > 0. ? 1.18 : -1.5)) * aMore.y, 1.); vL = p; vN = c; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; return; } // a bush: its card turns to the eye
   vL = p; if (uAshore.w > 0.) { float r = distance(p.xz, uAshore.xy); p.y += aPaint.w < .5 ? mix(uGround.y, -uGround.x, smoothstep(.35, .65, aMore.y)) * smoothstep(uAshore.w, uAshore.z, r) * step(-1.5, p.y) : 0.; }
   vec4 w = modelMatrix * vec4(p, 1.);`}
   vP = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
@@ -53,6 +54,8 @@ vec3 warm(vec3 p, vec3 n) { vec3 l = uBlaze.xyz - p; float d = length(l); return
 ${SWASH}
 /** When the light is low everything would take its one colour: sand, hill, rock and what people built each keep their light and shade and take back a share of their own hue (art bible 4). */
 float low(float from, float to) { return smoothstep(from, to, uUp); }
+/** While the sun stands over a few degrees the side it shines on keeps its gold: only the other side goes cool. */
+vec3 lee(vec3 c, vec3 hue, float gain, float gainNight, float low, float sunny) { float gold = ${num(P.gold)} * sunny * smoothstep(${num(P.goldFrom[0]!)}, ${num(P.goldFrom[1]!)}, uUp), k = low * (1. - gold) * mix(${num(P.share[0]!)}, ${num(P.share[1]!)}, uNight); return mix(c, dot(c, vec3(.2126, .7152, .0722)) * hue, k) * mix(1., mix(mix(gain, ${num(P.gainGold)}, gold), gainNight, uNight), low); }
 vec3 plane(vec3 c, vec3 hue, float gain, float gainNight, float low) { float k = low * mix(${num(P.share[0]!)}, ${num(P.share[1]!)}, uNight); return mix(c, dot(c, vec3(.2126, .7152, .0722)) * hue, k) * mix(1., mix(gain, gainNight, uNight), low); }
 ${TURF}${SHADE}
 /** Feet have gone this way: small hollows left and right of the middle of the path, and all round the fire. 0..1, only near by. */
@@ -100,10 +103,10 @@ vec3 ground(vec3 V, float dist) {
   float hollow = vM.x + (n0 - .5) * .55 + (n1 - .5) * .22 + (n2 - .5) * .05, wood = smoothstep(.455, .485, hollow + .16 * (1. - up) * 2. - .05) * (1. - turf), far = smoothstep(260., 620., dist); vec2 t, t2; vec3 w1 = crown(vL / vec3(6.4, 5., 6.4), t), w2 = crown(vL / vec3(3., 2.4, 3.) + 9., t2);
   vec3 tuft = w1 * vec3(1.1, .8, 1.1) + w2 * .3; vec3 G = normalize(N + tuft * wood * mix(.9, .30, smoothstep(80., 300., dist)) + vec3(n2 - .5, 0., n1 - .5) * .35 * (1. - wood));
   vec3 meadow = mix(GREEN * vec3(1.35, 1.16, 1.0), GREEN * vec3(1.9, 1.42, 1.05), smoothstep(.47, .51, n0 * .55 + n1 * .37 + n2 * .08)), forest = GREEN * mix(vec3(.60, .70, .68), vec3(.90, .92, .74), smoothstep(.47, .52, noise(vL.xz * .05 + 47.) * .8 + t.x * .2)); vec3 plant = mix(meadow, forest, wood); plant *= mix(1., mix(.62, 1.08, smoothstep(.0, .42, t.y + .5 * t2.y - .10)), wood * (1. - far * .7)); plant = mix(plant, GREEN * mix(vec3(1.75, 1.25, 1.1), vec3(2.35, 1.55, 1.2), smoothstep(.46, .52, n2 * .4 + n1 * .6)) * (1. + .30 * rim), turf); // it is dark between two crowns, and no crown is round; the grass behind the beach is dry
-  float ends = smoothstep(46., 28., abs(vC.x)) * smoothstep(64., 44., vC.y) * step(.01, abs(vC.x) + abs(vC.y)), grown = smoothstep(.60, .66, min(up, F.y + .10 + ends) - .14 * smoothstep(90., 60., abs(vC.x)) * smoothstep(70., 50., vC.y) * step(.01, abs(vC.x) + abs(vC.y)) * smoothstep(7., 11., h) + (rough - .5) * mix(.20, .34, smoothstep(.55, .8, F.y)) + .10 * vM.z) * smoothstep(.03, .10, vM.z) * smoothstep(2.4, 3.6, h + (n2 - .5) * 2.); { float e = fwidth(grown) * .7 + .06; grown = max(smoothstep(.5 - e, .5 + e, grown), turf); }
+  float ends = smoothstep(46., 28., abs(vC.x)) * smoothstep(64., 44., vC.y) * step(.01, abs(vC.x) + abs(vC.y)), grown = smoothstep(.60, .66, min(up, F.y + .10 + ends * .4) - .14 * smoothstep(90., 60., abs(vC.x)) * smoothstep(70., 50., vC.y) * step(.01, abs(vC.x) + abs(vC.y)) * smoothstep(7., 11., h) + (rough - .5) * mix(.20, .34, smoothstep(.55, .8, F.y)) + .10 * vM.z) * smoothstep(.03, .10, vM.z) * smoothstep(2.4, 3.6, h + (n2 - .5) * 2.); { float e = fwidth(grown) * .7 + .06; grown = max(smoothstep(.5 - e, .5 + e, grown), turf); }
   vec3 a = mix(stone, plant, grown), n = normalize(mix(R, G, grown)); float open = mix(.80 + .24 * n.y, .72 + .34 * up - .22 * wood, grown);
   float worn = smoothstep(${num(T.pathWide * 1.3)}, ${num(T.pathWide * 0.7)}, off + (n2 - .5) * .5); vec3 sand = SAND * mix(1., .92, smoothstep(.49, .53, n1 * .6 + n2 * .4)) * (1. - .09 * worn) * (1. - .30 * dent); a = mix(a, sand, sandy); open = mix(open, 1.02, sandy) * sky;
-  n = normalize(mix(n, normalize(vec3(N.x * .35 + (n2 - .5) * .16 + (n0 - .5) * .2, 1., N.z * .35 + (n1 - .5) * .3)), sandy)); // low dunes, not the corners of the mesh
+  float dune = min(uKeyDir.y * 4., 1.); n = normalize(mix(n, normalize(vec3(N.x * .35 + ((n2 - .5) * .16 + (n0 - .5) * .2) * dune, 1., N.z * .35 + (n1 - .5) * .3 * dune)), sandy)); // low dunes, not the corners of the mesh; flatter for a sun on the horizon, or they lie on the sand as dark spots
   // the water's edge on sand: a sheet of water that runs up and slides back, and behind it wet sand that dries from above, its border never a line
   vec4 run = vec4(0., 9., 0., 0.); vec2 here = vP.xz + uOrigin; float sheet = 0., damp = 0., slope = max(length(N.xz) / max(N.y, .3), .05), ph = fwidth(h), pm; vec2 dx = dFdx(vP.xz), dy = dFdy(vP.xz); pm = max(ph / slope, .6 * max(length(dx), length(dy)));
   if (sandy > .01 && h < 2.2) {
@@ -116,12 +119,30 @@ vec3 ground(vec3 V, float dist) {
   vec3 c = lit(a, n, open, mix(.16, .06 + far * .05, max(grown, sandy)));
   // light that comes back from the water at its foot, and a rim where the light stands behind
   c += a * uFace * .55 * exp(-max(h, 0.) / 7.) * (1. - up) * (1. - wet * .5); float edge = 1. - sat(dot(N, V)), behind = smoothstep(.1, .95, dot(-V, normalize(uKeyDir * vec3(1., .4, 1.)))); c += (a * .7 + .06) * uKey.rgb * uKey.a * behind * smoothstep(.55, .95, edge) * mix(.55, 1.15, grown) * smoothstep(-.35, .25, dot(N, uKeyDir)) * gSun;
-  { vec3 hill = mix(plane(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)})), plane(c, ${list(P.green)}, ${num(P.gain[1]!)}, ${num(P.gainNight[1]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})), grown); c = mix(hill, plane(c, ${list(P.sand)}, ${num(P.gain[0]!)}, ${num(P.gainNight[0]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})), sandy); }
+  { float sunny = smoothstep(-.05, .3, dot(n, uKeyDir)) * gSun; vec3 hill = mix(lee(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)}), sunny), lee(c, ${list(P.green)}, ${num(P.gain[1]!)}, ${num(P.gainNight[1]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)}), sunny), grown); c = mix(hill, plane(c, ${list(P.sand)}, ${num(P.gain[0]!)}, ${num(P.gainNight[0]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})), sandy); }
   c = mix(c, uShallowTint * mix(1., .3, uNight), (1. - exp(-max(run.x - h, 0.) * ${shore.damp.clear.toFixed(1)})) * sheet * sandy * ${shore.damp.film.toFixed(2)});
   float gloss = mix(pow(1. - sat(dot(n, V)), 3.) * wet * .35, (.03 + ${shore.damp.shine.toFixed(2)} * pow(1. - sat(dot(N, V)), 3.6)) * max(sheet, damp * (.35 + .65 * run.w)), sandy); vec3 mirror = reflect(-V, mix(n, N + vec3(noise(here * 1.3 + uT * .4) - .5, 0., noise(here * 1.3 + 50. - uT * .4) - .5) * .06 * sheet, sandy)); mirror.y = mix(abs(mirror.y) + .04, ${SKYLINE} * length(mirror.xz), sandy); vec3 glass = skyAt(normalize(mirror), 3.); if (sandy > .01) glass = mix(glass, lit(SAND * .8, vec3(0., 1., 0.), 1., .1), .42 * sandy * smoothstep(0., .5, dot(normalize(V.xz), N.xz / max(length(N.xz), .01)))); /* seen from the sea it shows the warm beach behind it as well */ c = mix(c, glass, gloss);
   c += a * warm(vP, N) * mix(1., 1.3, sandy);
   if (h < max(vTide.y, vTide.x) + .8) { vec4 w = white(sandy > .5 ? here : N.y > .68 ? vL.xz : vec2(vM.w * uGround.z, h * 1.2), h, px, pm, N, slope, sandy, run, dx, dy); c = mix(c, w.rgb, w.a); }
   return c;
+}
+/** One clump of a bush: where its middle is and how big it is, in sizes of the bush. */
+vec4 clump(int i, float who) { float f = float(i), h = hash(vec2(f * 7. + 3., who)), k = hash(vec2(f * 5. + 11., who + 9.)), a = who + f * 1.047 + h * .8; return i == 0 ? vec4(0., .12, 0., .72) : vec4(cos(a) * .62, -.22 + .55 * k, sin(a) * .62, .40 + .20 * h); }
+/** The middle of a bush goes down into the ground, the clumps round it end in a curve. */
+float foot(vec4 s) { return s.w > .7 ? .36 : .72; }
+/** A bush on its card. The clumps nearest to the eye are found first; the rim of each has lobes and notches of leaf, and through a notch one sees the clump behind it or past the bush. Then three tones, and every border between two of them runs along dabs of leaf. */
+vec3 bush(vec3 V, float dist, out float sunny) {
+  float r = vM.y, who = floor(vM.z + .5), z1 = -9., z2 = -9., near = smoothstep(.42, .16, dist * .0013); vec3 o = (vP - vN) / r, w = V; float up = o.y + ${num(data.groves.up)} - clamp(dot(vC.xy, o.xz), -.9, .9); /* height over the ground */ vec4 s1 = vec4(0.), s2 = vec4(0.); vec2 t;
+  for (int i = 0; i < 7; i++) { vec4 s = clump(i, who); vec3 q = o - s.xyz; q -= V * dot(q, V); q.y *= q.y < 0. ? foot(s) : 1.; float d = s.w * s.w - dot(q, q); if (d < 0.) continue; float z = dot(s.xyz, V) + sqrt(d); if (z > z1) { z2 = z1; s2 = s1; z1 = z; s1 = s; } else if (z > z2) { z2 = z; s2 = s; } }
+  vec3 out_ = o - V * dot(o, V); bool found = false, core = length(out_ - vec3(0., .1, 0.)) < .62; for (int k = 0; k < 2 && z1 > -8.; k++) {
+    vec3 q = o - s1.xyz; q -= V * dot(q, V); q.y *= q.y < 0. ? foot(s1) : 1.; float d = length(q) / s1.w; w = q / s1.w + V * sqrt(max(1. - d * d, 0.));
+    if (d < .72 || up < .24 || (core && z2 < -8.) || d < 1. - .28 * smoothstep(.22, .62, length(crown(normalize(q) * s1.w * r * 1.5 + s1.xyz * 9. + who, t)))) { found = true; break; } z1 = z2; s1 = s2; z2 = -9.;
+  }
+  if (!found || vC.z > .5 && up < .22 * noise(vec2(dot(o, vec3(V.z, 0., -V.x)) * r * 2.1, who)) - .03) discard;
+  vec3 at = (w * s1.w + s1.xyz) * r; float dab = (.45 - length(crown(at * 1.55 + who, t))) * near, fine = (.45 - length(crown(at * 3.4 + who + 5., t))) * near, l = dot(normalize(w + o * .4), normalize(uKeyDir + vec3(0., .55, 0.))) - .06 + dab * .8 + fine * .5 - .8 * smoothstep(.26, .0, z1 - z2) - .6 * smoothstep(.55, -.1, up);
+  vec3 a = GREEN * mix(vec3(.66, .74, .72), vec3(1.16, 1.06, .86), smoothstep(.3, .7, vM.x)) * mix(.82, 1.12, smoothstep(-.02, .06, dab * .7 + fine)); float e = fwidth(l) * .5 + .02, one = smoothstep(-e, e, l), two = smoothstep(.45 - e, .45 + e, l); sunny = one;
+  vec3 c = mix(a, a * vec3(1.35, 1.2, .95), two) * (.7 * uAmbient * (.42 + .30 * one + .22 * sat(up)) + uKey.rgb * uKey.a * (.35 * one + .40 * two));
+  float edge = 1. - sat(dot(w, V)); return c + a * uKey.rgb * uKey.a * smoothstep(.1, .95, dot(-V, uKeyDir)) * smoothstep(.45, .9, edge + dab) * .7;
 }
 void main() {
   vec3 to = uEye - vP; float dist = length(to); vec3 V = to / dist, c; int kind = int(vC.w + .5);
@@ -131,9 +152,8 @@ void main() {
     if (kind == 2) { // a palm leaf: cut into fingers near by, light comes through it
       float across = abs(vM.y), cut = smoothstep(110., 45., dist); if (cut > .01 && across > .22 && fract(vM.x * 13. + across * 1.1) < .42 * cut * smoothstep(.2, .7, across) + .1 * cut) discard;
       vec3 k = normalize(vN); float through = smoothstep(-.1, .9, dot(-V, uKeyDir)) * smoothstep(-.6, .3, -dot(n, uKeyDir)); c = lit(a, n, .85, .1) + a * vec3(1.5, 1.3, .6) * uKey.rgb * uKey.a * .5 * through;
-    } else if (kind == 4) { // a bush: one light for its grove, a clear light side, dark at its foot
-      vec2 t; vec3 way = crown(vL * .62, t), q = normalize(n + way * vec3(.55, .35, .55)); a *= mix(vec3(.66, .74, .72), vec3(1.12, 1.04, .86), smoothstep(.35, .65, vM.x)) * mix(.50, 1.06, smoothstep(.15, .75, vM.y + (t.y - .2) * .25)); c = lit(a, q, .58 + .40 * sat(vM.y), .06); float edge = 1. - sat(dot(n, V)); c += a * uKey.rgb * uKey.a * smoothstep(.1, .95, dot(-V, uKeyDir)) * smoothstep(.5, .95, edge) * .9;
-      c = plane(c, ${list(P.green)}, ${num(P.gain[1]!)}, ${num(P.gainNight[1]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)}));
+    } else if (kind == 4) {
+      float sunny; c = bush(V, dist, sunny); c = lee(c, ${list(P.green)}, ${num(P.gain[1]!)}, ${num(P.gainNight[1]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)}), sunny);
     } else {
       gSun = 1.; float open = .84 + .2 * n.y;
       if (kind == 7) { // boards side by side, and the shadow of the roof on them, as deep as the sun is high
@@ -142,17 +162,18 @@ void main() {
         if (vM.z < .30 * noise(vec2(vM.x * 4.3, 3.)) + .12 * noise(vec2(vM.x * 11., 8.)) - .06) discard;
         float close = smoothstep(150., 45., dist), row = vM.y / .66 + .22 * noise(vec2(vM.x * 1.9, floor(vM.y / .66))), id = floor(row); a *= mix(.93, .66 + .42 * smoothstep(0., .45, fract(row)), close) * mix(1., .84 + .32 * noise(vec2(vM.x * 1.3, id * 7.)), close) * mix(1.06, .88, smoothstep(.9, .1, vM.z)); a = mix(a, a * vec3(1.18, 1.22, 1.45), smoothstep(.5, .75, noise(vec2(vM.x * .5, vM.y * .7 + 9.))) * .6);
       } else if (kind == 9 && vM.y > 1.5 && dist < 40.) { vec2 g = abs(fract(vec2(vM.y * 14. + vM.x * 5., vM.y * 14. - vM.x * 5.)) - .5); if (max(g.x, g.y) < .40) discard; } // a net, not a cloth
-      else if (kind == 10) a *= mix(.72, 1.1, smoothstep(.40, .60, noise(vL.xz * .9 + vec2(vL.y * 1.7, vM.x)))) * mix(.78, 1., sat(n.y + .4)) * mix(.42, 1., smoothstep(.55, .75, vL.y + .5 * noise(vL.xz * .7)));
+      else if (kind == 11) { float top = smoothstep(-.1, .55, n.y + .3 * (noise(vL.xz * 2.3) - .5)); a *= mix(.55, 1.25, top) * mix(1., .72, smoothstep(.52, .60, noise(vec2(vM.x * 3.1, dot(n, vec3(2., 5., 3.)) + 7.))) * smoothstep(90., 40., dist)); } // old wood: silver above, dark below, cracked along the grain
+      else if (kind == 10) a *= mix(.50, 1.22, smoothstep(.05, .85, dot(n, normalize(uKeyDir + vec3(0., .35, 0.))))) * mix(.84, 1.06, smoothstep(.46, .54, noise(vL.xz * .9 + vec2(vL.y * 1.7, vM.x)))) * mix(.78, 1., sat(n.y + .4)) * mix(.42, 1., smoothstep(.55, .75, vL.y + .5 * noise(vL.xz * .7)));
       c = lit(a, n, open, .06); float edge = 1. - sat(dot(n, V)); c += (a * .6 + .03) * uKey.rgb * uKey.a * smoothstep(.1, .95, dot(-V, uKeyDir)) * smoothstep(.6, .95, edge) * .6 * gSun;
       if (kind == 9) c += a * uKey.rgb * uKey.a * .45 * smoothstep(-.05, .55, -dot(n, uKeyDir));
     }
     if (kind == 1 && vM.x > .5) c += a * uKey.rgb * uKey.a * .42 * smoothstep(-.05, .55, -dot(n, uKeyDir)); // the sun shines through a sail
-    if (kind != 4) c = kind == 10 ? plane(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)})) : kind == 2 ? plane(c, ${list(P.green)}, ${num((P.gain[1]! + 1) / 2)}, ${num((P.gainNight[1]! + 1) / 2)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})) : uCasts > 0 ? plane(c, ${list(P.made)}, ${num(P.gain[3]!)}, ${num(P.gainNight[3]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})) : c;
+    if (kind != 4) c = kind == 10 || kind == 11 ? lee(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)}), kind == 10 ? smoothstep(-.05, .3, dot(n, uKeyDir)) : 0.) : kind == 2 ? plane(c, ${list(P.green)}, ${num((P.gain[1]! + 1) / 2)}, ${num((P.gainNight[1]! + 1) / 2)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})) : uCasts > 0 ? plane(c, ${list(P.made)}, ${num(P.gain[3]!)}, ${num(P.gainNight[3]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})) : c;
     if (kind == 3) c = mix(c, vec3(1.35, .62, .17), smoothstep(vM.x + .35, vM.x - .35, uUp)); // somebody lights a lamp
     if (kind == 5) c = mix(c, vec3(1.9, 1.25, .55), uLamp);
-    c += a * warm(vP, n);
+    c += a * warm(vP, kind == 4 ? V : n);
   }
-  c = airy(c, to, 900.); { float veil = ${num(P.veil)} * smoothstep(${num(P.low[0]!)}, ${num(P.low[1]!)}, uUp) * smoothstep(${num(P.veilFrom[0]!)}, ${num(P.veilFrom[1]!)}, dist) * smoothstep(${num(P.veilTo[1]!)}, ${num(P.veilTo[0]!)}, dist) * (1. - uBelow); c = mix(c, mix(uFar, uAmbient, .4) * .7, veil); } /* what stands behind the beach steps back */ if (uGone > 0.) { vec3 d = -V; c = mix(c, skyAt(normalize(vec3(d.x, max(d.y, .012), d.z)), 1.), uGone); }
+  c = airy(c, to, 900.); { float veil = ${num(P.veil)} * mix(1., ${num(P.veilGold)}, smoothstep(${num(P.goldFrom[0]!)}, ${num(P.goldFrom[1]!)}, uUp)) * smoothstep(${num(P.low[0]!)}, ${num(P.low[1]!)}, uUp) * smoothstep(${num(P.veilFrom[0]!)}, ${num(P.veilFrom[1]!)}, dist) * smoothstep(${num(P.veilTo[1]!)}, ${num(P.veilTo[0]!)}, dist) * (1. - uBelow); c = mix(c, mix(uFar, uAmbient, .4) * .7, veil); } /* what stands behind the beach steps back */ if (uGone > 0.) { vec3 d = -V; c = mix(c, skyAt(normalize(vec3(d.x, max(d.y, .012), d.z)), 1.), uGone); }
   outColor = vec4(c, 1.);
 }`;
 

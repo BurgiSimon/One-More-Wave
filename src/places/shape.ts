@@ -5,10 +5,10 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 
 /** What a corner belongs to. */
-export const KIND = { ground: 0, plain: 1, leaf: 2, window: 3, bush: 4, lamp: 5, wood: 6, wall: 7, reed: 8, cloth: 9, stone: 10 } as const;
+export const KIND = { ground: 0, plain: 1, leaf: 2, window: 3, bush: 4, lamp: 5, wood: 6, wall: 7, reed: 8, cloth: 9, stone: 10, drift: 11 } as const;
 /** Linear red, green, blue and the kind. */
 export type Paint = readonly [r: number, g: number, b: number, kind: number];
-/** Four free numbers of a corner. Ground: hollow, sand, how far up from the shore, place along the shore (its paint is no colour but where it lies on the beach: metres along the water, metres inland, how much of the beach it is; 2 on a cay, which is one all round). Leaf: how far out, how far across, phase, how much the wind moves it. Window: the sun height at which it is lit. Bush: light of its group, how high in the bush, phase. Wall: metres along, metres under the roof, how far the roof stands out. Reed: metres along, metres down from the ridge, metres left to the eaves. Cloth: how far down, how far across (over 1.5 a net), phase, how much the wind moves it. */
+/** Four free numbers of a corner. Ground: hollow, sand, how far up from the shore, place along the shore (its paint is no colour but where it lies on the beach: metres along the water, metres inland, how much of the beach it is; 2 on a cay, which is one all round). Leaf: how far out, how far across, phase, how much the wind moves it. Window: the sun height at which it is lit. Bush: light of its group, metres across half, its own number (its paint is no colour but how the ground rises there along x and z, and 1 near a beach). Wall: metres along, metres under the roof, how far the roof stands out. Reed: metres along, metres down from the ridge, metres left to the eaves. Cloth: how far down, how far across (over 1.5 a net), phase, how much the wind moves it. Drift: metres along. */
 export type More = readonly [number, number, number, number];
 const NONE: More = [0, 0, 0, 0];
 export interface P3 { x: number; y: number; z: number }
