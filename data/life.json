@@ -5,5 +5,5 @@
   "dolphins": { "first": 48, "gap": [70, 130], "pod": [2, 5], "stay": [24, 42], "after": 6, "fastest": 17, "deep": 1.05, "wall": 0.72, "breath": [2.6, 4.6], "leap": [4, 9], "up": [4.4, 6.1], "shy": 2.6, "jolt": 40, "foresee": 0.35, "fromLens": 3.2, "fromHer": 2.6 },
   "whale": { "first": 75, "gap": [190, 330], "near": 150, "far": 290, "grow": 1.1, "speed": 2.1, "breaths": [2, 4], "between": [9, 14], "shy": 85, "blow": 5, "night": [55, 120], "song": [60, 130] },
   "flyers": { "first": 26, "gap": [32, 66], "fish": [4, 9], "size": 1.9, "ahead": [10, 17], "aside": [2.5, 7], "speed": [11.5, 14.5], "glide": [1.2, 3], "over": 0.75 },
-  "sparks": { "gap": [0.35, 1.5], "speed": [6, 10], "last": [0.45, 0.95], "ahead": [4, 13], "aside": [1.8, 6.5], "glow": 0.95 }
+  "sparks": { "gap": [0.35, 1.5], "speed": [6, 10], "last": [0.45, 0.95], "ahead": [4, 13], "aside": [1.8, 6.5], "lane": 1.4, "glow": 0.95 }
 }
