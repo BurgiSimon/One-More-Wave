@@ -5,6 +5,7 @@ import type { Choices, Settings } from '../game/settings.ts';
 import type { Input, Job } from '../input/input.ts';
 import type { BoardName } from '../ride/board.ts';
 import { actionRow, answer, choiceRow, make, rowsPage, sliderRow, type Page, type Row } from './kit.ts';
+import { handsTable, TELLS } from './phrases.ts';
 import { backRow, type Panel } from './panel.ts';
 import { levelWord } from './phrases.ts';
 
@@ -24,13 +25,18 @@ export function switchSound(s: Settings): void { if (!silent(s.now)) { s.set('mu
 
 /** Builds the first page; the others hang on it. */
 export function menuPage(o: MenuNeeds): Page {
-  const { settings: s, panel } = o, choose = <K extends keyof Choices>(name: string, k: K, values: readonly (readonly [Choices[K], string])[]): Row => choiceRow(name, values, () => s.now[k], (v) => s.set(k, v));
+  const { settings: s, panel } = o, choose = <K extends keyof Choices>(name: string, k: K, values: readonly (readonly [Choices[K], string])[], tells?: (v: Choices[K]) => string): Row => choiceRow(name, values, () => s.now[k], (v) => s.set(k, v), tells);
   const level = (name: string, k: 'all' | 'surf' | 'music'): Row => sliderRow({ name, last: 10, words: (n) => levelWord(n * 10), sample: () => o.sample(k === 'music' ? 'music' : 'surf'), get: () => (k === 'all' && s.now.muted ? 0 : s.now[k] / 10), set: (n) => { if (k === 'all' && s.now.muted) { s.set('muted', false); if (n === 1 && s.now.all > 0) return; } s.set(k, n * 10); } });
   const back = actionRow('Back to the sea', () => panel.close()); back.el.classList.replace('quiet', 'filled'); back.el.classList.remove('row'); const watch = actionRow('Just watch', () => o.watch()), fill = actionRow('Full screen', () => o.fill());
   const sound = rowsPage('Sound', [backRow(panel), level('All', 'all'), level('Surf', 'surf'), level('Music', 'music'), 'gap', choose('Captions', 'captions', NO_YES)]);
-  const keys = keysPage(o), changes = actionRow('Change keys', () => panel.push(keys), true), again = actionRow('Hear the hints again', () => { s.set('hints', true); o.hearHintsAgain(); hints.sync!(); }), hints = choose('Hints', 'hints', YES_NO);
-  const comfort = rowsPage('Comfort', [backRow(panel), choose('Lens', 'lens', [['lively', 'Lively'], ['calm', 'Calm']]), choose('Low', 'low', [['hold', 'Hold'], ['press', 'Press']]), choose('Lean', 'lean', [['soft', 'Soft'], ['even', 'Even'], ['quick', 'Quick']]), choose('Words', 'words', [['normal', 'Normal'], ['large', 'Large']]), 'gap', hints, again, changes], (r) => r === changes && !hasKeys(o.input));
-  return { ...rowsPage('Menu', [back, watch, 'gap', choose('Hold this light', 'hold', NO_YES), choose('Board', 'board', BOARDS), 'gap', actionRow('The shelf', () => panel.push(o.shelf), true), actionRow('Sound', () => panel.push(sound), true), actionRow('Comfort', () => panel.push(comfort), true), fill], (r) => (r === watch && !o.canWatch()) || (r === fill && !o.canFill)), first: () => back };
+  const how = howPage(o), comfort = rowsPage('Comfort', [backRow(panel), choose('Lens', 'lens', [['lively', 'Lively'], ['calm', 'Calm']], (v) => TELLS.lens[v]), choose('Low', 'low', [['hold', 'Hold'], ['press', 'Press']], (v) => TELLS.low[v]), choose('Lean', 'lean', [['soft', 'Soft'], ['even', 'Even'], ['quick', 'Quick']]), choose('Words', 'words', [['normal', 'Normal'], ['large', 'Large']])]);
+  return { ...rowsPage('Menu', [back, watch, 'gap', choose('Hold this light', 'hold', NO_YES, () => TELLS.hold), choose('Board', 'board', BOARDS, (v) => TELLS.board[v]), 'gap', actionRow('How to ride', () => panel.push(how), true), actionRow('The shelf', () => panel.push(o.shelf), true, TELLS.shelf), actionRow('Sound', () => panel.push(sound), true), actionRow('Comfort', () => panel.push(comfort), true), fill], (r) => (r === watch && !o.canWatch()) || (r === fill && !o.canFill)), first: () => back };
+}
+/** "How to ride": what the hands do, in the words of the device used last, and everything about the hints. */
+function howPage(o: MenuNeeds): Page {
+  const { settings: s, panel, input } = o, keys = keysPage(o), changes = actionRow('Change keys', () => panel.push(keys), true), hints = choiceRow('Hints', YES_NO, () => s.now.hints, (v) => s.set('hints', v)), again = actionRow('Hear the hints again', () => { s.set('hints', true); o.hearHintsAgain(); hints.sync!(); });
+  const list = make('dl', 'hands'), page = rowsPage('How to ride', [backRow(panel), again, hints, changes], (r) => r === changes && !hasKeys(input)); page.el.querySelector('h2')!.after(list);
+  return { ...page, enter() { list.replaceChildren(...handsTable(input.device, (id) => input.handLine(id), (job) => input.keysFor(job), o.canFill).flatMap(([what, how]) => [make('dt', '', what), make('dd', '', how)])); page.enter!(); } };
 }
 /** A phone has no keys to change; one with a keyboard shows them after its first key. */
 const hasKeys = (input: Input): boolean => input.device === 'keys' || matchMedia('(any-pointer: fine)').matches;

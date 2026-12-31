@@ -23,24 +23,27 @@
 .oversea p { --glow: rgb(11 36 48 / var(--halo, 1)); text-shadow: 0 0 .12em var(--glow), 0 0 .12em var(--glow), 0 0 .3em var(--glow), 0 0 .3em var(--glow), 0 0 .7em var(--glow), 0 0 .7em var(--glow); }
 .oversea .shade { position: absolute; inset: calc(-1.6 * var(--u)) calc(var(--spare, 0px) - 2.4 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ink); filter: blur(calc(1.1 * var(--u))); opacity: .23; }
 
-/* what a friend says */
-.oversea .says { position: absolute; inset: 76% 16px 0; padding: 0 var(--right) var(--bottom) var(--left); display: grid; place-content: safe center; justify-items: center; }
+/* what a friend says: low in the picture on the side where she is not (data-side); with touch, or in an upright picture, at the top */
+.oversea .says { position: absolute; inset: 76% max(24px, 50vw - 84vh) 0; padding: 0 var(--right) var(--bottom) var(--left); display: grid; place-content: safe center end; justify-items: center; }
+.oversea .says[data-side='left'] { justify-content: start; }
 .oversea .hint { position: relative; max-width: 17.2em; text-wrap: balance; opacity: 0; translate: 0 var(--travel); transition: opacity .6s ease-in, translate .6s ease-in; }
 .oversea .hint .line { font-weight: 600; }
 .oversea .hint .hand { margin-top: calc(.4 * var(--u)); }
 .oversea .hint[data-open] { opacity: 1; translate: none; transition: opacity .4s var(--ease), translate .4s var(--ease); }
-.oversea[data-touch] .says { inset: 0 16px 64%; padding: var(--top) var(--right) 0 var(--left); }
-.oversea[data-touch] .hint { translate: 0 calc(-1 * var(--travel)); }
-.oversea[data-touch] .hint[data-open] { translate: none; }
+.oversea[data-touch] .says { inset: 0 88px 64%; padding: var(--top) var(--right) 0 var(--left); }
+.oversea[data-touch] .says[data-side='middle'], .oversea .says[data-side='middle'] { inset: 0 16px 64%; padding: var(--top) var(--right) 0 var(--left); justify-content: safe center; }
+:is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .hint { translate: 0 calc(-1 * var(--travel)); }
+:is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .hint[data-open] { translate: none; }
 
 /* the name of a place, over the place */
-.oversea .name { position: absolute; left: 0; top: 0; max-width: min(70vw, 12em); font: 400 calc(2 * var(--u)) / 1.08 'Young Serif', Georgia, serif; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity 1.2s ease-in; will-change: translate; }
-.oversea .name[data-open] { opacity: 1; transition: opacity .8s var(--ease); }
+.oversea .name { position: absolute; left: 0; top: 0; max-width: min(60vw, 12em); font: 400 calc(2 * var(--u)) / 1.08 'Young Serif', Georgia, serif; letter-spacing: -.01em; text-wrap: balance; opacity: 0; transition: opacity 1.2s ease-in; will-change: translate; }
+.oversea .name { color: var(--paper); }
+.oversea .name[data-open] { opacity: 1; transition: opacity .8s var(--ease), color .3s; }
 .oversea .name[data-tone='ink'] { color: var(--ink); } .oversea .name[data-tone='ink'] p { text-shadow: none; }
 
-/* what was heard: in the corner, with touch under the hint */
+/* what was heard: in the lower corner across from the hint, with a hint at the top under it */
 .oversea .caption { position: absolute; left: calc(var(--left) + .6 * var(--u)); bottom: calc(var(--bottom) + 16px + .3 * var(--u)); white-space: nowrap; opacity: 0; transition: opacity .6s ease-in; }
+.oversea .says[data-side='left'] .caption { left: auto; right: calc(var(--right) + .6 * var(--u)); }
 .oversea .caption[data-open] { opacity: 1; transition: opacity .3s var(--ease); }
-@media (max-width: 1000px), (max-height: 520px) { .oversea .caption { bottom: 100%; } }
-.oversea[data-touch] .pair { position: relative; display: grid; justify-items: center; }
-.oversea[data-touch] .caption { left: 50%; bottom: auto; top: calc(100% + 1.9 * var(--u)); translate: -50% 0; }
+:is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .pair { position: relative; display: grid; justify-items: center; }
+:is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .caption { left: 50%; right: auto; bottom: auto; top: calc(100% + 1.9 * var(--u)); translate: -50% 0; }

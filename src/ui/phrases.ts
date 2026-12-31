@@ -1,7 +1,8 @@
 // The words that depend on something: which device, which hour, how loud.
 // All sentences come from design/ux/screens-and-words.md. No browser needed.
 
-import type { Device } from '../input/input.ts';
+import type { Device, HandLine, Job } from '../input/input.ts';
+import type { BoardName } from '../ride/board.ts';
 
 /** The words of the day, each with an hour that stands for it. */
 export const HOURS: readonly { readonly word: string; readonly hour: number }[] = [
@@ -15,6 +16,18 @@ export function stopOf(hour: number): number { const h = ((hour % 24) + 24) % 24
 export function hoursLine(from: number, to: number): string { const a = HOURS[stopOf(from)]!.word, b = HOURS[stopOf(to)]!.word; return a === b ? a : `From ${a.toLowerCase()} into ${b.toLowerCase()}`; }
 /** "30 December 2026" from "2026-12-30". */
 export function dateLine(date: string): string { const [y, m, d] = date.split('-').map(Number); if (!y || !m || !d) return date; return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d)); }
+/** The quiet lines under a row of the menu whose words alone would not tell a stranger what they are for. */
+export const TELLS = {
+  hold: 'The sun stays where it is, however long you ride.', shelf: 'Every day that ended on a beach, as a print.',
+  board: { egg: 'Round and easy. A bit of everything.', fish: 'Short and quick to turn.', log: 'Long and slow to turn, and she runs on.' } satisfies Record<BoardName, string>,
+  lens: { lively: 'It leans and looks around with her.', calm: 'It stays level, and turns slowly.' }, low: { hold: 'Low for as long as you hold.', press: 'One press goes low, the next stands up.' },
+} as const;
+/** "How to ride": what she does, and which hand does it on this device. A computer has keys, whatever was touched last. */
+export function handsTable(d: Device, hand: (id: HandLine) => string, keys: (job: Job) => string, canFill = false): [string, string][] {
+  const desk = d === 'keys' || d === 'mouse', all: [string, string][] = desk ? [['Lean left', keys('keyLeft')], ['Lean right', keys('keyRight')], ['Get low', keys('keyLow')], ['Or by mouse', 'Move to lean, hold to get low']] : [['Lean', hand('lean')], ['Get low', hand('tube')]];
+  all.push(['Gain speed', 'Get low, stand up, and again'], ['In the air', 'Lean to spin, stay low to grab']); if (desk) all.push(['Flip in the air', 'Up arrow or down arrow']); if (d === 'pad') all.push(['Flip in the air', 'Stick up or down']);
+  all.push(['End the day', 'Ride onto the sand by a fire'], ['Menu', desk ? 'Escape or P' : d === 'touch' ? 'The mark in the top right corner' : hand('menu')]); if (desk) { all.push(['Sound', 'M']); if (canFill) all.push(['Full screen', 'F']); } return all;
+}
 /** "Off", "10" to "100". */
 export const levelWord = (v: number): string => (v === 0 ? 'Off' : String(v));
 
@@ -34,5 +47,5 @@ export function shelfLine(days: number, lasting: boolean): string {
   if (!lasting) return 'This browser does not keep days. Save a print to keep it.';
   return days === 0 ? 'Ride onto the sand and the day will stand here.' : days >= 20 ? 'The shelf holds 24 days. Save a print to keep it for good.' : '';
 }
-/** When the mark in the corner is seen: on the title, at the start of a ride out, and after three quiet seconds for four. */
-export const markSeen = (stage: string, since: number, idle: number): boolean => stage === 'title' || (stage === 'play' && (since < 6 || (idle >= 3 && idle < 7)));
+/** When the mark in the corner is seen: on the title, at the start of a ride out, after three quiet seconds for four, and as long as a hint speaks of it (`told`). */
+export const markSeen = (stage: string, since: number, idle: number, told = false): boolean => told || stage === 'title' || (stage === 'play' && (since < 6 || (idle >= 3 && idle < 7)));

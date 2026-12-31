@@ -13,7 +13,7 @@ const N = {
   /** A second press of a key this soon after the last is the key's own stutter. */ stutter: 0.04,
   /** Share of the picture's width for full lean; how fast the rest creeps to the hand, and while leaning less than what; seconds without a movement that make a rest; seconds after which a mouse nobody touches means nothing any more. */ mouse: { full: 0.16, creep: 0.6, small: 0.25, settle: 0.15, forgotten: 8, /** At the edge of the picture the way gets shorter, down to this share. */ edge: 0.04 },
   /** A mouse on the desk counts after this much way in this time. */ wake: { way: 40, time: 0.5 },
-  /** Dead middle, way to full lean, pull down to get low, let go, how far the origin stays behind a long pull, and above a thumb that wanders up. */ thumb: { dead: 6, full: 64, pull: 36, free: 24, reach: 48, slack: 10 },
+  /** Dead middle, way to full lean, pull down to get low, let go, how far the origin stays behind a long pull, and above a thumb that wanders up; seconds a turned phone takes to lie still. */ thumb: { dead: 6, full: 64, pull: 36, free: 24, reach: 48, slack: 10, turned: 0.4 },
   /** Dead zone, curve, trigger in and out, stick up or down for a flip and ready again, stick as a press. */ pad: { dead: 0.12, curve: 1.5, on: 0.3, off: 0.2, flip: 0.6, ready: 0.4, press: 0.5 },
   /** A held direction in the menu: wait, then steps a second. */ again: { wait: 0.4, rate: 8 },
 } as const;
@@ -47,7 +47,7 @@ export class Reader {
   /** Everything that holds her low now. */ private readonly lows = new Set<string>(); private stays = false;
   /** The device whose lean counts. */ private steer: Device;
   private readonly mouse = { x: 0, y: 0, rest: 0, width: 1280, from: -9, way: 0, start: 0, /** The hand was elsewhere: she goes straight until it has come to rest again. */ away: false, still: 0 };
-  private readonly thumb = { id: -1, x: 0, y: 0, ox: 0, oy: 0, pulled: false };
+  private readonly thumb = { id: -1, x: 0, y: 0, ox: 0, oy: 0, pulled: false, /** The phone was turned: seconds until its picture lies still, and whether the thumb has told since where it is now. */ turn: 0, told: true };
   private pad = 0; private readonly padWas = { low: false, flip: false, lean: false, press: false, back: false, menu: false }; private readonly again = { keys: new Again<Step>((s) => this.onStep(s)), pad: new Again<Step>((s) => this.onStep(s)) };
 
   constructor(device: Device, choices: () => Choices) { this.device = this.steer = device; this.choices = choices; }
@@ -82,10 +82,10 @@ export class Reader {
     const f = this.thumb, name = `touch ${id}`;
     if (what === 'down') {
       this.used('touch'); this.down.add(name); if (!this.enabled) return;
-      if (f.id < 0) { f.id = id; f.x = f.ox = x; f.y = f.oy = y; f.pulled = false; this.steer = 'touch'; } else this.getLow(name);
+      if (f.id < 0) { f.id = id; f.x = f.ox = x; f.y = f.oy = y; f.pulled = false; f.turn = 0; f.told = true; this.steer = 'touch'; } else this.getLow(name);
       this.press();
     } else if (what === 'move') {
-      if (f.id !== id) return; this.idle = 0; f.x = x; f.y = y; const far = N.thumb.dead + N.thumb.full; f.ox = clamp(f.ox, x - far, x + far); f.oy = clamp(f.oy, y - N.thumb.reach, y + N.thumb.slack); const pull = y - f.oy;
+      if (f.id !== id) return; this.idle = 0; f.x = x; f.y = y; if (f.turn > 0 || !f.told) { f.ox = x; f.oy = y; f.told = true; return; } const far = N.thumb.dead + N.thumb.full; f.ox = clamp(f.ox, x - far, x + far); f.oy = clamp(f.oy, y - N.thumb.reach, y + N.thumb.slack); const pull = y - f.oy;
       if (!f.pulled && pull >= N.thumb.pull) { f.pulled = true; this.getLow('pull'); } else if (f.pulled && pull < N.thumb.free) { f.pulled = false; this.lows.delete('pull'); }
     } else { this.down.delete(name); this.lows.delete(name); if (f.id === id) { f.id = -1; f.pulled = false; this.lows.delete('pull'); } }
   }
@@ -105,7 +105,7 @@ export class Reader {
   }
   /** Once a picture, before the board moves. `fallen`: she is under water, and stands up from "Press". */
   update(dt: number, airborne: boolean, fallen = false): void {
-    this.airborne = airborne; this.idle += dt; this.quiet = this.down.size ? 0 : this.quiet + dt; this.again.keys.step(dt); if (fallen) this.stays = false; const h = this.hands, m = this.mouse; h.follow = N.follow[this.steer];
+    this.airborne = airborne; this.idle += dt; this.thumb.turn = Math.max(0, this.thumb.turn - dt); this.quiet = this.down.size ? 0 : this.quiet + dt; this.again.keys.step(dt); if (fallen) this.stays = false; const h = this.hands, m = this.mouse; h.follow = N.follow[this.steer];
     if (!this.enabled) { h.lean = 0; h.low = false; h.flip = 0; h.press = false; return; }
     const lean = this.steer === 'keys' ? this.leanKeys() : this.steer === 'touch' ? this.leanThumb() : this.steer === 'pad' ? this.pad : this.leanMouse(); h.lean = lean;
     if (m.away && (m.still += dt) > N.mouse.settle) m.away = false; if (Math.abs(lean) < N.mouse.small || this.idle > N.mouse.forgotten) m.rest = damp(m.rest, m.x, N.mouse.creep, dt);
@@ -113,6 +113,8 @@ export class Reader {
   }
   /** Everything is let go, whatever the fingers do: they count again from their next press. */
   release(): void { this.stepKey = ''; this.again.keys.hold(null); this.lows.clear(); this.down.clear(); this.stays = false; this.thumb.id = -1; this.thumb.pulled = false; this.gone(); this.hands.lean = 0; this.hands.low = false; this.hands.flip = 0; this.hands.press = false; }
+  /** The phone was turned in her hands: every place on the glass has another number now. A thumb that stays down steers on from where it lies when the picture has settled; what holds her low goes on holding, but for a pull. */
+  turned(): void { const f = this.thumb; f.ox = f.x; f.oy = f.y; f.turn = N.thumb.turned; f.told = false; f.pulled = false; this.lows.delete('pull'); this.gone(); }
   /** Gives the presses to the ride or to a screen. What is held steers on; its low waits for the next press. */
   enable(on: boolean): void { if (this.enabled === on) return; this.enabled = on; this.stepKey = ''; this.again.keys.hold(null); this.again.pad.hold(null); this.stand(); this.gone(); }
   /** She stands up; what is held low counts from its next press. */

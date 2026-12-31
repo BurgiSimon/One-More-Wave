@@ -29,6 +29,9 @@ export const shaded = (g: number, alpha: number): number => g + (S.ink - g) * al
 /** Ink or paper for big words that stand free in the picture: always 3:1. */
 export const toneFor = (b: Behind): Tone => (b.light <= S.paperUnder ? 'paper' : b.dark >= S.inkOver ? 'ink' : 'shade');
 
+/** Do big words of this tone still stand out from what is behind them? Those on a shade always do: it follows. */
+export const stands = (tone: Tone, b: Behind): boolean => tone === 'shade' || (tone === 'ink' ? b.dark >= S.inkOver : b.light <= S.paperUnder);
+
 /** Reads a box out of a copy: rows from the bottom up, four bytes a place (mean colour, grey of the lighter parts), box in shares of the picture from top left. */
 export function behind(copy: ArrayLike<number>, x: number, y: number, w: number, h: number): Behind {
   const i0 = clamp(Math.floor(x * COLS), 0, COLS - 1), i1 = clamp(Math.ceil((x + w) * COLS) - 1, i0, COLS - 1), j0 = clamp(Math.floor(y * ROWS), 0, ROWS - 1), j1 = clamp(Math.ceil((y + h) * ROWS) - 1, j0, ROWS - 1); let n = 0, dark = 1, light = 0;

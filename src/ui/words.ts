@@ -10,8 +10,8 @@ import type { Settings } from '../game/settings.ts';
 import { shortest } from '../sea/field.ts';
 import type { Named } from '../world/layout.ts';
 import type { World } from '../world/world.ts';
-import { Hints, hushed, inPicture, throwsSoon, whereIs, Witness, type HandId, type HintId } from './hints.ts';
-import { shadeFor, toneFor, type Behind, type Tone } from './shade.ts';
+import { Hints, hushed, inPicture, roomFor, throwsSoon, whereIs, Witness, type HandId, type HintId } from './hints.ts';
+import { shadeFor, stands, toneFor, type Behind, type Tone } from './shade.ts';
 import './words.css';
 
 const P = data.place, C = data.caption;
@@ -32,19 +32,21 @@ export function farFrom(w: World, n: Named, x: number, z: number): number {
 }
 /** A name on its way: which place, how long it has been there, and where its middle stands in the picture, shares from top left. */
 export interface Shown { readonly place: Named; age: number; x: number; y: number }
+/** Size of the words, and of the corner top right that belongs to the mark of the menu: shares of the picture. */
+export interface Size { w: number; h: number; markW?: number; markH?: number }
 /** Decides which place says its name, and carries the name along over it. A high place speaks from further away, while there is still sky over it. Reefs keep theirs for the print. */
 export class PlaceNames {
-  now: Shown | null = null; private t = 0; private rest = 0; private readonly last = new Map<string, number>(); private readonly at = { x: 0, y: 0 };
-  /** `free`: nothing else speaks and no wave carries her. `size` is the size of the words, shares of the picture. */
-  step(m: Moment, free: boolean, size: { w: number; h: number }): Shown | null {
+  now: Shown | null = null; private t = 0; private rest = 0; private readonly last = new Map<string, number>(); private readonly at = { x: 0, y: 0 }; /** Who stands in the middle of the picture, for how long, and how long the one that speaks has been out of it. */ private seen: Named | null = null; private held = 0; private lost = 0;
+  /** `free`: nothing else speaks and no wave carries her. */
+  step(m: Moment, free: boolean, size: Size): Shown | null {
     const dt = m.dt, { p } = m.board, { at, now } = this; this.t += dt; this.rest -= dt;
-    if (now) { now.age += dt; if (!free && now.age < P.in + P.stay) now.age = P.in + P.stay; if (now.age >= P.in + P.stay + P.out) { this.now = null; this.rest = P.between; this.last.set(now.place.name, this.t); return null; } if (this.over(m, now.place, size)) { now.x = damp(now.x, at.x, 1 / P.lag, dt); now.y = damp(now.y, at.y, 1 / P.lag, dt); } return now; }
-    if (!free || this.rest > 0) return null; let best: Named | null = null, near = Infinity;
+    if (now) { now.age += dt; const n = now.place; this.lost = inPicture(m.lens, n.x, n.top, n.z, at) && at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1 ? 0 : this.lost + dt; if ((!free || this.lost > P.lost) && now.age < P.in + P.stay) now.age = P.in + P.stay; if (now.age >= P.in + P.stay + P.out) { this.now = null; this.rest = P.between; this.last.set(n.name, this.t); return null; } if (!this.lost && this.over(m, n, size)) { now.x = damp(now.x, at.x, 1 / P.lag, dt); now.y = damp(now.y, at.y, 1 / P.lag, dt); } return now; }
+    if (!free || this.rest > 0) { this.seen = null; return null; } let best: Named | null = null, near = Infinity;
     for (const n of m.world.layout.names) { if (n.kind === 'reef' || this.t - (this.last.get(n.name) ?? -1e9) < P.again) continue; const d = farFrom(m.world, n, p.x, p.z), side = (1 - P.middle) / 2; if (d < near && d < Math.max(P.near, n.top * P.tall) && inPicture(m.lens, n.x, n.top, n.z, at) && at.x > side && at.x < 1 - side && at.y > P.sky + size.h && at.y < 1 - side) { best = n; near = d; } }
-    if (best) { this.over(m, best, size); this.now = { place: best, age: 0, x: at.x, y: at.y }; } return this.now;
+    this.held = best && best === this.seen ? this.held + dt : 0; this.seen = best; if (best && this.held >= P.steady) { this.over(m, best, size); this.lost = 0; this.now = { place: best, age: 0, x: at.x, y: at.y }; } return this.now;
   }
-  /** Where the middle of the words belongs: in the sky over the place, inside the margins. */
-  private over(m: Moment, n: Named, size: { w: number; h: number }): boolean { const { at } = this; if (!inPicture(m.lens, n.x, n.top, n.z, at)) return false; at.x = clamp(at.x, size.w / 2 + 0.02, 1 - size.w / 2 - 0.02); at.y = clamp(at.y - P.over - size.h / 2, size.h / 2 + 0.05, 1 - size.h / 2 - 0.05); return true; }
+  /** Where the middle of the words belongs: in the sky over the place, inside the margins, and clear of the mark. */
+  private over(m: Moment, n: Named, size: Size): boolean { const { at } = this, { w, h, markW = 0, markH = 0 } = size; if (!inPicture(m.lens, n.x, n.top, n.z, at)) return false; at.y = clamp(at.y - P.over - h / 2, h / 2 + 0.05, 1 - h / 2 - 0.05); at.x = clamp(at.x, w / 2 + 0.02, Math.max(w / 2 + 0.02, 1 - w / 2 - (at.y - h / 2 < markH ? markW : 0.02))); return true; }
 }
 
 // --- captions --------------------------------------------------------------------------------------------------------------
@@ -75,16 +77,20 @@ export class Captions {
 
 const make = (parent: HTMLElement, kind: string, tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = kind; parent.append(e); return e; };
 const write = (e: HTMLElement, s: string): void => { if (e.textContent !== s) e.textContent = s; };
+/** Seconds in which words leave: words.css has the same. */
+const FADE = 0.6;
 /** A few words with a soft shade behind them. They stay in the page until they have faded. */
 class Voice {
   private readonly range = document.createRange(); readonly el: HTMLElement; readonly words: HTMLElement; readonly hand: HTMLElement; private readonly shade: HTMLElement; private alpha = 0; private gone = 9; private readonly box = { x: 0, y: 0, w: 0, h: 0 }; private stale = 0;
   constructor(root: HTMLElement, kind: string) { this.el = make(root, kind); this.el.setAttribute('role', 'status'); this.shade = make(this.el, 'shade'); this.words = make(this.el, 'line', 'p'); this.hand = make(this.el, 'hand', 'p'); }
-  /** Shows the words, or lets them fade when there are none; `stay` keeps their room on the page after that. */
-  say(words: string | null, hand: string, dt: number, stay = false): void {
+  /** Shows the words, or lets them fade when there are none; `stay` keeps their room on the page after that. Other words wait until the last ones have faded; true when new ones begin. */
+  say(words: string | null, hand: string, dt: number, stay = false): boolean {
+    const old = this.words.textContent; if (words && old && old !== words && this.gone < FADE) words = null; const fresh = words !== null && this.gone > 0;
     if (words) { if (this.words.textContent !== words || this.hand.textContent !== hand) this.stale = 0; write(this.words, words); write(this.hand, hand); if (this.gone > 0) { this.stale = 0; void this.el.offsetWidth; } this.gone = 0; this.el.dataset.open = ''; }
-    else { delete this.el.dataset.open; this.gone += dt; if (this.gone > 1.4 && !stay && this.words.textContent) { write(this.words, ''); write(this.hand, ''); } }
+    else { delete this.el.dataset.open; this.gone += dt; if (this.gone > 1.4 && !stay && this.words.textContent) { write(this.words, ''); write(this.hand, ''); } } return fresh;
   }
   get there(): boolean { return this.gone < 1.4; }
+  /** Moves the words to a side of the picture. */ side(to: string): void { this.el.parentElement!.parentElement!.dataset.side = to; this.stale = 0; }
   /** Where the words themselves stand, shares of the picture. Measured twice a second: asking the page costs time. */
   where(dt: number): { x: number; y: number; w: number; h: number } {
     const b = this.box; if ((this.stale -= dt) > 0) return b; this.stale = 0.5; const r = this.el.getBoundingClientRect(); let wide = 0; for (const p of [this.words, this.hand]) { this.range.selectNodeContents(p); wide = Math.max(wide, this.range.getBoundingClientRect().width); }
@@ -94,10 +100,13 @@ class Voice {
   under(alpha: number, dt: number, fresh = false): void { this.alpha = fresh ? alpha : damp(this.alpha, alpha, (alpha > this.alpha ? 9 : 3) / data.shade.ease, dt); const s = (this.alpha * data.shade.wide).toFixed(2); if (this.shade.style.opacity === s) return; this.shade.style.opacity = s; this.el.style.setProperty('--halo', Math.min(1, this.alpha / data.shade.most).toFixed(2)); }
 }
 
+/** The corner of the mark of the menu, CSS px: its button is 48 px, with room around it. */
+const MARK = 76;
+
 export class Words implements Part {
   /** Also hears that the menu was opened. */ readonly always = true;
   readonly hints = new Hints(); private readonly witness = new Witness(); private readonly names = new PlaceNames(); private readonly captions = new Captions(); private readonly o: WordsOptions; private readonly el: HTMLElement; private readonly hint: Voice; private readonly place: Voice; private readonly caption: Voice;
-  private touch = matchMedia('(pointer: coarse)').matches; private readonly size = { w: 0.2, h: 0.06 }; private named: Shown | null = null; private readonly hear = (id: HandId): string => this.o.handLine(id);
+  private touch = matchMedia('(pointer: coarse)').matches; private readonly size: Size = { w: 0.2, h: 0.06 }; private look = 0; private named: Shown | null = null; private readonly hear = (id: HandId): string => this.o.handLine(id);
   constructor(root: HTMLElement, o: WordsOptions) {
     this.o = o; this.el = make(root, 'oversea'); const says = make(make(this.el, 'says'), 'pair'); this.hint = new Voice(says, 'hint'); this.caption = new Voice(says, 'caption'); this.place = new Voice(this.el, 'name'); this.witness.rides = this.hints.rides;
     o.settings.on((s) => { const d = document.documentElement.dataset; d.words = s.words; d.lens = s.lens; }); if (!o.touch) { addEventListener('pointerdown', (e) => { this.touch = e.pointerType === 'touch'; }, { capture: true, passive: true }); addEventListener('keydown', () => { this.touch = false; }, { capture: true, passive: true }); }
@@ -106,12 +115,17 @@ export class Words implements Part {
   hintsAgain(): void { this.hints.again(); this.witness.rides = 0; }
 
   update(m: Moment): void {
-    const s = m.settings.now, w = this.witness.look(m), still = m.flow.over !== 'none', dt = m.dt, { bright } = this.o; this.el.toggleAttribute('data-still', still); this.el.toggleAttribute('data-touch', this.o.touch?.() ?? this.touch);
+    const s = m.settings.now, w = this.witness.look(m), still = m.flow.over !== 'none', dt = m.dt, { bright } = this.o; this.el.toggleAttribute('data-still', still); const top = this.o.touch?.() ?? this.touch; this.el.toggleAttribute('data-touch', top);
     const v = this.hints.step(w, this.hear, s.hints, this.named === null); if (still) return;
-    this.hint.say(w.playing && v ? v.words : null, v?.hand ? this.o.handLine(v.hand) : '', dt, this.captions.words !== ''); if (v) this.shadeFor(this.hint, dt);
+    if (this.hint.say(w.playing && v ? v.words : null, v?.hand ? this.o.handLine(v.hand) : '', dt, this.captions.words !== '')) this.hint.side(roomFor(m, top)); if (v) this.shadeFor(this.hint, dt);
     // a place says its name when nobody else speaks, and not before the title is gone
     const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !hushed(w) && !m.clock.pulled && w.mode === 'ride', this.size) : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
-    if (n) { if (fresh) { const b = this.place.el.getBoundingClientRect(); this.size.w = b.width / innerWidth; this.size.h = b.height / innerHeight; const tone: Tone = toneFor(bright(n.x - this.size.w / 2, n.y - this.size.h / 2, this.size.w, this.size.h)); this.place.el.dataset.tone = tone; } this.place.el.style.translate = `calc(${(n.x * 100).toFixed(2)}vw - 50%) calc(${(n.y * 100).toFixed(2)}vh - 50%)`; if (this.place.el.dataset.tone === 'shade') this.shadeFor(this.place, dt, fresh); else this.place.under(0, dt, true); }
+    if (n) {
+      const { size } = this, el = this.place.el; if (fresh) { const b = el.getBoundingClientRect(); size.w = b.width / innerWidth; size.h = b.height / innerHeight; size.markW = MARK / innerWidth; size.markH = MARK / innerHeight; this.look = 0; }
+      // the sky behind it moves on: words that no longer stand out from it get their shade
+      if ((this.look -= dt) <= 0) { this.look = P.look; const b = bright(n.x - size.w / 2, n.y - size.h / 2, size.w, size.h); if (fresh) el.dataset.tone = toneFor(b); else if (!stands(el.dataset.tone as Tone, b)) el.dataset.tone = 'shade'; }
+      el.style.translate = `calc(${(n.x * 100).toFixed(2)}vw - 50%) calc(${(n.y * 100).toFixed(2)}vh - 50%)`; if (el.dataset.tone === 'shade') this.shadeFor(this.place, dt, fresh); else this.place.under(0, dt, true);
+    }
     const c = s.captions && (w.playing || m.flow.stage === 'watch') ? this.captions.step(m) : ''; this.caption.say(c || null, '', dt); if (c) this.shadeFor(this.caption, dt);
   }
   /** Looks a little further than the words reach: the water behind them moves on while the copy is read. */

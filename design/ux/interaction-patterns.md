@@ -27,7 +27,7 @@ In the air lean spins and low holds the board, on every device. A key the player
 M: sound off and on. F: full screen. Words follow the device used last, also mid-sentence; a mouse counts after a click or 40 px in 0.5 s. When the window loses focus every key is let go. A press that closed a screen steers, but **low** counts only from its next press.
 
 ## The mark
-Two small lines of swell, paper with a 1 px ink edge, top right, 44 px drawn, 72 x 72 px live. Seen on the title, for the first 6 s of play, and for 4 s after 3 s without input. The corner works while it is hidden. Name for readers: "Menu".
+Two small lines of swell, paper with a 1 px ink edge, top right, 44 px drawn, 72 x 72 px live. Seen on the title, for the first 6 s of play, for 4 s after 3 s without input, and as long as a hint speaks of it. The corner works while it is hidden. Name for readers: "Menu".
 
 ## Button
 At most one filled button per screen.
@@ -42,16 +42,16 @@ At most one filled button per screen.
 
 **The board** starts the ride, on the title only: a longboard of paper, nose to the right, ink words in Young Serif, pinline and shadow, tilted 2°. 3.3 `u` high, 56 px at least. It bobs 1.5 px and .7°; the target does not move. Calm lens: level and still. It lies on the side of the name.
 
-Height 3 `u` (48 px at least), side padding 1.5 `u`. Acts on release over it, once. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
+Height 3 `u` (48 px at least), side padding 1.5 `u`. In the panel a button is as wide as the panel: the whole row acts, not only its words. Acts on release over it, once. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
 
 ## Slider
 Row 48 px: name left, track 4 px, thumb 28 px, value right in words ("Off", "10" to "100"). Steps of 10. Drag anywhere in the row; Left and Right one step, held 400 ms then 8 a second; Home, End. Works while dragging: a sample of the sound plays at the new level, 300 ms apart at most. `role="slider"` with `aria-valuetext`.
 
 ## Choice row
-Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name). Chosen: full opacity and a 3 px underline; others 72% (5.2:1 on the panel). Left and Right move and choose at once, no wrap. `radiogroup` of `radio`. Nothing to confirm.
+Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name). Chosen: full opacity and a 3 px underline; others 72% (5.2:1 on the panel). Left and Right move and choose at once, no wrap. A touch or click beside the values takes the next one, after the last the first. `radiogroup` of `radio`. Nothing to confirm. A value that explains nothing by its name has one quiet line under the row, for the chosen value only.
 
 ## Panel
-Ink at 82%, square corners, `min(560px, 100vw)` at the right edge, full height; upright phone: whole screen. Rows scroll, focused row 1 row from the edge. `role="dialog"`, focus stays inside and returns to where it was. Back goes one page up, then closes. The mark becomes a cross.
+Ink at 82%, square corners, `min(560px, 100vw)` at the right edge, full height; upright phone: whole screen. Rows scroll, focused row 1 row from the edge; "Back" does not scroll away. While more follows below, the last row fades and a small arrow points down. Upright phone: "Back" bottom left, the cross bottom right, the rows gathered above them. `role="dialog"`, focus stays inside and returns to where it was. Back goes one page up, then closes. The mark becomes a cross.
 
 ## Shade: words over the picture
 Paper words with ink around them that is only as strong as it must be. Nobody should see a box on the water.
@@ -61,13 +61,13 @@ Paper words with ink around them that is only as strong as it must be. Nobody sh
 - Measured right next to the letters with `node tools/probe/words.mjs`: 7:1 or more in the worst 1% at gold and at noon.
 
 ## Hint
-Centre, 88% of the height; with touch 18%, away from thumbs. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more. 20 s of quiet between hints (4 s before the first **lean** and **sun**), 45 s before the same one. Two do not wait: **fall** cuts in at once; **tube** replaces another hint once that one has stood 5 s, and the replaced hint does not count as shown. `role="status"`. It never takes a press.
+Where she is not. Low at the right, or at the left while she stands in the right 45% of the picture; with touch at the top, away from thumbs, on the side where the sun is not; upright at the top in the middle. Measured on open water at 1280 x 720: 2% of the time over her at the right, 78% in the middle. The shade goes with the words. One sentence, hand line 0.4 `u` below. Shade behind. In 400 ms, out 600 ms. Time on screen: 2 s + 0.45 s a word, from 5 to 9 s; once the thing is done 1.5 s more; once its moment has been over for 1 s it goes, but not before 0.8 s + 0.25 s a word. New words wait until the old ones have faded: no sentence changes its place or its words while it can be seen. 20 s of quiet between hints (4 s before the first **lean**, **glide**, **sun** and **home**), 45 s before the same one. Three do not wait: **fall** cuts in at once; **tube** and **sand** replace another hint once that one has stood 5 s, and the replaced hint does not count as shown. `role="status"`. It never takes a press.
 
 ## Place name
-2 `u`, in the sky over the place, 6% of the height above its top; follows it with a 0.25 s lag, stays inside the margins. 0.8 s in, 4 s, 1.2 s out. Ink or paper is chosen once, as it appears: paper if the brightest luminance behind it is 0.27 or less; else ink if the darkest is 0.15 or more; else paper with a shade. Always 3:1. `role="status"`.
+2 `u`, in the sky over the place, 6% of the height above its top; follows it with a 0.25 s lag, stays inside the margins and out of the corner of the mark (76 px). 0.8 s in, 4 s, 1.2 s out. Out of the picture for 0.3 s: 1.2 s out, where it stands. Ink or paper is chosen as it appears: paper if the brightest luminance behind it is 0.27 or less; else ink if the darkest is 0.15 or more; else paper with a shade. Read again 4 times a second: if the sky behind it no longer lets it stand out, it becomes paper with a shade, once. Always 3:1. `role="status"`.
 
 ## Caption
-Like a hint, 0.85 `u`, bottom left (touch: under the hint). 3 s, one at a time, 6 s before the same one. Form: what, then where: "Bell to the left". Where: within 35 degrees "ahead", past 145 "behind you", else "to the left", "to the right".
+Like a hint, 0.85 `u`, in the lower corner on the other side (touch: under the hint). 3 s, one at a time, 6 s before the same one. Form: what, then where: "Bell to the left". Where: within 35 degrees "ahead", past 145 "behind you", else "to the left", "to the right".
 
 ## Saving without notices
 No notice, spinner or "saved" sign appears by itself.

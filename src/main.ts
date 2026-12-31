@@ -35,7 +35,7 @@ function begin(): void {
   const picture = new Picture(canvas, game.world.ground, small ? LIGHT : FINE, SEA.rips), { shared, view } = picture, input = new Input(canvas, settings), shelf = new Shelf(), sound = new Sound(audioContext, settings, { small }), governor = new Governor();
   const beach = new Beach(shared, game), places = new Places(shared, game.world) /* the same huts, palms and boats on every visit: they are how one finds the way */, life = new Life(shared, seed), surfer = new Surfer(shared), spray = new Spray(shared, 11, small ? 0.5 : 1), name = new Name(shared), shade = new Shade(view.renderer, shared, () => view.frame);
   const words = new Words(page, { settings, handLine: (id) => input.handLine(id), bright: shade.bright }), host = new Host(game, beach);
-  const screens = new Screens(page, { flow, settings, input, shelf, press: { paint, png, fileName, altText }, sound, hurry: () => beach.hurry(), hintsAgain: () => words.hintsAgain() });
+  const screens = new Screens(page, { flow, settings, input, shelf, press: { paint, png, fileName, altText }, sound, hurry: () => beach.hurry(), hintsAgain: () => words.hintsAgain(), menuTold: () => words.speaking === 'menu' });
   for (const p of [beach, places, life, surfer, name]) picture.world.add(p.group); view.scene.add(spray.group);
   game.parts.push(beach, places, life, surfer, spray, name, sound, screens, words, shade, picture); picture.listen(moment); // the picture is drawn last
 
