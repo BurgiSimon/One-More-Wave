@@ -35,6 +35,7 @@ Parts never import each other. What one needs from another goes through the mome
 - A point on the water: `m.sea.at(x, line, s, out)` for a drop at rest, `m.sea.heightAt(x, z)` for what floats at a world place.
 - Colours are linear in shaders (`new Color('#..')` converts). Materials come from `shared.material(vertex, fragment, uniforms, options)`; `src/gfx/chunks.ts` (`COMMON`) gives noise, the light uniforms and `sat`. Light on solids, the same everywhere: soft two-step light, `uAmbient`, `uKeyDir`, `uKey` (rgb, a = strength), haze by distance toward the sky at the horizon.
 - The order in the picture: water and solids write depth, then the sky dome, then see-through things (spray, smoke, glow) without writing depth.
+- Under water: `picture.ts` sets `uBelow` to 1 while the eye is below the surface. `airy()` in `COMMON` then gives the water's absorption instead of haze, and the sky dome shows `within(d)`, the water in that direction. A new solid material gets both by calling `airy()`.
 
 ## Budgets
 | | laptop, integrated graphics | three year old phone |
