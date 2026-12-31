@@ -1,0 +1,41 @@
+// The lip and she: it does not swallow her (production/qa/findings-release-1.md, QA-22).
+import { describe, expect, test } from 'vitest';
+import { lerp, smooth } from '../../../src/core/math.ts';
+import { makeRng } from '../../../src/core/rng.ts';
+import { Game } from '../../../src/game/game.ts';
+import type { Moment } from '../../../src/game/moment.ts';
+import { Veil } from '../../../src/gfx/spray/veil.ts';
+import { held, upOf, VERTEX } from '../../../src/gfx/water.ts';
+import { spot } from '../../../src/sea/sea.ts';
+import { SEA } from '../../../src/world/layout.ts';
+import { body } from '../../helpers/eye.ts';
+
+type Sum = (...v: unknown[]) => number;
+const TOOLS = { smoothstep: smooth, abs: Math.abs, max: Math.max, min: Math.min, mix: lerp, clamp: (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)) };
+/** A sum of the shader as numbers. */
+const sum = (text: string, find: RegExp, names: readonly string[]): Sum => { const q = find.exec(text)?.[1]; expect(q, String(find)).toBeDefined(); const f = new Function(...Object.keys(TOOLS), ...names, `return ${q!};`) as Sum; return (...v) => f(...Object.values(TOOLS), ...v); };
+
+/** Rides that go up to the lip again and again and leave the wave there, as a player does who wants to fly. */
+function climbs(rides: number, seconds: number, each: (g: Game) => void): void {
+  for (let k = 0; k < rides; k++) {
+    const g = new Game(SEA, 1 + k), rnd = makeRng(k * 17 + 1), reef = SEA.reefs[(k * 7 + 1) % SEA.reefs.length]!; let i = 0, way = 1; g.flow.go('watch');
+    g.ghost.think = (_b, _w, h) => { const t = i % 260; if (t === 0) way = rnd() < 0.5 ? -1 : 1; h.low = t > 100 && t < 160; h.lean = t > 70 && t < 165 ? way : t > 165 && t < 200 ? -way * 0.5 : 0; };
+    g.startOnWave(reef.x, reef.z, 300 + k * 13); for (i = 0; i < seconds * 60; i++) { g.step(1 / 60); each(g); }
+  }
+}
+
+describe('at the lip', () => {
+  test('the drawn water leans out over nobody: her body is clear of it on the way up, in the air and on the way down', () => {
+    const out = sum(VERTEX, /out1 = (lean \* [\s\S]*?);\n/, ['lean', 'l', 'uRider', 'on', 'r', 'big']), [, back, up] = /p\.xz -= l\.back \* out1 \* ([\d.]+); p\.y \+= out1 \* \(lean - ([\d.]+)\)/.exec(VERTEX)!.map(Number) as [number, number, number], o = spot(), q = { x: 0, y: 0, z: 0 }; let near = 0, flown = 0, bad = 0, high = 0, n = 0;
+    /** Is this place under the skin of the water, as the sea counts it (lean 0) or as it is drawn? The skin is counted from there up. */
+    const wet = (g: Game, lean: number): boolean => { const b = g.board; let over = false, pz = 0, py = 0; for (let i = 0; i <= 60; i++) { g.world.sea.at(q.x, b.line, (-16 + i * 0.6) * Math.max(1, b.big), o); const { st, sh, p } = o, a = lean && out(lean, { x: q.x, c: sh.c, amp: st.amp, phase: st.phase }, { x: b.p.x, y: b.p.z, z: high }, smooth(0.15, 0.5, st.amp), o.r, Math.max(1, st.amp)), y = p.y + a * (lean - up), z = p.z - sh.sz * a * back; if (i && (pz - q.z) * (z - q.z) <= 0 && py + ((y - py) * (q.z - pz)) / (z - pz || 1e-6) > q.y) over = !over; pz = z; py = y; } return over; };
+    climbs(11, 4.2, (g) => { const b = g.board, { st } = b.o; high = held(high, upOf(b), 1 / 60); if ((n++ % 3 && b.mode !== 'air') || b.mode === 'under' || st.amp < 0.3 || b.r < -4 || b.r > 10 || st.phase < 0.4 || st.phase > 2.8) return; near++; if (b.mode === 'air') flown++; for (const at of [0.4, 0.7, 1]) { body(b, at, q); if (wet(g, 1.1) && !wet(g, 0)) { bad++; break; } } });
+    expect(near).toBeGreaterThan(60); expect(flown).toBeGreaterThan(10); expect(bad).toBeLessThanOrEqual(1); // it was one picture in fourteen, up to 20 in a row at one take-off
+  });
+  test('it stands back before she comes to it, stays back while she flies, and returns without a jump', () => { let v = 0; for (let i = 0; i < 6; i++) v = held(v, 0.6, 1 / 60); expect(v).toBeGreaterThan(0.9); expect(held(0, -4, 1)).toBe(0); expect(held(1, 9, 1)).toBeCloseTo(1, 5); expect(held(1, -9, 1 / 60)).toBeGreaterThan(0.9); expect(held(1, -9, 2)).toBeLessThan(0.01); });
+  test('the veil of spray stands on the lip that is drawn: where that stands back from her, so does its foot', () => {
+    const g = new Game(SEA, 7); g.flow.go('watch'); g.startOnWave(SEA.start.x, SEA.start.z, 300, 1); for (let i = 0; i < 60; i++) g.step(1 / 60); const m = g.moment, b = g.board, foot = (mode: string): { x: number; y: number }[] => { const v = new Veil(), her = Object.create(b, { mode: { value: mode }, r: { value: -6 }, s: { value: -6 } }) as typeof b; v.update({ ...m, dt: 1, board: her } as Moment, 1); return Array.from({ length: v.near.n }, (_, i) => ({ x: v.near.data[i * 20]! + m.ox - b.p.x, y: v.near.data[i * 20 + 2]! })); };
+    const flying = foot('air'), riding = foot('ride'), moved = (from: number, to: number): number[] => riding.map((q, i) => ({ d: Math.abs(q.x), by: Math.abs(flying[i]!.y - q.y) })).filter((q) => q.d >= from && q.d < to).map((q) => q.by);
+    expect(riding.length).toBeGreaterThan(10); expect(flying.length).toBe(riding.length); expect(Math.max(...moved(0, 1.5))).toBeGreaterThan(0.2); expect(Math.max(...moved(9, 99))).toBeLessThan(0.03);
+  });
+});

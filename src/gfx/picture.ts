@@ -8,7 +8,7 @@ import { Shared } from './shared.ts';
 import { Sky } from './sky.ts';
 import { sharpen } from './textures.ts';
 import { View } from './view.ts';
-import { Water } from './water.ts';
+import { upOf, Water } from './water.ts';
 import type { Rip } from '../world/layout.ts';
 import type { Ground } from '../sea/ground.ts';
 
@@ -30,7 +30,7 @@ export class Picture implements Part {
     if (m.flow.still && !this.stale && this.seen === m.light.hour + m.light.shown) return; this.stale = false; this.seen = m.light.hour + m.light.shown;
     const { shared: { u }, view, foam } = this, b = m.board, r = view.renderer, still = m.flow.still; r.info.reset(); this.shared.light(m.light); u.uT.value = m.sea.t; u.uOrigin.value.set(m.ox, m.oz);
     if (!still) this.trail(m); this.owed += still ? 0 : m.dt; if (!this.draws && ++this.skipped % 6) return; // while nobody looks the water is painted more seldom
-    this.water.bear(m.sea, b.o.x, b.o.z, b.nose.x, b.nose.z, b.mode === 'ride' ? 1 : 0); this.water.update(m.sea, b.p.x, b.p.z, m.ox, m.oz, b.mode !== 'ride' ? -9 : b.big > 1 ? b.r : b.s / Math.max(b.o.st.amp, 0.35), b.cover); foam.update(r, this.owed, b.p.x, b.p.z, m.ox, m.oz, b.mode === 'ride' ? smooth(2.5, 5, b.speed) * (1 - smooth(0.6, 0.85, b.rail)) * smooth(0.04, 0.12, ((m.lens.eye.x - b.p.x) * b.up.x + (m.lens.eye.y - b.p.y) * b.up.y + (m.lens.eye.z - b.p.z) * b.up.z) / Math.max(1, Math.hypot(m.lens.eye.x - b.p.x, m.lens.eye.y - b.p.y, m.lens.eye.z - b.p.z))) /* only where the eye sees her deck, and not on her rail: there it would bare the fins */ : 0); this.owed = 0; if (!this.draws) return;
+    this.water.bear(m.sea, b.o.x, b.o.z, b.nose.x, b.nose.z, b.mode === 'ride' ? 1 : 0); this.water.update(m.sea, b.p.x, b.p.z, m.ox, m.oz, upOf(b), b.cover); foam.update(r, this.owed, b.p.x, b.p.z, m.ox, m.oz, b.mode === 'ride' ? smooth(2.5, 5, b.speed) * (1 - smooth(0.6, 0.85, b.rail)) * smooth(0.04, 0.12, ((m.lens.eye.x - b.p.x) * b.up.x + (m.lens.eye.y - b.p.y) * b.up.y + (m.lens.eye.z - b.p.z) * b.up.z) / Math.max(1, Math.hypot(m.lens.eye.x - b.p.x, m.lens.eye.y - b.p.y, m.lens.eye.z - b.p.z))) /* only where the eye sees her deck, and not on her rail: there it would bare the fins */ : 0); this.owed = 0; if (!this.draws) return;
     const l = m.lens, a = l.aim(), c = view.camera; c.position.set(l.eye.x - m.ox, l.eye.y, l.eye.z - m.oz); u.uEye.value.copy(c.position); if (c.fov !== l.fov) { c.fov = l.fov; c.updateProjectionMatrix(); } c.lookAt(this.look.set(a.x - m.ox, a.y, a.z - m.oz)); c.updateMatrixWorld(); view.look.under.value = l.under;
     this.stale = !this.sky.update(r, m.light.hour + m.light.bearing + m.light.shown); view.draw();
   }
