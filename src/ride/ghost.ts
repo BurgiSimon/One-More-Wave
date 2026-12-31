@@ -10,11 +10,12 @@ import type { Board, Hands } from './board.ts';
 type Plan = 'trim' | 'down' | 'bottom' | 'up' | 'cut' | 'back' | 'tube' | 'go';
 /** Seconds the ghost would wait longer for a wave that still has a long way to run. */ const LONG = 20;
 
+/** How many reefs it keeps away from. */ const MANY = 12;
 export class Ghost {
-  plan: Plan = 'go'; /** 0 only trims, 1 turns all the time. */ mood = 0.6; private left = 0; private look = 0; private goal: { x: number; z: number } | null = null; private turns = 0; private air = 0; /** The reef of the last ride, and how many rides in a row it was. */ private same: { reef: Reef | null; times: number } = { reef: null, times: 0 }; private tired = 0;
+  plan: Plan = 'go'; /** 0 only trims, 1 turns all the time. */ mood = 0.6; private left = 0; private look = 0; private goal: { x: number; z: number } | null = null; private turns = 0; private air = 0; /** The reefs of the last rides, the newest last. */ private readonly seen: Reef[] = [];
   private readonly rnd: () => number; constructor(rnd: () => number) { this.rnd = rnd; }
   think(b: Board, w: World, h: Hands, dt: number): void {
-    h.follow = 7; this.left -= dt; this.tired -= dt; const st = b.o.st, face = b.mode === 'ride' && st.amp > 0.35 && b.r > -17 && b.r < 5 && b.foam < 0.5 && st.near < 60, way = Math.cos(Math.atan2(b.nose.z, b.nose.x)) >= 0 ? 1 : -1, to = b.side; // leaning `to` turns toward the wave while she rides with it
+    h.follow = 7; this.left -= dt; const st = b.o.st, face = b.mode === 'ride' && st.amp > 0.35 && b.r > -17 && b.r < 5 && b.foam < 0.5 && st.near < 60, way = Math.cos(Math.atan2(b.nose.z, b.nose.x)) >= 0 ? 1 : -1, to = b.side; // leaning `to` turns toward the wave while she rides with it
     if (b.mode === 'air') { h.low = b.airLeft < 0.45 && b.airTime > 0.3; if (this.air === 0) this.air = this.rnd() < 0.35 ? (this.rnd() < 0.5 ? 1 : -1) : 0.001; h.lean = Math.abs(this.air) > 0.5 && b.airLeft > 0.25 ? this.air : 0; this.plan = 'trim'; this.left = 0.8; return; } this.air = 0;
     if (b.mode === 'under') { h.lean = 0; h.low = false; this.plan = 'go'; return; }
     if (b.mode === 'ride' && st.amp > 0.35 && st.near > -3 && st.near < 45 && b.r >= 2 && b.r < 13 && this.plan !== 'go') { h.low = false; h.lean = b.dive < 1.15 ? -to : 0; return; } // over the crest: turn back down the face
@@ -22,7 +23,7 @@ export class Ghost {
       this.plan = 'trim'; this.left = 1.2; h.low = false; h.lean = way !== to ? to : clamp((b.dive - 0.3 - 0.16 * clamp(b.r + 4.5, 0, 6)) * 1.6, -0.8, 0.8) * to; return; // the higher, the more nose down: the water climbs fast here
     }
     if (!face) { this.travel(b, w, h, dt); return; }
-    if (this.plan === 'go') { this.plan = 'trim'; this.left = 1.5; const reef = st.brk?.reef ?? null; if (reef !== this.same.reef) this.same = { reef, times: 1 }; else if (++this.same.times >= 2) this.tired = 60; } // two rides at the same place, then somewhere else
+    if (this.plan === 'go') { this.plan = 'trim'; this.left = 1.5; this.remember(st.brk?.reef); }
     const hollow = st.hollow > 0.6 && st.phase > 0.4 && st.near < 13 && st.near > -13; // a tube is coming: be low and still
     if (hollow && this.plan !== 'tube' && this.plan !== 'cut' && this.plan !== 'back') { this.plan = 'tube'; this.left = 9 + this.rnd() * 4; } if (this.plan === 'tube') { const wrong = way !== to || b.dive > 0.95; h.lean = wrong ? to : 0; h.low = !wrong && this.left > 0 && st.hollow > 0.5; if (st.hollow < 0.45 || this.left < -2.5) { this.plan = 'trim'; this.left = 1; } return; }
     if (this.plan === 'trim') { h.lean = 0; h.low = false; if (way !== to) h.lean = to; if (this.left < 0) { if (st.near < 4.5) this.left = 0.3; /* first some room, then a turn */ else if (st.near > 19 && b.r > -6) { this.plan = 'cut'; this.left = 1.7; } else if (this.rnd() < this.mood || this.turns < 1) { this.plan = 'down'; this.left = 1.6; } else this.left = 1.5 + this.rnd() * 2; } return; }
@@ -32,8 +33,10 @@ export class Ghost {
     if (this.plan === 'cut') { h.low = true; h.lean = -to; if ((way !== to && b.dive < 0.5) || this.left < 0) { this.plan = 'back'; this.left = 2; } return; }
     if (this.plan === 'back') { h.low = this.left > 1.2; h.lean = to; if ((way === to && b.dive < 0.4) || this.left < 0) { this.plan = 'trim'; this.left = 1.4; } }
   }
+  /** Whoever only watches sees the sea: not back to one of the last reefs, or to the one that is longest ago where no other is near. */
+  private remember(reef: Reef | undefined): void { if (!reef) return; const { seen } = this, i = seen.indexOf(reef); if (i >= 0) seen.splice(i, 1); seen.push(reef); if (seen.length > MANY) seen.shift(); }
   private travel(b: Board, w: World, h: Hands, dt: number): void {
-    this.plan = 'go'; this.look -= dt; if (this.look < 0) { this.look = 0.5; const { x, z } = b.p; const pace = clamp(b.speed, 6, 8.5); this.goal = (this.tired > 0 ? w.meet(x, z, pace, 45, this.same.reef, LONG) : null) ?? w.meet(x, z, pace, 45, null, LONG); }
+    this.plan = 'go'; this.look -= dt; if (this.look < 0) { this.look = 0.5; const { x, z } = b.p; const pace = clamp(b.speed, 6, 8.5); let n = this.seen.length; do this.goal = w.meet(x, z, pace, 45, this.seen.slice(-n), LONG); while (!this.goal && (n >>= 1) > 0); this.goal ??= w.meet(x, z, pace, 45, null, LONG); }
     h.low = false; if (!this.goal) { h.lean = 0; return; } const want = Math.atan2(this.goal.z - b.p.z, this.goal.x - b.p.x), e = wrapAngle(want - Math.atan2(b.nose.z, b.nose.x)); h.lean = Math.abs(e) < 0.08 ? 0 : clamp(e * 1.4, -0.8, 0.8);
   }
 }
