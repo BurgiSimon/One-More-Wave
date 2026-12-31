@@ -53,4 +53,5 @@ describe('the lens and the falling sheet', () => {
     const high = (d: number): number => away({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1), shut = (d: number): number => low({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1); let worst = 0; for (let d = 0; d < 20; d += 0.25) worst = Math.max(worst, high(d) * closed * shut(d)); // it was .8 at 8 m
     expect(worst).toBeLessThan(0.35); expect(high(5)).toBe(0); expect(high(16)).toBe(1); expect(shut(16)).toBe(0); expect(shut(5)).toBe(1);
   });
+  test('has no cut end where the tube closes: there it goes over into white water', () => { const white = sum(FRAGMENT, /self = max\(self, max\((smoothstep\([^;]*?) \/\*/, ['phase', 'churn', 'strand1', 'r']); for (const c of [0.2, 0.5, 0.8]) { expect(white(4.6, c, c, 7)).toBeGreaterThan(0.9); expect(white(3.5, c, c, 7)).toBeLessThan(0.05); } expect(white(4.6, 0.8, 0.8, 1)).toBe(0); });
 });
