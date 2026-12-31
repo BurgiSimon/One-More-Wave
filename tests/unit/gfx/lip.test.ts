@@ -1,11 +1,11 @@
-// The lip and she: it does not swallow her (production/qa/findings-release-1.md, QA-22).
+// The lip and she, and the lip and the lens: it swallows neither (production/qa/findings-release-1.md, QA-12 and QA-22).
 import { describe, expect, test } from 'vitest';
 import { lerp, smooth } from '../../../src/core/math.ts';
 import { makeRng } from '../../../src/core/rng.ts';
 import { Game } from '../../../src/game/game.ts';
 import type { Moment } from '../../../src/game/moment.ts';
 import { Veil } from '../../../src/gfx/spray/veil.ts';
-import { held, upOf, VERTEX } from '../../../src/gfx/water.ts';
+import { FRAGMENT, held, parted, upOf, VERTEX } from '../../../src/gfx/water.ts';
 import { spot } from '../../../src/sea/sea.ts';
 import { SEA } from '../../../src/world/layout.ts';
 import { body } from '../../helpers/eye.ts';
@@ -37,5 +37,20 @@ describe('at the lip', () => {
     const g = new Game(SEA, 7); g.flow.go('watch'); g.startOnWave(SEA.start.x, SEA.start.z, 300, 1); for (let i = 0; i < 60; i++) g.step(1 / 60); const m = g.moment, b = g.board, foot = (mode: string): { x: number; y: number }[] => { const v = new Veil(), her = Object.create(b, { mode: { value: mode }, r: { value: -6 }, s: { value: -6 } }) as typeof b; v.update({ ...m, dt: 1, board: her } as Moment, 1); return Array.from({ length: v.near.n }, (_, i) => ({ x: v.near.data[i * 20]! + m.ox - b.p.x, y: v.near.data[i * 20 + 2]! })); };
     const flying = foot('air'), riding = foot('ride'), moved = (from: number, to: number): number[] => riding.map((q, i) => ({ d: Math.abs(q.x), by: Math.abs(flying[i]!.y - q.y) })).filter((q) => q.d >= from && q.d < to).map((q) => q.by);
     expect(riding.length).toBeGreaterThan(10); expect(flying.length).toBe(riding.length); expect(Math.max(...moved(0, 1.5))).toBeGreaterThan(0.2); expect(Math.max(...moved(9, 99))).toBeLessThan(0.03);
+  });
+});
+
+describe('the lens and the falling sheet', () => {
+  test('it parts while the eye has still to go through it, closes behind it, and opens again when the eye falls back', () => {
+    let v = 1; for (let i = 0; i < 30; i++) v = parted(v, 0.5, 3, 1 / 60); expect(v).toBe(1); for (let i = 0; i < 60; i++) v = parted(v, 0.95, 3, 1 / 60); expect(v).toBe(0); let n = 0; for (; v < 0.95 && n < 60; n++) v = parted(v, 0.95, 0, 1 / 60); expect(n).toBeLessThan(15); expect(parted(1, 0.95, 3, 1 / 60)).toBeGreaterThan(0.95); // never at a blow
+  });
+  test('it thins out into threads toward the eye: whole far away, less and less of it nearer, and nothing right before the lens', () => {
+    const whole = sum(FRAGMENT, /float whole1 = ([^;]*?);/, ['dist', 'much', 'dot', 'N', 'V']), gap = sum(FRAGMENT, /, gap = ([^;]*?), soft1/, ['whole1', 'fil', 'tip', 'close1', 'dist']), at = (dist: number, much: number, fil: number): number => { const w = whole(dist, much, () => 1, 0, 0); return w >= 1 ? 1 : gap(w, fil, 9, smooth(1, 0.6, w), dist); }, share = (dist: number, much = 1): number => { let n = 0; for (let f = 0; f <= 50; f++) if (at(dist, much, f / 50) > 0) n++; return n / 51; };
+    expect(share(0.6)).toBe(0); expect(share(8)).toBeGreaterThan(0.95); let last = 0; for (let d = 0.5; d < 8; d += 0.25) { const s = share(d); expect(s).toBeGreaterThanOrEqual(last); last = s; } expect(share(3)).toBeGreaterThan(0.05); expect(share(3)).toBeLessThan(0.8); expect(share(2, 0.12), 'closed').toBe(1);
+  });
+  test('no wall of white water stands before the eye without holes: up close that is a cone of folded paper', () => {
+    const away = sum(VERTEX, /float away = (smoothstep\([^;]*?) \/\*/, ['p', 'uEye', 'length', 'sqrt', 'big']), low = sum(FRAGMENT, /low1 = torn \* smoothstep\(-5\., -7\., r\) \* ([^;]*?);/, ['vP', 'uEye', 'length', 'sqrt', 'amp']), closed = Number(/\+ ([\d.]+) \* low1 \/\*/.exec(FRAGMENT)?.[1]); expect(closed).toBeGreaterThan(1);
+    const high = (d: number): number => away({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1), shut = (d: number): number => low({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1); let worst = 0; for (let d = 0; d < 20; d += 0.25) worst = Math.max(worst, high(d) * closed * shut(d)); // it was .8 at 8 m
+    expect(worst).toBeLessThan(0.35); expect(high(5)).toBe(0); expect(high(16)).toBe(1); expect(shut(16)).toBe(0); expect(shut(5)).toBe(1);
   });
 });

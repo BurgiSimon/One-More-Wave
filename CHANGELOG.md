@@ -45,6 +45,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Spray no longer covers her.
 - The dark lane that runs back out beside a reef can be seen now: dark, smooth water between two broken lines of foam, by day, at sunset and in moonlight. Pale water over a reef shows under a low sun too.
 - The crest no longer swallows her head when she takes off from the lip.
+- Going through the falling lip into the tube, the water parts round you in fine threads. Torn patches and white cones like folded paper are gone.
 
 ## 2.0.0: 30 December 2026
 
