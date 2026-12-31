@@ -11,6 +11,7 @@ import type { Shared, Uniforms } from '../gfx/shared.ts';
 import { DOWN, SWASH, UP } from '../sea/runup.ts';
 import { SHADE } from './shade.ts';
 import { TIDES } from './tide.ts';
+import { TONE } from './tone.ts';
 import { TURF } from './turf.ts';
 
 const { planes: P, turf: T, drift: D } = data, num = (n: number): string => n.toFixed(4), list = (v: readonly number[]): string => `vec${v.length}(${v.map(num).join(', ')})`;
@@ -37,9 +38,9 @@ void main() {
 const SKYLINE = shore.damp.skyline.toFixed(4);
 const FRAGMENT = SKY_READ + /* glsl */ `
 in vec3 vP, vL, vN; in vec4 vC, vM, vTide;
-uniform vec4 uBlaze; uniform float uUp, uLamp, uGone, uHigh; uniform vec3 uGround; // fire: place, strength; height of the sun, degrees; lamps, 0..1; 0 here .. 1 over the horizon; how high the island is
+uniform vec4 uBlaze; uniform float uLamp, uGone, uHigh; uniform vec3 uGround; // fire: place, strength; height of the sun, degrees; lamps, 0..1; 0 here .. 1 over the horizon; how high the island is
 uniform vec4 uPath; uniform vec2 uInland; // the path from the fire to a hut: along the water, inland, and the same at its end; the way inland
-const vec3 ROCK = vec3(.270, .198, .156), BASALT = vec3(.105, .109, .133), GREEN = vec3(.112, .212, .068), SAND = vec3(.871, .723, .479);
+const vec3 ROCK = vec3(.270, .198, .156), BASALT = vec3(.105, .109, .133), GREEN = vec3(.112, .212, .068);
 // Hash without Sine, Copyright (c) 2014 David Hoskins, MIT, shadertoy.com/view/4djSRW (three-dimensional)
 vec3 hash3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 /** Planes of split rock: which piece of stone this is, as three chances, and how near its edge. */
@@ -56,10 +57,8 @@ vec3 warm(vec3 p, vec3 n) { vec3 l = uBlaze.xyz - p; float d = length(l); return
 
 ${SWASH}
 /** When the light is low everything would take its one colour: sand, hill, rock and what people built each keep their light and shade and take back a share of their own hue (art bible 4). */
-float low(float from, float to) { return smoothstep(from, to, uUp); }
-/** While the sun stands over a few degrees the side it shines on keeps its gold: only the other side goes cool. */
+${TONE}/** While the sun stands over a few degrees the side it shines on keeps its gold: only the other side goes cool. */
 vec3 lee(vec3 c, vec3 hue, float gain, float gainNight, float low, float sunny) { float gold = ${num(P.gold)} * sunny * smoothstep(${num(P.goldFrom[0]!)}, ${num(P.goldFrom[1]!)}, uUp), k = low * (1. - gold) * mix(${num(P.share[0]!)}, ${num(P.share[1]!)}, uNight); return mix(c, dot(c, vec3(.2126, .7152, .0722)) * hue, k) * mix(1., mix(mix(gain, ${num(P.gainGold)}, gold), gainNight, uNight), low); }
-vec3 plane(vec3 c, vec3 hue, float gain, float gainNight, float low) { float k = low * mix(${num(P.share[0]!)}, ${num(P.share[1]!)}, uNight); return mix(c, dot(c, vec3(.2126, .7152, .0722)) * hue, k) * mix(1., mix(gain, gainNight, uNight), low); }
 ${TURF}${SHADE}
 /** Feet have gone this way: small hollows left and right of the middle of the path, and all round the fire. 0..1, only near by. */
 float treads(float u, float v, float off) { float s = v / .62, k = floor(s), foot = mod(k, 2.) * 2. - 1.; vec2 d = vec2(off - foot * .17 - .10 * (hash(vec2(k, 4.)) - .5), (fract(s) - .5) * .62) / vec2(.085, .17); float r = dot(d, d); vec2 q = vec2(u, v) * 1.25, c = floor(q); float turn = hash(c + 5.) * 3.14; vec2 e = fract(q) - .5 - (vec2(hash(c), hash(c + 7.)) - .5) * .7; e = vec2(e.x * cos(turn) + e.y * sin(turn), e.y * cos(turn) - e.x * sin(turn)) / vec2(.10, .20); return max(smoothstep(1.3, .6, r), smoothstep(1.3, .6, dot(e, e)) * step(.5 + .12 * distance(vec2(u, v), uPath.xy), hash(c + 3.) + .25)); }
@@ -121,7 +120,7 @@ vec3 ground(vec3 V, float dist) {
   vec3 c = lit(a, n, open, mix(.16, .06 + far * .05, max(grown, sandy)));
   // light that comes back from the water at its foot, and a rim where the light stands behind
   c += a * uFace * .55 * exp(-max(h, 0.) / 7.) * (1. - up) * (1. - wet * .5); float edge = 1. - sat(dot(N, V)), behind = smoothstep(.1, .95, dot(-V, normalize(uKeyDir * vec3(1., .4, 1.)))); c += (a * .7 + .06) * uKey.rgb * uKey.a * behind * smoothstep(.55, .95, edge) * mix(.55, 1.15, grown) * smoothstep(-.35, .25, dot(N, uKeyDir)) * gSun;
-  { float sunny = smoothstep(-.05, .3, dot(n, uKeyDir)) * gSun; vec3 hill = mix(lee(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)}), sunny), lee(c, ${list(P.green)}, ${num(P.gain[1]!)}, ${num(P.gainNight[1]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)}), sunny), grown); c = mix(hill, plane(c, ${list(P.sand)}, ${num(P.gain[0]!)}, ${num(P.gainNight[0]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)})), sandy); }
+  { float sunny = smoothstep(-.05, .3, dot(n, uKeyDir)) * gSun; vec3 hill = mix(lee(c, ${list(P.rock)}, ${num(P.gain[2]!)}, ${num(P.gainNight[2]!)}, low(${num(P.lowRock[0]!)}, ${num(P.lowRock[1]!)}), sunny), lee(c, ${list(P.green)}, ${num(P.gain[1]!)}, ${num(P.gainNight[1]!)}, low(${num(P.low[0]!)}, ${num(P.low[1]!)}), sunny), grown); c = mix(hill, dusk(c), sandy); }
   c = mix(c, uShallowTint * mix(1., .3, uNight), (1. - exp(-max(run.x - h, 0.) * ${shore.damp.clear.toFixed(1)})) * sheet * sandy * ${shore.damp.film.toFixed(2)});
   float gloss = mix(pow(1. - sat(dot(n, V)), 3.) * wet * .35, (.03 + ${shore.damp.shine.toFixed(2)} * pow(1. - sat(dot(N, V)), 3.6)) * max(sheet, damp * (.35 + .65 * run.w)), sandy); vec3 mirror = reflect(-V, mix(n, N + vec3(noise(here * 1.3 + uT * .4) - .5, 0., noise(here * 1.3 + 50. - uT * .4) - .5) * .06 * sheet, sandy)); mirror.y = mix(abs(mirror.y) + .04, ${SKYLINE} * length(mirror.xz), sandy); vec3 glass = skyAt(normalize(mirror), 3.); if (sandy > .01) glass = mix(glass, lit(SAND * .8, vec3(0., 1., 0.), 1., .1), .42 * sandy * smoothstep(0., .5, dot(normalize(V.xz), N.xz / max(length(N.xz), .01)))); /* seen from the sea it shows the warm beach behind it as well */ c = mix(c, glass, gloss);
   c += a * warm(vP, N) * mix(1., 1.3, sandy);

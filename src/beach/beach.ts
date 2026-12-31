@@ -35,6 +35,6 @@ export class Beach implements Part {
 
   update(m: Moment): void {
     this.ashore.update(m); const { spot, set } = this.ashore; if (spot !== this.ready && spot) { const e = lensFor(m.world, spot, m.lens.aspect, this.eye); this.sand.set(m.world, spot, e, this.ashore.groove); this.growth.set(m.world, spot, e, Math.atan(Math.tan((e.fov * Math.PI) / 360) * m.lens.aspect)); this.ready = spot; } if (spot) this.sand.work(set ? Infinity : 3); if (this.group.visible && !set) this.fire.out(); this.group.visible = set; if (!set || !spot) return;
-    const { seat, fire } = spot, l = m.light, day = clamp01(smooth(-6, 14, l.sunUp)); this.sand.update(seat.x - m.ox, seat.z - m.oz, sinceCrest(m.sea, seat.x, seat.z)); this.growth.update(m.ox, m.oz); this.fire.update(m.dt, fire.x - m.ox, fire.y, fire.z - m.oz, day, 0.35);
+    const { seat, fire } = spot, l = m.light, day = clamp01(smooth(-6, 14, l.sunUp)); this.sand.update(seat.x - m.ox, seat.z - m.oz, sinceCrest(m.sea, seat.x, seat.z), l.sunUp); this.growth.update(m.ox, m.oz); this.fire.update(m.dt, fire.x - m.ox, fire.y, fire.z - m.oz, day, 0.35);
   }
 }
