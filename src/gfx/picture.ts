@@ -6,6 +6,7 @@ import { clamp, clamp01, smooth } from '../core/math.ts';
 import { Foam } from './foam.ts';
 import { Shared } from './shared.ts';
 import { Sky } from './sky.ts';
+import { sharpen } from './textures.ts';
 import { View } from './view.ts';
 import { Water } from './water.ts';
 import type { Rip } from '../world/layout.ts';
@@ -43,5 +44,7 @@ export class Picture implements Part {
   }
   /** Lets the parts leave foam on the water. */
   listen(m: Moment): void { m.mark = (x, z, along, wide, angle, foam, milk, glow) => this.foam.mark(x, z, along, wide, angle, foam, milk, glow); }
+  /** How sharp the pattern of the water stays toward the horizon: 8 at best, 2 on a phone, 1 is a blur. */
+  set sharp(n: number) { const { uRipple, uFlutes, uLace } = this.water.u; for (const t of [uRipple, uFlutes, uLace]) sharpen(this.view.renderer, t!.value, n); }
   resize(w: number, h: number): void { this.view.resize(w, h); this.stale = true; }
 }
