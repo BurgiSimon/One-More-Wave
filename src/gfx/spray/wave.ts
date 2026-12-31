@@ -17,7 +17,7 @@ import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './th
 
 const S = SPRAY;
 /** 0..1: the thrown sheet is drawn down on the water. The same sums as LANDED in src/gfx/water.ts. */
-export const landed = (phase: number, hollow: number): number => smooth(2.5, 3.7, phase) * smooth(4.3, 4.02, phase) * smooth(0.35, 0.6, hollow);
+export const landed = (phase: number, hollow: number): number => smooth(2.5, 3.7, phase) * smooth(4.68, 4.46, phase) * smooth(0.35, 0.6, hollow);
 /** What one curl remembers between two pictures. */
 class Curl {
   readonly feather = new Tap(); readonly plume = new Tap(); readonly smoke = new Tap(); readonly fringe = new Tap(); readonly curtain = new Tap(); readonly inner = new Tap(); readonly haze = new Tap(); readonly wall = new Tap(); readonly crown = new Tap(); readonly tumble = new Tap(); readonly dust = new Tap(); readonly spitDrops = new Tap(); readonly spitMist = new Tap();

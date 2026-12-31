@@ -23,6 +23,12 @@ const STRIDE = 20;
 const HELD = 5, ROUNDED = 2.8, MOST = Math.ceil((S.ahead[1]! - S.behind[1]!) / Math.min(...S.step)) + 3;
 /** Every thread, wisp and cloud repeats after this many metres and seconds, so the numbers stay small and nothing jumps. */
 export const ROUND = 96, LAP = 240;
+/** How often each picture fits into those metres: near her, and in the strip far away. There one sees 100 m of crest at once, so its numbers are whole ones without a common divisor: else it shows one tuft of spray, stamped five times side by side. */
+export const FITS = { near: { bend: 8, fine: 16, wisp: 6, puff: 12, small: 32 }, far: { bend: 7, fine: 17, wisp: 5, puff: 11, small: 31 } } as const;
+/** The far strip says so by a sheet that is no whole number. */
+const AFAR = 0.25;
+/** x along the crest, as one of these pictures reads it. */
+const at = (k: keyof typeof FITS.near): string => `x * (afar ? ${(FITS.far[k] / ROUND).toFixed(8)} : ${(FITS.near[k] / ROUND).toFixed(8)})`;
 
 // Where the highest water of a wave rests, for every moment of breaking and every kind of wave; smoothed, because the top of a throwing wave is long and flat.
 const PHASE_STEPS = 71, KINDS = 5;
@@ -54,16 +60,16 @@ const SHARED = 16;
 /** One kind of strip: so many sheets of so many rows. */
 class Strip {
   readonly geometry = new InstancedBufferGeometry(); readonly most: number; n = 0; readonly data: Float32Array; private readonly buffer: InstancedInterleavedBuffer;
-  constructor(most: number, sheets: number, rows: number) {
+  constructor(most: number, sheets: number, rows: number, first = 0) {
     this.most = most; this.data = new Float32Array(most * STRIDE); this.buffer = new InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buffer.setUsage(DynamicDrawUsage);
-    const at: number[] = [], index: number[] = []; for (let s = 0; s < sheets; s++) for (let r = 0; r <= rows; r++) { const v = (r / rows) ** 1.25, o = at.length / 3; at.push(0, v, s, 1, v, s); if (r < rows) index.push(o, o + 1, o + 3, o, o + 3, o + 2); }
+    const at: number[] = [], index: number[] = []; for (let s = 0; s < sheets; s++) for (let r = 0; r <= rows; r++) { const v = (r / rows) ** 1.25, o = at.length / 3; at.push(0, v, first + s, 1, v, first + s); if (r < rows) index.push(o, o + 1, o + 3, o, o + 3, o + 2); }
     const g = this.geometry; g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(index); ['aA', 'aB', 'aC', 'aD', 'aE'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.buffer, 4, i * 4))); g.instanceCount = 0;
   }
   send(): void { this.geometry.instanceCount = this.n; if (!this.n) return; const b = this.buffer; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * STRIDE); b.needsUpdate = true; }
 }
 
 export class Veil {
-  readonly near = new Strip(SPRAY.veil.places[0]!, 3, 9); readonly far = new Strip(SPRAY.veil.places[1]!, 1, 4);
+  readonly near = new Strip(SPRAY.veil.places[0]!, 3, 9); readonly far = new Strip(SPRAY.veil.places[1]!, 1, 4, AFAR);
   private readonly st = lineState(); private readonly sh = lineShape(); private readonly p = vec(); private readonly end = new Float32Array(HELD); private readonly row = new Float64Array(HELD * MOST); private readonly flat = new Float64Array(MOST);
 
   /** Lays the strips along every crest that breaks within reach. */
@@ -131,9 +137,9 @@ void main() {
 export const VEIL_FRAGMENT = /* glsl */ `
 uniform sampler2D uWeave; in vec4 vAt, vHow; in vec3 vLight, vShade; in vec4 vFace; in float vFront, vRim;
 void main() {
-  float x = vAt.x, t = vAt.y, v = vAt.z; vec2 off = vAt.w * vec2(.29, .43) + vHow.w; if (vHow.x < .003) discard;
-  float bend = texture(uWeave, vec2(x / 12., t / 2.5) + off).b - .5; x += bend * 3. * v; // the further it flies, the more the threads wander
-  float fine = texture(uWeave, vec2(x / 6., t / 2.5) + off).r, wisp = texture(uWeave, vec2(x / 16., t / 1.6) + off * 1.7).g; vec4 puff = texture(uWeave, vec2(x / 8., t / 2.) + off * 2.3), small = texture(uWeave, vec2(x / 3., t / 1.5) + off * 3.1);
+  bool afar = fract(vAt.w + .1) > .2; float x = vAt.x, t = vAt.y, v = vAt.z; vec2 off = vAt.w * vec2(.29, .43) + vHow.w; if (vHow.x < .003) discard;
+  float bend = texture(uWeave, vec2(${at('bend')}, t / 2.5) + off).b - .5; x += bend * 3. * v; // the further it flies, the more the threads wander
+  float fine = texture(uWeave, vec2(${at('fine')}, t / 2.5) + off).r, wisp = texture(uWeave, vec2(${at('wisp')}, t / 1.6) + off * 1.7).g; vec4 puff = texture(uWeave, vec2(${at('puff')}, t / 2.) + off * 2.3), small = texture(uWeave, vec2(${at('small')}, t / 1.5) + off * 3.1);
   float body = wisp * .42 + puff.b * .46 + mix(fine * .6 + small.b * .4, fine, vHow.z) * .12, cut = mix(.10, .60, pow(v, .8)) - .26 * (vHow.y - .5);
   float a = smoothstep(cut, cut + mix(.55, .40, v), body) * smoothstep(0., .04, v) * pow(1. - v, 1.1) * smoothstep(1., .50, v + (vAt.w > 1.5 ? .70 : .22) * (.5 - wisp) + .3 * vRim * vRim) * (.94 + .16 * fine) + small.a * .5 * smoothstep(.1, .4, v) * smoothstep(1., .5, v + .4 * vRim * vRim) * smoothstep(cut - .12, cut + .1, body) * (1. - vHow.z);
   // where the sheet folds over it is seen from its edge: by its smooth slope it thins out toward the fold, what lies past the fold is not drawn, and by the slope of the triangle itself nothing is left on it

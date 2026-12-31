@@ -11,7 +11,7 @@ import type { Board, RideEvent } from '../ride/board.ts';
 import type { Sea } from '../sea/sea.ts';
 import { Astride } from './astride.ts';
 import { BOARDS, deck, halfWidth } from './boards.ts';
-import { boil } from '../sea/boil.ts';
+import { bears, boil, CALM, UNDER } from '../sea/boil.ts';
 import { B, BRAIDS, REST, TALL } from './bones.ts';
 import { Mind, type PoseName } from './mind.ts';
 import { bones, KNEE, solve, stance, W, type Stance } from './solve.ts';
@@ -48,7 +48,7 @@ export class Rider {
   /** Only for looking at one pose: holds it. */ hold: PoseName | null = null;
   private readonly tall = v(0, 1); private readonly felt = v(0, 9.81); private readonly was = v(); private readonly wasPlace = v(NaN); private roll = 0; private pitch = 0; private dive = 0; private readonly sprung = v(); private readonly wasChest = v(); private readonly chestV = v(); private fresh = true;
   private readonly braid = Array.from({ length: BRAIDS + 1 }, () => v()); private readonly braidWas = Array.from({ length: BRAIDS + 1 }, () => v()); private readonly hat = v(); private readonly hatTurn = quat(); private readonly along = v(); private glance = 0; private glanceAt = 0; private nextGlance = 6;
-  private gusts = 0; /** Metres the foam stands up under her. */ private lump = 0; private readonly gc = v(); private readonly gr = v(); private readonly N = v(); private readonly F = v(); private readonly R = v(); private readonly a = v(); private readonly b = v(); private readonly c = v(); private readonly qa = quat(); private readonly qb = quat();
+  private gusts = 0; /** Metres the foam stands up under her, and how high it is drawn round her. */ private lump = 0; private level = 0; private readonly gc = v(); private readonly gr = v(); private readonly N = v(); private readonly F = v(); private readonly R = v(); private readonly a = v(); private readonly b = v(); private readonly c = v(); private readonly qa = quat(); private readonly qb = quat();
   /** Forgets how it was moving. */
   jump(): void { this.fresh = true; }
 
@@ -80,7 +80,7 @@ export class Rider {
   }
   /** Reads the water around her. */
   private net(m: Now): void {
-    const { water: w, place: p } = this, o = m.board.o, n = o.n, much = smooth(0, 0.5, o.st.amp) * Math.min(1, o.st.amp); let i = 0; for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { const x = o.x + (c - 2) * STEP.x, z = o.z + (r - 2) * STEP.z, white = m.sea.point(x, z, this.c) * much, up = white > 0.01 ? white * boil(x, z, m.sea.t) : 0; if (i === (GRID * GRID - 1) / 2 * 3) { this.lump = up; const e = m.board.nose, l = BOARDS[m.board.kind].long * 0.36; if (white > 0.01) this.lump = Math.max(up, 0.65 * white * Math.max(boil(x + e.x * l, z + e.z * l, m.sea.t), boil(x - e.x * l, z - e.z * l, m.sea.t))) + FLOAT.foam * m.board.foam; /* she rides over the lumps, not through them */ } w[i++] = this.c.x - p.x + n.x * up; w[i++] = this.c.y - p.y + n.y * up; w[i++] = this.c.z - p.z + n.z * up; }
+    const { water: w, place: p } = this, o = m.board.o, n = o.n, much = smooth(0, 0.5, o.st.amp) * Math.min(1, o.st.amp), high = bears(o.x, o.z, m.board.nose.x, m.board.nose.z, m.sea.t); this.level = this.fresh ? high - UNDER : damp(this.level, high - UNDER, 10, m.dt); let i = 0; for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { const x = o.x + (c - 2) * STEP.x, z = o.z + (r - 2) * STEP.z, white = m.sea.point(x, z, this.c) * much, up = white > 0.01 ? white * lerp(boil(x, z, m.sea.t), this.level, smooth(CALM[1], CALM[0], Math.hypot(this.c.x - p.x, this.c.z - p.z))) : 0; if (i === (GRID * GRID - 1) / 2 * 3) this.lump = white > 0.01 ? white * high + FLOAT.foam * m.board.foam : 0; w[i++] = this.c.x - p.x + n.x * up; w[i++] = this.c.y - p.y + n.y * up; w[i++] = this.c.z - p.z + n.z * up; }
   }
   /** How high she is over the water, metres. */
   private height(): number { return -this.water[(GRID * GRID - 1) / 2 * 3 + 1]!; }

@@ -1,6 +1,9 @@
 // A minute of everything she can do, measured at every picture.
 import { describe, expect, it } from 'vitest';
+import data from '../../../data/surfer.json' with { type: 'json' };
+import { clamp } from '../../../src/core/math.ts';
 import type { Board, Hands, RideEvent } from '../../../src/ride/board.ts';
+import { B } from '../../../src/surfer/bones.ts';
 import { Rider } from '../../../src/surfer/rider.ts';
 import { onWave, pumper, trial, turner, type Trial } from '../../helpers/ride.ts';
 import { finite, limbs, now, soles, whole } from './helper.ts';
@@ -17,6 +20,8 @@ function shoot(f: Film, t: Trial, sec: number, think: (b: Board, h: Hands, t: nu
     if (b.mode !== 'under') for (const s of soles(r, b.kind)) { f.feet[0] = Math.min(f.feet[0], s); f.feet[1] = Math.max(f.feet[1], s); }
   } return r;
 }
+/** Metres between her front knee and the middle of her trunk, belly to neck. */
+const beside = (r: Rider): number => { const p = r.bones.p, a = p[B.belly]!, b = p[B.neck]!, k = p[B.shin[0]]!, u = [b.x - a.x, b.y - a.y, b.z - a.z] as const, q = [k.x - a.x, k.y - a.y, k.z - a.z] as const, on = clamp((q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2), 0, 1); return Math.hypot(q[0] - u[0] * on, q[1] - u[1] * on, q[2] - u[2] * on); };
 const check = (f: Film): void => { expect(f.fine).toBe(true); expect(f.feet[0]).toBeGreaterThan(-FEET); expect(f.feet[1]).toBeLessThan(FEET); expect(f.knees).toBeGreaterThan(-0.005); expect(f.elbows).toBeGreaterThan(-0.02); expect(f.stretch).toBeLessThan(0.002); };
 
 describe('a ride of a minute', () => {
@@ -38,5 +43,9 @@ describe('a ride of a minute', () => {
   });
   it('is as steady with ten pictures a second', () => {
     const f = film(), t = trial(); onWave(t, 14); shoot(f, t, 12, turner(1), 10); (t.board as unknown as { fall(): void }).fall(); shoot(f, t, 4, (_b, h) => { h.lean = 0; }, 10); check(f);
+  });
+  it('low, her chest comes down beside her front knee and not onto it: no leg stands out of the back of her shirt', () => {
+    let near = 9; for (const way of [1, -1]) { const t = trial([{ secs: 40, speed: 9, hollow: 0.95 }], way), r = new Rider(); t.board.kind = 'fish'; onWave(t, 5, -4, 10); t.board.falls = false; for (let i = 0; i < 420; i++) { t.run(1 / STEPS, (_b, h) => { h.low = true; h.lean = Math.sin(i / 45) * way * 0.3; }, STEPS); r.update(now(t.board, t.sea, { t: t.t })); if (r.mind.much.low > 0.9) near = Math.min(near, beside(r)); } }
+    expect(near).toBeGreaterThan(data.body.ribs - 0.03);
   });
 });

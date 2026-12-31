@@ -1,8 +1,9 @@
 // The water: the sheet bent like the wave, and what light does on it, in it and
 // through it. See design/art/art-bible.md section 5.
 
-import { DataTexture, FloatType, Group, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Vector4, type Material, type Texture, type WebGLRenderer } from 'three';
-import { clamp, lerp, mod, smooth } from '../core/math.ts';
+import { DataTexture, FloatType, Group, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Vector2, Vector4, type Material, type Texture, type WebGLRenderer } from 'three';
+import { clamp, damp, lerp, mod, smooth } from '../core/math.ts';
+import { bears, CALM, HASTE, LUMPS, SUNK, TALL, UNDER } from '../sea/boil.ts';
 import { FAMILIES, S_BACK, S_FRONT, TABLE, TABLE_H, TABLE_W, COLS, ROWS } from '../sea/profile.ts';
 import { bakeOptics, OPT_COLS, OPT_H, OPT_ROWS, OPT_W } from '../sea/optics.ts';
 import { CHOP, CREST_REST, GAP, LONG, TROUGH, type Sea } from '../sea/sea.ts';
@@ -43,19 +44,23 @@ vec4 lift(Line l, float s, float u) {
   return vec4(l.x + dz * l.back.x, dy + chop(vec2(l.x, zr)), zr + dz * l.back.y, white);
 }`;
 
-/** 0..1: the thrown sheet has come down to the water in front of the wave. The spray has the same in plain numbers: src/gfx/spray/wave.ts. */
-export const LANDED = /* glsl */ `float landed(float phase, float hollow) { return smoothstep(2.5, 3.7, phase) * smoothstep(4.3, 4.02, phase) * smoothstep(.35, .6, hollow); }`;
+/** 0..1: the thrown sheet has come down to the water in front of the wave, and stays there until the white water behind it stands as far forward as its edge: let go sooner, the tube has a dark hole for an end. The spray has the same in plain numbers: src/gfx/spray/wave.ts. */
+export const LANDED = /* glsl */ `float landed(float phase, float hollow) { return smoothstep(2.5, 3.7, phase) * smoothstep(4.68, 4.46, phase) * smoothstep(.35, .6, hollow); }`;
 
-const VERTEX = WAVE + LANDED + /* glsl */ `
-uniform int uCols; uniform vec4 uRider, uFoamAt; float lean = 1.; // uRider: where she is, and how far up on the crest: there it does not lean, or she would stand in the water
+const num = (v: number): string => v.toFixed(4);
+/** The lumps of broken water: metres over the smooth sea, and how they climb for a metre of rest along x and z. Written from the list of src/sea/boil.ts, on which she stands. */
+export const LUMPY = /* glsl */ `vec3 lumps(vec2 q) { float t = uT * ${num(HASTE)}; vec3 o = vec3(-${num(SUNK)}, 0., 0.), n; ${LUMPS.map(([k, share, x, z]) => `n = noised(q * ${num(k)} + t * vec2(${num(x)}, ${num(z)})); o += n * vec3(1., ${num(k)}, ${num(k)}) * ${num(share)};`).join(' ')} return o * ${num(TALL)}; }`;
+
+const VERTEX = WAVE + LANDED + LUMPY + /* glsl */ `
+uniform int uCols; uniform vec4 uRider, uFoamAt; uniform vec2 uBears; float lean = 1.; // uRider: where she is, and how far up on the crest: there it does not lean, or she would stand in the water
 /** Where the edge of the lip rests: 7.1 metres behind the crest of a wave of size 1. The way back through inSmall(). */
 float edge(Line l) { float w = smoothstep(1., 1.6, l.amp), m = 7.1 * max(l.amp, .35), b = 1. + w * (l.b - 1.), a = w * l.a; return abs(a) < 1e-6 ? m / b : (-b + sqrt(max(1e-6, b * b + 4. * a * m))) / (2. * a); }
 /** What the picture adds to the sums of the sea: a standing crest leans out into a thin lip, and a thrown sheet falls until it meets the water. r: metres of rest for a wave of amplitude 1. */
 vec4 drawn(Line l, float s, float u) {
   vec4 p = lift(l, s, u); float on = smoothstep(.15, .5, l.amp), r = inSmall(l, s), big = max(1., l.amp), fall = landed(l.phase, l.hollow) * on, out1 = lean * (1. - uRider.z * smoothstep(4.5 * big, 1.8 * big, abs(l.x - uRider.x)) * smoothstep(40., 30., abs(l.c - uRider.y))) * l.amp * on * smoothstep(.40, .95, l.phase) * smoothstep(2.7, 1.1, l.phase) * smoothstep(.2, 4.2, r) * smoothstep(8., 4.2, r);
-  p.xz -= l.back * out1 * .8; p.y += out1 * (lean - .8); p.y = mix(p.y, l.base * 2.5 - .75 * l.amp, fall * smoothstep(3.2, 7., r) * smoothstep(11., 7.2, r));
+  p.xz -= l.back * out1 * .8; p.y += out1 * (lean - .8); p.y = mix(p.y, l.base * 2.5 - .75 * l.amp, fall * smoothstep(3.2, 7., r) * smoothstep(mix(11., 8.7, smoothstep(4.05, 4.4, l.phase)) /* where the tube closes the top of the wave rests nearer to the edge, and stays up */, 7.2, r));
   // where it lands the water is thrown up: a mound of lumps, and on it a thin ragged wall, both its sides drawn together so that the gaps torn into it show the sea behind
-  float off = r + 9.85, land = smoothstep(.25, .8, fall), heap = land * smoothstep(2.4, .5, abs(off)); if (heap > .01) { float q = (l.x + uOrigin.x) / mix(1., 2.4, smoothstep(1.2, 2.6, l.amp)), lump = noise(vec2(q * .62, uT * .9)) * .55 + noise(vec2(q * 1.25 + 7., -uT * 1.9)) * .45; p.xz -= l.back * off * l.amp * smoothstep(2.3, 1.2, abs(off)) * land * 1.06; p.y += l.amp * (heap * (.15 + .80 * lump) + land * max(0., 1. - abs(off) / 1.2) * (.35 + 3. * lump * lump)); }
+  float off = r + 9.85, land = smoothstep(.25, .8, fall), heap = land * smoothstep(2.4, .5, abs(off)); if (heap > .01) { float q = (l.x + uOrigin.x) / mix(1., 2.4, smoothstep(1.2, 2.6, l.amp)), lump = noise(vec2(q * .62, uT * .9)) * .55 + noise(vec2(q * 1.25 + 7., -uT * 1.9)) * .45; p.xz -= l.back * off * l.amp * smoothstep(2.3, 1.2, abs(off)) * land * 1.06; p.y += l.amp * smoothstep(1.2, 5., length(p.xz - uEye.xz)) /* it does not jump up into the eye */ * (heap * (.15 + .80 * lump) + land * max(0., 1. - abs(off) / 1.2) * (.35 + 3. * lump * lump)); }
   return p;
 }
 out vec3 vP, vN, vS; out vec2 vRest; out vec4 vW; out vec4 vL; out vec4 vBack; // vBack: the way behind the wave, metres to the thrown edge and metres of rest behind the crest, both for a wave of size 1
@@ -64,8 +69,8 @@ void main() {
   float lx = l.x + uOrigin.x, tall = max(1., l.amp); lean = mix(.7, 1.1, noise(vec2(lx * .16, 7.))) + smoothstep(26., 9., abs(l.x - uRider.x)) * (.07 * noise(vec2(lx * .60 / tall, uT * .5)) + .11 * noise(vec2(lx * 1.9 / tall, uT * .9)) - .09) / sqrt(tall); // the edge is never a ruled line; close by only, where the columns are fine enough for it
   vec4 p = drawn(l, s, aU.y); vec3 es = drawn(l, s + ${EPS}, aU.z).xyz - drawn(l, s - ${EPS}, aU.x).xyz, ex = drawn(m1, s, aU.y).xyz - drawn(m0, s, aU.y).xyz;
   vec3 n = normalize(cross(es, ex)); float zr = l.c + s * (l.b + l.a * s); vRest = vec2(l.x, zr);
-  // broken water is lumpy and boils; src/sea/boil.ts has the same in plain numbers
-  float foot = landed(l.phase, l.hollow) * smoothstep(2.3, .5, abs(inSmall(l, s) + 9.9)) * smoothstep(.15, .5, l.amp), w = max(p.w * smoothstep(.0, .5, l.amp), foot * .55); if (w > .01) { vec2 q = vRest + uOrigin; float t = uT * 1.7; float b = noise(q * .9 + vec2(0., t * .5)) * .6 + noise(q * 2.3 - vec2(t * .7, 0.)) * .32 + noise(q * 5.1 + t) * .16; p.xyz += n * w * (b - .42) * 1.15 * min(l.amp, 1.); }
+  // broken water is lumpy and boils. Round her board the lumps lie down to the height it rides at: it goes over the foam in one piece
+  float foot = landed(l.phase, l.hollow) * smoothstep(2.3, .5, abs(inSmall(l, s) + 9.9)) * smoothstep(.15, .5, l.amp), w = max(p.w * smoothstep(.0, .5, l.amp), foot * .55); if (w > .01) p.xyz += n * w * mix(lumps(vRest + uOrigin).x, uBears.x, uBears.y * smoothstep(${CALM[1]}, ${CALM[0]}, length(p.xz - uRider.xy))) * min(l.amp, 1.);
   vP = p.xyz; vN = n; vS = normalize(es); vW = vec4(onWave(l, s), l.phase, l.hollow, l.amp); vL = vec4(l.d, l.side, s, l.base); vBack = vec4(l.back, 99., inSmall(l, s));
   // metres to the thrown edge, across it: where the sheet comes down the edge runs up and down, and the way along the wave is the short one
   if (l.phase > 1.9 && l.phase < 4.6 && s > 0.) { float e = edge(l), up = (drawn(m1, e, .5).y - drawn(m0, e, .5).y) / max(m1.x - m0.x, .01); vec2 off = abs(p.yz - drawn(l, e, .5).yz); vBack.z = length(vec2(off.x / sqrt(1. + up * up), max(0., off.y - .5 * off.x))) / max(1., l.amp); }
@@ -76,7 +81,8 @@ void main() {
 
 const FLAT_VERTEX = /* glsl */ `out vec3 vP; out vec2 vRest; void main() { vP = vec3(position.x + uEye.x, 0., position.y + uEye.z); vRest = vP.xz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 
-const FRAGMENT = SKY_READ + LANDED + /* glsl */ `
+/** The paint of the water. Exported so that a test can follow its sums. */
+export const FRAGMENT = SKY_READ + LANDED + LUMPY + /* glsl */ `
 uniform sampler2D uTableN, uOptics, uRipple, uFlutes, uLace, uFoam; uniform sampler2D uGround; uniform vec4 uFoamAt; uniform vec4 uHole; uniform vec4 uRider;
 in vec3 vP; in vec2 vRest;
 #ifndef FLAT
@@ -108,18 +114,19 @@ void main() {
   float self = whiteAt(W.x, W.y, W.z) * smoothstep(.05, .45, amp), steep = 1. - abs(N.y), sheet = smoothstep(1.6, .6, o.z) * smoothstep(1.8, 2.5, phase) * smoothstep(.2, .6, W.z), h = max(clamp((vP.y + .6 * amp + .5 * vL.w) / (6. * max(amp, .36)), 0., 1.), sheet);
 #endif
   float splash = 0., jets = 0., tear = 9., cover1 = 1., hem = 0., strand1 = 0.; // hem: the foam that hangs from the edge of the thrown sheet, in strands; the splash along the line where the sheet lands, and the water that shoots up in it
-  // the tube: r metres of rest from the crest for a wave of amplitude 1, 7.1 at the edge of the lip; fall: the sheet has come down; cave: how far inside
-  float huge = smoothstep(1.2, 2.6, amp), tip = abs(r - 7.1), fall = landed(phase, W.z) * wave0(amp), cave = smoothstep(2.3, 3.9, phase) * smoothstep(4.6, 4.2, phase) * smoothstep(.35, .7, W.z) * wave0(amp);
+  // the tube: r metres of rest from the crest for a wave of amplitude 1, 7.1 at the edge of the lip; fall: the sheet has come down; cave: how far inside; drape: the thrown sheet ends where it goes over into the top of the wave, and what is white on it ends there too
+  float huge = smoothstep(1.2, 2.6, amp), tip = abs(r - 7.1), fall = landed(phase, W.z) * wave0(amp), cave = smoothstep(2.3, 3.9, phase) * smoothstep(4.6, 4.2, phase) * smoothstep(.35, .7, W.z) * wave0(amp) * smoothstep(20., 14., r), drape = smoothstep(14., 11.5, r);
 #ifndef FLAT
   // the thrown edge tears into fingers, and foam climbs from it into the sheet; where the sheet lands, white water jumps up
   float torn = smoothstep(1.85, 2.3, phase) * smoothstep(4.7, 4.1, phase) * wave0(amp) * smoothstep(.3, .7, W.z), drop = tip;
   if (torn > .0) {
-  if (dist < 6. && uRider.w > .01) { float gap = dist - torn * uRider.w * smoothstep(-3., 1., r) * (2.6 + 2.4 * noise(rest * 1.3) + .8 * noise(rest * 4.1)); if (gap < 0.) discard; self = max(self, .9 * smoothstep(.5, .1, gap) * noise(rest * 3.)); } // the lens goes through a sheet: it tears open round the eye, and closes once she is inside
+  // the lens goes through a sheet: it tears open round the eye in a ragged hole with foam at its edge, and closes once she is inside; a hand's breadth from the eye it is never whole, or its flat pieces show. Only the thrown sheet, not the top of the wave behind it: there is nothing under that
+  float much = torn * max(uRider.w, .12) * smoothstep(-3., 1., r) * smoothstep(12.5, 10., r); if (dist < 9. && much > .01) { vec2 q = vec2(rest.x, vP.y - .7 * vP.z + 2.5 * uT); float bits = noise(q * vec2(5.1, 2.3)) * .5 + noise(q * vec2(17., 7.)) * .3 + noise(q * vec2(53., 23.)) * .2 - .5, gap = dist - much * (2.4 + 3. * noise(q * .8) + 3. * smoothstep(.5, .15, abs(dot(N, V))) /* wider where one looks along it: there it is a blade across the picture */) + 1.6 * sqrt(much) * bits; cover1 = smoothstep(.0, .12, gap); if (cover1 < .02) discard; self = max(self, smoothstep(.0, .3, much) * smoothstep(.9, .1, gap)); }
   vec2 fp = vec2(rest.x * 1.05 + r * .8, r * .5 + 3.); tip = min(tip * mix(1., 1.6, fall), max(vBack.z * mix(.6, .3, fall), tip * .12));
-  float finger = (mix(noise(fp), noise(fp * .3), huge) * .75 + mix(noise(fp * 3.6 + uT * .4), noise(fp * 1.1 + uT * .2), huge) * .35) * .46 * smoothstep(2., 2.9, phase) * smoothstep(.8, .3, fall); if (tip < torn * finger) discard;
-  splash = torn * smoothstep(.12, .3, fall) * smoothstep(2.1, .7, abs(r + 9.85)); if (splash > .01) { vec2 jp = vec2(rest.x, vP.y) / max(1., amp); jp.x += .55 * noise(jp * vec2(1.9, 2.6) - vec2(0., uT * 2.2)) + .25 * jp.y; jets = noise(vec2(jp.x * 3.3, jp.y * 2.3 - uT * 2.6)) * .42 + noise(vec2(jp.x * 7.1 + 4., jp.y * 4.6 - uT * 4.2)) * .34 + noise(jp * vec2(23., 14.) - vec2(0., uT * 14.)) * .24; tear = max(.08 + .5 * jets, 1.36 * jets - .14) - smoothstep(.25, .55, fall) + abs(r + 9.85) / 1.2; cover1 = smoothstep(-.10, .12, tear + .09 * (hash(gl_FragCoord.xy) - .5)); if (cover1 < .02) discard; if (dot(vN, V) < 0.) self = 1.; }
+  float finger = (mix(noise(fp), noise(fp * .3), huge) * .75 + mix(noise(fp * 3.6 + uT * .4), noise(fp * 1.1 + uT * .2), huge) * .35) * .46 * smoothstep(2., 2.9, phase) * smoothstep(4.4, 4.1, phase) /* in the white water it has no edge any more */ * smoothstep(.8, .3, fall); if (tip < torn * finger) discard;
+  splash = torn * smoothstep(.12, .3, fall) * smoothstep(2.1, .7, abs(r + 9.85)); if (splash > .01) { vec2 jp = vec2(rest.x, vP.y) / max(1., amp); jp.x += .55 * noise(jp * vec2(1.9, 2.6) - vec2(0., uT * 2.2)) + .25 * jp.y; jets = noise(vec2(jp.x * 3.3, jp.y * 2.3 - uT * 2.6)) * .42 + noise(vec2(jp.x * 7.1 + 4., jp.y * 4.6 - uT * 4.2)) * .34 + noise(jp * vec2(23., 14.) - vec2(0., uT * 14.)) * .24; tear = max(.08 + .5 * jets, 1.36 * jets - .14) - smoothstep(.5, .85, fall) /* not before its two sides stand together: there is nothing between them */ + abs(r + 9.85) / 1.2 + 1.5 * smoothstep(5., 2., length(vP.xz - uEye.xz)) /* where it lies flat before the eye it has no holes */; cover1 = min(cover1, smoothstep(-.10, .12, tear + mix(.09, .34, smoothstep(12., 3., dist)) * (noise(jp * vec2(61., 37.) - vec2(0., uT * 30.)) - .5))); if (cover1 < .02) discard; if (dot(vN, V) < 0.) self = 1.; }
   strand1 = noise(vec2(rest.x * 5.2 + r * .7, r * .8)); float comb = noise(vec2(rest.x * 3.1 + rest.y * .6, 9.)), jump = .3 + .5 * noise(vec2(rest.x * .9, uT * 1.3)) + .9 * comb * noise(vec2(rest.x * 1.3 + 7., uT * 1.7)); // how high the splash stands against the sheet, metres
-  self = max(self * (1. - torn * smoothstep(3., 1., drop)), torn * smoothstep(finger + .08 + 1.5 * noise(fp * vec2(2.1, 1.) + 9.) * strand1 * strand1, finger, tip)); hem = torn * smoothstep(4., 5.2, r) * (1. - fall * .5); strand1 = mix(-.2, strand1, smoothstep(.0, .09, tip - finger)); self = max(self, max(smoothstep(.12, .3, fall) * max(smoothstep(1.5, 1.2, abs(r + 9.85)) * smoothstep(.24, .45, fall), (.60 + .4 * noise(rest * 1.7 - uT * .6)) * smoothstep(1.8, .8, abs(r + 9.85) + 1.3 * (noise(rest * 1.3 + uT * .5) - .5))), smoothstep(.3, .7, fall) * smoothstep(3., 4., r) * smoothstep(jump, jump * .2, (vP.y + .5 * amp) / max(1., amp)))) * mix(1., smoothstep(.5, 2.4, dist), torn);
+  self = max(self * (1. - torn * smoothstep(3., 1., drop)), torn * smoothstep(finger + .08 + 1.5 * noise(fp * vec2(2.1, 1.) + 9.) * strand1 * strand1, finger, tip)); hem = torn * smoothstep(4., 5.2, r) * drape * (1. - fall * .5); strand1 = mix(-.2, strand1, smoothstep(.0, .09, tip - finger)); self = max(self, max(smoothstep(.12, .3, fall) * max(smoothstep(1.5, 1.2, abs(r + 9.85)) * smoothstep(.24, .45, fall), (.60 + .4 * noise(rest * 1.7 - uT * .6)) * smoothstep(1.8, .8, abs(r + 9.85) + 1.3 * (noise(rest * 1.3 + uT * .5) - .5))), smoothstep(.3, .7, fall) * smoothstep(3., 4., r) * drape * smoothstep(jump, jump * .2, (vP.y + .5 * amp) / max(1., amp)))) * mix(1., smoothstep(.5, 2.4, dist), torn);
   }
 #endif
   float L = uKey.a, wave = smoothstep(.15, .6, amp), far = smoothstep(14., 150., dist), nearer = 1. - smoothstep(8., 50., dist);
@@ -137,8 +144,9 @@ void main() {
 
   // --- the body: light that comes back out of the water. Dark and deep below, bright where the wave is thin and the sun stands behind it
   float to = max(dot(-V, uKeyDir), 0.), phaseLight = (.34 + .34 * to * to + .50 * pow(to, 8.)) * mix(1., .62, uNight);
-  float thin = rising * smoothstep(.02, .86, h) * mix(1., .62, smoothstep(18., 110., abs(d))); thin += rising * (.13 * (fl.g - .5) + .10 * (r0.b - .5)) * (.35 + thin) * mix(1., .4, far); thin *= 1. - .6 * cave; thin = max(thin, sheet * (1. - cave));
-  thin = max(thin, (1. - rising) * (.10 + .10 * (1. - gust) + .20 * max(vP.y, 0.) + .10 * (r0.b - .5)));
+  float flung = smoothstep(1.7, 2.2, phase) * smoothstep(.3, .6, W.z), top1 = wave * smoothstep(-13., -8., s) * (1. - smoothstep(mix(4., 6.8, flung), mix(12., 8., flung), s)); // the glow of the crest goes over into the back within 8 m, that of a thrown lip ends with the lip
+  float thin = top1 * smoothstep(.02, .86, h) * mix(1., .62, smoothstep(18., 110., abs(d))); thin += top1 * (.13 * (fl.g - .5) + .10 * (r0.b - .5)) * (.35 + thin) * mix(1., .4, far); thin *= 1. - .6 * cave; thin = max(thin, sheet * (1. - cave));
+  thin += (1. - top1) * (.10 + .10 * (1. - gust) + .20 * max(vP.y, 0.) + .10 * (r0.b - .5)); // open water, and the back of a wave. Added, not the larger of the two: that sinks to half where the one goes over into the other, a dark road along the crest
   vec3 c = through(thin, phaseLight) * mix(.62, 1., lit) * mix(vec3(1.), vec3(.6, 1.12, 1.28), .8 * cave);
   { vec3 K = normalize(vec3(normalize(uKeyDir.xz + 1e-4) * .9, .45).xzy); float tilt = (fl.b - .5) * .55 * top + ((fl2.r - .5) * .22 + (fl3.r - .5) * .22 * crisp * (1. - cave)) * nearer + (w1.x + w2.x) * .45; c *= 1. + rising * (1. - .7 * far) * herd * (1. + .8 * cave) * clamp(tilt * dot(T, K) * -1.3 - (w1.y + w2.y) * .5 * (1. - .6 * crisp), -.28, .4) * mix(1., .6, smoothstep(.5, .95, h)); } // seen from the front the wall mirrors nothing: there the ribs show in the light that comes through
   float dusk = (1. - uNight) * smoothstep(.45, .2, uSunDir.y), trough = dusk * (1. - rising) * (1. - .7 * far) * smoothstep(.66, .32, r0.b); c = mix(c, uFace * .62, .42 * trough); // between the ribbons of warm light the sea stays blue green
@@ -196,8 +204,14 @@ void main() {
   float feather = wave * smoothstep(1.05, 1.9, phase) * smoothstep(3.6, 2.4, phase) * smoothstep(.90, 1.0, h + .12 * (strands - .5) + .06 * (f2.b - .5)) * mix(1., smoothstep(1., .2, tip), smoothstep(1.7, 2.1, phase));
   if (lean > .01) feather = max(feather, lean * smoothstep(.35, .75, phase) * smoothstep(6.6, 5.2, r) * smoothstep(.0, .30, smoothstep(1.6, mix(2.8, 3.3, huge), r + .5 * (strands - .5)) * mix(.55, 1.15, smoothstep(.30, .70, noise(vec2(rest.x * mix(.42, .2, huge), uT * .4 + 3.)))) - .98 + .50 * f2.g + .55 * f3.g)); mask = max(mask, feather * .85); // first a broken white line, whole only near the curl
   if (mask > .002) {
-    vec2 p = rest; float t = uT * .8; vec3 bump = vec3(noise(p * 1.9 + t) - .5, 0., noise(p * 1.9 + 40. - t) - .5) * 1.5 + vec3(noise(p * 6.1 - t) - .5, 0., noise(p * 6.1 + 71.) - .5) * .7 * nearer; vec3 fn = normalize(N + bump * mix(.35, 1., boil));
-    float lump = mix(.5 + (f2.b - .5) * .35 + (f3.g - .5) * .35, f1.b * .30 + f2.b * .50 + (f3.g - .5) * .25 + .10, boil), dl = sat(dot(fn, uKeyDir) * .5 + .5) * mix(.45, 1., max(shade, lee * .7)); float crown = mix(1., smoothstep(.0, .5, min(h, 1. - fall + (vP.y + .4) * .7) + lump * .5 - .1), boil);
+    vec2 p = rest; float t = uT * .8, heap = 0., pit = 0.; vec3 fn = N;
+    if (boil < .99) fn += (vec3(noise(p * 1.9 + t) - .5, 0., noise(p * 1.9 + 40. - t) - .5) * .52 + vec3(noise(p * 6.1 - t) - .5, 0., noise(p * 6.1 + 71.) - .5) * .24 * nearer) * (1. - boil);
+    if (boil > .01) { // broken water: the light falls on the same lumps the sheet is bent into, and on finer ones it cannot carry: round tops, narrow creases
+      vec3 big = lumps(p), mid = noised(p * 3.1 + vec2(t, -t * .6)), fine = noised(p * 9.7 - t); vec2 k = 2. * vec2(mid.x, fine.x) - 1., a = sqrt(k * k + .02), way = big.yz * 1.2; heap = big.x + .28 * (a.x - .4) + .10 * nearer * (a.y - .4);
+      // in its hollows it opens: there the water looks through
+      way += (k.x / a.x * mid.yz * 3.1 * .18 + k.y / a.y * fine.yz * 9.7 * .032 * nearer); fn -= (T * way.x + S * way.y) * boil; pit = boil * smoothstep(4.4, 5.6, phase) * smoothstep(-.02, -.42, heap - .45 * (f2.g - .5) - .3 * (f3.g - .5)); mask *= 1. - .7 * pit * nearer;
+    } fn = normalize(fn);
+    float lump = mix(.5 + (f2.b - .5) * .35 + (f3.g - .5) * .35, .42 + .55 * heap + .16 * (f3.g - .5) + .12 * (f2.b - .5), boil), dl = sat(dot(fn, uKeyDir) * .5 + .5) * mix(.45, 1., max(shade, lee * .7)); float crown = mix(1., smoothstep(.0, .5, min(h, 1. - fall + (vP.y + .4) * .7) + lump * .5 - .1), boil);
     vec3 fc = mix(mix(uFoamShade, uFoamTint, .20), uFoamTint, smoothstep(.18, .88, dl * .50 + (lump - .5) * 1.1 + mix(.22, .11, boil) + .06 * fresh + 1.5 * relief) * crown); fc = mix(fc, uFoamTint * 1.04, .3 * to * boil + (.2 + .5 * to) * feather + glass * smoothstep(.25, .75, lump)); fc *= mix(mix(vec3(1.), vec3(.70, .76, .88), smoothstep(.0, .5, -relief)), vec3(.40, .48, .58) * (1. + 1.5 * relief), uNight);
     fc = mix((mix(uFoamShade, uFoamTint, .35) * .8 + uFace * .3) * mix(vec3(1.), vec3(.40, .48, .58), uNight), fc, smoothstep(.15, .75, max(mask, splash))); // thin, it lets the water through and is cool: warm white over teal is sand
     if (hem > .01) fc = mix(fc, mix(mix(uFoamShade, uFoamTint, .25), mix(uFoamTint, uKey.rgb, .25 * to) * 1.10, smoothstep(-.25, .50, strand1 + .4 * (f3.g - .5))) * mix(vec3(1.), vec3(.40, .48, .58), uNight), hem * .9); // bright, blue only at its lowest edge
@@ -205,7 +219,7 @@ void main() {
     c = mix(c, fc, mask * mix(.90, 1., boil));
   }
   // the haze over the place where the sheet lands takes the edges off both
-  if (fall > .01) { vec2 q = vec2(rest.x * .7, vP.y * .9 - uT * .8); float up = vP.y / max(amp, .35) + 1.8 * (noise(q) * .65 + noise(q * 2.7 + 5.) * .35), haze = max(smoothstep(3., 5., r) * smoothstep(2.7, .1, up), smoothstep(2.4, .5, abs(r + 9.85)) * smoothstep(2.3, -.5, up) * .45); c = mix(c, mix(mix(uFoamShade, uFoamTint, .72), uKey.rgb, .4 * to * (1. - uNight)) * mix(vec3(1.), vec3(.40, .48, .58), uNight), fall * haze * smoothstep(1., 4., dist) * .85); }
+  if (fall > .01) { vec2 q = vec2(rest.x * .7, vP.y * .9 - uT * .8); float up = vP.y / max(amp, .35) + 1.8 * (noise(q) * .65 + noise(q * 2.7 + 5.) * .35), haze = max(smoothstep(3., 5., r) * drape * smoothstep(2.7, .1, up), smoothstep(2.4, .5, abs(r + 9.85)) * smoothstep(2.3, -.5, up) * .45); c = mix(c, mix(mix(uFoamShade, uFoamTint, .72), uKey.rgb, .4 * to * (1. - uNight)) * mix(vec3(1.), vec3(.40, .48, .58), uNight), fall * haze * smoothstep(1., 4., dist) * .85); }
   // --- at night the water answers whoever stirs it: a rim and sparks where it was stirred just now
   fm.b *= mix(1., fm.b, smoothstep(.05, .30, fm.a)); float stir = smoothstep(.30, 1., fm.b) * uGlow; c += vec3(.012, .30, .62) * (stir * .10 + fm.b * uGlow * (.13 + .20 * f2.g) * (1. - mask)) + vec3(.20, .62, .80) * stir * smoothstep(.70, 1.05, f3.g) * .26 + vec3(.004, .07, .22) * fm.b * uGlow * mix(.42, .25, mask); c += vec3(.02, .30, .62) * uGlow * .35 * smoothstep(1.7, 2.2, phase) * smoothstep(3.4, 2.4, phase) * smoothstep(.72, .95, h) * wave * f2.g;
   outColor = vec4(airy(c, toEye, 900.), cover1);
@@ -223,13 +237,15 @@ export class Water {
     for (const q of rips) q.path.slice(1).forEach(([bx, bz], k) => { const [ax, az] = q.path[k]!, l = Math.hypot(bx - ax, bz - az), cell = SIZE / G; for (let t = 0; t <= l; t += cell / 2) { const x = ax + ((bx - ax) * t) / l, z = az + ((bz - az) * t) / l, end = (k === 0 ? Math.min(1, t / 30) : 1) * (k === q.path.length - 2 ? Math.min(1, (l - t) / 40) : 1); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const gx = Math.floor(x / cell) + i, gz = Math.floor(z / cell) + j, d = Math.hypot((gx + 0.5) * cell - x, (gz + 0.5) * cell - z), o = (mod(gz, G) * G + mod(gx, G)) * 4 + 1; floor[o] = Math.max(floor[o]!, 255 * end * clamp((q.wide / 2 + 5 - d) / 9, 0, 1)); } } });
     const map = new DataTexture(floor, G, G, RGBAFormat); map.minFilter = map.magFilter = LinearFilter; map.wrapS = map.wrapT = RepeatWrapping; map.needsUpdate = true;
     this.near = new Sheet(detail.near); this.far = new Sheet(detail.far);
-    this.u = { uTable: { value: table }, uTableN: { value: white }, uOptics: { value: opt }, uGround: { value: map }, uRipple: { value: ripples(r, s) }, uFlutes: { value: flutes(r, s) }, uLace: { value: lace(r, s) }, uFoam: { value: null as Texture | null }, uFoamAt: { value: new Vector4(0, 0, 1, 0) }, uHole: { value: new Vector4(0, 0, REACH, 1) }, uRider: { value: new Vector4() }, uChop: { value: CHOP.map(() => new Vector4()) } };
+    this.u = { uTable: { value: table }, uTableN: { value: white }, uOptics: { value: opt }, uGround: { value: map }, uRipple: { value: ripples(r, s) }, uFlutes: { value: flutes(r, s) }, uLace: { value: lace(r, s) }, uFoam: { value: null as Texture | null }, uFoamAt: { value: new Vector4(0, 0, 1, 0) }, uHole: { value: new Vector4(0, 0, REACH, 1) }, uRider: { value: new Vector4() }, uBears: { value: new Vector2() }, uChop: { value: CHOP.map(() => new Vector4()) } };
     this.nearU = { ...this.u, uState: { value: this.near.texture }, uCols: { value: detail.near.cols } }; this.farU = { ...this.u, uState: { value: this.far.texture }, uCols: { value: detail.far.cols } };
     const add = (sheet: Sheet, u: Uniforms): void => { const m = new Mesh(sheet.geometry, s.material(VERTEX, FRAGMENT, u, { side: 2, alphaToCoverage: true })); m.frustumCulled = false; this.group.add(m); };
     add(this.near, this.nearU); add(this.far, this.farU);
     this.horizon = new Mesh(new PlaneGeometry(26000, 26000, 40, 40), s.material(FLAT_VERTEX, '#define FLAT\n' + FRAGMENT, this.u, { side: 2 })); this.horizon.frustumCulled = false; this.horizon.renderOrder = 5; this.group.add(this.horizon);
   }
   private high = 0; private t = 0; /** 1 while the sheet before the lens may tear open, 0 once she has been in the tube for a moment. */ private torn = 1;
+  /** Broken water bears her board: how high at the place (x, z) of the water at rest, the nose pointing along (nx, nz), and how much of that counts, 0 when she is not on it. As calm as her own height over it (surfer/rider.ts). */
+  bear(sea: Sea, x: number, z: number, nx: number, nz: number, much: number): void { const u = this.u.uBears!.value as Vector2, to = bears(x, z, nx, nz, sea.t) - UNDER, dt = clamp(sea.t - this.t, 0, 1); u.set(u.y > 0.01 ? damp(u.x, to, 10, dt) : to, damp(u.y, much, 8, dt)); }
   /** Bends the sheet for this moment, finest around (x, z). `ox, oz` is the origin of the picture; `up` how far behind the crest she rides, for a wave of size 1; `cover` how deep she is in a tube. */
   update(sea: Sea, x: number, z: number, ox: number, oz: number, up = -9, cover = 0): void {
     this.high = lerp(smooth(0.2, 1.2, up), this.high, Math.exp(-8 * clamp(sea.t - this.t, 0, 1))); this.torn = clamp(this.torn + clamp(sea.t - this.t, 0, 1) * (cover > 0.9 ? -1.4 : 3), 0, 1); this.t = sea.t; (this.u.uRider!.value as Vector4).set(x - ox, z - oz, this.high, smooth(0, 1, this.torn));

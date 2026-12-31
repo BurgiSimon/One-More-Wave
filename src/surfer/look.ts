@@ -88,7 +88,7 @@ void main() {
 export const BOARD_VERTEX = /* glsl */ `
 in vec2 aLook; out vec3 vN, vP, vRest; out vec2 vLook; out float vFlat, vFlatness; uniform vec3 uAt; void main() { vec4 at = modelMatrix * vec4(position, 1.); vFlatness = normal.y; vN = mat3(modelMatrix) * normal; vP = at.xyz - uAt; vRest = position; vLook = aLook; gl_Position = projectionMatrix * viewMatrix * at; vFlat = distance(at.xyz, uEye); }`;
 export const BOARD_FRAGMENT = /* glsl */ `
-in vec3 vN, vP, vRest; in vec2 vLook; in float vFlat, vFlatness; uniform vec3 uAt, uDeck, uRail, uUnderside, uMark; uniform vec2 uHalf; uniform int uKind; uniform float uBody; ${LIGHT} ${LUMP}
+in vec3 vN, vP, vRest; in vec2 vLook; in float vFlat, vFlatness; uniform vec3 uAt, uDeck, uRail, uUnderside, uMark; uniform vec2 uHalf; uniform int uKind; uniform float uBody, uWash; ${LIGHT} ${LUMP}
 float band(float d, float w) { float p = fwidth(d) + 1e-5; return smoothstep(w + p * .6, w - p * .6, abs(d)); }
 void main() {
   vec3 v = normalize(uEye - uAt - vP), n = normalize(vN), r = vRest, c; bool top = vLook.x > 0.; float x = r.x / uHalf.x;
@@ -103,7 +103,12 @@ void main() {
   float hit = 1.; if (top && uBody > .5) { float s = 0.; for (int i = 0; i < ${LUMPS}; i++) s = max(s, stopped(vP, uKeyDir, uLumpA[i].xyz, uLumpB[i].xyz, uLumpA[i].w, 1.)); hit = 1. - .92 * max(s, underHat(vP, uKeyDir, .03)); }
   float close = 0.; if (top && uBody > .5) for (int i = 0; i < 4; i += 2) { vec3 a = uLumpB[i + 1].xyz - vP; close = max(close, exp(-dot(a, a) * 55.)); }
   vec3 o = c * lightOn(n, 1. - .55 * close, hit); float f = pow(1. - sat(dot(n, v)), 4.); o = mix(o, mix(uMid, uNear, .4), f * .3); vec3 h = reflect(-v, n); o += uKey.rgb * uKey.a * .16 * smoothstep(.955, .975, dot(h, uKeyDir)) * hit;
-  o = byMoon(o); o = mix(o, rimLight() * mix(c, vec3(1.), mix(.5, .85, uNight)), rimOf(n, v, .04, vFlat) * smoothstep(.86, .5, abs(vFlatness))); outColor = vec4(throughWater(o + c * fireLight(vP + uAt, n), vFlat), 1.);
+  o = byMoon(o); o = mix(o, rimLight() * mix(c, vec3(1.), mix(.5, .85, uNight)), rimOf(n, v, .04, vFlat) * smoothstep(.86, .5, abs(vFlatness))); o += c * fireLight(vP + uAt, n);
+  if (uWash > .01) { // in white water foam runs over it from the rails and the nose, back to the tail and off: soft tongues, most of the board stays to be seen
+    float t = noise(vec2(r.x * 2.1 + uT * 1.9, r.z * 3.4 + 7.)) * .52 + noise(vec2(r.x * 6.3 + uT * 3.6, r.z * 10.)) * .30 + noise(vec2(r.x * 21. + uT * 7., r.z * 30.)) * .18 + .20 * smoothstep(.13, .0, vLook.y) + .10 * smoothstep(.6, 1., x);
+    o = mix(o, mix(uFoamShade, uFoamTint, sat(.30 + .45 * sat(dot(n, uKeyDir)) + 1.4 * (t - .55))) * mix(1., .56, uNight), uWash * smoothstep(.58, .90, t));
+  }
+  outColor = vec4(throughWater(o, vFlat), 1.);
 }`;
 
 /** The net of water points, drawn as one smooth sheet. */
