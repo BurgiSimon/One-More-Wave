@@ -6,7 +6,7 @@
 import data from '../../data/places.json' with { type: 'json' };
 import { clamp, clamp01, lerp, smooth, TAU } from '../core/math.ts';
 import { hash2, noise1 } from '../core/rng.ts';
-import { heightOf, type Hill, type Island } from '../world/terrain.ts';
+import { heightOf, sandOf, type Hill, type Island } from '../world/terrain.ts';
 import { KIND, type Shape } from './shape.ts';
 
 const L = data.land;
@@ -53,7 +53,7 @@ export function land(i: Island, s: Shape): Land {
         const out = k === 0 ? lerp(L.under, L.shelf, flat) : k === 1 ? lerp(2, L.shelf * 0.6, flat) : 0, f = k < 2 ? 0 : fs[k - 2]!, d = R * (1 - f) + out; let x = r.ox + r.dx * d, z = r.oz + r.dz * d; const w = beachAt(i, x, z); let y = k === 2 ? 0 : high(x, z); if (k === 0) y = L.deep;
         const rocky = 1 - w.w, chip = amp * rocky * (0.55 + 0.45 * noise1(j * 0.37, seed + 5)) * hash2(j, k, seed + 1) * smooth(0, 0.02, f) * smooth(0.3, 0.09, f); x -= r.dx * chip; z -= r.dz * chip;
         if (f > 0) y = carve(i, h, x, z, y, f, Math.atan2(r.dz, r.dx), (r.ox - tx) * ux + (r.oz - tz) * uz, seed, rocky);
-        const sand = clamp01(Math.max(w.w, i.look === 'cay' ? smooth(3.9, 3.1, y) : 0)); s.corner(x, y, z, 0, 1, 0, [0, 0, 0, KIND.ground], [0, sand, f, place]);
+        const sand = sandOf(i, w.w, y); s.corner(x, y, z, 0, 1, 0, [0, 0, 0, KIND.ground], [0, sand, f, place]);
       }
     }
     s.corner(tx, high(tx, tz), tz, 0, 1, 0, [0, 0, 0, KIND.ground], [0, 0, 1, slot]); if (half) for (let j = 0; j < N; j++) { const q = (from + j * M + M - 1) * 3; s.pos[q + 1] = high(s.pos[q]!, s.pos[q + 2]!); }
@@ -62,7 +62,7 @@ export function land(i: Island, s: Shape): Land {
     const ks = [0, 2, 4, 6]; for (let k = 8; k < M - 1; k += 2) ks.push(k); ks.push(M - 1); for (let j = 0; j < N; j += 2) for (let q = 0; q < ks.length - 1; q++) { const a = at(j, ks[q]!), b = at(j + 2, ks[q]!), c = at(j + 2, ks[q + 1]!), d = at(j, ks[q + 1]!); coarse.push(a, d, c, a, c, b); }
     // how hollow a place is: lower than what lies around it
     const y = (j: number, k: number): number => s.pos[at(j + N, k) * 3 + 1]!; for (let j = 0; j < N; j++) for (let k = 5; k < M - 1; k++) { const mean = (y(j - 2, k) + y(j + 2, k) + y(j, k - 1) + y(j, k + 1) + y(j - 1, k) + y(j + 1, k)) / 6; s.more[at(j, k) * 4] = clamp01(0.42 + ((mean - y(j, k)) / h.high) * 16); }
-    const along = (many: number, to: Shore[]): void => { for (let q = 0; q <= many; q++) { const f = (q / many) * N, j = Math.floor(f), t = f - j, row = (k: number): { x: number; z: number } => rows[(k + N) % N]!, p = row(j), o = row(j + 1), a = row(j + Math.round(t) - 1), b = row(j + Math.round(t) + 1), tx2 = b.x - a.x, tz2 = b.z - a.z, l = Math.hypot(tx2, tz2) || 1, x = lerp(p.x, o.x, t), z = lerp(p.z, o.z, t); to.push({ x, z, nx: tz2 / l, nz: -tx2 / l, sand: beachAt(i, x, z).w > 0.5 || i.look === 'cay' ? 1 : 0, long: q < many ? around / many : 0 }); } };
+    const along = (many: number, to: Shore[]): void => { for (let q = 0; q <= many; q++) { const f = (q / many) * N, j = Math.floor(f), t = f - j, row = (k: number): { x: number; z: number } => rows[(k + N) % N]!, p = row(j), o = row(j + 1), a = row(j + Math.round(t) - 1), b = row(j + Math.round(t) + 1), tx2 = b.x - a.x, tz2 = b.z - a.z, l = Math.hypot(tx2, tz2) || 1, x = lerp(p.x, o.x, t), z = lerp(p.z, o.z, t); to.push({ x, z, nx: tz2 / l, nz: -tx2 / l, sand: sandOf(i, beachAt(i, x, z).w, 0) > 0.5 ? 1 : 0, long: q < many ? around / many : 0 }); } };
     along(spots, shore); along(steps1, edge); rounds.push({ from: slot, long: steps1 });
   }
   const fine = s.index.length - face0; s.smooth(0, face0); s.unwrap(s.index, rounds); s.unwrap(coarse, rounds); return { fine, coarse, shore, edge, step: L.edge };

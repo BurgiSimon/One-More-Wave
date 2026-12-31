@@ -85,7 +85,7 @@ Nothing stands between 15.3 and 21.7 m: a giant is never mistaken for a big one.
 |Palm Cay|1830, 948|74|13|6|low sand, palms, jetty, boats|1830, 873|
 |Long Head|439, 1067|148 x 124|44|7|long headland, steep to the sea|507, 1063|
 
-Every fire island: a point on one flank, a rip on the other, 50 m of sand on the sheltered -z side. Palm Cay's jetty: 44 m long, 2.2 wide, deck 1.1 up, a post every 4 m, `#8A5A34`, two boats at its end; the board meets it as `[1792, 868, 1.5, 0, 22]` in `rocks`.
+Every fire island: a point on one flank, a rip on the other, 50 m of sand on the sheltered -z side. Palm Cay's jetty: 44 m long, 2.2 wide, deck 1.1 up, a post every 4 m, `#8A5A34`, two boats at its end; the board meets it as `[1792, 868, 1.5, 0, 22]` in `rocks`, and as wood: like the sand of the cay, which is low and pale all round, it turns her along itself and fells nobody (`riding.md`, rule 11).
 
 **5. Rips.** Paths run out to sea, 24 m wide, 6 m soft edges, fading over the last 20 m; past 2496 they cross the seam.
 

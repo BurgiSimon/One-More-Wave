@@ -14,6 +14,8 @@
   "foamPush": 4, "foamSpeed": 8,
   "roof": { "over": -0.35, "hold": 0.6, "most": 1, "lean": 0.2, "slide": 20, "nose": 0.8, "turn": 3 },
   "back": { "big": 1.5, "from": 8, "to": 60, "gain": 3, "after": 2, "pull": 6 },
+  "soft": { "reach": 11, "least": 3, "brake": 5, "turn": 2.5 },
+  "float": { "wide": 0.5, "ahead": 5, "fast": 8 },
   "duck": { "out": 0.3, "keep": 0.9, "speed": 7.5 },
   "coverAt": -4.5, "blastAt": -10.5, "blast": 3, "closeAt": -14.5, "spitAt": 0.9, "lipAt": -1.2,
   "launchNear": 34, "launchClimb": 6, "launchMax": 7.2, "launchBase": 3.2, "launchGain": 0.45,

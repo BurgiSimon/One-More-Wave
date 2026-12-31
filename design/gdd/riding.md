@@ -55,7 +55,7 @@ Hands off it is already lovely; done well, it sings.
 | 1.6, 2.2 | the hat comes up; she rises under it |
 | 3.0 | on the board, `V` 6.5, nose as before but clear of rock; input since 2.6 counts |
 
-**11. Rock, sand, rips.** From 4 m off rock pushes out, up to 12 m/s²; a fall puts her 10 m off. Sand: `beach-and-print.md`. A rip is water moving 3.5 m/s along its path (`sea-and-places.md`, rule 5), 24 m wide, 6 m soft edges; while her nose is within 60° of the path her floor speed is 9.5 instead of 5.5 (Formula 1, `ripFloor`).
+**11. Rock, sand, what floats, rips.** From 4 m off rock pushes out, up to 12 m/s²; a fall puts her 10 m off. *Sand never fells her* (`soft`; `sandOf` in `src/world/terrain.ts` says what is sand, to the painter and to the board): from 11 m off it takes the speed she runs at it with, 5 per second, and turns her along the shore, 2.5 rad/s at most, the way she leans; she stays 3 m off and glides on. Nose off the shore she is free. A jetty is wood and does the same. Only the beach with the fire ends the day: `beach-and-print.md`. *Buoys and boats* (`float`) push her aside from 5 m before them, 8 m/s at most, so that she slips past at 0.5 m from their side with her speed: no fall, no halt. The buoy tips and rings, the boat rocks. Sitting, she makes room. A rip is water moving 3.5 m/s along its path (`sea-and-places.md`, rule 5), 24 m wide, 6 m soft edges; while her nose is within 60° of the path her floor speed is 9.5 instead of 5.5 (Formula 1, `ripFloor`).
 
 **12. Devices** (keys and thresholds: `../ux/interaction-patterns.md`). Low sinks at 9/s, rises at 14/s.
 
@@ -128,6 +128,8 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 | `duck.speed`, `duck.keep` | 7.5 m/s, 0.9 | 6 to 9, 0.8 to 0.95 | how fast she comes out under white water, and what it costs |
 | `roof.hold`, `roof.most` | 0.6 s, 1 s | 0.4 to 0.9, 0.8 to 1.4 | how long she may steer up the leaning wall; how long anybody hangs there |
 | `roof.slide` | 20 m/s² | 14 to 26 | how fast she slides back into the tube when she lets go |
+| `soft.reach`, `soft.turn` | 11 m, 2.5 rad/s | 8 to 16, 2 to 3 | from where sand turns her; under 8 m a full speed runs onto it first |
+| `float.ahead`, `float.fast` | 5 m, 8 m/s | 3 to 7, 6 to 10 | how early and how briskly a buoy pushes her aside |
 | `back.after`, `back.pull` | 2 s, 6 m/s | 1.5 to 4, 4 to 7 | when the back of a giant lets her go, and how fast |
 | `open.shy` | 26 m | 20 to 35 | where hands off turns along the shore |
 | `hold.tube` | -4.7 m | -5.2 to -4 | her line in the tube: higher is steeper and less calm |

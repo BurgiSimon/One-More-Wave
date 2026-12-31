@@ -55,6 +55,9 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Steering up into the falling lip she hung there head down. Now she slides back into the tube, or slips off softly if you insist.
 - White water held whoever headed out to sea, for minutes. Get low and she goes under it; standing she rides over it.
 - Behind a giant that has passed she is let go after a moment.
+- Sand never throws her off: Palm Cay turns her along its shore, all the way round. Rock is still rock.
+- She no longer rides through buoys and boats. They push her aside; the bell rings, the boat rocks.
+- White water lifts her while she sits, instead of closing over her.
 
 ## 2.0.0: 30 December 2026
 
