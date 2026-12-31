@@ -65,7 +65,7 @@ The upper row speaks first.
 | fly | "Stand up just as you reach the lip, and you will fly." | first 12 s of a ride, from the fourth on | the ride | 0.5 s in the air |
 | spin | "Next time you fly, lean to turn. Stay low to hold the board." | 1 s after that landing, still on the face | the ride | half a turn, or a 0.3 s grab |
 | home | "The sun is down. Done for today? A fire waits to your left." (right, ahead of you, behind you: the nearest) | free, one ride, sun below -1°, light not held | free | shown, or first beach |
-| near | "One is standing up to your left." (right, ahead of you, behind you) | free, 40 s without a ride, a wave breaks within 400 m in the next 20 s | free | never; once in 90 s |
+| near | "Turn round. The next one comes from behind you." ("Turn left. The next one comes from there.", right; "Straight ahead. The next one comes toward you.") | free, 5 s without a ride (12 s from the twelfth ride on), she meets one from in front within 12 s (after 30 s without a ride: 30 s), she is not on her way there within 60°, no wave draws her | free | never; every 18 s, from the fourth time in one search on once a minute |
 | menu | "Need a moment?" + hand | free, two rides, 4 s without a wave | free | shown, or menu opened |
 
 *Free*: she is on the board, no wave carries her, no lip covers her.
@@ -84,10 +84,12 @@ Changed keys show their new names. When two hints want to speak, the upper row d
 - **A hint ends with its moment.** When what it speaks of has been over for 1 s it goes, but never before it could be read: 0.8 s + 0.25 s a word. What it points at (**sand**, **pale**, **rip**) must have been in the picture for 0.5 s before it begins.
 - **tube** and **sand** are of use only in their moment. They wait neither for the quiet nor for the name of a place, and replace another hint once that one has stood 5 s; the replaced hint does not count as shown. So nobody passes a fire in silence who has not been on a beach yet.
 - **home** says it once more, as the sun goes down: the way to the nearest fire.
-- **glide** is the first thing said on open water. **sun** and **pale** wait for it, **near** for 40 s.
+- **glide** is the first thing said on open water. **sun** and **pale** wait for it. **near** follows it, before **sun**: which way to face is what somebody new needs first (a stranger looks after the wave that has gone).
 - For 4 s after a wave lets go no hint begins but **fall**, and no place says its name; the next wave ends the silence.
 - **lean** explains the hands, **glide** the open water, **sun** the game, **home** the end: 4 s of quiet are enough for their first time, the others wait 20 s.
-- Nothing speaks in the first 1.5 s of play. Until **lean** has spoken once, replaced or not, **low**, **rip**, **fly**, **spin** and **menu** are silent, and **near** waits 10 s instead of 40 once **glide** has spoken.
+- Nothing speaks in the first 1.5 s of play. Until **lean** has spoken once, replaced or not, **low**, **rip**, **fly**, **spin** and **menu** are silent.
+- **near** always names the place in *front* of the next ordinary wave, never the back of one that has passed, and never a giant.
+- Whoever sits is left in peace, but for one word, once, 12 s after she has sat down: **near**.
 - The mark is seen for as long as **menu** speaks of it.
 - No place says its name in the first 2 s.
 

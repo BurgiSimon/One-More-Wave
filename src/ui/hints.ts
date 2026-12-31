@@ -54,7 +54,7 @@ export function throwsSoon(m: Moment, sec: number): boolean {
 /** What the hints need to know of this moment. The questions with () are asked only when a hint wants the answer. */
 export interface Seen {
   dt: number;
-  /** She rests on her board: nobody talks to her. */ sitting: boolean;
+  /** She rests on her board: but for one word nobody talks to her. */ sitting: boolean; /** For how long already, seconds. */ sat: number;
   /** Her hands are on the board and time passes. */ playing: boolean; /** Seconds since they first were. */ since: number;
   /** A ride that counts: is one going on, its seconds, how many there were, seconds since the last (or the start). */ riding: boolean; ride: number; rides: number; without: number;
   /** Seconds since a wave last let go of her, however short the ride; -1 for never. */ sinceWave: number; /** On the face of a breaking wave; and there not too near its curl and not too far. */ face: boolean; standing: boolean;
@@ -65,16 +65,16 @@ export interface Seen {
   /** Most she has turned in the air, radians, and seconds she held the board there. */ spun: number; held: number;
   /** The sun stays while she rides; it is night; it has gone down; fires show smoke; light enough to see the bottom of the sea. */ still: boolean; night: boolean; dark: boolean; smoke: boolean; clear: boolean; menu: boolean; sand: boolean;
   throwing(): boolean; /** In the picture: pale water, the lane of a rip, a beach that looks at her, the sun or by night the moon. */ reef(): boolean; rip(): boolean; beach(): boolean; disc(): boolean;
-  /** Just off a beach. */ shore(): boolean; /** Where the nearest fire is, and the next wave. */ fire(): Where; next(): Where | null;
+  /** Just off a beach. */ shore(): boolean; /** Where the nearest fire is. */ fire(): Where; /** Where to turn for the next wave; null when none comes soon, or when she glides toward it already. */ next(): Where | null;
 }
 
 /** Watches the game and keeps in mind what the hints ask about. */
 export class Witness implements Seen {
-  dt = 0; sitting = false; playing = false; since = -1; riding = false; ride = 0; rides = 0; without = 0; sinceWave = -1; face = false; standing = false; mode: Seen['mode'] = 'ride'; covered = false; /** The tube she is in, the flight, the push out of the turn were the ghost's: they teach nobody. */ private given = true; private lent = true; inTube = 0; inAir = 0; sinceFall = -1; sinceFlight = -1; climbed = 0; dropped = 0; low = false; crouched = false; surged = false; open = 0; slow = 0; fast = 0; carried = 0; spun = 0; held = 0; still = false; night = false; dark = false; smoke = false; clear = false; menu = false; sand = false;
+  dt = 0; sitting = false; sat = 0; playing = false; since = -1; riding = false; ride = 0; rides = 0; without = 0; sinceWave = -1; face = false; standing = false; mode: Seen['mode'] = 'ride'; covered = false; /** The tube she is in, the flight, the push out of the turn were the ghost's: they teach nobody. */ private given = true; private lent = true; inTube = 0; inAir = 0; sinceFall = -1; sinceFlight = -1; climbed = 0; dropped = 0; low = false; crouched = false; surged = false; open = 0; slow = 0; fast = 0; carried = 0; spun = 0; held = 0; still = false; night = false; dark = false; smoke = false; clear = false; menu = false; sand = false;
   private m!: Moment; private bottom = 0; private top = 0; private heavy = 0; /** Seconds she has been low at the bottom of this face, and pushes on open water since the last wave. */ private dug = 0; private pushes = 0; private flew = 0; private readonly pull = { x: 0, z: 0 }; private readonly asked = { throwing: -9, reef: -9, rip: -9, beach: -9, disc: -9, shore: -9, fire: -9, next: -9 }; private readonly said = { throwing: false, reef: false, rip: false, beach: false, disc: false, shore: false, fire: 'ahead' as Where, next: null as Where | null };
   look(m: Moment): this {
     this.m = m; const { board: b, clock: c, flow } = m, dt = m.dt, st = b.o.st; this.dt = dt; this.playing = flow.stage === 'play' && flow.over === 'none'; this.menu = flow.over === 'menu'; this.sand = flow.stage === 'beach'; this.surged = false; if (flow.stage !== 'play') this.given = this.lent = true; if (!this.playing) return this;
-    this.since = this.since < 0 ? 0 : this.since + dt; this.mode = b.mode; this.sitting = b.sitting > 0; this.covered = b.cover > 0.4; this.given = this.given && this.covered; this.lent = this.lent && (b.mode === 'air' || this.since < W.lentFor); this.still = m.settings.now.hold; this.night = m.light.night > 0.5; this.dark = m.light.sunUp < W.homeSun && (c.hour > 12 || c.hour < 4); this.smoke = m.light.sunUp > W.sandDay; this.clear = m.light.sunUp > W.clearSun; this.crouched = b.low > 0.5;
+    this.since = this.since < 0 ? 0 : this.since + dt; this.mode = b.mode; this.sitting = b.sitting > 0; this.sat = this.sitting ? this.sat + dt : 0; this.asks -= dt; this.covered = b.cover > 0.4; this.given = this.given && this.covered; this.lent = this.lent && (b.mode === 'air' || this.since < W.lentFor); this.still = m.settings.now.hold; this.night = m.light.night > 0.5; this.dark = m.light.sunUp < W.homeSun && (c.hour > 12 || c.hour < 4); this.smoke = m.light.sunUp > W.sandDay; this.clear = m.light.sunUp > W.clearSun; this.crouched = b.low > 0.5;
     if (this.riding && !c.carried && this.ride >= W.rideCounts) { this.rides++; this.without = 0; } this.sinceWave = this.riding && !c.carried ? 0 : this.sinceWave < 0 ? -1 : this.sinceWave + dt; this.riding = c.carried; if (c.carried) this.ride = c.ride; else { this.ride = 0; this.without += dt; }
     this.inTube = this.covered && !this.given ? this.inTube + dt : 0; if (this.sinceFall >= 0) this.sinceFall += dt; if (this.sinceFlight >= 0) this.sinceFlight += dt;
     if (b.mode === 'air' && !this.lent) { this.inAir = b.airTime; this.flew = Math.max(this.flew, b.airTime); this.spun = Math.max(this.spun, Math.abs(b.spun)); this.held = b.grab > 0.5 ? this.held + dt : 0; } else { this.inAir = 0; if (this.flew >= W.flyStay && this.sinceFlight < 0) this.sinceFlight = 0; this.flew = 0; }
@@ -94,7 +94,10 @@ export class Witness implements Seen {
   disc(): boolean { return this.ask('disc', () => discSeen(this.m)); }
   shore(): boolean { return this.ask('shore', () => this.m.world.beach(this.m.board.p.x, this.m.board.p.z, W.sandHere) !== null); }
   fire(): Where { return this.ask('fire', () => { const { board: { p }, world: { layout }, lens } = this.m; let best = layout.beaches[0]!, near = Infinity; for (const b of layout.beaches) { const d = Math.hypot(shortest(b.x - p.x), shortest(b.z - p.z)); if (d < near) { near = d; best = b; } } return whereIs(lens, best.x, best.z); }); }
-  next(): Where | null { return this.ask('next', () => { const { board: { p }, world, lens } = this.m, w = world.meet(p.x, p.z, 8.5, W.nearIn); return w && Math.hypot(w.x - p.x, w.z - p.z) < W.nearFar ? whereIs(lens, w.x, w.z) : null; }); }
+  next(): Where | null { return this.ask('next', () => this.off(this.without < W.nearLost ? W.nearIn : W.nearFar) > (this.sitting ? -1 : W.nearOff) ? whereIs(this.m.lens, this.place.x, this.place.z) : null); }
+  /** Degrees between her nose and the next wave she can meet within `most` seconds; -1 when there is none, or when she is getting onto one. */
+  private off(most: number): number { const { board: { p, nose, drawn, onFace }, world } = this.m, w = this.place; if (this.asks <= 0) { this.asks = W.nearLook; this.comes = world.next(p.x, p.z, 0, w, most); } return drawn > 0.3 || onFace > 0.5 || !this.comes ? -1 : Math.abs(wrapAngle(Math.atan2(w.z - p.z, w.x - p.x) - Math.atan2(nose.z, nose.x))) / RAD; }
+  private readonly place = { x: 0, z: 0 }; /** Whether one comes to that place, and seconds until that is asked again: the answer costs a walk through the reefs. */ private comes = false; private asks = 0;
 }
 
 // --- who speaks ------------------------------------------------------------------------------------------------------------
@@ -121,13 +124,13 @@ const TABLE: readonly (readonly [HintId, Row])[] = [
   ['fall', { when: (s) => s.sinceFall >= W.fallAfter && s.sinceFall < W.fallUntil, done: () => false, once: true, now: true, early: true }],
   ['sand', { when: (s) => free(s) && s.rides >= W.sandRides && s.beach(), holds: (s) => free(s) && s.beach(), done: (s) => s.sand, points: true, soon: true, early: true }],
   ['glide', { when: (s, past) => free(s) && (past.spoke('glide') ? s.slow >= W.glideAfter : s.open >= W.glideOpen) && !s.shore(), holds: (s) => free(s) && !s.shore(), done: (s) => s.fast >= W.glideStay, quiet: T.hush, early: true }],
+  ['near', { when: (s) => free(s) && s.without >= (s.rides < W.nearKnown ? W.nearAfter : W.nearLater) && s.next() !== null, holds: free, done: () => false, ever: true, soon: true, early: true }],
   ['sun', { when: (s, past) => free(s) && s.rides >= 1 && s.without >= W.sunAfter && past.spoke('glide') && !s.still, holds: (s, see) => free(s) && (!see || s.disc()), done: () => false, once: true, quiet: T.hush, early: true }],
   ['pale', { when: (s, past) => free(s) && s.clear && s.without >= W.paleAfter && past.spoke('glide') && s.reef(), holds: (s) => free(s) && s.reef(), done: (s) => s.rides >= 2, points: true, early: true }],
   ['rip', { when: (s, past) => free(s) && s.clear && s.rides >= 1 && (past.learned('sun') || s.still) && s.rip(), holds: (s) => free(s) && s.rip(), done: (s) => s.carried >= W.ripCarried, points: true }],
   ['fly', { when: (s) => s.riding && s.rides >= W.flyRide - 1 && s.ride < W.flyFirst, holds: (s) => s.riding, done: (s) => s.inAir >= W.flyStay }],
   ['spin', { when: (s) => s.face && s.riding && s.sinceFlight >= W.spinAfter, holds: (s) => s.riding, done: (s) => s.spun >= Math.PI || s.held >= W.spinGrab }],
   ['home', { when: (s) => free(s) && s.rides >= W.sandRides && s.dark && !s.still, holds: free, done: (s) => s.sand, once: true, quiet: T.hush, early: true }],
-  ['near', { when: (s, past) => free(s) && s.without >= (past.spoke('lean') || !past.spoke('glide') ? W.nearAfter : W.nearFirst) && s.next() !== null, holds: free, done: () => false, ever: true, early: true }],
   ['menu', { when: (s) => free(s) && s.rides >= 2 && s.without >= W.menuAfter, holds: free, done: (s) => s.menu, once: true }],
 ];
 /** What is being said: the sentence, and whose hand line stands under it. */
@@ -150,7 +153,7 @@ export const glance = (words: string): number => T.glance + T.glanceWord * words
 
 /** Lets one hint speak at a time. Feed it every moment. */
 export class Hints {
-  voice: Voice | null = null; private kept: Kept; private left = 0; private long = 0; private learned = false; /** Seconds since the last one went. */ private rest = Infinity; private t = 0; private readonly last = new Map<HintId, number>();
+  voice: Voice | null = null; private kept: Kept; private left = 0; private long = 0; private learned = false; /** Seconds since the last one went. */ private rest = Infinity; private t = 0; private readonly last = new Map<HintId, number>(); /** She has heard it since she sat down. */ private told = false; /** How often it has told her since the last ride. */ private calls = 0;
   /** Seconds the moment of what is being said has been over; whether it said "See ...?"; its reading time at least. */ private over = 0; private see = false; private least = 0; /** Who wants to speak, and for how long already. */ private ready: HintId | null = null; private waited = 0;
   constructor() { this.kept = load(KEY, VERSION, soundHints) ?? { done: [], shown: {}, rides: 0 }; }
   /** Rides of all visits: the witness goes on counting from here. */ get rides(): number { return this.kept.rides; }
@@ -159,14 +162,14 @@ export class Hints {
     const { kept } = this, done = (id: HintId): boolean => kept.done.includes(id), past: Past = { learned: done, spoke: (id) => done(id) || kept.shown[id] !== undefined }; if (s.rides !== kept.rides) { kept.rides = s.rides; this.keep(); }
     for (const [id, row] of TABLE) if (!done(id) && row.done(s)) { kept.done.push(id); this.keep(); if (this.voice?.id === id && !this.learned) { this.learned = true; this.left = Math.min(this.left, Math.max(T.learned, T.least - this.long)); } }
     if (!s.playing) return this.voice; this.t += s.dt;
-    if (this.voice) { this.left -= s.dt; this.long += s.dt; const { holds } = ROW[this.voice.id]; this.over = !holds || holds(s, this.see) ? 0 : this.over + s.dt; if (this.over >= T.over) this.left = Math.min(this.left, this.least - this.long); if (this.left <= 0 || !on) this.end(); } else this.rest += s.dt; if (!on || s.sitting || s.since < W.leanAfter) return this.voice;
+    if (this.voice) { this.left -= s.dt; this.long += s.dt; const { holds } = ROW[this.voice.id]; this.over = !holds || holds(s, this.see) ? 0 : this.over + s.dt; if (this.over >= T.over) this.left = Math.min(this.left, this.least - this.long); if (this.left <= 0 || !on) this.end(); } else this.rest += s.dt; if (!s.sitting) this.told = false; if (s.riding) this.calls = 0; if (!on || (s.sitting && (this.told || s.sat < W.nearSat)) || s.since < W.leanAfter) return this.voice; // whoever sits hears one word, once: where the next wave comes from
     const hush = hushed(s), begun = past.spoke('lean'), was = this.ready; this.ready = null;
     for (const [id, row] of TABLE) {
-      if (done(id) || (this.voice && (this.voice.id === id || !(row.now || (row.soon && this.long >= T.stand)))) || !(begun || row.early) || this.t - (this.last.get(id) ?? -1e9) < (row.ever ? W.nearAgain : T.again)) continue;
+      if (done(id) || (s.sitting && id !== 'near') || (this.voice && (this.voice.id === id || !(row.now || (row.soon && this.long >= T.stand)))) || !(begun || row.early) || this.t - (this.last.get(id) ?? -1e9) < (row.ever ? (this.calls < W.nearOften ? W.nearAgain : W.nearRest) : T.again)) continue;
       if (!row.now && (hush || (!room && !row.soon) || s.mode !== 'ride' || s.covered || (!row.soon && this.rest < ((!past.spoke(id) && row.quiet) || T.quiet)))) continue; if (!row.when(s, past)) continue;
       this.ready = id; this.waited = was === id ? this.waited + s.dt : 0; if (row.points && this.waited < T.steady) break;
-      if (this.voice) this.end(row.soon); const h = data.hints[id] as Said, night = s.night || s.dark; this.see = h.see !== undefined && s.disc(); const words = ((this.see ? (s.night && h.seeNight) || h.see : (night && h.night) || (s.smoke && h.day)) || h.words).replace('{where}', () => data.nearWhere[id === 'home' ? s.fire() : s.next() ?? 'ahead']), all = words + ' ' + (h.hand ? hand(h.hand) : ''); this.voice = { id, words, hand: h.hand ?? null };
-      this.left = readingTime(all); this.least = glance(all); this.long = this.over = 0; this.learned = false; this.last.set(id, this.t); kept.shown[id] = (kept.shown[id] ?? 0) + 1; this.keep(); break;
+      if (this.voice) this.end(row.soon); const h = data.hints[id] as Said, night = s.night || s.dark; this.see = h.see !== undefined && s.disc(); const words = ((this.see ? (s.night && h.seeNight) || h.see : (night && h.night) || (s.smoke && h.day)) || h.words).replace('{where}', () => data.nearWhere[id === 'home' ? s.fire() : s.next() ?? 'ahead']).replace('{turn}', () => data.nearTurn[s.next() ?? 'ahead']), all = words + ' ' + (h.hand ? hand(h.hand) : ''); this.voice = { id, words, hand: h.hand ?? null };
+      this.left = readingTime(all); this.least = glance(all); this.long = this.over = 0; this.learned = false; this.last.set(id, this.t); this.told = s.sitting; if (row.ever) this.calls++; kept.shown[id] = (kept.shown[id] ?? 0) + 1; this.keep(); break;
     }
     return this.voice;
   }

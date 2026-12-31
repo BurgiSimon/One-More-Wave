@@ -7,7 +7,7 @@ import { glance, Hints, readingTime, soundHints, type HintId, type Seen, type Wh
 const T = data.hintTime, W = data.hintWhen, DT = 0.05;
 const store = (): { kept: Map<string, string> } => { const kept = new Map<string, string>(); keepIn({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }); return { kept }; };
 /** A calm moment on open water in which no hint has anything to say. */
-const calm = (o: Partial<Seen> = {}): Seen => ({ dt: DT, sitting: false, playing: true, since: 60, riding: false, ride: 0, rides: 0, without: 0, sinceWave: -1, face: o.standing === true, standing: false, mode: 'ride', covered: false, inTube: 0, inAir: 0, sinceFall: -1, sinceFlight: -1, climbed: 0, dropped: 0, low: false, crouched: false, surged: false, open: o.slow ?? 0, slow: 0, fast: 0, carried: 0, spun: 0, held: 0, still: false, night: false, dark: false, smoke: true, clear: true, menu: false, sand: false, throwing: () => false, reef: () => false, rip: () => false, beach: () => false, disc: () => false, shore: () => false, fire: () => 'ahead', next: () => null, ...o });
+const calm = (o: Partial<Seen> = {}): Seen => ({ dt: DT, sitting: false, sat: 0, playing: true, since: 60, riding: false, ride: 0, rides: 0, without: 0, sinceWave: -1, face: o.standing === true, standing: false, mode: 'ride', covered: false, inTube: 0, inAir: 0, sinceFall: -1, sinceFlight: -1, climbed: 0, dropped: 0, low: false, crouched: false, surged: false, open: o.slow ?? 0, slow: 0, fast: 0, carried: 0, spun: 0, held: 0, still: false, night: false, dark: false, smoke: true, clear: true, menu: false, sand: false, throwing: () => false, reef: () => false, rip: () => false, beach: () => false, disc: () => false, shore: () => false, fire: () => 'ahead', next: () => null, ...o });
 const hand = (): string => 'Left and right arrows, or A and D';
 /** Plays one kind of moment for a while and notes what was said, with its start and length. */
 function play(h: Hints, sec: number, o: Partial<Seen>, on = true, room = true): { id: HintId; from: number; long: number; words: string }[] {
@@ -33,7 +33,7 @@ describe('when each hint speaks and when it is learned', () => {
     ['fly', { riding: true, rides: 2, ride: 1 }, { riding: true, rides: 3, ride: 1 }, { inAir: 0.5 }],
     ['spin', { sinceFlight: 2 }, { sinceFlight: 1.1, riding: true, face: true }, { spun: Math.PI }],
     ['home', { rides: 1 }, { rides: 1, dark: true }, { sand: true }],
-    ['near', { without: 39, next: () => 'left' }, { without: 41, next: () => 'left' }, null],
+    ['near', { without: 4.9, next: () => 'left' }, { without: 5.1, next: () => 'left' }, null],
     ['menu', { rides: 1, without: 9 }, { rides: 2, without: 4 }, { menu: true, playing: false }],
   ];
   test('every hint has a row here', () => { expect(rows.map(([id]) => id)).toEqual(Object.keys(data.hints)); });
@@ -52,8 +52,12 @@ describe('when each hint speaks and when it is learned', () => {
 describe('manners', () => {
   test('one at a time, the upper row first, with quiet between', () => { const said = play(only('pale', 'rip', 'menu'), 45, { rides: 1, without: 20, reef: () => true, rip: () => true }); expect(said.slice(0, 2).map((s) => s.id)).toEqual(['pale', 'rip']); expect(said[1]!.from - said[0]!.from - said[0]!.long).toBeGreaterThanOrEqual(T.quiet - 2 * DT); });
   test('the same one comes back after 45 s, three times at most', () => { const said = play(only('glide'), 400, { slow: 20 }); expect(said.length).toBe(T.times); expect(said[1]!.from - said[0]!.from).toBeGreaterThanOrEqual(T.again - DT); expect(said[1]!.from - said[0]!.from).toBeLessThan(T.again + 1); });
-  test('near never retires, and speaks once in 90 s', () => { const said = play(only('near'), 900, { without: 60, next: () => 'behind' }); expect(said.length).toBeGreaterThanOrEqual(9); expect(said[1]!.from).toBeGreaterThanOrEqual(data.hintWhen.nearAgain - DT); expect(said[0]!.words).toBe('One is standing up behind you.'); });
-  test('near names all four sides', () => { const words = (['ahead', 'behind', 'left', 'right'] as Where[]).map((w) => play(only('near'), 1, { without: 60, next: () => w })[0]!.words); expect(words).toEqual(['One is standing up ahead of you.', 'One is standing up behind you.', 'One is standing up to your left.', 'One is standing up to your right.']); });
+  test('near never retires; it speaks three times in one search, then once a minute, and a ride begins a new one', () => {
+    const h = only('near'), o: Partial<Seen> = { without: 60, next: () => 'behind' as Where }, said = play(h, 400, o), gaps = said.slice(1).map((s, i) => s.from - said[i]!.from); expect(gaps.slice(0, 2).every((g) => Math.abs(g - W.nearAgain) < 1)).toBe(true); expect(gaps.slice(2).every((g) => Math.abs(g - W.nearRest) < 1)).toBe(true); expect(said.length).toBeGreaterThanOrEqual(8); expect(said[0]!.words).toBe('Turn round. The next one comes from behind you.');
+    play(h, 1, { riding: true, ride: 1 }); const again = play(h, 90, o); expect(again[1]!.from - again[0]!.from).toBeCloseTo(W.nearAgain, 0);
+  });
+  test('near says which way to face, to all four sides', () => { const words = (['ahead', 'behind', 'left', 'right'] as Where[]).map((w) => play(only('near'), 1, { without: 60, next: () => w })[0]!.words); expect(words.map((w) => w.split('.')[0])).toEqual(['Straight ahead', 'Turn round', 'Turn left', 'Turn right']); expect(words[0]).not.toMatch(/right|left/i); });
+  test('whoever has ridden a dozen waves is left to look for herself a little longer', () => { const o: Partial<Seen> = { rides: W.nearKnown, next: () => 'left' as Where }; expect(play(only('near'), 1, { ...o, without: W.nearLater - 0.1 })).toEqual([]); expect(play(only('near'), 1, { ...o, without: W.nearLater }).length).toBe(1); });
   test('none starts in a tube, in the air or under water, but for the fall', () => { for (const o of [{ covered: true }, { mode: 'air' }, { mode: 'under' }] as Partial<Seen>[]) expect(play(only('glide'), 3, { slow: 20, ...o })).toEqual([]); });
   test('the fall cuts in', () => { const h = only('glide', 'fall'); play(h, 2, { slow: 20 }); expect(play(h, 1, { sinceFall: 0.6, mode: 'under' })[0]!.id).toBe('fall'); });
   test('time on screen: 2 s and .45 s a word, 5 to 9 s; learned: 1.5 s more', () => {
@@ -84,7 +88,7 @@ describe('the first minutes', () => {
     const all: Partial<Record<HintId, Partial<Seen>>> = { low: { low: true }, tube: { throwing: () => true }, fall: { sinceFall: 1, mode: 'under' }, sun: { rides: 1, without: 9 }, pale: { without: 11, reef: () => true }, glide: { slow: 20 }, rip: { rides: 1, rip: () => true, still: true }, fly: { riding: true, rides: 3, ride: 1 }, spin: { sinceFlight: 2, riding: true, face: true }, sand: { rides: 3, beach: () => true }, home: { rides: 1, dark: true }, menu: { rides: 2, without: 5 }, near: { without: 11, next: () => 'left' } };
     const first = Object.entries(all).filter(([id, o]) => play(only('lean', id as HintId), 1, o).length > 0).map(([id]) => id); expect(first).toEqual(['tube', 'fall', 'sun', 'pale', 'glide', 'sand', 'home', 'near']); const h = only('lean', 'tube', 'glide'); play(h, 1, { standing: true }); play(h, 6, tube); expect(shown('lean')).toBe(0); expect(play(h, 60, { slow: 20 })[0]!.id).toBe('glide');
   });
-  test('a wave near by is told after 10 s to somebody who has not met one, later after 40 s', () => { const o = { next: () => 'left' as Where }; expect(play(only('lean', 'near'), 1, { ...o, without: W.nearFirst - 0.1 })).toEqual([]); expect(play(only('lean', 'near'), 1, { ...o, without: W.nearFirst })[0]!.id).toBe('near'); expect(play(only('near'), 1, { ...o, without: W.nearFirst })).toEqual([]); });
+  test('where the next wave comes from is told 5 s after the last one, also to somebody who has not met any', () => { const o = { next: () => 'left' as Where }; for (const h of [() => only('lean', 'near'), () => only('near')]) { expect(play(h(), 1, { ...o, without: W.nearAfter - 0.1 })).toEqual([]); expect(play(h(), 1, { ...o, without: W.nearAfter })[0]!.id).toBe('near'); } });
 });
 
 describe('kept between visits', () => {
@@ -110,7 +114,7 @@ describe('a hint speaks of what is there, and only as long as it is there', () =
 
 describe('the first open water, and the way to the beach', () => {
   const all: Partial<Seen> = { rides: 1, without: 90, slow: 20, reef: () => true, rip: () => true, next: () => 'left' };
-  test('the speed on flat water comes first, then the sun; the others wait for both', () => { const h = only('glide', 'sun', 'pale', 'near', 'menu', 'rip'); expect(play(h, 50, { ...all, rides: 1 }).map((s) => s.id).slice(0, 3)).toEqual(['glide', 'sun', 'pale']); store(); expect(play(only('glide', 'near', 'pale'), 5, { ...all, slow: 2, without: 20 })).toEqual([]); });
+  test('the speed on flat water comes first, then where the next wave is, then the sun; the others wait', () => { const h = only('glide', 'sun', 'pale', 'near', 'menu', 'rip'); expect(play(h, 50, { ...all, rides: 1 }).map((s) => s.id).slice(0, 3)).toEqual(['glide', 'near', 'sun']); store(); expect(play(only('glide', 'pale'), 5, { ...all, slow: 2, without: 20 })).toEqual([]); });
   test('the sand does not wait for quiet or for the name of a place, and takes the place of what could be read', () => {
     const fire: Partial<Seen> = { ...all, beach: () => true }, h = only('glide', 'sun', 'sand'); play(h, 1, all); expect(h.voice!.id).toBe('glide'); const [said] = play(h, 20, fire, true, false); expect(said!.id).toBe('sand'); expect(said!.from).toBeLessThan(T.stand); const g = only('fall', 'sand'); play(g, 1, { sinceFall: 1 }); while (g.voice) g.step(calm(), hand); expect(play(g, 2, fire, true, false)[0]!.from).toBeCloseTo(T.steady, 1);
   });
@@ -120,4 +124,7 @@ describe('the first open water, and the way to the beach', () => {
 });
 test('the words keep the house rules: one or two short sentences, at most 14 words, no mark of excitement', () => { for (const h of Object.values(data.hints)) for (const w of Object.values(h).filter((s) => s.includes(' '))) { expect(w.split(' ').length).toBeLessThanOrEqual(14); expect(w).not.toMatch(/!/); } });
 
-test('nobody talks to somebody who sits', () => { const h = only('near'), o: Partial<Seen> = { without: 300, next: () => 'ahead' as Where }; expect(play(h, 30, { ...o, sitting: true })).toEqual([]); expect(play(h, 5, o).map((v) => v.id)).toEqual(['near']); });
+test('somebody who sits hears one word, once, after a while: where the next wave comes from', () => {
+  const o: Partial<Seen> = { sitting: true, without: 300, rides: 3, slow: 20, reef: () => true, next: () => 'behind' as Where }, h = only('near', 'glide', 'pale', 'sun'); expect(play(h, 20, { ...o, sat: W.nearSat - 0.1 })).toEqual([]); const said = play(h, 300, { ...o, sat: W.nearSat }); expect(said.map((v) => v.id)).toEqual(['near']); expect(said[0]!.long).toBeLessThan(T.most + 0.2);
+  play(h, 1, {}); expect(play(h, 40, { ...o, sat: W.nearSat }).map((v) => v.id)).toEqual(['near']);
+});
