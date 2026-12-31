@@ -20,6 +20,9 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Spray flies in crisp drops, and her track is solid at the board and tears into lace behind it.
 - The wall of a wave has ribs, ripples and threads of foam from foot to crest; where the lip lands, the sea is thrown up.
 - Moonlight on her and her board at night.
+- On the title she stands tall on her yellow board, closer to you, and stays ahead of the falling lip.
+- The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
+- In the air she folds over the board with a hand at the rail, and opens up to land.
 
 ### Repaired
 - Dark skin no longer turned black against the sun.

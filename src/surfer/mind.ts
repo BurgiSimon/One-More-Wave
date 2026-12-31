@@ -44,13 +44,15 @@ export class Mind {
       w.stand = smooth(0.05, 0.45, b.surge) * clamp(0.45 + b.won * 0.2, 0, 1) * (1 - b.low) + smooth(0.05, 0.3, b.floating) * 0.5;
       const under = st.near < 3.5 && st.near > -15 && st.hollow > 0.45 && b.low > 0.5 && b.r < 1 && b.r > -9 ? 1 : 0, tube = Math.max(smooth(0.08, 0.4, b.cover), under * wave) * (0.45 + 0.55 * Math.max(b.low, smooth(0.5, 0.9, b.cover))); w[this.toWave > 0 ? 'tubeFront' : 'tubeBack'] = tube; w.duck = b.ducking > 0 ? 1 : 0;
       w.land = this.landed < 0.5 ? this.hit * (1 - smooth(0.12, 0.5, this.landed)) : 0;
-    } else if (b.mode === 'air') { w.air = smooth(0.02, 0.12, b.airTime); w.grab = Math.max(b.grab, Math.abs(b.flip) > 0.05 ? 0.8 : 0); w.land = 0; }
+    } else if (b.mode === 'air') { const down = smooth(0.5, 0.85, b.airTime / Math.max(0.1, b.airTime + b.airLeft)); w.air = smooth(0, 0.06, b.airTime) * (1 - 0.85 * down); w.stand = 0.8 * down; /* folded over the board on the way up, open again before she lands */ w.grab = Math.max(b.grab, Math.abs(b.flip) > 0.05 ? 0.8 : 0); w.land = 0; }
     else { const F = data.fall; w.tumble = b.under < F.head - 0.45 ? 1 : 0; w.rise = b.under >= F.head - 0.45 && b.under < F.head + 0.3 ? 1 : 0; w.low = b.under > F.head + 0.1 ? 1 : 0; }
     goal.set(POSES.trim); for (const k of ORDER) { const v = (much[k] = damp(much[k], w[k], 3 / data.poses[k].in, dt)); if (v < 0.003) continue; const p = POSES[k]; for (let i = 0; i < goal.length; i++) goal[i]! += (p[i]! - goal[i]!) * v; }
     // what no pose says: shoulders start a turn before the hips, eyes before both; the legs take the load; she breathes
     this.follow = damp(this.follow, lean, 4.5, dt); const add = (k: Word, v: number): void => { goal[W[k]]! += v; }, life = calm ? 0.5 : 1, ride = b.mode === 'ride' ? 1 : 0, busy = 1 - 0.7 * Math.max(b.low, turning);
     add('twist', -34 * (lean - this.follow) * ride); add('gaze', 26 * lean * ride * (1 - Math.max(much.cutToe, much.cutHeel, much.lipToe, much.lipHeel))); add('open', -10 * lean * ride);
     add('hip', -0.045 * clamp(b.load - 1.15, 0, 2) * ride); add('look', clamp(-b.dive * 14, -10, 12) * wave * ride); add('bow', clamp(b.load - 1, 0, 1.5) * 5 * ride);
+    // on a face her back hand goes to the wall and the front one down the line, so the arms stand open on either side of her
+    const face = this.toWave * wave * ride * (1 - Math.max(turning, much.tubeFront, much.tubeBack)); add('bz', 0.2 * face); add('fz', -0.1 * face);
     // every bump of the water ends in her knees: they give and stretch, the hands and the head stay behind
     this.usual = damp(this.usual, b.load, 1.4, dt); const bump = clamp(b.load - this.usual, -0.6, 0.8) * ride * life * GIVE; add('hip', -0.062 * bump); add('hx', 0.02 * bump); add('bow', 5 * bump); add('look', -4 * bump); add('fy', 0.075 * bump); add('by', 0.095 * bump); add('side', -2 * bump);
     const breath = Math.sin(t * 1.9); add('bend', (0.9 * breath + 1.6 * noise1(t * 0.7, 3)) * life); add('side', 2.6 * noise1(t * 0.8, 5) * life * busy); add('hx', 0.03 * noise1(t * 0.7, 8) * life * busy); add('twist', 4 * noise1(t * 0.55, 6) * life * busy); add('kb', 8 * noise1(t * 0.6, 17) * life * busy); add('hip', 0.012 * noise1(t * 1.3, 9) * life);

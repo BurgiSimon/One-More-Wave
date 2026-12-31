@@ -37,13 +37,13 @@ export const lace = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512, /*
   float per(vec2 p, vec2 n) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(mod(i, n)), hash(mod(i + vec2(1, 0), n)), f.x), mix(hash(mod(i + vec2(0, 1), n)), hash(mod(i + vec2(1, 1), n)), f.x), f.y); }
   float cloud2(vec2 u, vec2 n) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * per(u * n + float(i) * 13., n); n *= 2.; a *= .5; } return v; }
   float cloud(vec2 u, float n) { return cloud2(u, vec2(n)); }
-  // holes strewn over n by n cells, some big, most small, each long and turned its own way: 1 far from all of them, 0 in the middle of one
-  float holes(vec2 p, float n) { vec2 i = floor(p), f = fract(p); float v = 1.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 o = vec2(x, y), c = cell(i + o, n), e = cell(i + o + 7., n); float a = (e.x - .5) * 1.5, r = mix(.30, 1.05, e.y * e.y), l = 1.25 + .9 * c.x; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * (o + c - f); v = min(v, length(q * vec2(1. / l, l * .8)) / r); } return v; }
+  // holes strewn over n by n cells, few big, most small, each a little long up v, the way the water climbs, and turned its own way: 1 far from all of them, 0 in the middle of one
+  float holes(vec2 p, float n) { vec2 i = floor(p), f = fract(p); float v = 1.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 o = vec2(x, y), c = cell(i + o, n), e = cell(i + o + 7., n); float a = (e.x - .5) * 1.7, r = mix(.24, 1.0, e.y * e.y * e.y), l = 1.1 + .6 * c.x; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * (o + c - f); v = min(v, length(q * vec2(l, 1. / l)) / r); } return v; }
   void main() {
     vec2 w = vUv + .06 * (vec2(cloud(vUv, 3.), cloud(vUv + .37, 3.)) - .5) + .022 * (vec2(cloud(vUv + .2, 11.), cloud(vUv + .61, 11.)) - .5); float c = cloud(vUv, 5.), c2 = cloud(vUv + .43, 13.);
     // strands: thin and thick, torn where the noise is low
     float big = 1. - smoothstep(.02, .20 + .30 * c, edges(w * 7., 7.)), mid = 1. - smoothstep(.0, .22 + .32 * c2, edges(w * 17. + .5, 17.)), tiny = 1. - smoothstep(.0, .55, edges(w * 47., 47.));
     float net = max(big * (.62 + .55 * c2), mid * (.30 + .75 * c)) + tiny * .13 + (c2 - .5) * .28;
-    vec2 q = vUv + .05 * (vec2(cloud(vUv + .11, 4.), cloud(vUv + .53, 4.)) - .5) + .012 * (vec2(cloud(vUv + .29, 19.), cloud(vUv + .77, 19.)) - .5); float foam = min(min(holes(q * 5., 5.), holes(q * 11. + .3, 11.) + .10), min(holes(q * 23. + .6, 23.) + .22, holes(q * 47., 47.) + .38));
+    vec2 q = vUv + .05 * (vec2(cloud(vUv + .11, 4.), cloud(vUv + .53, 4.)) - .5) + .030 * (vec2(cloud(vUv + .29, 13.), cloud(vUv + .77, 13.)) - .5) + .011 * (vec2(cloud(vUv + .13, 41.), cloud(vUv + .67, 41.)) - .5); float foam = .84 * min(min(holes(q * 7., 7.), holes(q * 13. + .3, 13.) + .06), min(holes(q * 27. + .6, 27.) + .16, holes(q * 53., 53.) + .30));
     outColor = vec4(sat(net), sat(foam), sat((c - .2) * 1.6), sat((cloud2(vUv, vec2(24., 2.)) - .2) * 1.7));
   }`);

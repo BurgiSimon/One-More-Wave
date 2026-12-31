@@ -39,7 +39,7 @@ export class Fan {
   /** Lets `dt` pass; the board throws `press` 0..1 to the side it skids to. `ox, oz`: the origin of the picture. */
   update(dt: number, b: Board, press: number, ox: number, oz: number, much: number): void {
     this.now += dt; if (this.now > 128) { this.now -= 128; for (let c = 0; c < COLUMNS; c++) this.data[c * COLUMN + 3]! -= 128; this.was[3]! -= 128; }
-    const riding = b.mode === 'ride' || (b.mode === 'air' && this.burst > 0); this.burst = Math.max(0, this.burst - dt); const left = this.burst / S.lip[2]!, up = left ** 0.6 * smooth(1, 0.8, left) * this.hard;
+    const riding = b.mode === 'ride'; /* off the lip nothing more is thrown: it would hang in the air as a patch of its own */ this.burst = Math.max(0, this.burst - dt); const left = this.burst / S.lip[2]!, up = left ** 0.6 * smooth(1, 0.8, left) * this.hard;
     this.k = riding ? Math.max(damp(this.k, press, press > this.k ? 16 : 9, dt), up * S.lip[1]!) : 0; this.set(b, this.k * much, up, ox, oz);
     const l = this.live, w = this.was, flip = b.railSide !== this.side, jump = !this.ready || Math.hypot(l[0]! - w[0]!, l[2]! - w[2]!) > 3 + 30 * dt; this.side = b.railSide;
     if (jump || flip) { if (this.ready) { this.push(); this.data.set(w, COLUMN); this.data[COLUMN + 7] = 0; } this.k = 0; l[7] = 0; w.set(l); this.ready = true; this.due = 0; } // the old sheet ends where it was, a new one begins from nothing: no water hangs between the two rails
@@ -85,16 +85,16 @@ void main() {
   alpha *= clearOfHer(toEye);
   vec3 from = a.xyz - vec3(0., 0., ${CELERITY.toFixed(1)}) * age; alpha *= smoothstep(-.7, .2, dot(p - from, w.xyz)); // the wave rolls on and takes the sheet back, softly
   vec3 bright = mix(brightSpray(back), vec3(1., .97, .92), .35 * (1. - uNight)); vLight = airy(bright * (1. + .15 * back), toEye, 900.); vShade = airy(mix(uFoamShade, uFoamTint, .22) * mix(vec3(1.), vec3(.55, .62, .78), uNight), toEye, 900.); vGlow = vec3(.05, .32, .66) * uGlow * exp(-age * .9) * .55;
-  vAt = vec4(at, one.w * 7. + at.x * mix(.20, .32, two.w), two.w * 5. + at.y * .16 * longer); vHow = vec4(alpha, clamp(f * 1.15 + e * mix(.45, .15, w.w) - .06, 0., 1.), at.y * up.y + at.x * right.y, e); 
+  vAt = vec4(at, one.w * 7. + at.x * mix(.20, .32, two.w), two.w * 5. + at.y * .22 * longer); vHow = vec4(alpha, clamp(f * 1.15 + e * mix(.45, .15, w.w) - .06, 0., 1.), at.y * up.y + at.x * right.y, e); 
   // a corner that lies in the wave comes toward the eye until it is in front: that does not move it in the picture, and the slope cuts no straight line through the tuft
   p += right * at.x * size + up * at.y * size * longer; vec3 look = uEye - p; float sunk = .06 + .5 * smoothstep(0., .4, age) + size - dot(p - from, w.xyz), rise = dot(look, w.xyz); p += look * clamp(max(sunk / max(rise, .3), .5 * size / dist), 0., room); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
-/** White at the board, then a haze with threads in it, then loose drops: what the weave is cut by grows with age. */
+/** White at the board, soon only fine round drops: what the weave is cut by grows with age. */
 export const FAN_FRAGMENT = /* glsl */ `
 uniform sampler2D uWeave; in vec4 vAt, vHow; in vec3 vLight, vShade, vGlow;
 void main() {
   vec4 t = texture(uWeave, vAt.zw); float old = vHow.y, r = length(vAt.xy + (t.gb - .5) * .5); if (vHow.x < .003 || r > 1.) discard;
-  float inside = smoothstep(1., .25, r), body = t.r * .46 + t.b * .22 + t.g * .32, cut = mix(.16, .50, old) + .55 * (1. - vHow.x), sheet = smoothstep(cut, cut + mix(.26, .12, old), body * mix(.35, 1.1, inside)), drops = smoothstep(0., .22, t.a - mix(.34, .74, old)) * smoothstep(.1, .4, inside) * smoothstep(.05, .25, old) * smoothstep(.1, .5, vHow.x); // what fades tears, it does not turn to glass
+  float inside = smoothstep(1., .25, r), body = t.r * .22 + t.b * .46 + t.g * .32, cut = mix(.16, .92, smoothstep(.0, .55, old)) + .45 * (1. - vHow.x), sheet = smoothstep(cut, cut + .24, body * mix(.35, 1.1, inside)), drops = smoothstep(0., .22, t.a - mix(.10, .66, old)) * smoothstep(.05, .35, inside) * smoothstep(.02, .15, old) * smoothstep(.05, .4, vHow.x); // what fades tears, it does not turn to glass
   float a = max(sheet, drops) * smoothstep(0., .45, vHow.x); if (a < .004) discard;
   float lit = clamp(.42 + .45 * vHow.z + .9 * (t.g - .5) + .4 * drops, 0., 1.); outColor = vec4(mix(vShade, vLight, lit) + vGlow * (.4 + .6 * t.r), a);
 }`;

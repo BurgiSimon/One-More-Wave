@@ -60,9 +60,13 @@ describe('a source', () => {
 
 describe('on a wave', () => {
   test('as much water flies at 30 as at 120 pictures a second', () => {
-    // the board is steered in steps of its own, so both rides see nearly the same wave; her own spray is left out
-    const seen = [30, 120].map((hz) => { const { spray, run } = ride(1, (m) => { m.events.length = 0; m.seat = { x: m.board.p.x, y: 0, z: m.board.p.z, yaw: 0, board: null }; }); run(3, hz); return both(spray).map((p) => p.thrown); });
+    // the board is steered in steps of its own, so both rides see nearly the same wave; her own spray is left out; the eye looks back at the curl, or nearly all of it would be behind it and not thrown
+    const seen = [30, 120].map((hz) => { const { spray, run } = ride(1, (m) => { m.lens.yaw += Math.PI; m.events.length = 0; m.seat = { x: m.board.p.x, y: 0, z: m.board.p.z, yaw: 0, board: null }; }); run(3, hz); return both(spray).map((p) => p.thrown); });
     for (const i of [0, 1]) { expect(seen[0]![i]).toBeGreaterThan(60); expect(Math.abs(seen[0]![i]! / seen[1]![i]! - 1)).toBeLessThan(0.08); }
+  }, 30_000);
+  test('nothing is thrown where the eye has already passed', () => {
+    const thrown = (turn: number): number => { const { spray, run } = ride(1, (m) => { m.lens.yaw += turn; m.events.length = 0; m.seat = { x: m.board.p.x, y: 0, z: m.board.p.z, yaw: 0, board: null }; }); run(2, 60); return spray.thrower.drops.thrown; };
+    expect(thrown(0)).toBeLessThan(thrown(Math.PI) * 0.6);
   }, 30_000);
   test('as many drops fly off her rail at 30 as at 120, and more the harder the turn', () => {
     const fan = (hz: number, rail: number): number => { const { game, spray } = ride(), m = game.moment, b = game.board; game.step(1 / 60); b.rail = rail; b.surge = 0; const was = spray.thrower.drops.thrown; for (let i = 0; i < hz / 2; i++) spray.rider.update(m, 1 / hz, 0.5); return spray.thrower.drops.thrown - was; };

@@ -39,12 +39,12 @@ function layer(out: Float32Array, r: Rng, nx: number, ny: number, k: number, swa
   for (let j = 0, o = 0; j < WEAVE; j++) { const y = (j / WEAVE) * ny, j0 = Math.floor(y), v = ease(y - j0), a = j0 * nx, b = ((j0 + 1) % ny) * nx, bend = sway[j]! * nx + nx;
     for (let i = 0; i < WEAVE; i++, o++) { const x = (i / WEAVE) * nx + bend, i0 = Math.floor(x), u = ease(x - i0), p = i0 % nx, q = (p + 1) % nx, top = g[a + p]! + (g[a + q]! - g[a + p]!) * u, low = g[b + p]! + (g[b + q]! - g[b + p]!) * u; out[o]! += k * (top + (low - top) * v); } }
 }
-/** Threads along y that repeat both ways. Four bytes a pixel: fine threads, broad wisps, soft cloud, loose drops. */
+/** Threads along y that repeat both ways. Four bytes a pixel: fine threads, broad wisps, soft cloud, loose round drops. */
 export function weave(seed = 9): Uint8Array {
   const n = WEAVE * WEAVE, r = makeRng(seed), out = new Uint8Array(n * 4), still = new Array<number>(WEAVE).fill(0), sway = still.map((_, j) => 0.014 * Math.sin((TAU * j) / WEAVE) + 0.006 * Math.sin((TAU * 3 * j) / WEAVE + 1.7));
   const put = (c: number, layers: readonly (readonly [number, number, number])[], bent: boolean, gain: number): void => { const a = new Float32Array(n); for (const [x, y, k] of layers) layer(a, r, x, y, k, bent ? sway : still); for (let i = 0; i < n; i++) out[i * 4 + c] = Math.max(0, Math.min(255, ((a[i]! - 0.5) * gain + 0.5) * 255)); };
   put(0, [[22, 3, 0.32], [46, 6, 0.38], [92, 11, 0.3]], true, 1.75); put(1, [[5, 2, 0.42], [11, 4, 0.33], [24, 7, 0.25]], true, 1.6); put(2, [[4, 4, 0.5], [8, 8, 0.27], [17, 17, 0.15], [36, 36, 0.08]], false, 1.5);
-  for (let i = 0; i < 420; i++) { const x = r() * WEAVE, y = r() * WEAVE, big = r() ** 4, w = 0.9 + 0.9 * big, l = w * (2 + 2.5 * r()), much = 0.4 + 0.6 * r(); for (let dy = -Math.ceil(l * 2); dy <= l * 2; dy++) for (let dx = -4; dx <= 4; dx++) { const p = Math.floor(x + dx), q = Math.floor(y + dy), g = much * Math.exp(-1.4 * (((p + 0.5 - x) / w) ** 2 + ((q + 0.5 - y) / l) ** 2)) * 255, o = (((q + WEAVE) % WEAVE) * WEAVE + ((p + WEAVE) % WEAVE)) * 4 + 3; if (g > out[o]!) out[o] = g; } }
+  for (let i = 0; i < 900; i++) { const x = r() * WEAVE, y = r() * WEAVE, big = r() ** 4, w = 0.85 + 0.95 * big, l = w * (0.7 + 0.6 * r()), much = 0.4 + 0.6 * r(); for (let dy = -Math.ceil(l * 2); dy <= l * 2; dy++) for (let dx = -4; dx <= 4; dx++) { const p = Math.floor(x + dx), q = Math.floor(y + dy), g = much * Math.exp(-1.4 * (((p + 0.5 - x) / w) ** 2 + ((q + 0.5 - y) / l) ** 2)) * 255, o = (((q + WEAVE) % WEAVE) * WEAVE + ((p + WEAVE) % WEAVE)) * 4 + 3; if (g > out[o]!) out[o] = g; } }
   return out;
 }
 

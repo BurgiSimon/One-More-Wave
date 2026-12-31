@@ -32,6 +32,10 @@ describe('a ride of a minute', () => {
     expect(f.pictures).toBeGreaterThanOrEqual(3600); expect([...f.modes].sort()).toEqual(['air', 'ride', 'under']); expect(f.poses.size).toBeGreaterThanOrEqual(15); expect(f.flipped).toBeGreaterThan(6); expect(f.reverted).toBeGreaterThan(2.5);
     check(f);
   });
+  it('folds over the board on the way up, and opens again before she lands', () => {
+    const t = trial(), r = new Rider(), b = t.board; onWave(t, 14); b.falls = false; const at = (): number => limbs(r).kneeBend.reduce((x, y) => x + y) / 2, idle = (_b: Board, h: Hands): void => { h.lean = 0; h.low = false; }, go = (): void => { t.run(1 / STEPS, idle, STEPS); r.update(now(b, t.sea, { dt: 1 / STEPS, t: t.t })); };
+    for (let i = 0; i < 60; i++) go(); const before = at(); (b as unknown as { leave(up: number, why: string): void }).leave(6.5, 'launch'); while (b.airTime < 0.25) go(); const up = at(); while (b.mode === 'air' && b.airLeft > 0.06) go(); expect(up).toBeGreaterThan(before + 25); expect(r.mind.much.air).toBeLessThan(0.5); expect(at()).toBeLessThan(up - 15);
+  });
   it('is as steady with ten pictures a second', () => {
     const f = film(), t = trial(); onWave(t, 14); shoot(f, t, 12, turner(1), 10); (t.board as unknown as { fall(): void }).fall(); shoot(f, t, 4, (_b, h) => { h.lean = 0; }, 10); check(f);
   });

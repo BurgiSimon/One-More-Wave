@@ -35,7 +35,7 @@ Foam has to stay where the water was broken and be stretched by the next wave. I
 In the old game foam looked like a ruler or like torn paper: it was noise that slid over the water.
 
 ## Decision
-A 1024 map (512 on small devices) covers 320 m and follows her. Red is white foam, green milk under the surface, blue glow at night. Ping-pong ageing, then the wave mesh and up to 512 marks are drawn into it. The water shader reads it at the resting place, so it moves with the water by itself, and turns the amount into lace.
+A 1024 map covers 320 m and follows her; small devices have 512 over 208 m, because at 320 m her track broke into beads there. Red is white foam, green milk under the surface, blue glow at night. Ping-pong ageing, then the wave mesh and up to 512 marks are drawn into it. The water shader reads it at the resting place, so it moves with the water by itself, and turns the amount into lace.
 
 ## Alternatives Considered
 - Particles for foam: thousands, and no lace.
