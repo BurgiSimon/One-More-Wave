@@ -7,7 +7,7 @@ import { SEA } from '../../../src/world/layout.ts';
 
 export const SEED = 7;
 export interface Shine { kind: number; x: number; y: number; z: number; size: number; strength: number; toX: number; toZ: number }
-export interface Mark { x: number; z: number; along: number; wide: number; angle: number; foam: number }
+export interface Mark { x: number; z: number; along: number; wide: number; angle: number; foam: number; milk: number }
 export interface Stage { readonly game: Game; readonly places: Places; /** Every mark since the last `clear`. */ marks: Mark[]; readonly splashes: { x: number; y: number; z: number; t: number }[]; readonly bells: { x: number; z: number; t: number; note: number | undefined; strength: number }[]; stand(x: number, z: number, hour?: number, yaw?: number): void; run(seconds: number, each?: () => void, fps?: number): void; /** What shines in this picture, world places. */ shines(): Shine[]; /** Draw calls and triangles of a picture with this lens. */ cost(fov?: number, aspect?: number): { calls: number; triangles: number } }
 
 export function stage(): Stage {
@@ -22,7 +22,7 @@ export function stage(): Stage {
       for (const o of places.group.children) { if (!(o instanceof Mesh) || !o.visible) continue; const g = o.geometry as BufferGeometry & { instanceCount?: number }; if (o.frustumCulled) { ball.copy(g.boundingSphere!).translate(o.position); if (!view.intersectsSphere(ball)) continue; } calls++; triangles += (Math.min(g.drawRange.count, g.index!.count) / 3) * (g.instanceCount !== undefined && Number.isFinite(g.instanceCount) ? g.instanceCount : 1); } return { calls, triangles };
     },
   };
-  m.mark = (x, z, along, wide, angle, foam) => { s.marks.push({ x, z, along, wide, angle, foam }); };
+  m.mark = (x, z, along, wide, angle, foam, milk) => { s.marks.push({ x, z, along, wide, angle, foam, milk }); };
   game.parts.push(places, { update(q) { for (const h of q.heard) if (h.what === 'bell') s.bells.push({ x: h.x, z: h.z, t: game.t, note: h.note, strength: h.strength ?? 0 }); for (const p of q.splashes) s.splashes.push({ x: p.x, y: p.y, z: p.z, t: game.t }); } }); return s;
 }
 export const islandOf = (look: string): (typeof SEA.islands)[number] => SEA.islands.find((i) => i.look === look)!;

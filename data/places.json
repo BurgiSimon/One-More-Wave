@@ -8,7 +8,7 @@
   "boats": { "berth": 2.7, "sailing": 3, "speed": 1.7, "clear": 30, "apart": 520, "off": [48, 135], "seen": 1150 },
   "buoys": { "lean": 15, "swing": 2.3, "calm": 0.2, "tip": 4.5, "between": [4, 9], "heard": 520 },
   "shore": { "seen": 430, "foam": 150, "splash": 230, "lee": 0.12, "between": 0.55, "marks": 26 },
-  "rips": { "seen": 175, "reach": 130, "flecks": 54, "step": 0.8 },
+  "rips": { "seen": 175, "reach": 130, "flecks": 60, "step": 0.8, "edge": 0.86 },
   "palms": { "tall": [9, 13], "fronds": 9, "bend": [0.16, 0.42], "apart": 3.4 },
   "sites": {
     "green": { "palms": [{ "beach": [-33, 12], "n": 5 }, { "beach": [34, 15], "n": 3 }, { "isle": [66, 2], "n": 3 }], "huts": [{ "beach": [-15, 33] }, { "beach": [-5, 39] }, { "beach": [13, 35] }], "bushes": 64 },

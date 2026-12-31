@@ -37,14 +37,14 @@ export class Surf {
 }
 
 interface Fleck { /** Metres down the lane, and to the right of its middle. */ s: number; c: number; /** Metres until it leaves its next mark. */ todo: number; big: number; readonly id: number }
-/** A rip as one sees it: a paler band, and in it flecks and streaks of foam that draw out to sea, most of them at its edges. */
+/** The foam of a rip: a broken line along either edge of the dark lane (gfx/water.ts paints that), and a few flecks between them, all drawing out to sea. Nothing pale in the lane itself. */
 export class Lane {
   private readonly rip: Rip; private readonly long: number[] = []; private readonly all: number; private readonly flecks: Fleck[] = []; private readonly rng; private readonly o = { x: 0, z: 0, a: 0 };
   constructor(r: Rip, k: number, seed: number) {
     this.rip = r; this.rng = makeRng(seed * 19 + k * 7 + 1); for (let i = 0; i < r.path.length - 1; i++) this.long.push(Math.hypot(r.path[i + 1]![0] - r.path[i]![0], r.path[i + 1]![1] - r.path[i]![1])); this.all = this.long.reduce((a, b) => a + b, 0);
     for (let i = 0; i < R.flecks; i++) { const f = { s: 0, c: 0, todo: 0, big: 1, id: i }; this.fresh(f, this.rng() * this.all); this.flecks.push(f); }
   }
-  private fresh(f: Fleck, s: number): void { const { rng } = this, edge = rng() < 0.6; f.s = s; f.c = (edge ? (rng() < 0.5 ? -1 : 1) * between(rng, 0.7, 1) : between(rng, -0.6, 0.6)) * (this.rip.wide / 2); f.todo = rng() * R.step; f.big = edge ? between(rng, 0.75, 1.2) : between(rng, 0.45, 0.85); }
+  private fresh(f: Fleck, s: number): void { const { rng } = this, edge = rng() < R.edge; f.s = s; f.c = (edge ? (rng() < 0.5 ? -1 : 1) * between(rng, 0.94, 1.1) : between(rng, -0.7, 0.7)) * (this.rip.wide / 2); f.todo = rng() * R.step; f.big = edge ? between(rng, 0.8, 1.3) : between(rng, 0.35, 0.6); }
   /** The place `s` metres down the lane and `c` to its right, and which way it runs there. */
   place(s: number, c: number, o: { x: number; z: number; a: number }): typeof o { const { path } = this.rip; let k = 0; while (k < this.long.length - 1 && s > this.long[k]!) { s -= this.long[k]!; k++; } const [ax, az] = path[k]!, [bx, bz] = path[k + 1]!, l = this.long[k]!, ux = (bx - ax) / l, uz = (bz - az) / l; o.x = ax + ux * s - uz * c; o.z = az + uz * s + ux * c; o.a = Math.atan2(uz, ux); return o; }
   update(m: Moment): void {
@@ -53,8 +53,8 @@ export class Lane {
     for (const f of this.flecks) {
       if (f.s < from || f.s > to) this.fresh(f, between(rng, from, to)); const ends = smooth(0, 30, f.s) * smooth(0, 40, all - f.s), d = (speed * (0.3 + 0.7 * ends) + 0.2) * m.dt; f.s += d; f.todo -= d; if (f.todo > 0) continue; f.todo += R.step * between(rng, 0.7, 1.5);
       // it wanders, tears off and begins again: never a drawn line
-      const torn = smooth(0.08, 0.5, noise1(f.s * 0.17 + f.id * 3.1, 77)), pale = rng() < 0.3; if (torn < 0.05 && !pale) continue; this.place(f.s, f.c + 1.7 * Math.sin(f.s * 0.17 + f.id * 2.4) + 0.8 * Math.sin(f.s * 0.43 + f.id), o); const x = b.x + shortest(o.x - b.x), z = b.z + shortest(o.z - b.z); if (Math.abs(x - b.x) > 155 || Math.abs(z - b.z) > 155) continue;
-      if (torn >= 0.05) m.mark(x, z, between(rng, 1.1, 2.4) * f.big, between(rng, 0.4, 0.95) * f.big, o.a + between(rng, -0.4, 0.4), 0.85 * ends * f.big * torn, 0.1 * ends, 0.12 * ends); if (pale) m.mark(x, z, 5, 1.3, o.a, 0, 0.12 * ends, 0.05);
+      const torn = smooth(0.08, 0.5, noise1(f.s * 0.17 + f.id * 3.1, 77)); if (torn < 0.05) continue; this.place(f.s, f.c + 1.1 * Math.sin(f.s * 0.17 + f.id * 2.4) + 0.5 * Math.sin(f.s * 0.43 + f.id), o); const x = b.x + shortest(o.x - b.x), z = b.z + shortest(o.z - b.z); if (Math.abs(x - b.x) > 155 || Math.abs(z - b.z) > 155) continue;
+      m.mark(x, z, between(rng, 1.1, 2.4) * f.big, between(rng, 0.4, 0.95) * f.big, o.a + between(rng, -0.4, 0.4), 0.85 * ends * f.big * torn, 0, 0.12 * ends);
     }
   }
 }

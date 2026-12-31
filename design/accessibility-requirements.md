@@ -24,7 +24,7 @@ Every one is on by default or found under "Comfort", "Sound" or "How to ride", a
 | 13 | One ear | "All" stays balanced when the system plays mono; no news is only in left or right (captions say where) | sum to mono: no bus loses more than 3 dB |
 | 14 | Size of words | "Large" 1.3 times; browser zoom to 200% | 320 x 640, 844 x 390 and 1920 x 1080 with both: nothing cut, nothing overlaps |
 | 15 | Touch targets | 44 x 44 px at least, 8 px apart; a row of the menu over its whole width, 48 px; "Back" and the cross under the thumb on an upright phone | bounding boxes of all controls at 320 x 640 |
-| 16 | Colour is never alone | Chosen value: underline. Shallow water: pale and rippled, with birds. Rip: dark, smooth, foam drifting out. Print: order and margin words tell the hour | screenshots with simulated protanopia, deuteranopia, tritanopia, and in grey: testers point at reef, rip and chosen value |
+| 16 | Colour is never alone | Chosen value: underline. Shallow water: pale and rippled, lighter than the deep at noon and under a low sun, with birds. Rip: at least a fifth darker, smooth, a broken line of foam on both edges. Print: order and margin words tell the hour | screenshots with simulated protanopia, deuteranopia, tritanopia, and in grey: testers point at reef, rip and chosen value |
 | 17 | Time to read | No word needs an answer in time; hints stay 5 s or longer while what they speak of lasts, and never shorter than reading takes (0.8 s + 0.25 s a word, 240 words a minute); all can be heard again, and "How to ride" keeps what the hands do in writing | log of hint times |
 | 18 | Stop anywhere | Menu opens in play, air, tube, fall and on the beach; hidden tab stops all | open in each state, 100 steps, state unchanged |
 

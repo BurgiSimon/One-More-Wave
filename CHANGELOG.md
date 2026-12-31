@@ -43,6 +43,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - A rip carries her all the way out before she may rest.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
 - Spray no longer covers her.
+- The dark lane that runs back out beside a reef can be seen now: dark, smooth water between two broken lines of foam, by day, at sunset and in moonlight. Pale water over a reef shows under a low sun too.
 
 ## 2.0.0: 30 December 2026
 

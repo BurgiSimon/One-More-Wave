@@ -101,7 +101,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 |Teaspoon|2474, 273 > 2305, 460|
 
 *Carry:* the water runs 3.5 m/s along the path. While her nose is within 60° of it, her floor speed rises from 5.5 to 9.5 at 3.2 m/s², and with hands off the nose follows it: 13 m/s over the ground 2 s after she turns into it at 5.5 m/s, 4 s from sitting. Turning off ends it.
-*Look:* `deep * .85`, ripples `* .3`, no glints, strings of foam drifting out.
+*Look:* `deep * .66`, at night `* .48`; ripples `* .22` inside, `* 1.7` along the edges; hardly a glint; a broken line of foam on both edges and a raft of weed now and then, drifting out. At least a fifth darker than the water beside it, from an eye 2 to 5 m up, out to 80 m, at noon, at gold and in moonlight.
 
 **6. Bells** ring where a rip ends, struck by every line of swell, heard to 520 m: E5 at 246, 42; D5 at 1882, 588; B5 at 1976, 1258; F#5 at 670, 1387; A5 at 590, 1740.
 
@@ -112,7 +112,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 | |day|gold (hour 17), low lens|night|
 |---|---|---|---|
 |reef|pale water from 250 m (fades 120 to 320 m), terns over it|terns, and a lip lit from behind, `#48DCB0`|each curl draws a line, `#2FB4FF`, every 15 s|
-|rip|dark, smooth, strings of foam|a gap in the glints|a gap in the sparks, a bell|
+|rip|dark, smooth, foam on both edges, weed|a gap in the glints|a gap in the moon's glitter, a bell|
 |landmark|outline and colour to 1000 m|dark outline on `#FFB040`|Old Lamp's beam, 9 s a turn|
 |sand|smoke, 78 m tall|smoke, lit from below|fire `#FF9A4A`, windows `#FFB85C`|
 
