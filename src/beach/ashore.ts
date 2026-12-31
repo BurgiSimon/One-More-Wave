@@ -10,10 +10,11 @@ import { Lens } from '../lens/lens.ts';
 import type { Board } from '../ride/board.ts';
 import { shortest } from '../sea/field.ts';
 import type { Beach } from '../world/layout.ts';
+import type { World } from '../world/world.ts';
 import { Recorder } from '../print/recorder.ts';
 import { lensFor, backToSea, spotFor, type Pose, type Spot } from './spot.ts';
 
-const { contact: C, arrive: A, leave: L, calm: Q } = data, RAD = Math.PI / 180;
+const { contact: C, home: H, arrive: A, leave: L, calm: Q } = data, RAD = Math.PI / 180;
 const ease = (span: readonly number[], t: number): number => smooth(span[0]!, span[1]!, t), pose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 40 });
 
 export class Ashore {
@@ -27,6 +28,7 @@ export class Ashore {
   readonly recorder = new Recorder();
   private readonly game: Game; private readonly now: () => Date; private touch = 0; private asked = false; private v0 = 0; private wayX = 0; private wayZ = 0; private x0 = 0; private z0 = 0; private peak = 0;
   private readonly from = pose(); private readonly held = pose(); private readonly rest = pose(); private next: Lens | null = null; private goal = { x: 0, z: 0, yaw: 0 };
+  /** The beach she is on her way to; seconds her nose has stood on its sand, and since the hands last turned her. */ private home: Beach | null = null; private aim = 0; private leant = 99; /** Which way they did, positive to the right. */ private hand = 0; private readonly rock = { d: 99, x: 0, z: 0 };
   /** `now` tells the date that stands on the print. */
   constructor(game: Game, now: () => Date = () => new Date()) { this.game = game; this.now = now; }
 
@@ -36,15 +38,29 @@ export class Ashore {
   get steering(): boolean { return this.state === 'sea' || (this.state === 'back' && this.t >= L.steer); }
 
   update(m: Moment): void {
-    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); else m.board.homeward = false; return; } this.t += m.dt;
+    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); else { m.board.homeward = m.board.landing = false; this.home = null; } return; } this.t += m.dt;
     if (this.state === 'slide') this.slide(m); else if (this.state === 'sit' && m.flow.stage === 'play') { this.state = 'back'; this.t = 0; Object.assign(this.from, this.held); this.peak = steep(this.from.fov); this.goal = backToSea(m.world, this.spot!.beach, m.board.p.x, m.board.p.z); }
     if (this.state === 'sit') this.sit(m); else if (this.state === 'back') this.back(m);
   }
 
+  /** On her way home? It begins where the hands have turned her toward the fire on open water, and ends when they turn her away, a wave carries her off, or nobody has touched anything for a while. */
+  private head(m: Moment): void {
+    const { board: b, world: w } = m; if (Math.abs(b.lean) > H.lean && !b.carried) { this.leant = 0; this.hand = Math.sign(b.lean); } else this.leant += m.dt; let to = this.home;
+    if (!to && this.leant < H.within) for (const q of w.layout.beaches) { const off = offSand(b, q), far = Math.hypot(off, beside(b, q)); if (far < H.from && off > C.washReach && off > far * Math.cos(H.side * RAD)) to = q; }
+    if (!to) { this.aim = b.homing = 0; return; } const e = bearing(b, to, 0), l = bearing(b, to, to.wide / 2), r = bearing(b, to, -to.wide / 2), off = l * r < 0 && Math.abs(l - r) < Math.PI ? 0 : Math.abs(l) < Math.abs(r) ? l : r; // the way to the middle of the sand, and by how much her nose misses all of it
+    if (!this.home) { this.aim = b.mode === 'ride' && !b.carried && b.onFace < 0.3 && Math.abs(e) < H.cone * RAD ? this.aim + m.dt : 0; if (this.aim >= H.hold) this.home = to; }
+    else if (b.quiet >= C.idle || Math.hypot(offSand(b, to), beside(b, to)) > H.to || (Math.abs(off) > H.off * RAD && (b.carried || (Math.abs(b.lean) > H.lean && b.lean * off < 0)))) { this.home = null; this.aim = 0; }
+    b.homing = this.home ? Math.max(-H.help, Math.min(H.help, e)) : 0;
+  }
+  /** Short leans toward sand close by add up: between them the rock beside it does not turn her back, until it is `clear` metres away. */
+  private dabs(b: Board, w: World): boolean {
+    if (this.leant >= H.within || b.mode !== 'ride') return false; for (const q of w.layout.beaches) if (Math.hypot(offSand(b, q), beside(b, q)) < H.near && this.hand * bearing(b, q, 0) > 0) { w.rock(b.p.x, b.p.z, this.rock); return this.rock.d > H.clear; } return false;
+  }
   /** The last metres to the sand, and the moment it has her. */
   private feel(m: Moment): void {
-    const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.aimReach) : null; b.homeward = near !== null && b.aimed && b.quiet < C.idle && Math.min(headsIn(b.nose, near), headsIn(b.meant, near)) > Math.cos(C.noseIn * RAD); // nobody ends the day but the player
-    if (!near || !b.homeward || offSand(b, near) > C.washReach) { this.touch = 0; if (near && !b.homeward) pass(b, near, m.dt); return; }
+    this.head(m); const { board: b, world: w, lens: l } = m, near = b.mode === 'ride' ? w.beach(b.p.x, b.p.z, C.aimReach) : null, least = Math.cos(C.noseIn * RAD), lands = near !== null && b.aimed && b.quiet < C.idle && headsIn(b.nose, near) > least && (this.home !== null || headsIn(b.meant, near) > least); b.homeward = lands || this.home !== null; // nobody ends the day but the player
+    b.landing = lands || this.dabs(b, w);
+    if (!near || !lands || offSand(b, near) > C.washReach) { this.touch = 0; if (near && !b.homeward) pass(b, near, m.dt, this.leant < H.within ? this.hand : 0); return; }
     b.x -= Math.cos(near.yaw) * C.washPush * m.dt; b.s -= Math.sin(near.yaw) * C.washPush * m.dt; // the wash carries her in
     this.touch = b.p.y - w.land(b.p.x, b.p.z) < C.sandDepth ? this.touch + m.dt : 0; if (this.touch < C.hold) return;
     const v = Math.hypot(b.v.x, b.v.z), d = m.light.keyDir; this.touch = 0; this.state = 'slide'; this.t = 0; this.asked = this.set = false; this.v0 = Math.min(C.slideMost, v); this.wayX = v > 0.1 ? b.v.x / v : -Math.cos(near.yaw); this.wayZ = v > 0.1 ? b.v.z / v : -Math.sin(near.yaw); this.x0 = b.p.x; this.z0 = b.p.z; const run = this.v0 * C.slideFade; this.groove.x = this.x0 + this.wayX * run; this.groove.z = this.z0 + this.wayZ * run;
@@ -90,9 +106,13 @@ const steep = (fov: number): number => Math.min(A.steepest, A.above + fov / 2) *
 const headsIn = (way: Vec3, to: Beach): number => -(way.x * Math.cos(to.yaw) + way.z * Math.sin(to.yaw)) / (Math.hypot(way.x, way.z) || 1);
 /** Metres from the water line, straight out. */
 const offSand = (b: Board, by: Beach): number => shortest(b.p.x - by.x) * Math.cos(by.yaw) + shortest(b.p.z - by.z) * Math.sin(by.yaw);
-/** Somebody who only glides by: the wash takes her speed toward the sand, turns her along the shore while nobody leans, and keeps her a few metres out. */
-function pass(b: Board, by: Beach, dt: number): void {
+/** The same along the water line, from the middle of the sand. */
+const beside = (b: Board, by: Beach): number => shortest(b.p.z - by.z) * Math.cos(by.yaw) - shortest(b.p.x - by.x) * Math.sin(by.yaw);
+/** How far to the right of her nose a place on the sand lies, radians: `u` metres beside its middle, a little up the slope. */
+const bearing = (b: Board, by: Beach, u: number): number => { const c = Math.cos(by.yaw), s = Math.sin(by.yaw); return wrapAngle(Math.atan2(shortest(by.z - b.p.z) - s * H.up + c * u, shortest(by.x - b.p.x) - c * H.up - s * u) - Math.atan2(b.nose.z, b.nose.x)); };
+/** Somebody who only glides by: the wash takes her speed toward the sand, turns her along the shore while nobody leans, and keeps her a few metres out. What the `hand` has just turned toward the sand (positive to the right) it leaves alone: short leans add up. */
+function pass(b: Board, by: Beach, dt: number, hand: number): void {
   const x = Math.cos(by.yaw), z = Math.sin(by.yaw), out = offSand(b, by), near = headsIn(b.nose, by); if (out > C.washReach) return; const over = -(b.u.x * x + b.u.z * z) - Math.max(0, out - C.passOut) * C.passBrake;
   if (over > 0) { b.u.x += x * over; b.u.z += z * over; } if (out < C.passOut) { b.x += x * C.washPush * dt; b.s += z * C.washPush * dt; }
-  if (near > 0 && Math.abs(b.lean) < 0.08) b.veer((b.nose.x * z - b.nose.z * x > 0 ? 1 : -1) * Math.min(C.passTurn * dt, Math.asin(Math.min(1, near))));
+  const along = b.nose.x * z - b.nose.z * x > 0 ? 1 : -1; if (near > 0 && Math.abs(b.lean) < 0.08 && hand !== -along) b.veer(along * Math.min(C.passTurn * dt, Math.asin(Math.min(1, near))));
 }

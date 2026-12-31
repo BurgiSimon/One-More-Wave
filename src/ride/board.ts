@@ -79,7 +79,7 @@ export class Board {
   /** Seconds since the hands asked for anything. */ quiet = 0;
   /** Which way her nose pointed when they last did. */ readonly meant = v3(1);
   /** False from the moment she rests until somebody on her feet leans again: the key that wakes her points nowhere. */ aimed = true;
-  /** She goes where she meant to, and no swell turns her: the beach says so just before the sand. */ homeward = false;
+  /** She goes where she meant to, and no swell, wave or rip turns her: the beach says so, to whoever is on her way home. */ homeward = false; /** The same, on the last metres: no rock turns her either. */ landing = false; /** How the beach helps her there, rad/s, while nobody leans. */ homing = 0;
   /** May she sit down? The game says so: only while the player rides. */ rests = false;
   /** A ride is going on: the clock says so. */ carried = false;
   /** Low stays on by itself until the next press (a choice in the menu): only its change is something the hands did. */ lowStays = false; private lowSeen = false;
@@ -97,7 +97,7 @@ export class Board {
   place(x: number, line: number, s: number, speed: number, dive = 0, dir = 1): void {
     this.mode = 'ride'; this.x = x; this.line = line; this.s = s; const o = this.around.sea.at(x, line, s, this.o), { es, e1 } = this.frame();
     this.set(this.nose, unit(mad(mad(v3(), e1, dir * Math.cos(dive)), es, -Math.sin(dive)))); this.u = mad(v3(), this.nose, speed); this.speed = speed; this.set(this.p, o.p); this.set(this.up, o.n); this.set(this.v, this.u); this.rWas = o.r; this.legs = 1; this.met = 0;
-    this.n = G; this.load = this.peak = this.peakOpen = 1; this.left = this.charge = this.sdot = this.spun = this.flip = this.flipping = this.under = this.floating = this.roof = this.behind = 0; this.topT = 9; this.quiet = this.since = this.sitting = 0; this.resting = this.adrift = this.rising = this.homeward = this.taken = false; this.aimed = true; this.read();
+    this.n = G; this.load = this.peak = this.peakOpen = 1; this.left = this.charge = this.sdot = this.spun = this.flip = this.flipping = this.under = this.floating = this.roof = this.behind = 0; this.topT = 9; this.quiet = this.since = this.sitting = 0; this.resting = this.adrift = this.rising = this.homeward = this.landing = this.taken = false; this.homing = 0; this.aimed = true; this.read();
   }
   private set(a: Vec3, b: Vec3): void { a.x = b.x; a.y = b.y; a.z = b.z; }
   /** Unit steps on the surface: `es` up the wave (out to sea), `e1` along it. */
@@ -150,8 +150,9 @@ export class Board {
     this.climbs = this.lean * toWave > K.roof.lean; this.slides = this.roof > 0 && !this.climbs ? K.roof.slide * this.roof * o.big : 0;
     if (this.slides > 0) rate = toWave * clamp(4 * (dive - K.roof.nose), -K.roof.turn, K.roof.turn);
     else if (this.floating > 0) { const goal = this.floating < K.floaterTime ? 2.5 : -3; rate = clamp(0.5 * (clamp((goal - o.r) * 1.6, -5, 3) - this.sdot), -1.6, 1.6) * toWave; }
+    else if (this.still > 0.1 && this.homeward) rate += this.homing;
     else if (this.still > 0.1 && withRip > 0.3) rate += clamp((1.2 * (this.nose.x * pull.z - this.nose.z * pull.x)) / (strong * flatNose), -0.6, 0.6); // hands off: it also points her the way it runs
-    else if (this.still > 0.1 && (wave || hill) && round === 0 && this.foam < 0.5 && !this.homeward && !(this.drawn > 0.3 && st.near > K.along.curl)) { // hands off: hold a height on the face
+    else if (this.still > 0.1 && (wave || hill) && round === 0 && this.foam < 0.5 && !(this.drawn > 0.3 && st.near > K.along.curl)) { // hands off: hold a height on the face
       const H = K.hold, steep = wave ? Math.max(this.cover, smooth(1, 1.7, st.phase)) : 0, goal = !wave ? -1 : (this.low > 0.5 ? H.tube : lerp(lerp(H.near, H.far, smooth(4, 18, st.near)), H.tube, this.cover)) * grown(st.amp, st.phase) + (this.low > 0.5 ? 0 : H.giant * (o.big - 1) * (1 - this.cover)), most = 3.5 * Math.sqrt(o.big), climb = clamp(H.pull * (goal - o.m) - H.calm * this.sdot * lerp(0.2, 1, steep), -most, most), firm = 1 + H.firm * steep; // the nearer the curl, the faster the water climbs
       // the water climbs under the board; the nose points as far down as it takes to rise or sink at the pace wanted
       let nose = Math.asin(clamp((this.flow - climb) / V, -0.34, 0.95)); if (V < 6.5) nose = Math.max(nose, 46 * RAD); const e = clamp(2 * firm * (dive - nose), -firm, firm); // turning toward the wave lifts the nose
@@ -165,12 +166,12 @@ export class Board {
       if (this.lean * bank > -0.2 * W.bank) rate += bank; const goes = drawn * smooth(W.cone * RAD, 0.5 * W.cone * RAD, Math.abs(e)); wish = Math.min(W.most, Math.hypot(out, down) - O.cruise) * goes * smooth(-10, -4, o.r); suck = W.suck * goes * smooth(-4, 6, o.r);
     }
     // the first seconds on a wave: its hollow foot banks her round toward the open side, unless she leans the other way or goes through it low. The still end of a one-sided reef does not
-    if (meets && this.met < O.bankFor && this.low < 0.5) {
+    if (meets && this.met < O.bankFor && this.low < 0.5 && !this.homeward) {
       const goal = Math.atan2(-0.5, st.side), now = Math.atan2(dot(this.nose, es), along), e = Math.atan2(Math.sin(goal - now), Math.cos(goal - now)), bank = clamp(2 * e, -1, 1) * O.bank * smooth(0.28, 0.45, st.amp) * smooth(-24, -14, o.r); // counted from the wave's line, positive out to sea, which is a turn to the right
       if (this.lean * bank > -0.2 * O.bank) rate += bank;
     }
     // nobody steers and there is rock ahead: the backwash turns her along the shore, long before it is near
-    const shore = this.rockAt; if (this.still > 0.1 && shore.d < O.shy && this.onFace < 0.5 && !this.homeward) { const into = -(this.nose.x * shore.x + this.nose.z * shore.z), side = right.x * shore.x + right.z * shore.z; if (into > -0.1) rate += (side >= 0 ? 1 : -1) * Math.min(1, 2 * (into + 0.1)) * 1.6 * smooth(O.shy, O.shy * 0.5, shore.d); }
+    const shore = this.rockAt; if (this.still > 0.1 && shore.d < O.shy && this.onFace < 0.5 && !this.landing) { const into = -(this.nose.x * shore.x + this.nose.z * shore.z), side = right.x * shore.x + right.z * shore.z; if (into > -0.1) rate += (side >= 0 ? 1 : -1) * Math.min(1, 2 * (into + 0.1)) * 1.6 * smooth(O.shy, O.shy * 0.5, shore.d); }
     // sand, or a jetty, turns her along it, whatever she steers: the way she leans, or the shorter one
     if (shore.soft && shore.d < K.soft.reach) { const into = -(this.nose.x * shore.x + this.nose.z * shore.z), side = right.x * shore.x + right.z * shore.z; if (into < -0.1) this.coast = 0; else { if (this.coast === 0) this.coast = Math.abs(side) < 0.5 && Math.abs(this.lean) > 0.1 ? Math.sign(this.lean) : side >= 0 ? 1 : -1; rate = lerp(rate, this.coast * Math.min(1, 2 * (into + 0.1)) * K.soft.turn, smooth(K.soft.reach, 0.6 * K.soft.reach, shore.d)); } } else this.coast = 0;
     this.turn = damp(this.turn, rate, K.turnFollow, h); this.set(this.nose, unit(lay(mad(this.nose, right, this.turn * h), n))); const r = cross(this.nose, n);

@@ -55,6 +55,25 @@ describe.each(SEA.beaches)('$name is only for who wants it', (sand) => {
   });
 });
 
+describe('on her way home', () => {
+  /** She is `far` metres off the middle of a beach, `side` degrees beside straight out, her nose `off` degrees from it (positive: the sand lies to her left); it is `t` seconds of sea time. */
+  const from = (sand: Beach, far: number, side: number, off: number, t: number): Out => { const a = sand.yaw + side * RAD, x = sand.x + far * Math.cos(a), z = sand.z + far * Math.sin(a), o = near(x, z, a + Math.PI + off * RAD, 8, { layout: SEA }); o.game.start(x, z, a + Math.PI + off * RAD, t); return o; };
+  /** Radians the middle of the sand lies to the right of her nose. */
+  const way = (o: Out, sand: Beach): number => { const b = o.game.board; return wrapAngle(Math.atan2(shortest(sand.z - 6 * Math.sin(sand.yaw) - b.p.z), shortest(sand.x - 6 * Math.cos(sand.yaw) - b.p.x)) - Math.atan2(b.nose.z, b.nose.x)); };
+  const turnTo = (o: Out, sand: Beach): void => { const { hands } = o.game; for (let i = 0; i < 120 && Math.abs(way(o, sand)) > 0.12; i++) { hands.lean = Math.sign(way(o, sand)); o.step(1 / 30, undefined, 1 / 30); } hands.lean = 0; };
+  test('turned toward the fire of Long Sand, where waves stand in the way, hands off: two of three land', () => {
+    const sand = SEA.beaches.find((b) => b.name === 'Long Sand')!; let landed = 0, all = 0; for (const far of [115, 130, 145]) for (const [side, off] of [[-20, 60], [10, -70], [25, 80], [0, -50]] as const) for (const t of [300, 514]) { const o = from(sand, far, side, off, t); turnTo(o, sand); o.step(32, undefined, 1 / 30); all++; if (o.ashore.state !== 'sea') landed++; }
+    expect(landed / all).toBeGreaterThan(0.65); // it was half of them; the others climb over a standing crest, or a wave takes them along
+  }, 60000);
+  test.each(SEA.beaches)('short leans toward the sand of $name add up, also beside its rock', (sand) => {
+    for (const s of [1, -1]) for (const t of [300, 450]) { const o = from(sand, 35, 50 * s, -105 * s, t), { hands } = o.game; let sec = 0; for (; sec < 25 && o.ashore.state === 'sea'; sec += 1.1) { hands.lean = Math.abs(way(o, sand)) > 0.26 ? Math.sign(way(o, sand)) : 0; o.step(0.35, undefined, 1 / 30); hands.lean = 0; o.step(0.75, undefined, 1 / 30); } expect(sec).toBeLessThan(25); }
+  });
+  test('it is her own turn that begins it, and turning away ends it', () => {
+    const sand = SEA.beaches[0]!, o = from(sand, 100, 0, 0, 300), { board: b, hands } = o.game; o.step(1); expect(b.homeward).toBe(false); // nobody has turned toward anything
+    const p = from(sand, 100, 0, 50, 300), q = p.game.board; turnTo(p, sand); p.step(0.6); expect(q.homeward).toBe(true); p.game.hands.lean = 1; p.step(1.2); expect(q.homeward).toBe(false); p.game.hands.lean = 0; p.step(12, () => expect(q.homeward).toBe(false)); expect(hands.lean).toBe(0);
+  });
+});
+
 describe('the look into the sky', () => {
   test.each([[17.5, 16 / 9], [17.5, 9 / 16], [23, 16 / 9], [12, 4 / 3], [6.5, 16 / 9], [7, 21 / 9]])('hides the change at %d h, aspect %d', (hour, aspect) => {
     const o = near(900, 890, Math.PI / 2, 9, { hour, aspect }); land(o); let was = o.ashore.set, changes = 0; const { game, ashore } = o;

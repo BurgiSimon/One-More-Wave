@@ -1,6 +1,7 @@
 {
   "$about": "The end of the day. Meaning and safe ranges: design/gdd/beach-and-print.md, rules 1 to 5 and Tuning Knobs. Lengths in metres, times in seconds, angles in degrees, places in the picture as shares from the top left.",
   "contact": { "sandDepth": 0.35, "hold": 0.3, "washReach": 10, "washPush": 1.5, "aimReach": 30, "noseIn": 60, "idle": 20, "passOut": 4, "passBrake": 1.5, "passTurn": 1.5, "slideFade": 0.5, "slideMost": 10 },
+  "home": { "from": 150, "to": 175, "side": 75, "cone": 16, "hold": 0.3, "within": 1.5, "lean": 0.2, "up": 6, "off": 10, "help": 0.35, "near": 60, "clear": 12 },
   "arrive": { "tilt": [0.3, 1.3], "turn": [0.45, 2.3], "change": 1.5, "down": [1.7, 3.1], "seated": 3.1, "quiet": 4.5, "above": 38, "steepest": 74, "ignore": 0.6 },
   "leave": { "tilt": [0, 0.55], "turn": [0.12, 1.05], "change": 0.62, "down": [0.75, 1.4], "steer": 0.9, "speed": 7, "near": 60, "far": 225, "soon": 3 },
   "calm": { "out": 0.25, "in": 0.25 },
