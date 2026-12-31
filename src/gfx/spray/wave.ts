@@ -13,6 +13,7 @@ import { clamp01, flat, lerp, smooth } from '../../core/math.ts';
 import { hash2, noise1 } from '../../core/rng.ts';
 import { CELERITY, phaseAt, spot, type Break, type Sea } from '../../sea/sea.ts';
 import { grown } from '../../sea/profile.ts';
+import { along } from './pool.ts';
 import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './thrower.ts';
 
 const S = SPRAY;
@@ -27,6 +28,12 @@ class Curl {
 
 /** How stout a cloud of spray is on a wave of this size. */
 const stout = (amp: number): number => amp ** (amp > 1 ? 0.75 : 0.5);
+
+/** How many m/s faster toward the beach a puff has to fly so that the wall of the wave behind it does not cut its soft rim off in a hard line. `way`: how fast the curl runs along x: ahead of it the wave looks later as it looks now behind that place. */
+export function clearOf(sea: Sea, line: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, drag: number, way: number): number {
+  let more = 0; for (let f = 0.25; f < 0.9; f += 0.3) { const t = life * f, px = x + along(vx, S.wind[0]!, drag, t), from = px - way * t, face = sea.faceAt(from, line, Math.max(-0.4, y + along(vy, 0, drag, t))) - sea.crestZ(line, from) + sea.crestZ(line, px), over = z + along(vz, S.wind[1]!, drag, t) + CELERITY * t + 0.8 * size * (1.9 - 1.3 * Math.exp(-2.4 * f)) - face; if (over > 0) more = Math.max(more, (over * drag) / (1 - Math.exp(-drag * t))); }
+  return more;
+}
 
 export class WaveSpray {
   private readonly t: Thrower; private readonly curls = new WeakMap<Break, { r: Curl; l: Curl }>(); private readonly o = spot();
@@ -75,7 +82,7 @@ export class WaveSpray {
       for (let j = 0; j < 7; j++) { const e = (j + r()) / 7, up = lerp(S.curtain.up[0]!, S.curtain.up[1]!, e ** 1.3) * hard, foot = e < 0.5; // low and thick at the foot, high and fine at the top
         t.drop(o.p.x + t.around() * 0.7 * g, y, z - 0.3 * g * r(), side * run * 0.3 + (lean + t.around()) * 1.5, up * (0.8 + 0.3 * r()), -CELERITY - q * lerp(5.5, 2, e) * (0.4 + 0.8 * r()), q * lerp(S.curtain.size[1]!, S.curtain.size[0]!, e) * (0.7 + 0.6 * r()), foot && r() < 0.6 ? SHEET : r() < 0.4 ? CLUSTER : SPRINKLE, lerp(0.3, 0.8, e) + 0.15 * r(), 0.8, floor, ago, 0.55); } }
     n = c.wall.pour(S.curtain.mist * k * t.spare, dt);
-    for (let i = 0; i < n; i++) { const ago = c.wall.ago(i), deep = r(), x = cx + side * ((-4 - 11 * deep) * g - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7) continue; const size = t.in(S.curtain.puff) * stout(o.st.amp); t.puff(o.p.x, size * 0.5, o.p.z + CELERITY * ago - 0.4, side * run * 0.35, q * (3.4 + 4.2 * r()) * lerp(1, 0.7, deep), -CELERITY - q * (1.5 + 2.5 * r()), size, 1, 0.45 + 0.3 * r(), 1.1 + 0.7 * r(), 0.45, -0.4, ago, 0.7); }
+    for (let i = 0; i < n; i++) { const ago = c.wall.ago(i), deep = r(), x = cx + side * ((-4 - 11 * deep) * g - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7) continue; const size = t.in(S.curtain.puff) * stout(o.st.amp), up = q * (3.4 + 4.2 * r()) * lerp(1, 0.7, deep), vz = -CELERITY - q * (1.5 + 2.5 * r()), life = 1.1 + 0.7 * r(), off = clearOf(sea, b.line, x, size * 0.5, o.p.z - 0.4, side * run * 0.35, up, vz, size, life, 0.7, side * run); if (off < 5 * q) t.puff(o.p.x, size * 0.5, o.p.z + CELERITY * ago - 0.4, side * run * 0.35, up, vz - off, size, 1, 0.45 + 0.3 * r(), life, 0.45, -0.4, ago, 0.7); }
     // inside the tube the same water jumps up in a low white wall, about as high as she is, and a haze hangs over it
     n = c.inner.pour(this.within ? S.inner.rate * k : 0, dt);
     for (let i = 0; i < n; i++) { const ago = c.inner.ago(i), x = cx + side * ((-2.6 - 2.8 * r()) * g - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; const hard = Math.sqrt(o.st.amp) * (0.85 + 0.35 * noise1(x * 0.8 + b.line * 5.1, 22)), lean = t.around();
@@ -112,7 +119,7 @@ export class WaveSpray {
   /** Blows mist and drops out of the tube along the wave. `x`: a few metres inside the mouth. The hollow is about 4.5 m wide and 2.6 m high there. */
   spit(sea: Sea, b: Break, side: number, x: number, run: number, k: number, dt: number, puffs: Tap, drips: Tap): void {
     const { t, o } = this, r = t.rnd; this.at(sea, b, x, -2.5); /* also behind the eye: it blows past it */ if (o.st.brk !== b || o.st.amp <= 0.25) return; const amp = o.st.amp, wide = stout(amp), quick = S.spit.speed * Math.sqrt(Math.max(1, amp)), z = sea.crestZ(b.line, x) - 3 * amp, y = 2 * amp; let n = puffs.pour(S.spit.mist * k, dt);
-    for (let i = 0; i < n; i++) { const ago = puffs.ago(i), a = r() * 6.283, q = Math.sqrt(r()), v = run + quick * (0.65 + 0.5 * r()); t.puff(x - side * run * ago, y + Math.sin(a) * q * 0.9 * amp, z + CELERITY * ago + Math.cos(a) * q * 1.5 * amp, side * v, 0.6 * Math.sin(a) + 0.5 * r(), -CELERITY + Math.cos(a) * 1.2, wide * (0.35 + 0.5 * r()), 1, 0.85, 0.75 + 0.6 * r(), 0.4, -0.4, ago, 0.6); }
+    for (let i = 0; i < n; i++) { const ago = puffs.ago(i), a = r() * 6.283, q = Math.sqrt(r()), v = run + quick * (0.65 + 0.5 * r()); const py = y + Math.sin(a) * q * 0.9 * amp, pz = z + Math.cos(a) * q * 1.5 * amp, up = 0.6 * Math.sin(a) + 0.5 * r(), vz = -CELERITY + Math.cos(a) * 1.2, size = wide * (0.35 + 0.5 * r()), life = 0.75 + 0.6 * r(), off = clearOf(sea, b.line, x, py, pz, side * v, up, vz, size, life, 0.6, side * run); if (off < 9 * Math.sqrt(Math.max(1, amp))) t.puff(x - side * run * ago, py, pz + CELERITY * ago, side * v, up, vz - off, size, 1, 0.85, life, 0.4, -0.4, ago, 0.6); }
     n = drips.pour(S.spit.rate * k, dt);
     for (let i = 0; i < n; i++) { const ago = drips.ago(i), v = run + quick * (0.7 + 0.6 * r()); for (let j = 0; j < 3; j++) { const a = r() * 6.283, q = Math.sqrt(r()); t.drop(x - side * run * ago, y + Math.sin(a) * q * 1.1 * amp, z + CELERITY * ago + Math.cos(a) * q * 1.8 * amp, side * v, 1.4 + 2.2 * r() + Math.sin(a), -CELERITY + Math.cos(a) * 2, 0.08 + 0.15 * r(), r() < 0.8 ? SPRINKLE : CLUSTER, 0.55 + 0.35 * r(), 0.7, -0.4, ago, 0.4); } }
   }
