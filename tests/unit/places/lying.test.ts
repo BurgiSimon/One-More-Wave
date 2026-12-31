@@ -4,12 +4,13 @@ import data from '../../../data/places.json' with { type: 'json' };
 import { makeRng } from '../../../src/core/rng.ts';
 import { carved } from '../../../src/places/carve.ts';
 import { floorOf, lying, under } from '../../../src/places/floor.ts';
+import { gangway, jetty, PLANKS } from '../../../src/places/made.ts';
 import { land } from '../../../src/places/land.ts';
 import { Casts } from '../../../src/places/shade.ts';
 import { KIND, Shape, type Stand } from '../../../src/places/shape.ts';
-import { furnish } from '../../../src/places/sites.ts';
+import { fireAt, furnish, pier } from '../../../src/places/sites.ts';
 import { SEA } from '../../../src/world/layout.ts';
-import { rockOf } from '../../../src/world/terrain.ts';
+import { heightOf, rockOf } from '../../../src/world/terrain.ts';
 
 type P = readonly [x: number, y: number, z: number];
 /** Every island with its furniture for three seeds: the corners of each stone, the rim it stands on (edges that only one face has), and all that was put down with a `stand`. */
@@ -28,13 +29,26 @@ describe('a stone', () => {
 });
 describe('what is put down on the land', () => {
   type Things = Record<string, { huts: unknown[]; things: { what: string }[] }>; const own = sites.map((q) => ({ ...q, things: (data.sites as unknown as Things)[q.i.look]!.things.filter((t) => t.what !== 'grove' && t.what !== 'stone') }));
-  test('is really there', () => { for (const { name, i, stands, things } of own) expect(stands.length, name).toBe((data.sites as unknown as Things)[i.look]!.huts.length + things.length + (i.look === 'lamp' ? 2 : 0)); });
+  test('is really there', () => { for (const { name, i, stands, things } of own) expect(stands.length, name).toBe((data.sites as unknown as Things)[i.look]!.huts.length + things.length + (i.look === 'lamp' /* tower and ladder */ || i.look === 'cay' /* the jetty's way down and its seams */ ? 2 : 0)); });
   test('a boat and a trunk lie along the ground, not on the end of it', () => {
     let n = 0; for (const { name, s, floor, stands, things } of own) for (const [k, t] of things.entries()) {
       if (!['canoe', 'skiff', 'trunk'].includes(t.what)) continue; n++; const { at, from, to } = stands[stands.length - things.length + k]!, c = Math.cos(at.yaw), w = Math.sin(at.yaw), all = Array.from({ length: to - from }, (_, q) => { const v = (from + q) * 3, x = s.pos[v]!, z = s.pos[v + 2]!; return { l: (x - at.x) * c + (z - at.z) * w, over: s.pos[v + 1]! - floor(x, z) }; }), a = Math.min(...all.map((p) => p.l)), b = Math.max(...all.map((p) => p.l));
       for (let h = 0; h < 3; h++) expect(Math.min(...all.filter((p) => Math.min(2, Math.floor((3 * (p.l - a)) / (b - a))) === h).map((p) => p.over)), `${name}: ${t.what}, third ${h}`).toBeLessThan(0.12);
     } expect(n).toBeGreaterThan(9);
   });
+});
+
+test('the fire on every beach lies on logs and in a ring of stones, as in the camp (S11)', () => {
+  let n = 0; for (const { name, i, s, floor, stones } of sites) { if (!i.beach) continue; n++; const f = fireAt(i, i.beach), x = f.x - i.x, z = f.z - i.z, R = data.fire.ring, off = (p: P): number => Math.hypot(p[0] - x, p[2] - z);
+    expect(stones.filter((q) => q.all.every((p) => off(p) < R + 0.4)).length, name).toBeGreaterThanOrEqual(8); const logs = [...new Set(s.extra)].filter((v) => s.paint[v * 4 + 3] === KIND.plain).map((v): P => [s.pos[v * 3]!, s.pos[v * 3 + 1]!, s.pos[v * 3 + 2]!]).filter((p) => off(p) < R + 0.6), over = logs.map((p) => p[1] - floor(p[0], p[2]));
+    expect(logs.length, name).toBeGreaterThan(30); expect(Math.min(...over), name).toBeLessThan(0.05); expect(Math.max(...over), name).toBeLessThan(1); expect(s.index.some((v) => off([s.pos[v * 3]!, 0, s.pos[v * 3 + 2]!]) < R && s.paint[v * 4 + 3] === KIND.stone), 'none of it is drawn from far away, nor in the camp, which has its own').toBe(false);
+  } expect(n).toBe(9);
+});
+describe('the jetty (S9)', () => {
+  const [i, r] = SEA.islands.flatMap((q) => SEA.rocks.filter((o) => pier(q, o)).map((o) => [q, o] as const))[0]!, p = pier(i, r)!, high = (x: number, z: number): number => heightOf(i, i.x + x, i.z + z), s = new Shape(); land(i, s); const floor = floorOf(s, s.index.length, data.land.deep), from = s.count; jetty(s, p.x, p.z, p.long, p.way, high);
+  test('ends in the sand and not in the air', () => { const all = Array.from({ length: s.count - from }, (_, k): P => { const v = (from + k) * 3; return [s.pos[v]!, s.pos[v + 1]!, (p.z - s.pos[v + 2]!) * p.way]; }), end = Math.max(...all.map((q) => q[2])), over = all.filter((q) => q[2] > end - 0.1).map((q) => q[1] - floor(p.x + (q[0] - p.x) * 0.98, p.z - p.way * q[2])); expect(end).toBeGreaterThan(1); expect(Math.min(...over)).toBeLessThan(-0.05); expect(Math.max(...over)).toBeLessThan(0.12); });
+  test('goes down no further than its number says, however low the land', () => { expect(gangway(() => -9)).toBeLessThanOrEqual(data.jetty.longest); expect(gangway(() => PLANKS)).toBe(1); });
+  test('throws a shadow on the sand', () => { const casts = new Casts(), seen = new Shape(), g = land(i, seen); furnish(i, seen, makeRng(708), SEA.rocks, casts, g.shore, g.edge); const a = (casts.uniforms.uCastA!.value as { x: number; z: number }[]).slice(0, casts.count); expect(a.some((q) => q.x === p.x && Math.abs(q.z - (p.z + (p.way * p.long) / 2)) < 0.1)).toBe(true); expect(a.some((q) => q.x === p.x && (p.z - q.z) * p.way > 0.4)).toBe(true); });
 });
 
 describe('the ground as it is drawn', () => {

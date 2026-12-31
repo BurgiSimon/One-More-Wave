@@ -8,12 +8,12 @@ import { between, makeRng, type Rng } from '../core/rng.ts';
 import { shortest, SIZE } from '../sea/field.ts';
 import type { Beach, Layout, Rock } from '../world/layout.ts';
 import { heightOf, rockOf, type Island } from '../world/terrain.ts';
-import { cairn, canoe, driftwood, ladder, line, nets, posts, rack, skiff, stone, sunshade, tuft } from './dress.ts';
+import { cairn, canoe, driftwood, hearth, ladder, line, nets, posts, rack, skiff, stone, sunshade, tuft } from './dress.ts';
 import { floorOf, lying, under, type Floor } from './floor.ts';
 import { bush, palms } from './growth.ts';
 import { hut, type HutKind } from './huts.ts';
 import { beachAt, type Shore } from './land.ts';
-import { jetty, LAMP_UP, lighthouse } from './made.ts';
+import { gangway, jetty, JETTY, LAMP_UP, lighthouse, PLANKS } from './made.ts';
 import { Casts, CASTS } from './shade.ts';
 import type { P3, Shape } from './shape.ts';
 import { onPath, turfAt, type Way } from './turf.ts';
@@ -52,8 +52,8 @@ export function furnish(i: Island, s: Shape, rng: Rng, rocks: readonly Rock[] = 
   });
   for (const q of f.palms) { const p = at(q); if (p) palms(s, rng, p.x, p.z, q.n!, q.beach ? out + between(rng, -0.9, 0.9) : 1.2, high, q.beach || i.look === 'cay' ? casts : null, floor); }
   if (i.look === 'lamp') { const h = i.hills[0]!, x = (h.x + h.peak[0] * h.r) * i.turn, z = h.z + h.peak[1] * h.r, y = high(x, z) - 0.3; s.stand = { x, y, z, yaw: 0.6, size: 1 }; lighthouse(s); s.stand = null; const p = way ?? { x: 0, z: -29, nx: 0, nz: -1 }, top = data.drift.ladder; s.small = true; s.stand = { x: p.x - p.nx * 1.2, y: top, z: p.z - p.nz * 1.2, yaw: Math.atan2(p.nz, p.nx), size: 1 }; ladder(s, top + 2); s.stand = null; s.small = false; own.lamp = { x, y: y + LAMP_UP, z }; }
-  for (const r of rocks) { const p = pier(i, r); if (p) jetty(s, p.x, p.z, p.long, p.way, high); }
-  if (b) { const p = fireAt(i, b); own.fire = { x: p.x - i.x, y: p.y, z: p.z - i.z }; }
+  for (const r of rocks) { const p = pier(i, r); if (!p) continue; jetty(s, p.x, p.z, p.long, p.way, high); const more = gangway((t) => high(p.x, p.z - p.way * t)), down = high(p.x, p.z - p.way * more); casts.box(p.x, p.z + (p.way * p.long) / 2, PLANKS - 0.24, PLANKS + 0.07, JETTY, p.long / 2, 0); casts.box(p.x, p.z - (p.way * more) / 2, down, (PLANKS + down) / 2, JETTY, more / 2, 0); }
+  if (b) { const p = fireAt(i, b); own.fire = { x: p.x - i.x, y: p.y, z: p.z - i.z }; s.small = true; hearth(s, makeRng(i.id + 5), own.fire.x, own.fire.z, data.fire.ring, floor); s.small = false; }
   bushes(i, s, rng, f.bushes, high); s.small = true; for (const q of f.things) { const p = at(q); if (p) place(s, rng, q, p, out, high, floor, casts); }
   if (b) { edge(i, s, rng, f, spot, high, floor, casts); if (lights.way) kerb(s, rng, lights.way, spot, floor); } foot(i, s, rng, shore, line, f.fallen, floor, way); s.small = false; return lights;
 }

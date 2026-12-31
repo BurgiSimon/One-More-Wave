@@ -23,8 +23,8 @@ import { boat, BOAT_LAMP, boulder, buoy } from './made.ts';
 import { solid } from './paint.ts';
 import { Casts } from './shade.ts';
 import { Shape } from './shape.ts';
-import { Lane, Surf } from './shore.ts';
-import { furnish, type Lights } from './sites.ts';
+import { Lane, Piles, Surf } from './shore.ts';
+import { furnish, pier, type Lights } from './sites.ts';
 import { Tide, TIDES } from './tide.ts';
 
 type Tint = readonly [number, number, number]; const drop = { x: 0, y: 0, z: 0 };
@@ -35,7 +35,7 @@ interface Standing { readonly isle: Island; readonly beach: Beach | null; readon
 export class Places implements Part {
   /** While the menu stops the sea only the lights are kept: the hour can be changed there. */ readonly always = true;
   /** Goes into `picture.world`. */ readonly group = new Group(); readonly bells: readonly Bell[]; readonly boats: readonly Boat[];
-  private readonly standing: Standing[] = []; private readonly glow: Glow; private readonly buoys: Crowd; private readonly hulls: Crowd; private readonly rocks: Crowd; private readonly lanes: Lane[]; private readonly world: World;
+  private readonly standing: Standing[] = []; private readonly glow: Glow; private readonly buoys: Crowd; private readonly hulls: Crowd; private readonly rocks: Crowd; private readonly lanes: Lane[]; private readonly piles: Piles[]; private readonly world: World;
   /** The lamps come up slowly when the stars are out, 0..1. */ private lamp = -1; /** Far land keeps to the haze behind the name of the game and comes out of it when the name goes, 0..1. */ private hazy = 0; private readonly common: Uniforms = { uUp: { value: 10 }, uLamp: { value: 0 }, uGale: { value: 1 } };
   constructor(shared: Shared, world: World, seed = 7) {
     this.world = world; const { layout } = world, calmly = { ...new Casts().uniforms, uPath: { value: new Vector4(0, 0, 0, -1) }, uInland: { value: new Vector2(1, 0) }, uGone: { value: 0 }, uHigh: { value: 5 }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGround: { value: new Vector3(0, 0, 1) } };
@@ -44,7 +44,7 @@ export class Places implements Part {
       const tide = new Tide(g.edge), u: Uniforms = { ...this.common, uTide: { value: tide.at }, uAshore: { value: new Vector4() }, uGround: { value: new Vector3(data.ashore.sandDown, data.ashore.greenUp, g.step) }, uBlaze: { value: new Vector4(0, -99, 0, 0) }, uGone: { value: 0 }, uHigh: { value: i.height }, uPath: { value: new Vector4(...(lights.way ?? [0, 0, 0, -1])) }, uInland: { value: new Vector2(-Math.cos(i.beach?.yaw ?? 0), -Math.sin(i.beach?.yaw ?? 0)) }, ...casts.uniforms }, mesh = new Mesh(s.geometry(), solid(shared, u));
       this.group.add(mesh); this.standing.push({ isle: i, beach: i.beach, mesh, u, near, far: [bare, near - bare + g.coarse.length], lights, surf: new Surf(i, g.shore, new Float32Array(g.shore.length), seed), tide, x: i.x, z: i.z, gone: 0 });
     }
-    this.bells = layout.buoys.map((b, k) => new Bell(b, k, seed)); this.boats = fleet(layout, seed); this.lanes = layout.rips.map((r, k) => new Lane(r, k, seed)); const u = { ...this.common, ...calmly };
+    this.bells = layout.buoys.map((b, k) => new Bell(b, k, seed)); this.boats = fleet(layout, seed); this.lanes = layout.rips.map((r, k) => new Lane(r, k, seed)); this.piles = layout.islands.flatMap((i) => layout.rocks.flatMap((r) => { const p = pier(i, r); return p ? [new Piles(i.x + p.x, i.z + p.z, p.long, p.way)] : []; })); const u = { ...this.common, ...calmly };
     this.buoys = new Crowd(shared, buoy(), this.bells.length, u); this.hulls = new Crowd(shared, boat(), this.boats.length, u); this.rocks = new Crowd(shared, boulder((a, f) => 0.62 * (1 - f) ** 0.5 * (0.75 + 0.5 * noise1(a * 1.3 + 4, 71)) + 0.12 * hash2(Math.round(a * 9), Math.round(f * 20), 8)), layout.rocks.length, u); this.glow = new Glow(shared); this.group.add(this.buoys.mesh, this.hulls.mesh, this.rocks.mesh, this.glow.mesh);
   }
 
@@ -52,7 +52,7 @@ export class Places implements Part {
     this.hazy = m.flow.stage === 'title' ? 1 : clamp01(this.hazy - m.dt / data.sight.clears);
     const { glow, common } = this, { light } = m, L = data.light, calm = m.settings.now.lens === 'calm', { still } = m.flow, lit = light.stars > L.stars ? 1 : 0; this.lamp = this.lamp < 0 ? lit : clamp01(this.lamp + (lit ? 1 : -1) * (m.dt / L.seconds)); common.uUp!.value = light.sunUp; common.uLamp!.value = this.lamp; common.uGale!.value = calm ? 0.6 : 1; glow.day.value = clamp01(smooth(-6, 14, light.sunUp)); glow.clear(m.ox, m.oz);
     let room: number = data.shore.marks; for (const s of this.standing) { this.stand(s, m); if (s.gone >= 1) continue; if (!still) { room -= s.surf.update(m, s.x, s.z, room); if (s.gone < 0.4) s.tide.update(m.sea, s.x, s.z, m.lens.eye.x, m.lens.eye.z, m.dt); } this.shine(s, m, calm); }
-    if (!still) for (const l of this.lanes) l.update(m); this.float(m, still); glow.send();
+    if (!still) { for (const l of this.lanes) l.update(m); for (const p of this.piles) p.update(m); } this.float(m, still); glow.send();
   }
 
   /** Puts an island at its copy nearest to the eye. */
@@ -69,7 +69,7 @@ export class Places implements Part {
     const { glow } = this, { lights: l, isle, gone } = s, { light } = m, e = m.lens.eye, there = 1 - gone, blaze = s.u.uBlaze!.value as Vector4, F = data.fire, dusk = smooth(12, -2, light.sunUp); blaze.w = 0; if (gone > 0.7) return;
     const faces = (x: number, z: number): number => (s.beach ? smooth(-0.1, 0.3, (Math.cos(s.beach.yaw) * (e.x - x) + Math.sin(s.beach.yaw) * (e.z - z)) / Math.max(1, Math.hypot(e.x - x, e.z - z))) : 0);
     if (l.fire && !this.seated(s, m)) {
-      const x = s.x + l.fire.x, z = s.z + l.fire.z, y = l.fire.y, wander = 1 + F.wander * (noise1(m.t * 4.1, isle.id) + 0.4 * noise1(m.t * 6.7, isle.id + 9)), front = faces(x, z); blaze.set(x - m.ox, y + 0.7, z - m.oz, F.glow * wander * (0.12 + 0.88 * dusk)); glow.add(GLOW.flame, x, y, z, 1.05 * (0.9 + 0.1 * wander), there, FIRE, isle.id); glow.add(GLOW.halo, x, y + 0.7, z, 9 * wander, (0.10 + 0.5 * dusk) * there, FIRE);
+      const x = s.x + l.fire.x, z = s.z + l.fire.z, y = l.fire.y, wander = 1 + F.wander * (noise1(m.t * 4.1, isle.id) + 0.4 * noise1(m.t * 6.7, isle.id + 9)), front = faces(x, z); blaze.set(x - m.ox, y + 0.7, z - m.oz, F.glow * wander * (0.12 + 0.88 * dusk)); glow.add(GLOW.flame, x, y, z, 1.05 * (0.9 + 0.1 * wander), there, FIRE, isle.id); glow.add(GLOW.halo, x, y + 0.7, z, 9 * wander, (0.10 + 0.5 * dusk) * there, FIRE, 0, x, y, z, F.hazeUp);
       glow.add(GLOW.smoke, x, y + 0.8, z, F.smokeTall, there * smooth(F.sunFrom, F.sunFull, light.sunUp) * 0.92 + there * 0.10 * dusk, FIRE, isle.id * 3.7, 7, 0, 15, F.smokeWide, true); if (dusk > 0.05) { for (let k = 0; k < F.sparks; k++) glow.add(GLOW.spark, x, y, z, 5, dusk * there, FIRE, k * 7 + isle.id); const w = s.beach!, d = Math.max(1, Math.hypot(e.x - x, e.z - z)), cx = (e.x - x) / d, cz = (e.z - z) / d, ox = Math.cos(w.yaw), oz = Math.sin(w.yaw), sea = Math.max(2, (w.x - isle.x + s.x - x) * ox + (w.z - isle.z + s.z - z) * oz) + 1.5, r = sea / Math.max(0.35, cx * ox + cz * oz); this.road(m, x, y + 0.9, z, 0.62 * dusk * wander * front * there, FIRE, x + cx * r, z + cz * r, 1.6); }
     }
     for (const h of l.huts) { const on = smooth(h.sun + 0.35, h.sun - 0.35, light.sunUp); if (on > 0) glow.add(GLOW.halo, s.x + h.x, h.y, s.z + h.z, 5, 0.34 * on * there * (0.3 + 0.7 * faces(s.x + h.x, s.z + h.z)), WINDOW); }

@@ -12,8 +12,9 @@ import { CELERITY, GAP, type Sea } from '../sea/sea.ts';
 import type { Rip } from '../world/layout.ts';
 import type { Island } from '../world/terrain.ts';
 import type { Shore } from './land.ts';
+import { JETTY, postsAt } from './made.ts';
 
-const S = data.shore, R = data.rips, p0 = { x: 0, y: 0, z: 0 };
+const S = data.shore, R = data.rips, J = data.jetty, p0 = { x: 0, y: 0, z: 0 };
 /** Metres the nearest line of swell still has to come to (x, z); negative: it has just passed. */
 export const comes = (sea: Sea, x: number, z: number): number => { const v = mod(z - sea.delay(x, z) + CELERITY * sea.t, GAP); return v > GAP / 2 ? GAP - v : -v; };
 export { works };
@@ -33,6 +34,15 @@ export class Surf {
       wet[k] = wet[k]! + m.dt * (hit ? 9 * w : S.between * (0.25 + w)); while (wet[k]! > 1 && left < room) { wet[k] = wet[k]! - 1; const along = between(rng, -0.55, 0.55) * p.long, off = hit ? between(rng, -1, 1.5 + 4.5 * w) : between(rng, -1.5, 1.2), size = hit ? between(rng, 1.4, 3.4) : between(rng, 0.7, 1.7); m.mark(wx - p.nz * along + p.nx * off, wz + p.nx * along + p.nz * off, size * 1.7, size * (p.sand ? 1 : 0.7), tangent + between(rng, -0.25, 0.25), hit ? 0.30 + 0.45 * w : 0.16 + 0.22 * w, 0.35, 0.3 * w); left++; }
       if (hit && this.pause <= 0 && !p.sand && w > 0.45 && way > -6 && rng() < m.dt * 2.6 * w) { const d = Math.hypot(wx - e.x, wz - e.z); if (d < S.splash) { this.pause = between(rng, 0.5, 1.6) * (calm ? 2 : 1); const big = w * between(rng, 0.55, 1); m.splashes.push({ x: wx - p.nx * 1.2, y: Math.max(0.2, level[k]!), z: wz - p.nz * 1.2, size: 1.6 + 3.4 * big, up: 4.5 + 6.5 * big, vx: p.nx * 1.2, vz: p.nz * 1.2, mist: 0.45 }); if (d < 120) m.heard.push({ what: 'splash', x: wx, y: 0, z: wz, strength: 0.25 + 0.35 * big }); } }
     } return left;
+  }
+}
+
+/** The posts of a jetty from (x, z), `long` metres toward +z when `way` is 1: the sea breaks a little round each of them near by, so they stand in the water and not on it. */
+export class Piles {
+  private readonly at: { readonly x: number; readonly z: number }[]; private wait = 0;
+  constructor(x: number, z: number, long: number, way: number) { this.at = postsAt(long).flatMap((d) => [-1, 1].map((k) => ({ x: x + k * JETTY, z: z + way * d }))); }
+  update(m: Moment): void {
+    this.wait -= m.dt; if (this.wait > 0) return; this.wait = J.every; const e = m.lens.eye; for (const p of this.at) { const x = e.x + shortest(p.x - e.x), z = e.z + shortest(p.z - e.z); if (Math.abs(x - e.x) > J.lap || Math.abs(z - e.z) > J.lap) continue; m.sea.point(x, z, p0); /* foam is kept where the water is at rest */ m.mark(2 * x - p0.x, 2 * z - p0.z, J.ring, J.ring * 0.8, 0, J.foam, 0.04, 0.05); }
   }
 }
 
