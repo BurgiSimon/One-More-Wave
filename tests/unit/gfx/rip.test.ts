@@ -27,3 +27,4 @@ test('under a low sun the bed of a reef makes the water lighter, not only greene
   const more = (y: number, uNight: number): number => sum(/pale \*= (smoothstep\(.*?\) \* \(1\. - uNight\));/, { uSunDir: { y }, uNight }); expect(more(0.14, 0)).toBeGreaterThan(0.9); expect(more(0.035, 0)).toBeGreaterThan(0.5); expect(more(0.9, 0)).toBe(0); expect(more(-0.3, 1)).toBe(0);
   const reach = (dist: number): number => sum(/c = mix\(c, over, (mix\(.*?\)) \* pale\);/, { dist }); expect(reach(80)).toBeGreaterThan(0.9); expect(reach(3)).toBeLessThan(0.5);
 });
+test('a rip is whole as far as she steers by it, and gone where it would be a ruled line under the horizon', () => { const near = (dist: number): number => sum(/near1 = \(1\. - rising\) \* (smoothstep\([^;/]*?\)) \/\*/, { dist }); expect(near(110)).toBe(1); expect(near(300)).toBe(0); });
