@@ -13,10 +13,11 @@ const coarse = (p: AudioParam): void => { try { p.automationRate = 'k-rate'; } c
 
 /** One knob. It only ever glides (setTargetAtTime), so nothing clicks and no two kinds of automation meet. */
 export class Dial {
-  private last: number; private readonly p: AudioParam; private readonly tau: number;
-  constructor(p: AudioParam, v: number, tau = S.tau) { this.p = p; this.last = v; this.tau = tau; p.value = v; }
+  private last: number; private readonly p: AudioParam; private readonly tau: number; private readonly off: number;
+  /** `off`: the slowest it may go down to nothing, whatever pace is asked for. */
+  constructor(p: AudioParam, v: number, tau = S.tau, off = Infinity) { this.p = p; this.last = v; this.tau = tau; this.off = off; p.value = v; }
   /** Glides to `v`; changes nobody can hear are left out. */
-  to(v: number, at: number, tau = this.tau): void { if (!Number.isFinite(v) || v === this.last || (v !== 0 && Math.abs(v - this.last) <= Math.max(Math.abs(this.last), 0.05) * 0.012)) return; this.last = v; this.p.setTargetAtTime(v, at, Math.max(0.001, tau)); }
+  to(v: number, at: number, tau = this.tau): void { if (!Number.isFinite(v) || v === this.last || (v !== 0 && Math.abs(v - this.last) <= Math.max(Math.abs(this.last), 0.05) * 0.012)) return; this.last = v; this.p.setTargetAtTime(v, at, Math.max(0.001, v === 0 ? Math.min(tau, this.off) : tau)); }
   /** For filters: opens evenly in pitch, over about three `tau`. In plain Hertz a filter is open to the ear as soon as it starts. */
   open(v: number, at: number, tau = this.tau): void { const from = this.last, steps = 4; if (!Number.isFinite(v) || v === from) return; this.p.cancelScheduledValues(at); if (v < from) { this.to(v, at, tau); return; } this.last = v; for (let i = 0; i < steps; i++) this.p.setTargetAtTime(from * (v / from) ** ((i + 1) / steps), at + (i * 3 * tau) / steps, Math.max(0.001, tau / 2)); }
   get value(): number { return this.last; }
@@ -47,19 +48,19 @@ export class Desk {
   /** Short sounds and notes playing now. */ voices = 0; private readonly most: readonly [number, number];
   /** `most`: nodes at once, notes and short sounds at once. */
   constructor(ctx: BaseAudioContext, most: readonly [number, number] = [180, 40]) {
-    this.ctx = ctx; this.most = most; const g = (v = 1): GainNode => this.gain(v), glide = (n: GainNode, tau?: number): Dial => new Dial(n.gain, n.gain.value, tau);
+    this.ctx = ctx; this.most = most; const g = (v = 1): GainNode => this.gain(v), glide = (n: GainNode, tau?: number, off?: number): Dial => new Dial(n.gain, n.gain.value, tau, off);
     // last stage: a safety net, not an effect
     const all = g(0), cut = this.filter('highpass', X.highpass), net = ctx.createDynamicsCompressor(), back = g(db(X.makeup)), soft = ctx.createWaveShaper(); this.nodes += 2; net.threshold.value = X.threshold; net.knee.value = 0; net.ratio.value = X.ratio; net.attack.value = X.attack; net.release.value = X.release;
-    const n = 4097, curve = new Float32Array(n), over = X.ceiling - X.straight; for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a <= X.straight ? a : X.straight + over * Math.tanh((a - X.straight) / over)); } soft.curve = curve; all.connect(cut).connect(net).connect(back).connect(soft).connect(ctx.destination); this.end = soft; this.ui = all; this.all = glide(all, X.sliderTau);
+    const n = 4097, curve = new Float32Array(n), over = X.ceiling - X.straight; for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a <= X.straight ? a : X.straight + over * Math.tanh((a - X.straight) / over)); } soft.curve = curve; all.connect(cut).connect(net).connect(back).connect(soft).connect(ctx.destination); this.end = soft; this.ui = all; this.all = glide(all, X.sliderTau, X.silenceTau);
     // the sea: room for the bass -> under water or menu -> loudness. The first filter is also where everything comes together.
-    const dip = this.near = this.filter('peaking', 110, 0.9), a = this.filter('lowpass', S.under.lp[0]!), b = this.filter('lowpass', S.under.lp[0]!), surf = g(0); surf.connect(all); a.connect(b); this.seaLane = this.lane(dip, a, surf, [[b, surf]], 3); this.bassDip = new Dial(dip.gain, 0, 0.15); this.seaLp = [new Dial(a.frequency, S.under.lp[0]!), new Dial(b.frequency, S.under.lp[0]!)]; this.surf = glide(surf, X.sliderTau);
+    const dip = this.near = this.filter('peaking', 110, 0.9), a = this.filter('lowpass', S.under.lp[0]!), b = this.filter('lowpass', S.under.lp[0]!), surf = g(0); surf.connect(all); a.connect(b); this.seaLane = this.lane(dip, a, surf, [[b, surf]], 3); this.bassDip = new Dial(dip.gain, 0, 0.15); this.seaLp = [new Dial(a.frequency, S.under.lp[0]!), new Dial(b.frequency, S.under.lp[0]!)]; this.surf = glide(surf, X.sliderTau, X.silenceTau);
     const world = this.world = g(), dull = this.filter('lowpass', S.tube.lp[0]!); this.worldLane = this.lane(world, dull, dip, [[dull, dip]], 2); this.worldLp = new Dial(dull.frequency, S.tube.lp[0]!);
     // her curl: the tube rings on three notes, throws the sound back from the other side, and echoes
     const curls = this.curls = g(), rings = (S.tube.ring as [number, number, number][]).map(([f, q]) => this.filter('peaking', f, q)), shelf = this.filter('highshelf', S.tube.shelf[0]!); [...rings, shelf].reduce((p, q) => { p.connect(q); return q; }); for (const r of rings) this.ring.push(new Dial(r.gain, 0)); this.shelf = new Dial(shelf.gain, 0);
     const wallLp = this.filter('lowpass', S.tube.wallLp), wall = g(0), side = this.pan(0), send = g(0); shelf.connect(wallLp).connect(wall).connect(side); this.wall = glide(wall); this.wallPan = new Dial(side.pan, 0); this.cave = this.echoOf(); shelf.connect(send).connect(this.cave); this.echo = glide(send); this.tubeLane = this.lane(curls, rings[0]!, dip, [[shelf, dip], [side, dip], [this.cave, dip]], 10);
     // the band: all but bass and kick lose their lows and get a room, whose echo goes round until it has faded
     const mix = this.low = g(), thin = this.high = this.filter('highpass', data.music.highpass), wet = this.hall = g(db(data.music.send)), dull2 = this.filter('lowpass', 16000), music = g(0), dim = this.filter('lowpass', R.lp), less = g(fading(R.piece)); this.room = this.echoOf(); this.round = ctx.createDelay(1); this.nodes++;
-    thin.connect(mix); thin.connect(wet).connect(this.room).connect(mix); this.room.connect(this.round); this.round.connect(dim).connect(less).connect(mix); less.connect(this.round); music.connect(all); this.bandLane = this.lane(mix, dull2, music, [[dull2, music]], 2); this.bandLp = new Dial(dull2.frequency, 16000); this.music = glide(music, X.sliderTau);
+    thin.connect(mix); thin.connect(wet).connect(this.room).connect(mix); this.room.connect(this.round); this.round.connect(dim).connect(less).connect(mix); less.connect(this.round); music.connect(all); this.bandLane = this.lane(mix, dull2, music, [[dull2, music]], 2); this.bandLp = new Dial(dull2.frequency, 16000); this.music = glide(music, X.sliderTau, X.silenceTau);
   }
   /** Gives the room or the tube its echo once it is baked. An echo must have the rate of the device, 44.1 or 48 kHz; everything else may have its own. */
   echoes(which: 'room' | 'cave', baked: AudioBuffer): void {

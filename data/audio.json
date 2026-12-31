@@ -2,9 +2,9 @@
   "$about": "How the game sounds. Meaning of every block: design/audio/sound-bible.md, the section named in brackets. Gains are dB, times are seconds unless they say ms. Every baked sound is brought to -23 LUFS by `factors`, which `node tools/listen.mjs --factors` measures: run it after changing a recipe.",
 
   "mix": {
-    "$about": "[2, 7] Master and buses. volume: what the sliders give at 100. The compressor's own make-up is taken back by `makeup`. menu: while the menu stands over the sea. nodes, voices: at most at once, on a laptop and on a phone. bite: milliseconds of cooking at a time, least and most; biteWait: how long a busy page may put it off.",
+    "$about": "[2, 7] Master and buses. volume: what the sliders give at 100. The compressor's own make-up is taken back by `makeup`. menu: while the menu stands over the sea. nodes, voices: at most at once, on a laptop and on a phone. bite: milliseconds of cooking at a time, least and most; biteWait: how long a busy page may put it off. silenceTau: how fast a slider at 0 takes hold; nine of them are 0.1 s and 78 dB.",
     "volume": 3.9, "highpass": 28, "threshold": -6, "ratio": 20, "attack": 0.002, "release": 0.15, "makeup": -3.4, "straight": 0.7, "ceiling": 0.84,
-    "sea": -0.3, "music": -0.6, "ui": 0, "wake": 0.35, "nodes": [180, 130], "voices": [40, 24], "bite": [4, 7], "biteWait": 12, "sliderTau": 0.02, "hush": 0.15,
+    "sea": -0.3, "music": -0.6, "ui": 0, "wake": 0.35, "nodes": [180, 130], "voices": [40, 24], "bite": [4, 7], "biteWait": 12, "sliderTau": 0.02, "silenceTau": 0.011, "hush": 0.15,
     "menu": { "seaLp": 600, "sea": -10, "music": -6, "in": 0.24, "out": 0.6 }, "press": -8, "sample": 2, "sampleMs": 250, "ladder": -1
   },
   "sea": {
