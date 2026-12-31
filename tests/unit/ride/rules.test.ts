@@ -61,3 +61,8 @@ test('fish turns quicker than egg, egg quicker than log; a log glides on longest
 test('a fall at a rock puts her aside, it does not make her fast', () => {
   const t = trial([], 1, 0.95, 60, { rock: (x, _z, o) => { o.d = 30 - x; o.x = -1; o.z = 0; } }); t.board.place(24, 0, -20, 13); t.board.u = { x: 13, y: 0, z: 0 }; let fast = 0, fell = false; t.run(4, (b) => { if (b.mode === 'under') { fell = true; fast = Math.max(fast, Math.hypot(b.v.x, b.v.z)); } }); expect(fell).toBe(true); expect(fast).toBeLessThan(16);
 });
+
+test.each(['egg', 'fish', 'log'] as const)('Lean "Soft" and "Quick" turn 0.75 and 1.2 times as fast, standing and low, at every speed (%s)', (kind) => {
+  const turned = (quick: number, low: boolean, v: number): number => { const t = flat(), b = t.board; b.kind = kind; b.quick = quick; b.place(0, 0, -45, v); heading(b, 0, v); b.low = low ? 1 : 0; t.hands.low = low; t.hands.lean = 1; let most = 0; t.run(1, () => { const k = v / Math.hypot(b.u.x, b.u.y, b.u.z); b.u.x *= k; b.u.y *= k; b.u.z *= k; most = Math.max(most, Math.abs(b.turn)); }); return most; };
+  for (const low of [false, true]) for (const v of [6, 9, 13]) { const even = turned(ride.lean.even, low, v); expect(even).toBeGreaterThan(0.5); expect(turned(ride.lean.soft, low, v) / even, `soft ${low} ${v}`).toBeCloseTo(0.75, 1); expect(turned(ride.lean.quick, low, v) / even, `quick ${low} ${v}`).toBeCloseTo(1.2, 1); }
+});

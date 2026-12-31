@@ -65,7 +65,7 @@ Hands off it is already lovely; done well, it sings.
 | thumb | (px - 6) / 64; past full the origin follows | 18/s |
 | pad | `x^1.5` past the dead zone | 20/s |
 
-Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Down, S, or stick up/down past 0.6 flips, and Down and S are not low; touch has no flip. Comfort "Lean": Soft turns x 0.75, Quick x 1.2.
+Pull-down lets go at 24 px, triggers at 0.2. In the air a new press of Up, W, Down, S, or stick up/down past 0.6 flips, and Down and S are not low; touch has no flip. With "Low: Press" a low key pressed while she is low stands her up first, in the air too; standing, Down and S flip, and Up, W and the stick do at any time. Comfort "Lean": Soft turns x 0.75, Quick x 1.2, at every speed, standing and low.
 
 **13. Boards** (turn, drag, spin): Egg 1, 1, 1. Fish 1.12, 1.06, 1.15. Log 0.8, 0.85, 0.7.
 
@@ -81,7 +81,7 @@ The ghost never sits.
 
 ## Formulas
 1. **Water.** Along: `dV/dt = gravity along - k V² + surge`, `k = mix(0.009, 0.022, S(0.15, 0.6, amp) * S(-13, -8, s)) * stall`. Sideways speed dies at 10/s, 97% of it returns along the board. Below the glide speed (8.5 on open water, 5.5 on a face or near rock): +1.6 m/s², after sitting +3. The drag of the face ends 5 to 11 m behind the crest: `k` x `S(11, 5, s)`. In a rip, nose within 60° of its way and no curl within 45 m on her side of the crest: below 9.5, +3.2 m/s²; hands off, the nose follows the rip (`ripFloor`, `ripPush`).
-2. **Turn.** `rate = lean * min(2.8, g A / max(V, 5))`, `A = mix(1.4, 2.3, low)`, followed at 14/s. Radius `V² / (g A)`: at 12 m/s 10.5 m, low 6.4 m.
+2. **Turn.** `rate = lean * comfort * min(2.8, g A / max(V, 5))`, `comfort` 0.75, 1 or 1.2 (rule 12), `A = mix(1.4, 2.3, low)`, followed at 14/s. Radius `V² / (g A)`: at 12 m/s 10.5 m, low 6.4 m.
 3. **Load.** `L = hypot(water's push out of the surface, its push across the board) / g`, smoothed at 20/s. `L*` = largest in 0.2 s (`amp` < 0.3: 1 s). `won = min(5.5, 3.6 * charge * H * (L* - 1))` over 0.28 s, `H = S(2°, 8°, steepest slope in 0.4 s)`. L* 1.7: 2.5; 2.5: 5.4.
    **3b. Push** on open water: `W = 30 * charge * legs^1.5 * (1 + 0.5 * clamp(L* - 1, 0, 1.2))`, `won = open * (sqrt(V² + 2 W) - V)`, `open = 1 - S(0.2, 0.4, amp) * S(-18, -13, s) * S(12, 7, s)`; the greater of 3 and 3b counts. `legs` 0..1 is 0 after a push and full again in 1.4 s. The same work every time, so it is worth most when she is slow and needs no top speed: straight ahead +3.0 at 8.5 m/s, +2.3 at 12, +2.0 at 14.
 4. **Trim** (hands off, `hold` in `data/ride.json`). Height wanted: `s* = g * mix(-2.4, -5.8, S(4, 18, d))`; low or covered `-4.7 g`; open swell -1. `g = mix(1, max(amp, 0.35), S(1, 2.1, phase))`: a small breaking wave is narrower. Steepness `q = max(cover, S(1, 1.7, phase))`: the nearer the curl, the faster the water climbs. `climb = clamp(1.6 (s* - s) - mix(0.2, 1, q) ds/dt, ±3.5)`; the nose goes to `asin(clamp((flow - climb) / V, -0.34, 0.95))` under the line (at least 46° when `V` < 6.5), `flow` = how fast the water climbs under her, turning at most `1 + 3q` rad/s. Example: covered at `V` 13, water climbing 6 m/s: nose 27° down, and she stays within 0.1 m of her height. Zone: `s` -16 to 4, and up to 9 over the crest while the nose is no more than 20° over the line and the curl is not past her; open swell -14 to 6, `V` > 6.
