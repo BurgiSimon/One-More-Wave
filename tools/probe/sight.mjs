@@ -1,4 +1,4 @@
-// Does the wave ever stand between the eye and her? node tools/probe/sight.mjs [seconds a ride] [seeds] [--on=giants|others|Reef,Reef] [--hands=high,climb,...] [--only=lying|upright,lively|calm] [--list] [--old=path/to/another/lens.ts]
+// Does the wave ever stand between the eye and her? node tools/probe/sight.mjs [seconds a ride] [seeds] [--seed=5] [--on=giants|others|Reef,Reef] [--hands=high,climb,...] [--only=lying|upright,lively|calm] [--list] [--old=path/to/another/lens.ts]
 // Every reef is ridden by every kind of hands (tests/helpers/hands.ts), and the same rides are watched by up to four eyes, twenty times a second.
 //   hidden      seconds a minute in which the drawn water (wall, thrown lip, standing white water; no spray) cuts the way from the eye to her chest and to her hat; half: to one of them
 //   sunk        seconds a minute in which her chest and her hat are in the drawn water themselves: no eye could see her, these are not counted as hidden
@@ -34,7 +34,7 @@ if (!isMainThread) {
 } else {
   const args = process.argv.slice(2), nums = args.filter((a) => a[0] !== '-').map(Number), opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.split('=')[1], sec = nums[0] ?? 34, seeds = nums[1] ?? 1, only = opt('only')?.split(',') ?? [], on = opt('on') ?? 'all';
   const kinds = [['lying', 16 / 9, 'lively'], ['lying', 16 / 9, 'calm'], ['upright', 390 / 844, 'lively'], ['upright', 390 / 844, 'calm']].filter((k) => only.every((o) => k.includes(o))), giants = SEA.reefs.filter((r) => r.deep).map((r) => r.name), others = ['Barn Door', 'Honey', 'Glass House', 'Doorstep', 'Keyhole', 'Low Door', 'Salt Road', 'Organ Pipes', 'The Shoulder', 'Whistler', 'Milk Run', 'Drumskin'];
-  const reefs = on === 'all' ? [...giants, ...others] : on === 'giants' ? giants : on === 'others' ? others : on.split(','), who = opt('hands')?.split(',') ?? ['ghost', ...Object.keys(RIDERS)], jobs = [], done = []; for (const name of reefs) for (const h of who) for (let s = 0; s < seeds; s++) jobs.push({ name, who: h, seed: 5 + s }); const all = jobs.length;
+  const reefs = on === 'all' ? [...giants, ...others] : on === 'giants' ? giants : on === 'others' ? others : on.split(','), who = opt('hands')?.split(',') ?? ['ghost', ...Object.keys(RIDERS)], jobs = [], done = []; for (const name of reefs) for (const h of who) for (let s = 0; s < seeds; s++) jobs.push({ name, who: h, seed: +(opt('seed') ?? 5) + s }); const all = jobs.length;
   const print = () => {
     done.sort((a, b) => reefs.indexOf(a.name) - reefs.indexOf(b.name) || who.indexOf(a.who) - who.indexOf(b.who) || a.seed - b.seed); console.log('waves   picture  lens   | hidden  half  sunk | longest  over .3   rides | in water |  turn most   nod most |  eye  99%  most | tall  1/20 |  cut lost');
     for (const [group, is] of [['giants', (n) => giants.includes(n)], ['others', (n) => !giants.includes(n)]]) kinds.forEach(([shape, , lens], k) => {

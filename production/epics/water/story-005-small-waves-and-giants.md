@@ -15,7 +15,7 @@
 ## Acceptance Criteria
 - [x] A player who rides for ten minutes meets waves of at least three clearly different heights **Proof**: `tests/unit/world/heights.test.ts`: faces of 3.3 to 15.3 m on the ordinary reefs, sets of six uneven lines
 - [x] The biggest waves have a face more than 3 times as high as the biggest today: 18 m or more, measured in the running game **Proof**: measured in the running game: 21.7 to 23.2 m on five reefs (owner's build before: 7.1 m)
-- [ ] A giant reads as a giant from far away and from its face: she is small in the picture, the eye never loses her
+- [ ] A giant reads as a giant from far away and from its face: she is small in the picture, the eye never loses her **Proof, the eye**: `tests/unit/lens/sight.test.ts` rides all five giants; `node tools/probe/sight.mjs --on=giants` (nine kinds of hands; `--seed=6`, 7 and 11 are rides the lens was not tuned on, 135 of them): hidden behind the wave 0.1 s a minute instead of 1.2 to 1.35, the longest time 0.55 s instead of 3.0, over 0.3 s in 3 rides instead of 32 to 36 (calm lens 0.14 to 0.28 s a minute, longest 0.8); before and after in `production/qa/evidence/lens-giants.jpg`. She takes 11% of the picture's height
 - [x] The ghost rides every size to the end; hands off is calm on small waves and possible on giants **Proof**: `node tools/probe/reefs.mjs`: all 50 edges, middle ride 36.5 s, no fall, nowhere stuck
 - [x] Nobody is dropped onto a giant without having chosen it **Proof**: the goal and the help at the foot of a wave leave giants out (`heights.test.ts`, decision 48)
 - [ ] Shader and board still do the same sums (`tests/unit/gfx/mesh.test.ts`); all budgets hold
