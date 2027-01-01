@@ -2,7 +2,7 @@
 
 What players can notice. Every larger choice, with what was not chosen, is in the [decision log](production/decision-log.md).
 
-## 2.1.0, 1 January 2027
+## 2.1.0: 1 January 2027
 
 ### New
 - **Waves of many heights.** They come in sets of six uneven lines, with faces of 3 to 15 metres. Before, all of them stood between 3 and 7.
