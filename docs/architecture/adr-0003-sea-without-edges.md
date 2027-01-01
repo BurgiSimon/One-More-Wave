@@ -47,7 +47,7 @@ All ground is stored once in periodic fields (`field.ts`). `World.settle` keeps 
 - Neutral: nobody can see that it repeats: the view ends at about 1 km.
 
 ## Validation Criteria
-- Ghost rides an hour in one direction without a jump in height, foam or light.
+- Ghost rides an hour in one direction without a jump in height, foam or light. Not run; the seam is checked in `tests/unit/sea/surface.test.ts` and `tests/unit/world/terrain.test.ts`.
 
 ## GDD Requirements Addressed
 TR-sea-003, TR-sea-004

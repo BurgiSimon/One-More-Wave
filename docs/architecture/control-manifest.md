@@ -21,5 +21,5 @@
 - Change a wave (`sea.breaks`) without `sea.recount()` after it: what the sea worked out for a place is kept until then.
 - A `//` comment with code after it on the same line: it swallows the code.
 - Backticks inside GLSL comments: they end the template string.
-- White that is not broken water, vermilion that is not her or the setting sun. (Art bible)
+- White that is not broken water, vermilion that is not her or the sun on the print. (Art bible)
 - Scores, totals, names of moves, badges. (Pillar 4)
