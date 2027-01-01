@@ -75,10 +75,10 @@ export class World implements Around {
   float(x: number, z: number, reach: number, to: { x: number; z: number }): Float | null {
     let best: Float | null = null, least = reach; for (const f of this.floats) { const dx = shortest(f.x - x), dz = shortest(f.z - z), d = Math.hypot(dx, dz) - f.r; if (d < least) { least = d; best = f; to.x = dx; to.z = dz; } } return best;
   }
-  /** Adds the pull of every rip here. It comes up softly at both ends and at the sides. */
-  rip(x: number, z: number, out: { x: number; z: number }): void {
-    for (const r of this.layout.rips) { const n = r.path.length, px = shortest(x - r.path[0]![0]) + r.path[0]![0], pz = shortest(z - r.path[0]![1]) + r.path[0]![1]; let near = r.wide / 2, dx = 0, dz = 0, ends = 0;
-      for (let i = 0; i < n - 1; i++) { const [ax, az] = r.path[i]!, [bx, bz] = r.path[i + 1]!, l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, along = (px - ax) * ux + (pz - az) * uz, t = clamp(along, 0, l), d = Math.hypot(px - ax - t * ux, pz - az - t * uz); if (d >= near) continue; near = d; dx = ux; dz = uz; ends = (i === 0 ? smooth(-20, 20, along) : 1) * (i === n - 2 ? smooth(l + 20, l - 20, along) : 1); }
-      const v = r.speed * ends * smooth(r.wide / 2, r.wide / 2 - 6, near); out.x += dx * v; out.z += dz * v; }
+  /** Adds the pull of every rip here. It comes up softly at both ends and at the sides; whom it `holds` it also draws toward its middle. */
+  rip(x: number, z: number, out: { x: number; z: number }, holds = false): void {
+    for (const r of this.layout.rips) { const n = r.path.length, px = shortest(x - r.path[0]![0]) + r.path[0]![0], pz = shortest(z - r.path[0]![1]) + r.path[0]![1]; let near = r.wide / 2, dx = 0, dz = 0, ix = 0, iz = 0, ends = 0;
+      for (let i = 0; i < n - 1; i++) { const [ax, az] = r.path[i]!, [bx, bz] = r.path[i + 1]!, l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, along = (px - ax) * ux + (pz - az) * uz, t = clamp(along, 0, l), d = Math.hypot(px - ax - t * ux, pz - az - t * uz); if (d >= near) continue; near = d; dx = ux; dz = uz; ix = ax + t * ux - px; iz = az + t * uz - pz; ends = (i === 0 ? smooth(-20, 20, along) : 1) * (i === n - 2 ? smooth(l + 20, l - 20, along) : 1); }
+      const v = r.speed * ends * smooth(r.wide / 2, r.wide / 2 - 6, near), home = holds ? r.in ?? 0 : 0; out.x += (dx + ix * home) * v; out.z += (dz + iz * home) * v; }
   }
 }

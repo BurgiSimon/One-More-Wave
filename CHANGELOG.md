@@ -64,7 +64,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Foam no longer cuts her board into pieces; she rides over it.
 - Turning the phone during a ride showed an empty orange picture.
 - Dark skin no longer turned black against the sun.
-- A rip carries her all the way out before she may rest.
+- A rip carries her all the way out before she may rest: turn into it, let go, and it takes you through the waves beside it. Before, five of the eight let her go again after a few seconds.
 - A later visit never begins on a giant.
 - "How to ride" says what holds the board in the air: Space or a mouse button. S and the down arrow flip her there.
 - Getting low while a wave arrives no longer loses the wave.

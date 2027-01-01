@@ -87,7 +87,7 @@ Nothing stands between 15.3 and 21.7 m: a giant is never mistaken for a big one.
 
 Every fire island: a point on one flank, a rip on the other, 50 m of sand on the sheltered -z side. Palm Cay's jetty: 44 m long, 2.2 wide, deck 1.1 up, a post every 4 m, `#8A5A34`, two boats at its end; the board meets it as `[1792, 868, 1.5, 0, 22]` in `rocks`, and as wood: like the sand of the cay, which is low and pale all round, it turns her along itself and fells nobody (`riding.md`, rule 11).
 
-**5. Rips.** Paths run out to sea, 24 m wide, 6 m soft edges, fading over the last 20 m; past 2496 they cross the seam.
+**5. Rips.** Paths run out to sea, 24 m wide, 6 m soft edges, fading over the last 20 m; past 2496 they cross the seam. Whoever belongs to a rip (`riding.md`, rule 11) is also drawn toward its middle, 3% of its pull for every metre beside it (`rip.in`): without that she slides out at a bend.
 
 |beside|path|
 |---|---|
