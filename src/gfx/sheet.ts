@@ -35,7 +35,9 @@ export class Sheet {
     for (let i = 1; i <= d.flatBack; i++) s.push(lerp(S_BACK, HALF + over, i / d.flatBack));
     const rows = s.length, pos = new Float32Array(cols * rows * 3), us = new Float32Array(cols * rows * 3);
     for (let r = 0, k = 0; r < rows; r++) for (let c = 0; c < cols; c++, k++) { pos[k * 3] = c; pos[k * 3 + 1] = s[r]!; us[k * 3] = uAtRest(s[r]! - EPS); us[k * 3 + 1] = uAtRest(s[r]!); us[k * 3 + 2] = uAtRest(s[r]! + EPS); }
-    const knit = (step: number): BufferAttribute => { const index: number[] = []; for (let from = 0; from < cols - 1; from += BAND * step) for (let r = 0; r < rows - 1; r++) for (let c = from; c < Math.min(cols - 1, from + BAND * step); c += step) { const a = r * cols + c, b = a + cols, on = Math.min(step, cols - 1 - c); index.push(a, b, a + on, a + on, b, b + on); } return new BufferAttribute(new Uint32Array(index), 1); };
+    // the wave first, then the flat water before and behind it, which it hides in most pictures: what is hidden is not painted
+    const parts = [[d.flatFront, d.flatFront + d.rows], [0, d.flatFront], [d.flatFront + d.rows, rows - 1]] as const;
+    const knit = (step: number): BufferAttribute => { const index: number[] = []; for (const [r0, r1] of parts) for (let from = 0; from < cols - 1; from += BAND * step) for (let r = r0; r < r1; r++) for (let c = from; c < Math.min(cols - 1, from + BAND * step); c += step) { const a = r * cols + c, b = a + cols, on = Math.min(step, cols - 1 - c); index.push(a, b, a + on, a + on, b, b + on); } return new BufferAttribute(new Uint32Array(index), 1); };
     this.whole = knit(1); this.half = knit(2);
     this.geometry.setAttribute('position', new BufferAttribute(pos, 3)); this.geometry.setAttribute('aU', new BufferAttribute(us, 3)); this.geometry.setIndex(this.whole); this.coarse.setIndex(this.half);
     this.geometry.setAttribute('aLine', new InstancedBufferAttribute(Float32Array.from({ length: lines }, (_, i) => i), 1)); this.geometry.instanceCount = lines;

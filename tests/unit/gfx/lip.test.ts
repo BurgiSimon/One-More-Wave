@@ -54,7 +54,7 @@ describe('the lens and the falling sheet', () => {
     for (const below of [0, 0.4]) for (let w = 0.7; w < 0.98; w += 0.03) expect(open(w, below), `${below} ${w}`).toBeGreaterThan(0.3);
   });
   test('the edge tears into fingers for an eye in the air only: from inside the water it is one skin, and a gap in it is a dark wedge in the foam', () => {
-    const finger = sum(FRAGMENT, /float finger = ([\s\S]*?); if \(tip < torn \* finger\) discard;/, ['noise', 'fp', 'huge', 'uT', 'phase', 'fall', 'close1', 'uBelow', 'inside1']), at = (phase: number, below: number, inside = 0): number => finger(() => 0.5, 0, 0, 0, phase, 0.2, 0, below, inside);
+    const finger = sum(FRAGMENT, /float finger = ([\s\S]*?); if \(tip < torn \* finger\) discard;/, ['noise', 'fp', 'huge', 'uT', 'phase', 'fall', 'close1', 'uBelow', 'inside1', 'r']), at = (phase: number, below: number, inside = 0): number => finger(() => 0.5, 0, 0, 0, phase, 0.2, 0, below, inside, 6);
     for (const phase of [2.4, 3, 3.6, 4.2]) { expect(at(phase, 0)).toBeGreaterThan(0.05); expect(at(phase, 0.4), 'as it comes up').toBe(at(phase, 0)); expect(at(phase, 1)).toBe(0); expect(at(phase, 0, 1), 'seen from in the tube the edge is one clean line with a fringe of its own').toBe(0); }
   });
   test('no wall of white water stands before the eye without holes: up close that is a cone of folded paper', () => {
