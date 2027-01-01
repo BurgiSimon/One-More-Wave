@@ -19,9 +19,9 @@ function drift(r: Rip, at: number): number | 'wave' | 'left' | 'sat' | 'slow' {
 }
 
 describe('hands off in a rip', () => {
-  const ends = SEA.rips.map(() => [] as (number | string)[]);
-  test.each(SEA.rips.map((r, k) => [k + 1, r] as const))('number %i carries her out within 55 s, through the waves beside it', (k, r) => { ends[k - 1] = TIMES.map((t) => drift(r, t)); expect(ends[k - 1]!.filter((e) => typeof e === 'number').length, ends[k - 1]!.join(' ')).toBeGreaterThanOrEqual(TIMES.length - 1); }, 60_000);
-  test('and nearly always', () => { expect(ends.flat().filter((e) => typeof e === 'number').length).toBeGreaterThanOrEqual(0.9 * ends.flat().length); });
+  const ends: (number | string)[][] = [], endsOf = (k: number): (number | string)[] => (ends[k] ??= TIMES.map((t) => drift(SEA.rips[k]!, t))), out = (e: (number | string)[]): number => e.filter((q) => typeof q === 'number').length;
+  test.each(SEA.rips.map((_, k) => k + 1))('number %i carries her out within 55 s, through the waves beside it', (n) => { const e = endsOf(n - 1); expect(out(e), e.join(' ')).toBeGreaterThanOrEqual(TIMES.length - 1); }, 60_000);
+  test('and nearly always', () => { const all = SEA.rips.flatMap((_, k) => endsOf(k)); expect(all).toHaveLength(SEA.rips.length * TIMES.length); expect(out(all)).toBeGreaterThanOrEqual(0.9 * all.length); }, 90_000);
   test('getting low there still asks for a wave: once, and the rip leaves her to the next one', () => {
     let carried = 0, all = 0; for (const r of SEA.rips.slice(3, 7)) for (const at of [300, 341]) { const g = inLane(r, at, 60); all++; for (let t = 0; t < 25; t += DT) { g.hands.low = t > 1 && t < 1.4; g.step(DT); if (g.clock.carried && g.clock.ride >= 3) { carried++; break; } } } expect(carried).toBeGreaterThanOrEqual(all - 2);
   }, 60_000);
