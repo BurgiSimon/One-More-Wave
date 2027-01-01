@@ -1,7 +1,7 @@
 {
   "name": "one-more-wave",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A calm surfing game for the browser: the sun only moves while a wave carries you.",
   "type": "module",
   "engines": {

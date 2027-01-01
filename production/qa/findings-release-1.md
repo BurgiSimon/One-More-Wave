@@ -147,7 +147,7 @@ Found while joining: the repair of the hole asked the next point of the screen w
 
 | Severity | Finding | Outcome |
 |---|---|---|
-| **S2, in every build up to fd492ba** | White foam flickers right before the lens: in every bright tube that was tried more than three times a second over 27 to 39% of the picture with the lively lens (16 to 21% with the calm one; limit 25), 29% beside high white water, 67% for a moment when a tube comes down on her | **Repaired**, bd0b255, 0b293d4, decisions 85 and 86. Now 4 to 12% lying, 3 to 14% upright. The check had missed it: its scene called "tube" was never in one. It refuses a scene now that does not show what it is meant to |
+| **S2, in every build up to fd492ba** | White foam flickers right before the lens: in every bright tube that was tried more than three times a second over 27 to 39% of the picture with the lively lens (16 to 21% with the calm one; limit 25), 29% beside high white water, 67% for a moment when a tube comes down on her | **Repaired**, bd0b255, 0b293d4, decisions 85 and 86. Now 4 to 12% lying, 3 to 14% upright, once 22% there with restless hands on white water. The check had missed it: its scene called "tube" was never in one. It refuses a scene now that does not show what it is meant to |
 | S3 | Hands off, a rip does not carry her out: 10 of 64 starts reach its end | **Repaired**, 611e31f: 126 of 128, and 80 of 80 with the second AI's starts. Price: who taps left and right near a rip and never gets low waits 46 s for a wave instead of 40 |
 | S3 | A later visit can begin on a giant | **Repaired**, ed2a620: 0 of 297 and 0 of 160 (10 and 17 before) |
 | S3 | "Just watch" rides over the sand of a beach and through an island | **Repaired**, 614967b: 0 of 126 and 0 of 84 starts (6 and 16 before) |
@@ -157,3 +157,11 @@ Found while joining: the repair of the hole asked the next point of the screen w
 | S4 | For a few pictures the eye dips under the drawn lumps of the foam | **Left**, see the third round |
 | papers | 68 numbers and sentences behind the game: stories, design papers, traceability, security and speed reports, brief | **Corrected**, 358665b to eeb94f0 and with the repairs |
 | open, the owner's word | The game has no licence of its own, so nobody else may use its code. Messages of the owner are quoted in the papers and commits carry links to the working sessions: both are public | Written down. Quotes can be reworded on request |
+
+## The release candidate
+
+> Five AI testers went through the frozen c41649e, the build meant to be 2.1.0: one ran the smoke test, one searched for flicker, one played two whole visits, one took the evidence pictures, one repeated old findings. Reports: `smoke-release-1.md`, `playtests/2027-01-01-visit.md`.
+
+| Severity | Finding | Outcome |
+|---|---|---|
+| **S1, in every build up to c41649e** | White water still flashes more than three times a second over 27 to 62% of the picture (limit 25), in places the check did not know: restless hands at Kettle, Button, The Shoulder, Keyhole and Organ Pipes, and in the tubes and under the lips of Old Mountain, The Attic, Cathedral and Thunderhead, there worst with the calm lens. 24 of 62 films. The repair of decision 85 was true for the scenes it was measured on and for no others | **Repaired** by rule and no longer place by place, a943c6a, decision 88: the finished picture passes a brake. The same films again, counted in four ways: none over the limit, 13% at most |
