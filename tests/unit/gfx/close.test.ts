@@ -20,7 +20,7 @@ describe('behind a breaking wave', () => {
   const at = (r: number, want: string): number => paint('float huge =', 'drape =', want, { amp: 1.4, r, phase: 4.1, W: { z: 0.9 } });
   test('haze, tongues and the warm light of the tube end where the thrown sheet goes over into the top of the wave', () => {
     for (const r of [20, 25, 40]) { expect(at(r, 'drape')).toBe(0); expect(at(r, 'cave')).toBe(0); } expect(at(8, 'drape')).toBe(1); expect(at(8, 'cave')).toBe(1);
-    const haze = (r: number): number => { const text = /haze = (max\(.*?\* \.45\));/.exec(FRAGMENT)![1]!; return (new Function(...Object.keys(TOOLS), 'r', 'drape', 'up', `return ${text};`) as (...v: unknown[]) => number)(...Object.values(TOOLS), r, at(r, 'drape'), 0); };
+    const haze = (r: number): number => { const text = /haze = (max\(.*?\* \.45 \* \(1\. - \.4 \* inside1\)\));/.exec(FRAGMENT)![1]!; return (new Function(...Object.keys(TOOLS), 'r', 'drape', 'up', 'inside1', `return ${text};`) as (...v: unknown[]) => number)(...Object.values(TOOLS), r, at(r, 'drape'), 0, 0); };
     expect(haze(8)).toBe(1); for (const r of [14, 18, 30]) expect(haze(r)).toBe(0);
   });
   test('the glow falls from the crest to the back without a dark stripe between', () => {

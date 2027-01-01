@@ -12,7 +12,8 @@ import type { Moment } from '../../game/moment.ts';
 import { clamp01, flat, lerp, smooth } from '../../core/math.ts';
 import { hash2, noise1 } from '../../core/rng.ts';
 import { CELERITY, phaseAt, spot, type Break, type Sea } from '../../sea/sea.ts';
-import { grown } from '../../sea/profile.ts';
+import { grown, LIP } from '../../sea/profile.ts';
+import { toDrawn } from '../mouth.ts';
 import { along } from './pool.ts';
 import { CLUSTER, SHEET, SINGLE, SPRAY, SPRINKLE, Tap, type Thrower } from './thrower.ts';
 
@@ -37,7 +38,7 @@ export function clearOf(sea: Sea, line: number, x: number, y: number, z: number,
 
 export class WaveSpray {
   private readonly t: Thrower; private readonly curls = new WeakMap<Break, { r: Curl; l: Curl }>(); private readonly o = spot();
-  /** Seconds she has been in the tube. */ private inside = 0; /** She sees this curl from inside. */ private within = false; /** Where the eye stands and looks; the way of the curl at hand past it, and how far behind it nobody looks. */ private readonly eye = { x: 0, z: 0, ax: 1, az: 0, by: 0, far: 5 };
+  /** Seconds she has been in the tube. */ private inside = 0; /** She sees this curl from inside. */ private within = false; /** For an eye in the tube: how much further on the lip is drawn (../mouth.ts), in moments of breaking, and the same in metres for a wave of size 1. */ readonly mouth = { more: 0, metres: 0 }; /** That, for the curl at hand, in its own metres. */ private on = 0; /** Where the eye stands and looks; the way of the curl at hand past it, and how far behind it nobody looks. */ private readonly eye = { x: 0, z: 0, ax: 1, az: 0, by: 0, far: 5 };
   constructor(t: Thrower) { this.t = t; }
 
   /** True when she comes out of a tube after a second or more: then it breathes out behind her, in the picture as in the sound. */
@@ -50,7 +51,7 @@ export class WaveSpray {
       for (let side = 1; side >= -1; side -= 2) {
         const right = side > 0, x = right ? b.xr : b.xl, z = sea.crestZ(b.line, x), power = (right ? b.powerR : b.powerL) * Math.min(1.1, b.size), g = Math.max(1, right ? b.sizeR : b.sizeL), away = flat(x - eye.x, z - eye.z) / Math.sqrt(g); if (power < 0.3 || away > end) continue; this.eye.by = (z - eye.z) * this.eye.az; this.eye.far = 5 * g;
         let two = this.curls.get(b); if (!two) { two = { r: new Curl(this.t.in(S.spit.every)), l: new Curl(this.t.in(S.spit.every)) }; this.curls.set(b, two); }
-        const c = right ? two.r : two.l, hers = b === she.o.st.brk && side === she.side; this.within = hers && she.cover > 0.1; if (out && hers) c.wait = 0; const hollow = right ? b.hollowR : b.hollowL, run = right ? b.vr : b.vl, fade = 1 - smooth(end * 0.75, end, away), coarse = smooth(S.reach.fine, S.reach.coarse, away);
+        const c = right ? two.r : two.l, hers = b === she.o.st.brk && side === she.side; this.within = hers && she.cover > 0.1; this.on = this.within ? this.mouth.metres * g : 0; if (out && hers) c.wait = 0; const hollow = right ? b.hollowR : b.hollowL, run = right ? b.vr : b.vl, fade = 1 - smooth(end * 0.75, end, away), coarse = smooth(S.reach.fine, S.reach.coarse, away);
         // a point break has one curl; the other end stays where it is and only crumbles
         const strong = smooth(0.3, 0.9, power) * fade * (right ? (b.reef.right ? 1 : 0.35) : b.reef.left ? 1 : 0.35), detail = strong * (1 - coarse) * much * this.t.room;
         if (detail > 0.02) this.near(sea, c, b, side, x, run, hollow, detail, g, dt); if (coarse > 0.02) this.far(sea, c, b, side, x, hollow, strong * coarse * much, g, dt);
@@ -74,21 +75,21 @@ export class WaveSpray {
   /** The thrown edge and the place where it comes down. */
   private falling(sea: Sea, c: Curl, b: Break, side: number, cx: number, run: number, hollow: number, k: number, g: number, dt: number): void {
     const { t, o } = this, r = t.rnd, q = Math.sqrt(g); let n = c.fringe.pour(S.fringe.rate * k, dt);
-    for (let i = 0; i < n; i++) { const ago = c.fringe.ago(i), x = cx + side * ((0.8 - 5 * r()) * g - run * ago); if (!this.lip(sea, b, x)) continue; const f = clamp01((o.st.phase - 2) / 2), y = lerp(o.p.y, -0.6 * o.st.amp, landed(o.st.phase, o.st.hollow)); if (o.st.phase > 3.95) continue;
+    for (let i = 0; i < n; i++) { const ago = c.fringe.ago(i), x = cx + side * ((0.8 - 5 * r()) * g + this.on - run * ago); if (!this.lip(sea, b, x)) continue; const f = clamp01((o.st.phase - 2) / 2), y = lerp(o.p.y, -0.6 * o.st.amp, landed(o.st.phase, o.st.hollow)); if (o.st.phase > 3.95) continue;
       for (let j = 0; j < 4; j++) t.drop(o.p.x + t.around() * 0.5 * g, y + t.around() * 0.12 * g, o.p.z + CELERITY * ago, side * 0.6 + t.around() * 0.7, q * lerp(0.8, -6, f) + r() * 2, -CELERITY - q * lerp(6, 3, f) * (0.4 + 0.5 * r()), q * t.in(S.fringe.size, 1.5), r() < 0.65 ? SPRINKLE : r() < 0.7 ? CLUSTER : SINGLE, 0.7 + 0.25 * r(), 0.5, -0.5, ago); }
     n = c.curtain.pour(S.curtain.rate * k, dt);
-    for (let i = 0; i < n; i++) { const ago = c.curtain.ago(i), deep = r(), x = cx + side * ((-4.3 - 9.5 * deep) * g - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7 || o.st.phase > 4.8) continue;
+    for (let i = 0; i < n; i++) { const ago = c.curtain.ago(i), deep = r(), x = cx + side * ((-4.3 - 9.5 * deep) * g + this.on - run * ago); if (!this.look(sea, b, x, LIP) || o.st.phase < 3.7 || o.st.phase > 4.8) continue;
       const hard = Math.sqrt(o.st.amp) * lerp(1, 0.62, deep) * (0.75 + 0.45 * noise1(x * 0.55 + b.line * 3.3, 21)), floor = -0.45, y = Math.max(o.p.y, floor) + 0.1, z = o.p.z + CELERITY * ago, lean = t.around();
       for (let j = 0; j < 7; j++) { const e = (j + r()) / 7, up = lerp(S.curtain.up[0]!, S.curtain.up[1]!, e ** 1.3) * hard, foot = e < 0.5; // low and thick at the foot, high and fine at the top
         t.drop(o.p.x + t.around() * 0.7 * g, y, z - 0.3 * g * r(), side * run * 0.3 + (lean + t.around()) * 1.5, up * (0.8 + 0.3 * r()), -CELERITY - q * lerp(5.5, 2, e) * (0.4 + 0.8 * r()), q * lerp(S.curtain.size[1]!, S.curtain.size[0]!, e) * (0.7 + 0.6 * r()), foot && r() < 0.6 ? SHEET : r() < 0.4 ? CLUSTER : SPRINKLE, lerp(0.3, 0.8, e) + 0.15 * r(), 0.8, floor, ago, 0.55); } }
     n = c.wall.pour(S.curtain.mist * k * t.spare, dt);
-    for (let i = 0; i < n; i++) { const ago = c.wall.ago(i), deep = r(), x = cx + side * ((-4 - 11 * deep) * g - run * ago); if (!this.look(sea, b, x, 7.1) || o.st.phase < 3.7) continue; const size = t.in(S.curtain.puff) * stout(o.st.amp), up = q * (3.4 + 4.2 * r()) * lerp(1, 0.7, deep), vz = -CELERITY - q * (1.5 + 2.5 * r()), life = 1.1 + 0.7 * r(), off = clearOf(sea, b.line, x, size * 0.5, o.p.z - 0.4, side * run * 0.35, up, vz, size, life, 0.7, side * run); if (off < 5 * q) t.puff(o.p.x, size * 0.5, o.p.z + CELERITY * ago - 0.4, side * run * 0.35, up, vz - off, size, 1, 0.45 + 0.3 * r(), life, 0.45, -0.4, ago, 0.7); }
+    for (let i = 0; i < n; i++) { const ago = c.wall.ago(i), deep = r(), x = cx + side * ((-4 - 11 * deep) * g + this.on - run * ago); if (!this.look(sea, b, x, LIP) || o.st.phase < 3.7) continue; const size = t.in(S.curtain.puff) * stout(o.st.amp), up = q * (3.4 + 4.2 * r()) * lerp(1, 0.7, deep), vz = -CELERITY - q * (1.5 + 2.5 * r()), life = 1.1 + 0.7 * r(), off = clearOf(sea, b.line, x, size * 0.5, o.p.z - 0.4, side * run * 0.35, up, vz, size, life, 0.7, side * run); if (off < 5 * q) t.puff(o.p.x, size * 0.5, o.p.z + CELERITY * ago - 0.4, side * run * 0.35, up, vz - off, size, 1, 0.45 + 0.3 * r(), life, 0.45, -0.4, ago, 0.7); }
     // inside the tube the same water jumps up in a low white wall, about as high as she is, and a haze hangs over it
     n = c.inner.pour(this.within ? S.inner.rate * k : 0, dt);
-    for (let i = 0; i < n; i++) { const ago = c.inner.ago(i), x = cx + side * ((-2.6 - 2.8 * r()) * g - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; const hard = Math.sqrt(o.st.amp) * (0.85 + 0.35 * noise1(x * 0.8 + b.line * 5.1, 22)), lean = t.around();
-      for (let j = 0; j < S.inner.drops; j++) { const e = (j + r()) / S.inner.drops; t.drop(o.p.x + t.around() * 0.6 * g, (0.5 * e - 0.4) * o.st.amp, o.p.z + CELERITY * ago + (0.2 + 0.7 * r()) * o.st.amp, side * run * 0.85 + (lean + t.around()) * 1.2, lerp(S.inner.up[0]!, S.inner.up[1]!, e) * hard, -CELERITY + lerp(3, 1.2, e) * r(), q * lerp(S.inner.size[1]!, S.inner.size[0]!, e) * (0.7 + 0.6 * r()), e < 0.45 ? SHEET : r() < 0.5 ? CLUSTER : SPRINKLE, lerp(0.35, 0.85, e) + 0.12 * r(), 0.8, -0.6 * o.st.amp, ago, 0.6); } }
+    for (let i = 0; i < n; i++) { const ago = c.inner.ago(i), x = cx + side * ((-2.6 - 2.8 * r()) * g + this.on - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; const hard = Math.sqrt(o.st.amp) * (0.85 + 0.35 * noise1(x * 0.8 + b.line * 5.1, 22)), lean = t.around();
+      for (let j = 0; j < S.inner.drops; j++) { const e = (j + r()) / S.inner.drops; t.drop(o.p.x + t.around() * 0.6 * g, (0.5 * e - (this.on > 0 ? 0.15 : 0.4)) * o.st.amp, o.p.z + CELERITY * ago + (0.2 + 0.7 * r()) * o.st.amp, side * run * 0.85 + (lean + t.around()) * 1.2, lerp(S.inner.up[0]!, S.inner.up[1]!, e) * hard, -CELERITY + lerp(3, 1.2, e) * r(), q * lerp(S.inner.size[1]!, S.inner.size[0]!, e) * (0.7 + 0.6 * r()), e < 0.45 ? SHEET : r() < 0.5 ? CLUSTER : SPRINKLE, lerp(0.35, 0.85, e) + 0.12 * r(), 0.8, -0.6 * o.st.amp, ago, 0.6); } }
     n = c.haze.pour(this.within ? S.inner.mist * k * t.spare : 0, dt);
-    for (let i = 0; i < n; i++) { const ago = c.haze.ago(i), x = cx + side * ((-2.7 - 2.6 * r()) * g - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; t.puff(o.p.x, (1.3 * r() - 0.3) * o.st.amp, o.p.z + CELERITY * ago + (0.1 + 0.8 * r()) * o.st.amp, side * run * 0.92, q * (0.1 + 0.5 * r()), -CELERITY + q * (0.8 + 2.6 * r()), t.in(S.inner.puff) * stout(Math.max(1, o.st.amp)), 1, 0.5 + 0.4 * r(), 0.7 + 0.5 * r(), 0.4, -0.5, ago, 0.9); }
+    for (let i = 0; i < n; i++) { const ago = c.haze.ago(i), x = cx + side * ((-2.7 - 2.6 * r()) * g + this.on - run * ago); if (!this.lip(sea, b, x) || landed(o.st.phase, o.st.hollow) < 0.3) continue; t.puff(o.p.x, (1.3 * r() - 0.3) * o.st.amp, o.p.z + CELERITY * ago + (0.1 + 0.8 * r()) * o.st.amp, side * run * 0.92, q * (0.1 + 0.5 * r()), -CELERITY + q * (0.8 + 2.6 * r()), t.in(S.inner.puff) * stout(Math.max(1, o.st.amp)), 1, 0.5 + 0.4 * r(), 0.7 + 0.5 * r(), 0.4, -0.5, ago, 0.9); }
   }
 
   /** The front of the white water: spray all along, and crowns that jump and fall. */
@@ -137,8 +138,8 @@ export class WaveSpray {
   private unseen(x: number): boolean { const e = this.eye; return (x - e.x) * e.ax + e.by < -e.far; }
   /** Reads the sea `r` metres behind the crest, as counted on a wave of size 1. */
   private at(sea: Sea, b: Break, x: number, r: number): void { const { o } = this; let s = r; if (b.size > 1) { sea.shape(x, b.line, o.sh); sea.state(x, b.line, o.sh.c, o.st); s = sea.sOf(r, o.st, o.sh); } sea.at(x, b.line, s, o); }
-  private look(sea: Sea, b: Break, x: number, r: number): boolean { if (this.unseen(x)) return false; this.at(sea, b, x, r); return this.o.st.brk === b && this.o.st.amp > 0.25; }
-  private lip(sea: Sea, b: Break, x: number): boolean { if (this.unseen(x)) return false; sea.atLip(x, b.line, this.o); return this.o.st.brk === b && this.o.st.amp > 0.25; }
+  private look(sea: Sea, b: Break, x: number, r: number): boolean { if (this.unseen(x)) return false; this.at(sea, b, x, r); if (r === LIP && this.on > 0) toDrawn(sea, x, this.o, this.mouth.more); return this.o.st.brk === b && this.o.st.amp > 0.25; }
+  private lip(sea: Sea, b: Break, x: number): boolean { if (this.unseen(x)) return false; sea.atLip(x, b.line, this.o); if (this.on > 0) toDrawn(sea, x, this.o, this.mouth.more); return this.o.st.brk === b && this.o.st.amp > 0.25; }
   /** A place on the front of the white water; on a crumbling wave the front works its way down the face. `high`: how often it is the upper edge. */
   private front(sea: Sea, b: Break, x: number, high: number): boolean { const { o, t } = this; if (this.unseen(x)) return false; this.at(sea, b, x, t.rnd() < high ? lerp(-3, 7, t.rnd()) : lerp(-11, -2, t.rnd())); if (o.st.brk !== b || o.st.amp < 0.25) return false; return o.white > 0.35 || (o.st.phase > 1.8 && t.rnd() < 0.25); }
 }

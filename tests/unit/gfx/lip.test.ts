@@ -54,15 +54,15 @@ describe('the lens and the falling sheet', () => {
     for (const below of [0, 0.4]) for (let w = 0.7; w < 0.98; w += 0.03) expect(open(w, below), `${below} ${w}`).toBeGreaterThan(0.3);
   });
   test('the edge tears into fingers for an eye in the air only: from inside the water it is one skin, and a gap in it is a dark wedge in the foam', () => {
-    const finger = sum(FRAGMENT, /float finger = ([\s\S]*?); if \(tip < torn \* finger\) discard;/, ['noise', 'fp', 'huge', 'uT', 'phase', 'fall', 'close1', 'uBelow']), at = (phase: number, below: number): number => finger(() => 0.5, 0, 0, 0, phase, 0.2, 0, below);
-    for (const phase of [2.4, 3, 3.6, 4.2]) { expect(at(phase, 0)).toBeGreaterThan(0.05); expect(at(phase, 0.4), 'as it comes up').toBe(at(phase, 0)); expect(at(phase, 1)).toBe(0); }
+    const finger = sum(FRAGMENT, /float finger = ([\s\S]*?); if \(tip < torn \* finger\) discard;/, ['noise', 'fp', 'huge', 'uT', 'phase', 'fall', 'close1', 'uBelow', 'inside1']), at = (phase: number, below: number, inside = 0): number => finger(() => 0.5, 0, 0, 0, phase, 0.2, 0, below, inside);
+    for (const phase of [2.4, 3, 3.6, 4.2]) { expect(at(phase, 0)).toBeGreaterThan(0.05); expect(at(phase, 0.4), 'as it comes up').toBe(at(phase, 0)); expect(at(phase, 1)).toBe(0); expect(at(phase, 0, 1), 'seen from in the tube the edge is one clean line with a fringe of its own').toBe(0); }
   });
   test('no wall of white water stands before the eye without holes: up close that is a cone of folded paper', () => {
     const away = sum(VERTEX, /float away = (smoothstep\([^;]*?) \/\*/, ['p', 'uEye', 'length', 'sqrt', 'big']), low = sum(FRAGMENT, /low1 = torn \* smoothstep\(-5\., -7\., r\) \* ([^;]*?);/, ['vP', 'uEye', 'length', 'sqrt', 'amp']), closed = Number(/\+ ([\d.]+) \* low1 \/\*/.exec(FRAGMENT)?.[1]); expect(closed).toBeGreaterThan(1);
     const high = (d: number): number => away({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1), shut = (d: number): number => low({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1); let worst = 0; for (let d = 0; d < 20; d += 0.25) worst = Math.max(worst, high(d) * closed * shut(d)); // it was .8 at 8 m
     expect(worst).toBeLessThan(0.35); expect(high(5)).toBe(0); expect(high(16)).toBe(1); expect(shut(16)).toBe(0); expect(shut(5)).toBe(1);
   });
-  test('has no cut end where the tube closes: there it goes over into white water', () => { const white = sum(FRAGMENT, /self = max\(self, max\((smoothstep\([^;]*?) \/\*/, ['phase', 'grow', 'strand1', 'r']); for (const c of [0.2, 0.5, 0.8]) { expect(white(4.6, c, c, 7)).toBeGreaterThan(0.9); expect(white(3.5, c, c, 7)).toBeLessThan(0.05); } expect(white(4.6, 0.8, 0.8, 1)).toBe(0); });
+  test('has no cut end where the tube closes: there it goes over into white water', () => { const white = sum(FRAGMENT, /self = max\(self, max\((smoothstep\([^;]*?) \/\*/, ['phase', 'grow', 'strand1', 'r', 'inside1']); for (const inside of [0, 1]) { for (const c of [0.2, 0.5, 0.8]) { expect(white(4.6, c, c, 7, inside)).toBeGreaterThan(0.9); expect(white(3.5, c, c, 7, inside)).toBeLessThan(0.05); } expect(white(4.6, 0.8, 0.8, 1, inside)).toBe(0); } });
   test('on a giant it turns white there in long falls: patches as small as its foam were hard dashes beside the smooth water before the eye', () => {
     const [, across, lean, down] = /grow = huge > 0\. \? mix\(churn, noise\(vec2\(rest\.x \* ([\d.]+) \+ r \* ([\d.]+), r \* ([\d.]+) - uT \* [\d.]+\)\), huge\) : churn/.exec(FRAGMENT)!.map(Number) as [number, number, number, number]; for (const size of [2.6, 3.8]) expect((across * size) / Math.hypot(lean, down), `size ${size}`).toBeGreaterThan(2); // r is counted in metres of a wave of size 1
   });
