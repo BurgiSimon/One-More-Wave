@@ -18,6 +18,7 @@ import type { Board } from '../ride/board.ts';
 import type { Rip } from '../world/layout.ts';
 import SHORE from '../../data/shore.json' with { type: 'json' };
 import SEA from '../../data/sea.json' with { type: 'json' };
+import { RUSH, Rush } from './rush.ts';
 
 /** How a strip of the sheet finds its place. Shared with the foam's stamp. */
 export const WAVE = /* glsl */ `
@@ -90,7 +91,7 @@ const FLAT_VERTEX = /* glsl */ `out vec3 vP; out vec2 vRest; void main() { vP = 
 
 /** The paint of the water. Exported so that a test can follow its sums. */
 export const FRAGMENT = SKY_READ + LANDED + LUMPY + COAST + /* glsl */ `
-uniform sampler2D uTableN, uOptics, uRipple, uFlutes, uLace, uFoam; uniform sampler2D uGround; uniform vec4 uFoamAt; uniform vec4 uHole; uniform vec4 uRider;
+uniform sampler2D uTableN, uOptics, uRipple, uFlutes, uLace, uFoam; uniform sampler2D uGround; uniform vec4 uFoamAt; uniform vec4 uHole; uniform vec4 uRider; uniform vec3 uRush; uniform vec2 uRushAt; // uRush: which way the eye goes through the water, and how much of what is close flies past; uRushAt: how far it has come
 in vec3 vP; in vec2 vRest;
 #ifndef FLAT
 in vec3 vN, vS; in vec4 vW; in vec4 vL; in vec4 vBack;
@@ -203,19 +204,21 @@ void main() {
   c += mix(uDisc, uKey.rgb, .6) * min(L, 1.1) * sun;
 
   // --- foam: solid while it is fresh, then holes open in it, big and small, then torn lace, then lone flecks. How much of it is left moves one threshold through one picture
-  float spread = fall > .01 && r < 0. ? smoothstep(.2, .8, fall) * smoothstep(4.6, .6, abs(r + 9.6) + 1.6 * (noise(rest * .7) - .5)) : 0., w = max(max(fm.r, spread * .80), surf1.x), fresh = max(smoothstep(.35, .95, fm.b) * smoothstep(.2, .7, w), surf1.y); vec2 warp = (vec2(noise(rest * .9), noise(rest * .9 + 31.)) - .5) * 1.1; vec4 f1 = texture(uLace, (rest + warp) / 10.6666667), f2 = texture(uLace, (rest + warp * .5) / 4.5714286 + .37), f3 = texture(uLace, rest / 1.7297297 + .11);
+  float spread = fall > .01 && r < 0. ? smoothstep(.2, .8, fall) * smoothstep(4.6, .6, abs(r + 9.6) + 1.6 * (noise(rest * .7) - .5)) : 0., w = max(max(fm.r, spread * .80), surf1.x), fresh = max(smoothstep(.35, .95, fm.b) * smoothstep(.2, .7, w), surf1.y); vec2 warp = (vec2(noise(rest * .9), noise(rest * .9 + 31.)) - .5) * 1.1; vec4 f1 = texture(uLace, (rest + warp) / 10.6666667), f2 = texture(uLace, (rest + warp * .5) / 4.5714286 + .37), f3 = texture(uLace, rest / 1.7297297 + .11), g2 = f2, g3 = f3;
+  // white water that flies past right before the eye is drawn long, the way the eye goes through it: in shreds it would flash (accessibility-requirements.md, row 2). Her own track keeps its lace
+  float rush = uRush.z * smoothstep(${num(RUSH.near[1]!)}, ${num(RUSH.near[0]!)}, dist); if (rush > .004) { vec2 q = vRest - uEye.xz; q = vec2(dot(q, uRush.xy) * ${num(RUSH.long)}, q.y * uRush.x - q.x * uRush.y) + uRushAt; vec4 l1 = texture(uLace, q * 7. / 32. + .61, ${num(RUSH.soft)}), l2 = texture(uLace, q * 37. / 64. + .83, ${num(RUSH.soft)}); f1 = mix(f1, l1, rush); f2 = mix(f2, l1, rush); f3 = mix(f3, l2, rush); }
   float grain1 = min(fwidth(f3.g) * .4 + fwidth(f2.g), .5); /* how much the lace changes from one point to the next: the low surf never breaks into single points */
-  float dim = 1. - .62 * cave * rising /* on the dark wall of a tube scraps look like mould */, loose = max(fm.r * (1. - smoothstep(.05, .30, fm.a)), surf1.x), left = max(loose, spread * .80) * mix(.72, 1.10, fresh), holes = min(f1.g + .45 * smoothstep(.45, 1.05, w), f2.g + .12) + (f3.g - .5) * .40 + (f1.b - .5) * .22, soft = mix(.20, .08, sat(w)) + (.16 * smoothstep(.15, .9, seaPx) + .8 * grain1) * smoothstep(.0, .1, surf1.x), body = smoothstep(.95 - left, 1.55 - left, holes); float cover = smoothstep(1. - left - soft, 1. - left + soft, holes) * smoothstep(.02, .20, left) * mix(.70, 1., body) * mix(1., .62, smoothstep(loose, loose + .3, spread)) * /* little of it is thin as well as torn */ mix(mix(.30, .20, rising), 1., smoothstep(.15, .60, left)) * dim; { float calm1 = smoothstep(.3, .9, seaPx) * smoothstep(0., .1, surf1.x); cover = mix(cover, max(surf1.x * (.45 + .5 * f1.g), fm.r * cover), calm1); } // from far away the low surf is one calm line
+  float dim = 1. - .62 * cave * rising /* on the dark wall of a tube scraps look like mould */, loose = max(fm.r * (1. - smoothstep(.05, .30, fm.a)), surf1.x), left = max(loose, spread * .80) * mix(.72, 1.10, fresh), holes = min(f1.g + .45 * smoothstep(.45, 1.05, w), f2.g + .12) + (f3.g - .5) * .40 + (f1.b - .5) * .22, soft = mix(.20, .08, sat(w)) + (.16 * smoothstep(.15, .9, seaPx) + .8 * grain1) * smoothstep(.0, .1, surf1.x), body = smoothstep(.95 - left, 1.55 - left, holes); float cover = smoothstep(1. - left - soft, 1. - left + soft, holes) * smoothstep(.02, .20, left) * mix(.70, 1., body) * mix(1., .62, smoothstep(loose, loose + .3, spread)) * /* little of it is thin as well as torn */ mix(mix(.30, .20, rising), 1., smoothstep(.15, .60, left)) * dim; { float calm1 = smoothstep(.3, .9, seaPx) * smoothstep(0., .1, surf1.x); cover = mix(cover, max(surf1.x * (.45 + .5 * f1.g), fm.r * cover), calm1); } cover *= 1. - .7 * rush; // from far away the low surf is one calm line; and old foam drawn long is only a breath, or it is grey bands
   // her own track: one strip from the tail, dense at the board, bubbles only along its edges; then it opens into lace. It stands on the water: its side toward the light and the sky is bright, the other blue, and it throws a little shadow
   float own = 0., relief = 0.;
   if (fm.a > .02) {
-    float young = smoothstep(.34, 1., fm.b); vec2 to2 = vec2(dot(uKeyDir, T), dot(uKeyDir, S) + 1.2 * steep); to2 /= length(to2) + .2; float there = texture(uFoam, fuv + to2 * .42 / uFoamAt.z).a, lace = f3.g * .62 + f2.g * .38; vec4 f4 = texture(uLace, (rest + to2 * (.07 + .008 * dist)) / 1.7297297 + .11);
+    float young = smoothstep(.34, 1., fm.b); vec2 to2 = vec2(dot(uKeyDir, T), dot(uKeyDir, S) + 1.2 * steep); to2 /= length(to2) + .2; float there = texture(uFoam, fuv + to2 * .42 / uFoamAt.z).a, lace = g3.g * .62 + g2.g * .38; vec4 f4 = texture(uLace, (rest + to2 * (.07 + .008 * dist)) / 1.7297297 + .11);
     float much = (.58 + .58 * young) * smoothstep(.0, .30, fm.r), in1 = smoothstep(.28, .84, fm.a) * much, in2 = smoothstep(.28, .84, there) * much; own = smoothstep(.90 - in1, 1.08 - in1, lace);
-    relief = clamp((in1 - in2) * .7 + (f3.b - f4.b) * 1.2 + (f3.g - f4.g) * .30, -.6, .6); c *= 1. - .30 * smoothstep(.86 - in2, 1.25 - in2, f4.g * .62 + f2.g * .38) * (1. - own); fresh = young; cover = max(cover, own * mix(.80, 1., young)); body = max(body, own);
+    relief = clamp((in1 - in2) * .7 + (g3.b - f4.b) * 1.2 + (g3.g - f4.g) * .30, -.6, .6); c *= 1. - .30 * smoothstep(.86 - in2, 1.25 - in2, f4.g * .62 + g2.g * .38) * (1. - own); fresh = young; cover = max(cover, own * mix(.80, 1., young)); body = max(body, own);
   }
   // old foam the climbing water pulls out: the same lace drawn long up the wall, only its finest threads, in a few places
   float strands = .5; if (wave > .01) { strands = texture(uLace, vec2(rest.x + .4 * warp.x, rest.y) / vec2(3.2, 12.8) + .13).g; float few = smoothstep(.50, .82, noise(vec2(rest.x * .30, rest.y * .11) + 3.)), threads = rising * few * smoothstep(.86, 1.14, strands + .30 * (f3.g - .5) + .24 * (f2.g - .5)) * (1. - smoothstep(.70, .95, h)) * (1. - smoothstep(25., 70., dist)); threads *= .58 * smoothstep(.42, .70, noise(rest * vec2(.9, .5) + 9.) + .5 * (f2.b - .5)) * mix(1., .5, smoothstep(1.2, 2.6, amp)); /* torn to a board's length: whole, they are scratches */ threads = max(threads, .24 * rising * smoothstep(.36, .66, noise(vec2(rest.x * .22 + 8., rest.y * .10))) * smoothstep(.66, 1.02, strands + .26 * (f3.g - .5) + .20 * (f2.g - .5)) * smoothstep(.05, .25, h) * (1. - smoothstep(.45, .92, h)) * (1. - smoothstep(20., 60., dist))); /* and some as thin as breath */ cover = max(cover, threads * dim); body = max(body, threads); }
-  float boil = self > .01 ? smoothstep(.34, .60, self + (f1.g * .4 + f2.g * .6 - .5) * .7 + (f3.g - .5) * .6 * (1. - self) * smoothstep(.15, .45, self)) : 0., mask = sat(max(cover, boil)); relief *= 1. - boil * mix(.35, 1., smoothstep(7., 24., dist)); /* in water that is white itself her strip has soft sides, and from afar none: there they are stitches */
+  float boil = self > .01 ? smoothstep(.34 - .16 * rush, .60 + .16 * rush, self + (f1.g * .4 + f2.g * .6 - .5) * .7 + (f3.g - .5) * .6 * (1. - self) * max(rush, smoothstep(.15, .45, self))) : 0., mask = sat(max(cover, boil)); relief *= 1. - boil * mix(.35, 1., smoothstep(7., 24., dist)); /* in water that is white itself her strip has soft sides, and from afar none: there they are stitches */
   // the edge about to go over feathers in the wind
   float feather = wave * smoothstep(1.05, 1.9, phase) * smoothstep(3.6, 2.4, phase) * smoothstep(.90, 1.0, h + .12 * (strands - .5) + .06 * (f2.b - .5)) * mix(1., smoothstep(1., .2, tip), smoothstep(1.7, 2.1, phase));
   if (lean > .01) feather = max(feather, lean * smoothstep(.35, .75, phase) * smoothstep(6.6, 5.2, r) * smoothstep(.0, .30, smoothstep(1.6, mix(2.8, 3.3, huge), r + .5 * (strands - .5)) * mix(.55, 1.15, smoothstep(.30, .70, noise(vec2(rest.x * mix(.42, .2, huge), uT * .4 + 3.)))) - .98 + .50 * f2.g + .55 * f3.g)); mask = max(mask, feather * .85); // first a broken white line, whole only near the curl
@@ -223,9 +226,9 @@ void main() {
     vec2 p = rest; float t = uT * .8, heap = 0., pit = 0.; vec3 fn = N;
     if (boil < .99) fn += (vec3(noise(p * 1.9 + t) - .5, 0., noise(p * 1.9 + 40. - t) - .5) * .52 + vec3(noise(p * 6.1 - t) - .5, 0., noise(p * 6.1 + 71.) - .5) * .24 * nearer) * (1. - boil);
     if (boil > .01) { // broken water: the light falls on the same lumps the sheet is bent into, and on finer ones it cannot carry: round tops, narrow creases
-      vec3 big = lumps(p), mid = noised(p * 3.1 + vec2(t, -t * .6)), fine = noised(p * 9.7 - t); vec2 k = 2. * vec2(mid.x, fine.x) - 1., a = sqrt(k * k + .02), way = big.yz * 1.2; heap = big.x + .28 * (a.x - .4) + .10 * nearer * (a.y - .4);
+      vec3 big = lumps(p), mid = noised(p * 3.1 + vec2(t, -t * .6)), fine = noised(p * 9.7 - t); vec2 k = 2. * vec2(mid.x, fine.x) - 1., a = sqrt(k * k + .02), way = big.yz * 1.2; heap = mix(big.x + .28 * (a.x - .4) + .10 * nearer * (a.y - .4), .7 * (f2.g - .5), rush);
       // in its hollows it opens: there the water looks through
-      way += (k.x / a.x * mid.yz * 3.1 * .18 + k.y / a.y * fine.yz * 9.7 * .032 * nearer); fn -= (T * way.x + S * way.y) * boil; pit = boil * smoothstep(4.4, 5.6, phase) * smoothstep(-.02, -.42, heap - .45 * (f2.g - .5) - .3 * (f3.g - .5)); mask *= 1. - .7 * pit * nearer;
+      way += (k.x / a.x * mid.yz * 3.1 * .18 + k.y / a.y * fine.yz * 9.7 * .032 * nearer); fn -= (T * way.x + S * way.y) * boil * (1. - .85 * rush); pit = boil * smoothstep(4.4, 5.6, phase) * smoothstep(-.02, -.42, heap - .45 * (f2.g - .5) - .3 * (f3.g - .5)); mask *= 1. - .7 * pit * nearer;
     } fn = normalize(fn);
     float lump = mix(.5 + (f2.b - .5) * .35 + (f3.g - .5) * .35, .42 + .55 * heap + .16 * (f3.g - .5) + .12 * (f2.b - .5), boil), dl = sat(dot(fn, uKeyDir) * .5 + .5) * mix(.45, 1., max(shade, lee * .7)); float crown = mix(1., smoothstep(.0, .5, min(h, 1. - fall + (vP.y + .4) * .7) + lump * .5 - .1 + .4 * low1), boil);
     vec3 fc = mix(mix(uFoamShade, uFoamTint, .20), uFoamTint, smoothstep(.18, .88, dl * .50 + (lump - .5) * 1.1 + mix(.22, .11, boil) + .06 * fresh + 1.5 * relief) * crown); fc = mix(fc, uFoamTint * 1.04, .3 * to * boil + (.2 + .5 * to) * feather + glass * smoothstep(.25, .75, lump)); fc *= mix(mix(vec3(1.), vec3(.70, .76, .88), smoothstep(.0, .5, -relief)), vec3(.40, .48, .58) * (1. + 1.5 * relief), uNight);
@@ -268,7 +271,7 @@ export const held = (was: number, up: number, dt: number): number => { const to 
 export const upOf = (b: Board): number => (b.mode === 'air' ? 9 : b.mode !== 'ride' ? -9 : b.big > 1 ? b.r : b.s / Math.max(b.o.st.amp, 0.35));
 
 export class Water {
-  readonly group = new Group(); readonly near: Sheet; readonly far: Sheet; readonly u: Uniforms;
+  /** What flies past the eye. */ readonly rush = new Rush(); readonly group = new Group(); readonly near: Sheet; readonly far: Sheet; readonly u: Uniforms;
   private readonly horizon: Mesh; private readonly coast: Coast; readonly nearU: Uniforms; readonly farU: Uniforms;
   constructor(r: WebGLRenderer, s: Shared, ground: Ground, detail: { near: Detail; far: Detail }, rips: readonly Rip[] = []) {
     this.eye = s.u.uEye.value; const table = new DataTexture(TABLE, TABLE_W, TABLE_H, RGBAFormat, FloatType); table.minFilter = table.magFilter = NearestFilter; table.needsUpdate = true;
@@ -276,7 +279,7 @@ export class Water {
     const opt = new DataTexture(half(bakeOptics()), OPT_W, OPT_H, RGBAFormat, HalfFloatType); opt.minFilter = opt.magFilter = LinearFilter; opt.needsUpdate = true;
     const map = new DataTexture(groundPicture(ground, rips), G, G, RGBAFormat); map.minFilter = map.magFilter = LinearFilter; map.wrapS = map.wrapT = RepeatWrapping; map.needsUpdate = true;
     this.near = new Sheet(detail.near); this.far = new Sheet(detail.far); this.coast = new Coast(r, s, ground);
-    this.u = { uTable: { value: table }, uTableN: { value: white }, uOptics: { value: opt }, uGround: { value: map }, uRipple: { value: ripples(r, s) }, uFlutes: { value: flutes(r, s) }, uLace: { value: lace(r, s) }, uFoam: { value: null as Texture | null }, uFoamAt: { value: new Vector4(0, 0, 1, 0) }, uHole: { value: new Vector4(0, 0, REACH, 1) }, uRider: { value: new Vector4() }, uBears: { value: new Vector2() }, uChop: { value: CHOP.map(() => new Vector4()) }, ...this.coast.u };
+    this.u = { uTable: { value: table }, uTableN: { value: white }, uOptics: { value: opt }, uGround: { value: map }, uRipple: { value: ripples(r, s) }, uFlutes: { value: flutes(r, s) }, uLace: { value: lace(r, s) }, uFoam: { value: null as Texture | null }, uFoamAt: { value: new Vector4(0, 0, 1, 0) }, uHole: { value: new Vector4(0, 0, REACH, 1) }, uRider: { value: new Vector4() }, uRush: { value: this.rush.way }, uRushAt: { value: this.rush.at }, uBears: { value: new Vector2() }, uChop: { value: CHOP.map(() => new Vector4()) }, ...this.coast.u };
     this.nearU = { ...this.u, uState: { value: this.near.texture }, uCols: { value: detail.near.cols } }; this.farU = { ...this.u, uState: { value: this.far.texture }, uCols: { value: detail.far.cols } };
     const add = (sheet: Sheet, u: Uniforms): void => { const m = new Mesh(sheet.geometry, s.material(VERTEX, FRAGMENT, u, { side: 2, alphaToCoverage: true })); m.frustumCulled = false; this.group.add(m); };
     add(this.near, this.nearU); add(this.far, this.farU);
