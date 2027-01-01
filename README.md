@@ -56,7 +56,7 @@ npm run dev
 | `node tools/portraits.mjs` | takes the three pictures of this page anew, from the same running page |
 | `node tools/evidence.mjs` | takes one picture of every promise of the release, for `production/qa/evidence/` |
 
-There are no picture, model or sound files: sea, islands, surfer, sounds and music are made by the code when the page opens. The numbers that shape the game are in [data](data).
+There are no picture, model or sound files: sea, islands, surfer, sounds and music are made by the code when the page opens. Only the picture on the card of a shared link lies beside the published page, and the game never loads it. The numbers that shape the game are in [data](data).
 
 | Read | For |
 |---|---|

@@ -30,6 +30,12 @@ test('the page runs by itself: the sea moves and the picture is not empty @boot'
   expect(kinds).toBeGreaterThan(60);
 });
 
+test('a shared link has a card, and its picture lies beside the published page @boot', async ({ page }) => {
+  await page.goto(page0); const card = (k: string): Promise<string | null> => page.locator(`meta[property="og:${k}"]`).getAttribute('content'), picture = new URL((await card('image'))!), home = new URL((await card('url'))!);
+  expect(await card('title')).toBe('One More Wave'); expect(await card('description')).toBe(await page.locator('meta[name=description]').getAttribute('content')); expect(picture.href).toBe(new URL('title.jpg', home).href); expect(await page.evaluate(() => document.images.length)).toBe(0);
+  if (!process.env.GAME_URL) return; /* the one file has no folder to lie in */ const r = await page.request.get(new URL('title.jpg', page0).href); expect(r.ok()).toBe(true); expect(r.headers()['content-type']).toBe('image/jpeg'); expect((await r.body()).length).toBeGreaterThan(50_000);
+});
+
 test('a key takes the board, she can be steered, and the sun moves while the wave carries her', async ({ page }) => {
   await open(page); await run(page, 0.5); await page.keyboard.press('ArrowRight'); expect(await scene(page)).toBe('play'); await run(page, 4); const s = await state(page); expect(s.ghostly).toBe(false); expect(s.carried).toBe(true); expect(s.hour).toBeGreaterThan(17.15);
   await page.keyboard.down('ArrowLeft'); await run(page, 0.4); expect((await state(page)).lean).toBeLessThan(-0.5); await page.keyboard.up('ArrowLeft'); await run(page, 0.8); expect(Math.abs((await state(page)).lean)).toBeLessThan(0.1);

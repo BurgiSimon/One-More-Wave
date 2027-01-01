@@ -30,8 +30,10 @@ function bash(): string {
 
 export default defineConfig({
   testDir: 'tests/integration',
-  // tests/integration/screens.spec.ts looks at the screens alone, on their own dev page
-  webServer: { command: 'npx vite --port 5199 --strictPort', url: 'http://localhost:5199/dev/screens.html', reuseExistingServer: true, timeout: 60_000 },
+  // tests/integration/screens.spec.ts looks at the screens alone, on their own dev page. With GAME_URL
+  // the game itself is opened there (boot.spec.ts); when nobody serves that address, dist/ is, under the
+  // same path: GAME_URL=http://localhost:4173/One-More-Wave/ npx playwright test --grep @boot
+  webServer: process.env.GAME_URL ? { command: `npx vite preview --base ${new URL(process.env.GAME_URL).pathname} --port 4173 --strictPort`, url: process.env.GAME_URL, reuseExistingServer: true, timeout: 60_000 } : { command: 'npx vite --port 5199 --strictPort', url: 'http://localhost:5199/dev/screens.html', reuseExistingServer: true, timeout: 60_000 },
   forbidOnly: !!process.env.CI,
   use: {
     viewport: { width: 1280, height: 720 },

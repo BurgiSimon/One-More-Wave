@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,7 +29,15 @@ jobs:
         run: npm run test:unit && npm run ride
       - name: The finished page in a browser
         run: npx playwright install chromium-headless-shell && npm run test:e2e
+      - name: Garbage in each picture stays under its limit
+        run: node tools/probe/heap.mjs
       - run: npm run build
+      - name: The picture on the card of a shared link
+        run: cp docs/title.jpg dist/title.jpg
+      - name: The folder that is published, opened under the path it will have
+        run: npx playwright test --grep @boot
+        env:
+          GAME_URL: http://localhost:4173/One-More-Wave/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
