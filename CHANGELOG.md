@@ -49,6 +49,8 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The game asks for about half as much of the processor, and leaves almost nothing behind that has to be cleared away in the middle of a ride.
 - On a slow device the picture gets lighter in less than half a second when a tube asks too much, and is sharp again six seconds later.
 - The game in one file shows its first evening at once instead of an empty page.
+- A link to the game shows a picture of it where it is shared.
+- On a phone the graphics card gets a quarter fewer triangles for everything that is not water.
 
 ### Repaired
 - White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it.
@@ -77,6 +79,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The shelf keeps the print you chose when the window changes its shape, and the name of the game is whole right after the phone is turned.
 - "One more wave" keeps clear of her back, however long you look at the print.
 - A browser that cannot draw the sea says so after half a second, also when a busy graphics card keeps the first picture back.
+- With JavaScript switched off the first page promised for ever that the sea was filling up. It says what is missing now.
 - With "Low: Press" a second press in the air stands her up instead of flipping her, and a pad that is unplugged in the middle of a ride no longer leaves her low.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
 - Spray no longer covers her.
