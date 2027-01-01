@@ -15,6 +15,7 @@ import { MIST_VERTEX } from '../../../src/gfx/spray/look.ts';
 import { SPRAY, Tap, Thrower } from '../../../src/gfx/spray/thrower.ts';
 import { taken, topOf, Veil } from '../../../src/gfx/spray/veil.ts';
 import { landed, WaveSpray } from '../../../src/gfx/spray/wave.ts';
+import { spot } from '../../../src/sea/sea.ts';
 import { LANDED } from '../../../src/gfx/water.ts';
 import { smooth } from '../../../src/core/math.ts';
 
@@ -52,6 +53,17 @@ describe('the pool', () => {
     expect(p.alive).toBe(1); expect(b.x - a.x).toBeCloseTo(2 * 0.02, 2); p.step(1); expect(p.alive).toBe(0);
   });
   test('something born and gone between two pictures takes no place', () => { const p = new Pool(4); expect(p.add({ ...one(0.05), ago: 0.08 }, 0, 0)).toBe(false); expect(p.refused).toBe(0); });
+});
+
+describe('a wave far away', () => {
+  test('throws white only where it has broken: nothing stands before the dark foot of a hill that still comes', () => {
+    const o = spot(); let thrown = 0, green = 0;
+    for (const name of ['Old Mountain', 'Thunderhead']) {
+      const reef = SEA.reefs.find((r) => r.name === name)!, g = new Game(SEA, 3), t = new Thrower(5, 1), w = new WaveSpray(t), { sea } = g.world; g.flow.go('watch'); g.startOnWave(reef.x, reef.z + 300, 400);
+      t.puff = (x, _y, z) => { let line = 0, near = 30; for (const b of sea.breaks) { const d = Math.abs(sea.crestZ(b.line, x) - z); if (d < near) { near = d; line = b.line; } } if (near < 30 && sea.at(x, line, -6, o).st.amp > 0.25) { thrown++; if (o.st.phase < 2) green++; } return true; };
+      for (let i = 0; i < 12 * 60; i++) { g.step(1 / 60); w.update(g.moment, 1 / 60, 1); }
+    } expect(thrown).toBeGreaterThan(300); expect(green / thrown).toBeLessThan(0.005); // it was one in ten
+  });
 });
 
 describe('the breath of the tube', () => {
