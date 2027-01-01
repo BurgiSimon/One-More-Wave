@@ -1,4 +1,4 @@
-// In the closing tube the light in its mouth stays in the picture: art bible section 2, last checks on 97c44d0 (eye-3). All kinds of hands on many reefs: node tools/probe/sight.mjs
+// In the closing tube the light in its mouth stays in the picture, and whatever has pulled the eye to her lets go of it again: art bible section 2, last checks on 97c44d0 (eye-1, eye-3). All kinds of hands on many reefs: node tools/probe/sight.mjs
 import { describe, expect, test } from 'vitest';
 import { Game } from '../../../src/game/game.ts';
 import { Lens } from '../../../src/lens/lens.ts';
@@ -21,3 +21,5 @@ describe('low through the tube of a giant, until it closes behind her', () => {
   // the mouth was away for up to 5.7 s: the eye went beside her, though she could be seen from behind
   test.each(['Grandfather', 'Cathedral', 'Thunderhead'])('%s: its mouth stays in the picture, and she is seen', (name) => { for (const o of watch(name, 'low', 21, 20, KINDS)) { expect(o.mouth, o.kind).toBeLessThan(1); expect(o.hid, o.kind).toBeLessThan(0.35); } }, LONG);
 });
+// the leash held itself: with her in the middle no turn of the picture was asked for, and the eye stayed above her hat for up to 14 s
+test.each([['low', 5], ['wild', 23]] as const)('an eye that was pulled above her comes away again: Barn Door, hands: %s', (who, seed) => { for (const o of watch('Barn Door', who, seed, 34, [KINDS[3]])) { expect(o.above).toBeLessThan(4); } }, LONG);
