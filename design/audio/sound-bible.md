@@ -29,8 +29,8 @@ Listener: her head, facing with the lens; offsets wrap with the sea. pan = .85·
 
 |loop, seconds|recipe|
 |---|---|
-|roarRoll 9.7|body: brown HP70 LP240 ±2.5@1.1; tear: pink BP620/.55 ±3@2.5, RMS +1 over body; spray: white HP3200 LP9000 ±3.5@4.4, -23|
-|roarThrow 7.9|LP300, BP1150, rates ×1.5, tear 0, spray -21|
+|roarRoll 9.7|body: brown HP70 LP240; tear: pink BP560/.55, RMS +1 over body; spray: white HP3200 LP9000, -23; how each wanders and tumbles: `data/audio.json`|
+|roarThrow 7.9|LP300, BP1050, rates ×1.5, tear 0, spray -21|
 |far 11.3|brown HP70 LP420 ±2@.5|
 |face 6.7|pink HP1400 BP2600/.4|
 |wind 8.3|pink BP420/.6 ±2@.7|
@@ -38,14 +38,14 @@ Listener: her head, facing with the lens; offsets wrap with the sea. pan = .85·
 |fizzOld 6.1|160/s, .9–6kHz, τ1.5–9|
 |bubbles 3.1|60/s, 180–900Hz rising 40%, τ15–60|
 
-- **Curl roar:** two emitters, the nearest born curl on either side of her, swapped over .4s. ref 9, gain 7 + 20·log10(power·(size/.85)^1.5) up to size 1.2, from there only ·(size/1.2)^.6: a giant is 6 dB louder than the biggest ordinary wave and sounds deeper, rate (size/.85)^-.3, but never becomes a wall of noise; hollow crossfades Roll→Throw. Channels at pan ±w: .7 within 4m, .1 from 60m.
+- **Curl roar:** two emitters, the nearest born curl on either side of her, swapped over .4s. ref 9, gain 5.8 + 20·log10(power·(size/.85)^1.5) up to size 1.2, from there only ·(size/1.2)^.6: a giant is 6 dB louder than the biggest ordinary wave and sounds deeper, rate (size/.85)^-.3, but never becomes a wall of noise; hollow crossfades Roll→Throw. Channels at pan ±w: .7 within 4m, .1 from 60m.
 - **Lip thump** (hollow > .4, Poisson 1.3s): sine 62→42Hz τ120 + brown LP500 τ180 + pink BP900/1 τ90; gain 3, delayed d/343s.
 - **Lip about to throw** (hollow ≥ .6): for 1.6s, pink BP300→950/1.2 from the lip, -12→0, roar dips 4; cut in 50ms, thump.
 - **Far surf:** -12 + 10·log10(1 + 4Σ power·size/(1+(d/120)²)) over breaks without emitter, maximum -5; -6 more with a curl within 200m.
-- **Face hiss:** -18→-9 with steepness, pan .35 to the wall.
-- **Foam fizz:** w = `Spot.white`, mean of here and four points at 6m. Fresh -6 + 20·log10(w); old -12 riding, -14 still.
+- **Face hiss:** -19→-11 with steepness, pan .35 to the wall.
+- **Foam fizz:** w = `Spot.white`, mean of here and four points at 6m. Fresh -7.5 + 20·log10(w); old -12 riding, -14 still.
 - **Wind,** v = speed over water: -26 + 1.36v, maximum -5; BP centre 260 + 38v; windward ear +2.
-- **Lap** (gain ×(1-v/5)): 8 variants, sine 350→620Hz in 90ms + pink BP800/1 τ60; -12, Poisson 2.2s.
+- **Lap** (gain ×(1-v/9)): 8 variants, sine 350→620Hz in 90ms + pink BP800/1 τ60; -12, Poisson 2.2s.
 - **Breath of the swell:** `far` LP300, -12, ×amp·exp(-(s/11)²), s = metres from the crest (every 14.9s).
 - **Set lull:** no curl above -36 LUFS for 6s: lap +3, breath +2, animals allowed.
 
@@ -59,8 +59,8 @@ Listener: her head, facing with the lens; offsets wrap with the sea. pan = .85·
 ## 4 The board
 |sound|recipe|gain|
 |---|---|---|
-|rail r 0..1|5.3s white HP900 BP3100/.5; grain: 4.7s, 150/s Hann grains of 8ms, BP1.6–5k/7, σ4|4 + 20·log10(r^1.2·(v/11)^1.5); grain share .25+.5r; playbackRate .8+.035v; pan .25 to the wet rail|
-|load hum, while low|two voices at f ± Δ/2, f = 220·2^(7L/12), L = clamp01(g-1), **Δ = 7(1-L)² Hz: the beating slows and locks at the right moment**; partial peaks .05 .015 .006, LP900|-20 + 14L, τ40; load falling faster than .3 g/s (missed): -8, LP400; silent below L .1|
+|rail r 0..1|5.3s white HP900 BP3100/.5; grain: 4.7s, 150/s Hann grains of 8ms, BP1.6–5k/7, σ4|3 + 20·log10(r^1.2·(v/11)^1.5); grain share .25+.5r; playbackRate .8+.035v; pan .25 to the wet rail|
+|load hum, while low|two voices at f ± Δ/2, f = 220·2^(7L/12), L = clamp01(g-1), **Δ = 7(1-L)² Hz: the beating slows and locks at the right moment**; partial peaks .05 .015 .006, LP900|-17 + 14L, τ40; load falling faster than .3 g/s (missed): -8, LP400; silent below L .1|
 |stand up, L ≥ .25|nylon chord note nearest f + pink BP500→2400/1 in 220ms|-10 + 8L|
 |launch|rail off in 40ms, pink BP700→2600/1 in 180ms, 6 drips (lap, octave up)|-4|
 |air|SURF -5, wind +3|τ100|
@@ -72,10 +72,10 @@ Listener: her head, facing with the lens; offsets wrap with the sea. pan = .85·
 
 |voice (buffer every 3 semitones)|bake|gain|
 |---|---|---|
-|nylon|Karplus-Strong 32kHz, 2.4s, E3–C♯6: period P = rate/f - .5 (integer + allpass); burst LP1800 soft, LP4500 bright, comb at .18P, mean removed; loop ρ·(x[n]+x[n-1])/2, ρ = 10^(-3/(f·T60)), T60 = 3.4·(165/f)^.62|-4, pan -.25|
+|nylon|Karplus-Strong 32kHz, 2.4s, E3–C♯6: period P = rate/f - .5 (integer + allpass); burst LP1800 soft, LP4500 bright, comb at .18P, mean removed; loop ρ·(x[n]+x[n-1])/2, ρ = 10^(-3/(f·T60)), T60 = 3.4·(165/f)^.62|-3.2, pan -.25|
 |keys|FM 24kHz, 3s, 1:1, index .25+1.1e^(-t/.5); tine 14:1 (≤ 9kHz) at .1, τ50; T60 3.6s|-7, pan .25|
-|pad, lead|stereo 4s loops, 24kHz, G3–A5: harmonics to 3.2kHz at 1/h^1.45, detuned 0 ±7 cents, bumps 480 and 1150Hz, partials rounded to .25Hz: seamless|pad -11; lead -9, vibrato 5Hz ±6 cents|
-|bass|24kHz, 2.6s: tanh 1.5(sin f + .6 sin 2f + .35 sin 3f)|-3|
+|pad, lead|stereo 4s loops, 24kHz, G3–A5: harmonics to 3.2kHz at 1/h^1.45, detuned 0 ±7 cents, bumps 480 and 1150Hz, partials rounded to .25Hz: seamless|pad -11; lead -7, vibrato 5Hz ±6 cents|
+|bass|16kHz, 2.6s: tanh 1.5(sin f + .6 sin 2f + .35 sin 3f)|-1.5|
 |brushes|tap BP2600 τ28 + 195Hz τ35; kick 92→72Hz τ70; swirl white BP4200/.6, two swells a bar|-7, -9, -16|
 
 All but bass and kick HP160. Room: 1.9s noise reverb, LP 5900→700 as it fades, send -13, bells too.

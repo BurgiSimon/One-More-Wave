@@ -33,9 +33,9 @@ export class Host {
   /** Begins a visit: the evening of the last one, or gold at `first`. The ghost is already riding when the picture comes. */
   begin(last: Evening | null, first: { x: number; z: number }): void {
     const { clock, lens, flow, world } = this.game; if (last) { clock.hour = last.hour; clock.bearing = last.bearing; this.diary.restore(last.rides); this.rides = this.diary.rides; } const p = last ? { x: mod(last.x, SIZE), z: mod(last.z, SIZE) } : first, /* the sea repeats: nobody drifts away from it over many visits */ side = clock.bearing < 0 ? -1 : 1; lens.mode = flow.stage === 'title' ? 'title' : 'play';
-    // the nearest wave that runs toward the light and has just begun: look a little ahead when none stands right now
-    let best = { t: 0, cost: Infinity }; for (let t = 300; t < 360; t += 2) { const f = this.game.waveNear(p.x, p.z, t, side); if (f && f.cost < best.cost) best = { t, cost: f.cost }; }
-    const rides = best.cost < Infinity && this.game.startOnWave(p.x, p.z, best.t, side); if (!rides) { world.settle(p.x, p.z); this.game.start(p.x, p.z); } this.first = last || !rides ? null : { ...p, t: best.t, side, ago: 0, mood: this.game.ghost.mood }; if (this.first) this.game.ghost.mood = 0; // no tricks before the first press: with some she falls now and then
+    // the nearest wave that runs toward the light and has just begun: look a little ahead when none stands right now. Never a giant: nobody is put on one
+    let best = { t: 0, cost: Infinity }; for (let t = 300; t < 360; t += 2) { const f = this.game.waveNear(p.x, p.z, t, side, false); if (f && f.cost < best.cost) best = { t, cost: f.cost }; }
+    const rides = best.cost < Infinity && this.game.startOnWave(p.x, p.z, best.t, side, false); if (!rides) { world.settle(p.x, p.z); this.game.start(p.x, p.z); } this.first = last || !rides ? null : { ...p, t: best.t, side, ago: 0, mood: this.game.ghost.mood }; if (this.first) this.game.ghost.mood = 0; // no tricks before the first press: with some she falls now and then
   }
   /** Before every step of the game: the player's hands, or what they fade in from. */
   drive(dt: number, give: (to: Hands) => void): void {
@@ -44,7 +44,7 @@ export class Host {
   }
   /** After every step: writes the evening down when it is time. */
   after(dt: number): void {
-    const f = this.first; if (f && this.game.flow.stage !== 'title') { this.first = null; this.game.ghost.mood = f.mood; } else if (f && !this.game.flow.still && (f.ago += dt) >= AGAIN) { this.onAgain(); f.ago = 0; this.game.startOnWave(f.x, f.z, f.t, f.side); }
+    const f = this.first; if (f && this.game.flow.stage !== 'title') { this.first = null; this.game.ghost.mood = f.mood; } else if (f && !this.game.flow.still && (f.ago += dt) >= AGAIN) { this.onAgain(); f.ago = 0; this.game.startOnWave(f.x, f.z, f.t, f.side, false); }
     const { rides } = this.diary; if (rides !== this.rides) { this.rides = rides; if (this.game.flow.playing) this.keeper.now(); } // also when the light is held
     if (!this.game.flow.still && this.game.flow.stage !== 'title') this.keeper.step(dt, this.game.clock.pull);
   }

@@ -24,10 +24,10 @@
 - `dev/places.*`
 
 ## Test Evidence
-Pictures: `production/qa/evidence/places-*.png`, unit tests under the paths above.
+Pictures: `production/qa/evidence/places-*.jpg`, unit tests under the paths above.
 
 ## Completion Notes
-56 unit tests pass; pictures `places-islands`, `places-hours`, `places-sea`, `places-hills-wanted` (.jpg). Most in one picture: 7 draw calls, 18,799 triangles.
-Outline: Gull Island and Long Head are the closest pair, 3 px apart on a 40 px skyline, exactly the limit I set; the hill numbers shown in `places-hills-wanted.jpg` make it 4 px.
+130 unit tests pass; pictures `places-islands`, `places-hours`, `places-sea`, `places-hills-wanted` (.jpg). Most in one picture: 7 draw calls, 23,957 triangles.
+Outline: Gull Island and Long Head are the closest pair, 4 px apart on a 40 px skyline; the limit is 3.
 Open: first build costs about 290 ms of processor time on the busy test machine (budget 250 ms), later ones about 90-200 ms; not measured on a laptop or a graphics card.
-Open: checked against the trial `data/sea.json`; look again when the final sea is in, above all at rocks, which it has none of yet.
+Checked against the final `data/sea.json`.

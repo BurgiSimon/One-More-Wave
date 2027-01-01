@@ -40,7 +40,7 @@ export const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.sli
 export function keyNames(c: Choices, job: Job, layout?: ReadonlyMap<string, string> | null): string {
   const n = keysOf(c, job).map((k) => keyName(k, layout)); return sentence(n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} or ${n.at(-1)}`);
 }
-/** The keys that flip her, in words. With "Press" the forward one first stands her up: standing, it flips. */
+/** All keys that flip her, in words. With "Press" the forward ones first stand her up: standing, they flip. */
 export function flipNames(c: Choices, layout?: ReadonlyMap<string, string> | null): string {
-  const one = (way: 1 | -1): string => { const k = Object.keys(FLIPS).find((code) => flipOf(c, code) === way); return k ? keyName(k, layout) : ''; }, back = one(1), on = one(-1), waits = on && c.low === 'press' && c.keyLow === null; return sentence([back, waits ? `${on} once she stands` : on].filter(Boolean).join(waits ? ', or ' : ' or '));
+  const all = (way: 1 | -1): string => Object.keys(FLIPS).filter((code) => flipOf(c, code) === way).map((k) => keyName(k, layout)).join(' or '), back = all(1), on = all(-1), waits = on && c.low === 'press' && c.keyLow === null; return sentence([back, waits ? `${on} once she stands` : on].filter(Boolean).join(', '));
 }

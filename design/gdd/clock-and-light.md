@@ -52,8 +52,8 @@ The first evening begins at 17:09. Rides of 35 s end at 17:35, 18:01, 18:26, 18:
 | clouds | drift 6° an hour of the day, toward -x |
 | lighthouse, boat lamps | stars above 0.1 (19.1 to 5.3); 2 s to full |
 | hut windows | each at its own sun height, -1 to -6 |
-| fires | always; smoke column by day, sun above 6 |
-| pelicans | 5.5 to 19.2, then asleep on the stacks |
+| fires | always; smoke column by day, from sun 2, full at 8 |
+| pelicans | 5.5 to 19.2, then gone |
 | terns | 6 to 18.5 |
 | whales | 5 to 8 and 16.5 to 20.5; when stars are above .3 heard, not seen: a breath every 55 to 120 s, a song every 60 to 130 s |
 | dolphins | all hours, 2 to 5 of them, every 70 to 130 s |
@@ -82,7 +82,7 @@ Animals that leave finish their flight; none appears or goes in the picture. A n
 - Someone rides foam or circles to push the clock: rule 1 fails; no gain to be had.
 
 ## Dependencies
-Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), lens (picture edges), settings, storage. Gives `hour`, `E`, `carried`, `b`, sun and moon heights to sky, water, solids, animals, lamps, music, print, hints. Asks reefs: first hollow stretch 12 s or more after the tip, size 0.9 or more, so the disc arrives before the lip and fits the mouth.
+Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), lens (picture edges), settings, storage. Gives `hour`, `E`, `carried`, `b`, sun and moon heights to sky, water, solids, animals, lamps, music, print, hints. Asks reefs: first hollow stretch 12 s or more after the tip (10 s on Organ Pipes and Glass House), size 0.9 or more, so the disc arrives before the lip and fits the mouth.
 
 ## Tuning Knobs
 | name | value | safe range | what it does |

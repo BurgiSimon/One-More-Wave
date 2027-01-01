@@ -6,22 +6,23 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 
 ### New
 - **Waves of many heights.** They come in sets of six uneven lines, with faces of 3 to 15 metres. Before, all of them stood between 3 and 7.
-- **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill about 20 seconds before it breaks, hear it, and choose; nobody is put on one.
+- **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill about 20 seconds before it breaks, hear it, and choose; no hint and no help leads you onto one.
 - **Speed without a wave.** Get low, let go, get low again, in a calm rhythm: on flat water that now pushes the board to 13 metres a second, where it used to crawl at 6.
 - **Onto a wave sooner.** The foot of a wave helps you round onto its face. From a random place the next ride comes about ten seconds earlier.
-- **The next wave finds you.** Let go after a ride and the board comes round to where the next one stands up. A wave you are chasing from behind draws you over onto its face, and the hint says which way to turn. In tests, a rider who does not know the sea now needs about 20 seconds to the next ride instead of 36.
+- **The next wave finds you.** Let go after a ride and the board comes round to where the next one stands up. A wave you are chasing from behind draws you over onto its face, and the hint says which way to turn. In tests, a scripted rider who does not know the sea now needs about 20 seconds to the next ride instead of 36.
 - The game tells you once that riding onto a beach ends the day, and where the nearest fire is when the sun has gone.
 - A page "How to ride" in the menu, with every key.
 - She sits down astride her board and waits if you leave her alone, and the light waits with her.
 - **Three beaches you can tell apart.** Gull Sand has a canoe and a cloth line, Palm Cay boards on a rack and sunshades, Long Sand nets, posts and a cairn. Huts of three kinds light their lamps one after the other, and a path with footprints leads from the fire to one of them.
 - Letters of its own for the name, with the sun inside the O.
-- Whoever sits and rests is told how to take the next wave, a few seconds before it is there: get low, stand up, and it carries you.
+- Whoever sits and rests is told how to take the next wave, a few seconds before it is there: get low, stand up, and it carries you. Where none will come to you but one is near, you hear that once.
 - Turn toward a beach with a fire, and the board keeps that course, even if you only push now and then.
 
 ### Better
 - The sea ends in low surf and a clear sheet of water that runs up the sand and slides back; the sand behind it is wet and dries. Hill and cliff lie as dark smears in the calm water before them.
 - Sand runs out softly between stones, grass comes down in torn tongues, bushes have leaves, and palms and huts throw shadows. In the evening sand, hill, huts and fire keep their own colours.
 - The sea thins out on the sand unevenly, like water. Before, it ended in a ruled line.
+- Foam on rock keeps crisp edges when you come close.
 - Each fire on a beach lies on logs in a ring of stones, the jetty comes down to the sand, and nets are nets from afar too.
 - Sand keeps its colour when she sits down on it, and the camp shows the trunk of its own beach.
 - The falling lip lands in white water, and the lens goes through it into the tube.
@@ -35,22 +36,27 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
 - The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
 - On a giant the eye stands a little nearer, so she can be read against the wall.
-- A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is a fraction of one, and rare.
+- A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is rare and short.
+- Ride low through the closing tube of a giant, and the light at its end stays in the picture.
 - "Just watch" travels through the sea. Before, it could go to and fro between two reefs for minutes.
-- Hints come in their moment, leave with it, and no longer lie over her.
+- Hints come in their moment, leave with it, and no longer lie over her. What is still true stays until you could read it, the name of a place too, and nothing is cut in small windows.
 - "Turn left" goes as soon as it is no longer the way, and words keep clear of her board.
 - Captions name each breaking wave once and not every few seconds.
-- The print of the day stands beside her and the fire, not over them, and its words are large enough for a phone.
+- In a wide window the print of the day stands beside her and the fire, not over them; on an upright phone it lies over them. Its words are large enough for a phone.
 - W, A, S and D, your own keys and the pad go through the menu too. A slider at 0 is silent at once.
 - On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.
 - The game asks for about half as much of the processor, and leaves almost nothing behind that has to be cleared away in the middle of a ride.
 - On a slow device the picture gets lighter in less than half a second when a tube asks too much, and is sharp again six seconds later.
 - The game in one file shows its first evening at once instead of an empty page.
+- A link to the game shows a picture of it where it is shared.
+- On a phone the graphics card gets a third fewer triangles for everything that is not water.
 
 ### Repaired
+- White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it. When a tube comes down on her, the picture melts from inside to outside instead of flickering through the wall.
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
+- Under water after a fall no dark wedge and no cut-off end of the lip stands in the foam over you.
 - Coming up after a fall the picture clears like a wet lens. Before, white foam rushed past so close that it flickered, and for a moment there was a pale hole under the water.
 - Foam at rocks and beaches moves with the swell. The stiff white collar and the white spikes on the sand are gone.
 - The light of a fire and of a lamp breaks into glints on the water; it lay there like planks. The lighthouse beam thins out instead of ending bluntly.
@@ -60,7 +66,10 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Foam no longer cuts her board into pieces; she rides over it.
 - Turning the phone during a ride showed an empty orange picture.
 - Dark skin no longer turned black against the sun.
-- A rip carries her all the way out before she may rest.
+- A rip carries her all the way out before she may rest: turn into it, let go, and it takes you through the waves beside it. Before, five of the eight let her go again after a few seconds.
+- A later visit never begins on a giant.
+- "Just watch" started close to a beach no longer rides over the sand or through the island.
+- "How to ride" says what holds the board in the air: Space or a mouse button. S and the down arrow flip her there.
 - Getting low while a wave arrives no longer loses the wave.
 - Fast along a beach the board ran under the sand, and once through the foot of a cliff. It stays on top now.
 - Boulders hung on the rock with their undersides in view. Stones, trunks and boats lie on the ground.
@@ -70,6 +79,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The shelf keeps the print you chose when the window changes its shape, and the name of the game is whole right after the phone is turned.
 - "One more wave" keeps clear of her back, however long you look at the print.
 - A browser that cannot draw the sea says so after half a second, also when a busy graphics card keeps the first picture back.
+- With JavaScript switched off the first page promised for ever that the sea was filling up. It says what is missing now.
 - With "Low: Press" a second press in the air stands her up instead of flipping her, and a pad that is unplugged in the middle of a ride no longer leaves her low.
 - A mouse left alone lets her rest, and the key that wakes her ends no day.
 - Spray no longer covers her.

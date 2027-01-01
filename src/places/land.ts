@@ -4,12 +4,13 @@
 // on rays from the summit to the shore, close together at the cliff.
 
 import data from '../../data/places.json' with { type: 'json' };
+import shore1 from '../../data/shore.json' with { type: 'json' };
 import { clamp, clamp01, lerp, smooth, TAU } from '../core/math.ts';
 import { hash2, noise1 } from '../core/rng.ts';
 import { heightOf, sandOf, type Hill, type Island } from '../world/terrain.ts';
 import { KIND, type Paint, type Shape } from '../gfx/shape.ts';
 
-const L = data.land;
+const L = data.land, /** Metres down for a metre out on the sand. */ SLOPE = shore1.swash.slope;
 /** Shares of the way from the shore to the summit at which corners lie: many at the cliff, few on the slopes. */
 const CLIFF = [0, 0.014, 0.03, 0.052, 0.085] as const;
 /** A place on the shore, for foam and surge: where the rock (or sand) meets the water at rest, and which way out to sea is. */
@@ -50,9 +51,10 @@ export function land(i: Island, s: Shape): Land {
     const shareAt = (f: number): number => { const want = f * sum[steps]!; let k = 0; while (sum[k + 1]! < want) k++; return (k + (want - sum[k]!) / (sum[k + 1]! - sum[k]!)) / steps; };
     const fs = [...CLIFF, ...Array.from({ length: slopes }, (_, k) => lerp(CLIFF.at(-1)!, 1, ((k + 1) / slopes) ** 0.92))], M = fs.length + 2, from = s.count, slot = edge.length, spots = Math.max(6, Math.round(around / 26)), steps1 = Math.max(12, Math.round(around / L.edge)), amp = Math.min(L.chiselMost, L.chisel * h.r), rows: { x: number; z: number; r: number }[] = [];
     for (let j = 0; j < N; j++) {
-      const jit = (hash2(j, 3, seed) - 0.5) * 0.55, r = ray(shareAt((j + 0.5 + jit) / N)), R = reach(r); rows.push({ x: r.ox + r.dx * R, z: r.oz + r.dz * R, r: R }); const place = (j / N) * steps1 + slot, flat = i.look === 'cay' ? 1 : beachAt(i, r.ox + r.dx * R, r.oz + r.dz * R).w; // under water rock falls off steeply, sand runs out slowly; both end where nobody can see it
+      const jit = (hash2(j, 3, seed) - 0.5) * 0.55, r = ray(shareAt((j + 0.5 + jit) / N)), R = reach(r); rows.push({ x: r.ox + r.dx * R, z: r.oz + r.dz * R, r: R }); const place = (j / N) * steps1 + slot, own = beachAt(i, r.ox + r.dx * R, r.oz + r.dz * R), flat = i.look === 'cay' ? 1 : own.w; // under water rock falls off steeply, sand runs out slowly; both end where nobody can see it
+      const apron = flat > 0 || (i.beach && own.v < 60 && Math.abs(own.u) < i.beach.wide / 2 + shore1.survey.ends) ? L.apron : 0; // as far beside a beach as the water thins out before it the ground lies right under the water, as sand would: else one looked through under the island and saw the sky (src/gfx/water.ts, clear1)
       for (let k = 0; k < M; k++) {
-        const out = k === 0 ? lerp(L.under, L.shelf, flat) : k === 1 ? lerp(2, L.shelf * 0.6, flat) : 0, f = k < 2 ? 0 : fs[k - 2]!, d = R * (1 - f) + out; let x = r.ox + r.dx * d, z = r.oz + r.dz * d; const w = beachAt(i, x, z); let y = k === 2 ? 0 : high(x, z); if (k === 0) y = L.deep;
+        const out = k === 0 ? lerp(L.under, L.shelf, flat) : k === 1 ? Math.max(lerp(2, L.shelf * 0.6, flat), apron) : 0, f = k < 2 ? 0 : fs[k - 2]!, d = R * (1 - f) + out; let x = r.ox + r.dx * d, z = r.oz + r.dz * d; const w = beachAt(i, x, z); let y = k === 2 ? 0 : high(x, z); if (k === 0) y = L.deep; else if (k === 1 && apron) y = Math.max(y, -out * SLOPE);
         const rocky = 1 - w.w, chip = amp * rocky * (0.55 + 0.45 * noise1(j * 0.37, seed + 5)) * hash2(j, k, seed + 1) * smooth(0, 0.02, f) * smooth(0.3, 0.09, f); x -= r.dx * chip; z -= r.dz * chip;
         if (f > 0) y = carve(i, h, x, z, y, f, Math.atan2(r.dz, r.dx), (r.ox - tx) * ux + (r.oz - tz) * uz, seed, rocky);
         const sand = sandOf(i, w.w, y); s.corner(x, y, z, 0, 1, 0, onBeach(i, w), [0, sand, f, place]);

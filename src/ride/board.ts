@@ -35,8 +35,8 @@ export interface Around {
   readonly sea: Sea;
   /** Metres to the nearest rock (negative inside) and the way out. `soft`: that shore is sand, or wood, and fells nobody. */
   rock(x: number, z: number, out: { d: number; x: number; z: number; soft?: boolean }): void;
-  /** Adds the pull of the water here, m/s: a rip runs out to sea. */
-  rip(x: number, z: number, out: { x: number; z: number }): void;
+  /** Adds the pull of the water here, m/s: a rip runs out to sea. `holds`: she belongs to it, and it draws her toward its middle too. */
+  rip(x: number, z: number, out: { x: number; z: number }, holds?: boolean): void;
   /** The nearest thing afloat whose rim is within `reach` metres, and the way to its middle. */
   float?(x: number, z: number, reach: number, to: { x: number; z: number }): Float | null;
   /** Height of the ground over the water at rest, metres: negative under water. Without it the sea is deep everywhere. */
@@ -88,7 +88,7 @@ export class Board {
   on: (e: RideEvent, value: number) => void = () => {};
 
   private around: Around; private n = G; private peak = 1; private peakOpen = 1; private slope = 0; private left = 0; private wasLow = false; private sdot = 0; /** How fast the water climbs past a board that does not move, metres of rest a second. */ private flow = 7; private t = 0; private sore = 0; /** 0..1 how rested her legs are, and how much of her is on the face of a wave. */ private legs = 1; onFace = 0; /** Seconds since she met this wave. */ private met = 0; private boost = 0; private sepT = 0; private lipT = 0; private still = 0; private stallP = 0; private inTube = false; private topT = 9; private pre: { zr: number; p0: Vec3; u: Vec3; along: number; across: number; /** Speed after rock has had its say. */ whole: number; drift: Vec3; ur0: number } | null = null; /** The pull of a rip here, m/s. */ private readonly pull = v3(); private readonly rockAt = { d: 99, x: 0, z: 0, soft: false };
-  /** Seconds since the last ride. */ private since = 0; /** She lets the board run out, or sits. */ private resting = false; /** The waves go by under her: true from the first moment of rest until she is up and the water is hers again. */ private adrift = false; /** Getting her speed back. */ private rising = false; /** A rip carries her out: whoever lets go here wants to be carried, not to rest. */ private taken = false;
+  /** Seconds since the last ride. */ private since = 0; /** She lets the board run out, or sits. */ private resting = false; /** The waves go by under her: true from the first moment of rest until she is up and the water is hers again. */ private adrift = false; /** Getting her speed back. */ private rising = false; /** A rip carries her out: whoever lets go here wants to be carried, not to rest. */ private taken = false; /** Seconds since she last got low: that is somebody who wants the next wave. */ private pushed = 99;
   /** What the water did with her when she let go, dying away, m/s. */ private readonly swept = v3();
   /** She has chosen a way of her own since the last wave: no water turns her off it. */ private own = true; /** Where the next wave will stand up for her, whether one does, and seconds until that is asked again. */ private readonly meets = { x: 0, z: 0 }; private coming = false; private asks = 0; /** The wave of the last ride. */ private rode: Break | null = null; /** 0..1 how much an ordinary wave she could still get onto draws her. */ drawn = 0;
   constructor(around: Around) { this.around = around; }
@@ -106,7 +106,7 @@ export class Board {
   /** One step of `h` seconds; `advance` moves the sea by the same step. */
   step(h: number, want: Hands, advance: () => void): void {
     if (this.deaf) want = NOBODY; this.t += h; const free = this.sore > 0 ? 0.5 : 1; this.sore = Math.max(0, this.sore - h);
-    this.still = Math.abs(want.lean) < 0.08 ? this.still + h : 0; this.rest(h, this.still === 0 || (want.low && !this.lowStays) || want.low !== this.lowSeen || want.flip !== 0 || want.press === true); this.lowSeen = want.low;
+    this.still = Math.abs(want.lean) < 0.08 ? this.still + h : 0; this.rest(h, this.still === 0 || (want.low && !this.lowStays) || want.low !== this.lowSeen || want.flip !== 0 || want.press === true); this.pushed = this.resting || (want.low && !this.lowStays) || want.low !== this.lowSeen ? 0 : this.pushed + h; this.lowSeen = want.low;
     const aim = this.mode === 'under' && this.under < 2.6 ? 0 : want.lean * free, low = want.low && !this.resting && !(this.mode === 'under' && this.under < 2.6);
     this.lean = damp(this.lean, aim, Math.abs(aim) < Math.abs(this.lean) ? want.follow * 1.17 : want.follow, h); this.low = damp(this.low, low ? 1 : 0, low ? K.lowDown : K.lowUp, h);
     this.revert = damp(this.revert, 0, 7, h); this.surge = Math.max(0, this.surge - h / 0.5);
@@ -134,8 +134,8 @@ export class Board {
       this.charge = 0;
     }
     if (!lowNow && !this.wasLow) this.charge = Math.max(0, this.charge - h * 4); this.legs = Math.min(1, this.legs + h / O.rest);
-    // a rip takes along whoever goes with it, as long as no curl is near
-    const pull = this.pull; pull.x = pull.y = pull.z = 0; this.around.rip(this.x, o.z, pull); const strong = Math.hypot(pull.x, pull.z), flatNose = Math.max(0.2, Math.hypot(this.nose.x, this.nose.z)), withRip = strong < 0.05 || (st.amp > 0.3 && Math.abs(st.near) < 45 && o.r > -20 && o.r < 6) ? 0 : smooth(0.5, 2.5, strong) * smooth(0.42, 0.55, (pull.x * this.nose.x + pull.z * this.nose.z) / (strong * flatNose)); this.taken = withRip > 0.3;
+    // a rip takes along whoever goes with it, as long as no curl is near; whoever steered into it and let go it carries through the waves too, all the way out
+    const pull = this.pull, borne = this.taken && this.rests && this.own && this.still > 0.1 && this.pushed > K.ripAfter; pull.x = pull.y = pull.z = 0; this.around.rip(this.x, o.z, pull, borne); const strong = Math.hypot(pull.x, pull.z), flatNose = Math.max(0.2, Math.hypot(this.nose.x, this.nose.z)), withRip = strong < 0.05 || (!borne && st.amp > 0.3 && Math.abs(st.near) < 45 && o.r > -20 && o.r < 6) ? 0 : smooth(0.5, 2.5, strong) * smooth(0.42, 0.55, (pull.x * this.nose.x + pull.z * this.nose.z) / (strong * flatNose)); this.taken = withRip > 0.3;
     // the back of a giant is so steep and so long that she could hang on it for ever: after a while its water takes her down and out to sea
     if (o.big < K.back.big || o.m < K.back.from || o.m > K.back.to) { this.behind = Math.max(0, this.behind - 2 * h); this.gained = 99; } else if (o.m < this.gained - K.back.gain) { this.gained = o.m; this.behind = 0; } else this.behind += h;
     // turning
@@ -158,9 +158,9 @@ export class Board {
       let nose = Math.asin(clamp((this.flow - climb) / V, -0.34, 0.95)); if (V < 6.5) nose = Math.max(nose, 46 * RAD); const e = clamp(2 * firm * (dive - nose), -firm, firm); // turning toward the wave lifts the nose
       rate += e * toWave;
     }
-    const meets = runs && st.amp > 0.28 && o.r > -24 && o.r < 5 && st.near > -3 && st.near < (this.drawn > 0 ? K.along.curl : 70) && this.foam < 0.5; this.met = clamp(this.met + (meets ? h : -h), 0, O.bankFor + 1);
+    const meets = runs && !borne && st.amp > 0.28 && o.r > -24 && o.r < 5 && st.near > -3 && st.near < (this.drawn > 0 ? K.along.curl : 70) && this.foam < 0.5; this.met = clamp(this.met + (meets ? h : -h), 0, O.bankFor + 1);
     // an ordinary wave draws whoever steers at its back, or glides where it will stand up, to the part of it that stands: no board catches a crest from behind by itself. Leaning away ends it
-    const drawn = this.drawn = !runs || !this.rests || this.foam > 0.5 || this.homeward ? 0 : (st.brk === this.rode ? 1 : smooth(W.after, W.after + 1, this.since)) * smooth(W.least, 2 * W.least, st.amp) * smooth(-24, -14, o.r) * smooth(W.behind, W.behind - 10, o.r) * smooth(-W.past, 10 - W.past, st.near) * smooth(W.near, W.near - 20, st.near) * smooth(20, 50, more) * (1 - this.low * smooth(-2, -6, o.r)); let wish = 0, suck = 0;
+    const drawn = this.drawn = !runs || borne || !this.rests || this.foam > 0.5 || this.homeward ? 0 : (st.brk === this.rode ? 1 : smooth(W.after, W.after + 1, this.since)) * smooth(W.least, 2 * W.least, st.amp) * smooth(-24, -14, o.r) * smooth(W.behind, W.behind - 10, o.r) * smooth(-W.past, 10 - W.past, st.near) * smooth(W.near, W.near - 20, st.near) * smooth(20, 50, more) * (1 - this.low * smooth(-2, -6, o.r)); let wish = 0, suck = 0;
     if (drawn > 0 && !(meets && this.met < O.bankFor)) {
       const soon = lerp(W.soon, W.time, smooth(-6, 10, o.r)), out = (18 - st.near) / soon + Math.abs(right0 ? st.brk!.vr : st.brk!.vl) * smooth(W.near, 40, st.near), down = Math.max(0, o.r + 6) / soon + 7, goal = Math.atan2(-down, st.side * out), now = Math.atan2(dot(this.nose, es), along), e = Math.atan2(Math.sin(goal - now), Math.cos(goal - now)), bank = clamp(1.5 * e, -1, 1) * W.bank * drawn * smooth(W.away * RAD, W.cone * RAD, Math.abs(e)) * (1 - this.onFace * smooth(0.4, 0.55, st.amp) * smooth(W.curl + 8, W.curl, st.near));
       if (this.lean * bank > -0.2 * W.bank) rate += bank; const goes = drawn * smooth(W.cone * RAD, 0.5 * W.cone * RAD, Math.abs(e)); wish = Math.min(W.most, Math.hypot(out, down) - O.cruise) * goes * smooth(-10, -4, o.r); suck = W.suck * goes * smooth(-4, 6, o.r);

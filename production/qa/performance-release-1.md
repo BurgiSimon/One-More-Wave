@@ -16,13 +16,13 @@
 | 16 ms a picture on a middling laptop | not measured | **not assessed** | needs a graphics card |
 | JavaScript 5 ms a picture here | ordinary wave: median **7.0**, 99th percentile **11.2**; giant: median **6.5**, 99th percentile **8.9** | **no** | 60 s of the ghost, 3,600 pictures each; everything runs, only the card's drawing is swallowed |
 | 200 KB garbage a picture | **2,212 KB** on a wave, **2,075 KB** on a giant | **no** | growth of the heap from picture to picture in the page; V8's sampling says 2,188 and 2,077 |
-| page 700 KB compressed | 419 KB (one file, gzip); 417 KB (folder build, all files) | **yes** | `gzip -9`; brotli 356 KB |
+| page 700 KB compressed | 419 KB (one file, gzip); 417 KB (folder build, all files); on 1 January 2027, fd492ba: 468 and 465 KB | **yes** | `gzip -9`; brotli 356 KB |
 | memory (no number set) | 10.9 MB after 1 minute, 11.6 after 5, 12.1 after 10; 13.4 after 8 evenings on the sand | **yes**, no leak seen | heap after three forced collections; page nodes stay at 310 to 314, textures at 26 to 27 |
 | start to first picture 1.5 s (`architecture.md`) | JavaScript 0.75 to 0.8 s; with the drawing swallowed the first picture stands after 1.7 to 1.8 s; drawn in software 8.6 to 15.0 s | **not assessed** | the time a real card needs for the 40 shader programs is unknown |
 
 About the JavaScript numbers: the runs above were made at a load of 4 to 5. Later runs at a load of 7 to 8 gave medians of 7.4 and 7.0 and 99th percentiles of 19.1 and 16.5. The processor time of the thread hardly moved (6.8 to 7.1 ms on a wave, 6.6 on a giant), so the median is the game and the late pictures are mostly the busy machine. With the phone's detail: median 4.9, 99th percentile 9.0.
 
-The phone has budgets of its own in `architecture.md`: 70 calls (45 at most, pass) and 40,000 triangles without the water (42,810 at sea, **56,551 on the sand**, no).
+The phone has budgets of its own in `architecture.md`: 70 calls (45 at most, pass) and 40,000 triangles without the water (42,810 at sea, **56,551 on the sand**, no; kept since, see 6 at the end).
 
 ## Twelve scenes
 
@@ -122,7 +122,7 @@ None is S1 or S2, because none could be shown to hurt a player on a real device.
 
 ## How to repeat it
 
-The scripts and raw numbers are in `/tmp/claude-0/s/065504618723/scratchpad/qa/perf/`, which is temporary. `patch.mjs` makes a copy of the page that hands out its own parts and changes nothing else; `scenes.mjs`, `beaches.mjs`, `js.mjs`, `heap.mjs`, `mem.mjs`, `reads.mjs`, `blocks.mjs`, `gov.mjs`, `verts.mjs` and `start.mjs` each make one part of this page. The twelve scenes as pictures: `sheet-scenes.png` there; each was taken shortly after its count, not in the dearest picture.
+The scripts and raw numbers were in `qa/perf/`, a temporary folder that is not in the repository. `patch.mjs` makes a copy of the page that hands out its own parts and changes nothing else; `scenes.mjs`, `beaches.mjs`, `js.mjs`, `heap.mjs`, `mem.mjs`, `reads.mjs`, `blocks.mjs`, `gov.mjs`, `verts.mjs` and `start.mjs` each make one part of this page. The twelve scenes as pictures: `sheet-scenes.png` there; each was taken shortly after its count, not in the dearest picture.
 
 **Limits.** Software drawing says nothing about frames per second. The very first picture stopped the page for 0.6 to 0.8 s here even with the drawing swallowed; whether a real card does that too is not known. The proportions of the shader's parts come from a processor, where a texture read is dearer than on a card. The made-up devices of the governor test are guesses about cost, the governor is the real one. The proposals were tried only as far as written here; none is in the game.
 
@@ -143,6 +143,6 @@ The scripts and raw numbers are in `/tmp/claude-0/s/065504618723/scratchpad/qa/p
 
 - `node tools/probe/heap.mjs [wave|giant] [phone]` runs the real page, swallows only the drawing itself, and fails above 200 KB a picture.
 - The heights are the same to the last bit (`tests/unit/sea/rows.test.ts`), and six pictures of the same moments (title, gold, tube, noon, giant, open water) differ in 3 to 180 of 518,400 points, all but three of them by one step of 255. A phone differs by its anisotropy: a little less glitter far out.
-- **6 is open**: the sand's triangles belong to the work on the beach.
+- **6, and the sea on a phone, kept since 1 January 2027** (stories-sea-7). Boats, terns, buoys, the veil of a wave and whole islands were handed to the graphics card also when nothing of them was in the picture; now they are left out, and on phones her board, her hat and the animals have fewer corners. Counted without a browser over 25 minutes of ghost rides, all three beaches and the breaking wave of all 35 reefs with the animals called to it: at most 32,955 triangles at sea on an upright phone (50,447 on the rides before), 29,510 on the sand (43,846), 38,690 on a phone that lies on its side (53,287), 48,503 on a laptop. A second count with wild hands, other starts and every animal called at once: 34,609 upright (1,500 pictures), 46,051 on a laptop (770), and on its side 37,953, but for one picture of 1,400 with 40,442, when pelicans, dolphins and terns were together beside Gull Island. That same picture has 41,410 where the browser's bars leave it two and a half times as wide as high. The same 105 pictures of the real page with phone settings: at most 28,589 instead of 45,032. `tests/unit/gfx/load.test.ts` holds it. Twelve staged laptop pictures are the same to the last point; the phone's, before and after: `evidence/phone-fewer-triangles.jpg`.
 - **The reads that always happen are still there.** The finest ripples and flutes can be left out where `close` is 0, 18 m and more from the eye: tried, not one of 230,400 points changed, but drawn in software it saved only 0 to 4 %, within the noise. Anisotropy 2 took 23 % off the same pictures.
 - No real card and no real phone has seen any of this yet.

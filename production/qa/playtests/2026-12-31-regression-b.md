@@ -4,7 +4,7 @@ Tester: an AI tester (regression-b), playing by pictures and key presses; it can
 
 - Build: commit 5ade692, the frozen one-file page (sha256 67901d1f...).
 - "Lab" means a page I built from the same sources that lets me set her down at a place; "node" means the sources run without a picture. Everything else is the frozen page.
-- Pictures: `/tmp/claude-0/s/065504618723/scratchpad/qa/proof/v-regression-b-<nr>.png` (called "b-nr" here). Keys: D steers right, A left.
+- Pictures: `qa/proof/v-regression-b-<nr>.png` (called "b-nr" here). The pictures and logs lay in a temporary folder and are not in the repository. Keys: D steers right, A left.
 - The machine was busy (load 5 to 7) and has no graphics card. Pictures per second were not judged.
 
 ## The old findings

@@ -70,6 +70,8 @@ export class Input {
   }
   /** All keys of a job in words, as this keyboard prints them: "Left arrow or A". */
   keysFor(job: Job): string { return keyNames(this.settings.now, job, this.layout); }
+  /** The key that grabs the board in the air for as long as it is held: S and the down arrow flip her there. Empty where one press keeps her low. */
+  grabKey(): string { const c = this.settings.now; return c.low === 'press' ? '' : keyName(keysOf(c, 'keyLow')[0]!, this.layout); }
   /** The keys that flip her in the air, in words. */
   flipKeys(): string { return flipNames(this.settings.now, this.layout); }
   /** Gives a key a new job; false when it already does something else. */

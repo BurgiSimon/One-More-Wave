@@ -31,14 +31,14 @@
 
 ## Automated tests
 
-All of them, once each on the frozen commit: `npx tsc --noEmit`, `npx vitest run` (in parts that run side by side), `npm run build:single && npx playwright test --trace off`, `npm run build`. The accessibility rows 1 to 6 and 9 to 15 (`design/accessibility-requirements.md`) run on every build; one red row stops the release.
+All of them, once each on the frozen commit: `npx tsc --noEmit`, `npx vitest run` (in parts that run side by side), `npm run build:single && npx playwright test --trace off`, `npm run build`. Of the accessibility rows (`design/accessibility-requirements.md`) those with a unit or browser test run on every build, and a red one stops the release; 2, 3, 11 and 13 are measured by hand with the tools, 4 was ridden once by script.
 
 Edge cases that must have a test: aspect .46 and 2.16; the sea's seam (x or z over 2496 m); a tab hidden in a tube; a picture that took 0 ms or 2 s; storage that throws; sound that may not start; WebGL lost and back; the smallest and the largest wave.
 
 ## Smoke test
 
 1. The page opens on the title without an error, in 3 s on a slow machine.
-2. Any key, click, tap or pad button starts the ride on a standing face.
+2. Any key, click, tap or pad button starts the ride on a standing face, but for those with a job of their own: Tab, Caps Lock, Shift, Ctrl, Alt, M, F and the F keys; Escape, P and the pad's Start open the menu.
 3. Leaning steers, low speeds up or stalls, a jump lands.
 4. The sun moves on a wave and stands still off it.
 5. Riding onto sand gives fire and print; one press leads back to sea.

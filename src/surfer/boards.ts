@@ -27,9 +27,9 @@ export const deckAt = (b: BoardShape, x: number): number => { const t = x / (b.l
 export const deck = (b: BoardShape, x: number, z: number): number => { const w = halfWidth(b, x) || 1; return deckAt(b, x) - 0.013 * Math.min(1, (z / w) ** 2); };
 
 export interface BoardMesh { readonly position: Float32Array; readonly normal: Float32Array; /** 1 deck, 0 rail, -1 underside, 2 fin; metres from the rail */ readonly look: Float32Array; readonly index: Uint16Array }
-/** Makes one board: two halves, so that a tail may be cut. */
-export function makeBoard(name: BoardName): BoardMesh {
-  const b = BOARDS[name], c = new Clay(), N = 32, h = b.long / 2, RING = 15;
+/** Makes one board: two halves, so that a tail may be cut. `fine` below 1: of fewer rings and points, for a small device. */
+export function makeBoard(name: BoardName, fine = 1): BoardMesh {
+  const b = BOARDS[name], c = new Clay(fine), N = c.less(32, 12), h = b.long / 2, RING = 1 + 2 * c.less(7, 4);
   /** Across half a board: 0 the middle of the deck .. 1 round the rail .. 2 the middle underneath. */
   const at = (x: number, k: number, side: number): Vec3 => {
     const w = Math.max(0.002, halfWidth(b, x)), i = Math.min(inner(b, x), w * 0.97), thin = Math.sqrt(clamp01(w / (b.wide * 0.3))) * lerp(1, 0.72, smooth(0.55, 1, Math.abs(x / h))), T = b.thick * thin, y0 = deckAt(b, x), rail = Math.min(0.046, (w - i) * 0.5), q = k / (RING - 1);

@@ -159,12 +159,22 @@ describe('the veil off the crest', () => {
   });
   test('stands on the top of the wave without a step', () => { for (const hollow of [0, 0.5, 1]) for (let p = 0; p < 6.9; p += 0.05) expect(Math.abs(topOf(p + 0.05, hollow) - topOf(p, hollow))).toBeLessThan(0.75); });
   test.each([[300, 600, 300], [1200, 900, 400]])('from (%d, %d) on: enough places, whole strips, soft ends, no fold', (x, z, r) => {
-    const game = new Game(FIRST, 7), veil = new Veil(); expect(game.startOnWave(x, z, r)).toBe(true); let k = 0, seen = 0;
+    const game = new Game(FIRST, 7), veil = new Veil(); game.lens.shows = () => true; /* an eye that sees all round */ expect(game.startOnWave(x, z, r)).toBe(true); let k = 0, seen = 0;
     game.parts.push({ update: (m) => { if (k++ % 20) return; veil.update(m, 1); for (const s of [veil.near, veil.far]) { expect(s.n).toBeLessThan(s.most); const d = s.data; for (let i = 0; i < s.n; i++) {
       const a = i * Q, joined = i > 0 && d[a] === d[a - Q + 4] && d[a + 2] === d[a - Q + 6], ends = i + 1 === s.n || d[a + 4] !== d[a + Q]; seen++; for (const o of [10, 11]) expect(d[a + o]).toBeLessThanOrEqual(V.high[1]! * 1.2);
       if (joined) { expect(d[a + 3]).toBe(d[a - Q + 7]); expect(d[a + 16]! * d[a - Q + 16]! + d[a + 17]! * d[a - Q + 17]!).toBeGreaterThan(0.7); } else if (s === veil.near) expect(d[a + 3]).toBeLessThan(0.12); if (ends && s === veil.near) expect(d[a + 7]).toBeLessThan(0.12);
     } } } }); for (let i = 0; i < 60 * 12; i++) game.step(1 / 60); expect(seen).toBeGreaterThan(1500);
   }, 60_000);
+  test('a piece is left out only where nothing of it can be in the picture', () => {
+    const game = new Game(FIRST, 7), all = new Veil(), some = new Veil(), { lens } = game, shows = lens.shows.bind(lens); game.startOnWave(300, 600, 300); let k = 0, drawn = 0, out = 0; const plumes = (high: number, wide: number): number => Math.hypot(high * 1.2 * (1.75 * 1.22 + 0.42), V.long * 0.52 * 1.15 * (0.45 + 0.3 * high) + V.drift + 1.2 + 2.75 * Math.sqrt(wide)), sheets = (high: number): number => Math.hypot(high * 1.2 * 1.22, V.long * 1.22 * 1.15 * (0.45 + 0.3 * high) + V.drift + 1.2); // as far as the sums of VEIL_VERTEX can carry one
+    game.parts.push({ update: (m) => { if (k++ % 20) return; lens.shows = () => true; all.update(m, 1); lens.shows = shows; some.update(m, 1); for (const [a, b] of [[all.near, some.near], [all.far, some.far]] as const) for (let i = 0, j = 0; i < a.n; i++) {
+      const p = a.data.subarray(i * Q, i * Q + Q), high = Math.max(p[10]!, p[11]!); if (j < b.n && p.every((v, n) => v === b.data[j * Q + n])) { j++; drawn++; continue; } out++; expect(shows(p[0]! + m.ox, p[1]!, p[2]! + m.oz, Math.max(plumes(high, p[9]!), sheets(high)))).toBe(false);
+    } } }); for (let i = 0; i < 60 * 12; i++) game.step(1 / 60); expect(drawn).toBeGreaterThan(300); expect(out).toBeGreaterThan(300);
+  }, 60_000);
+  test('reaches the edges of the picture again when the phone is turned in the menu', () => {
+    const { game, spray, run } = ride(), { lens, moment: m } = game, { near, far } = spray.veil; lens.aspect = 390 / 844; let gained = 0;
+    for (let i = 0; i < 6; i++) { run(1, 60); m.dt = 0; const tall = near.n + far.n; lens.aspect = 844 / 390; spray.show(m); const wide = near.n + far.n; gained += wide - tall; expect(wide).toBeGreaterThanOrEqual(tall); lens.aspect = 390 / 844; spray.show(m); expect(near.n + far.n).toBe(tall); } expect(gained).toBeGreaterThan(60);
+  }, 30_000);
   test('its pieces stand still along the sea while the curl runs on', () => { const { spray, run, game } = ride(), n = spray.veil.near; run(1, 60); const cells = (): Set<string> => new Set(Array.from({ length: n.n }, (_, i) => n.data[i * Q + 8]!.toFixed(2))); const a = cells(), at = game.board.o.st.brk!.xr; run(0.1, 60); const b = cells(); expect(game.board.o.st.brk!.xr).not.toBe(at); expect([...b].filter((c) => a.has(c)).length).toBeGreaterThan(b.size * 0.9); }, 30_000);
   test('the calm lens sees a thinner one', () => { const most = (lens: 'calm' | 'near'): number => { const { game, spray, run } = ride(); if (lens === 'calm') game.settings.now.lens = 'calm'; run(0.5, 60); let top = 0; for (let i = 0; i < spray.veil.near.n; i++) top = Math.max(top, spray.veil.near.data[i * Q + 3]!); return top; }; expect(most('calm')).toBeLessThan(most('near') * 0.85); }, 30_000);
 });

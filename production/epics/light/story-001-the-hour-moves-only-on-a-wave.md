@@ -1,7 +1,7 @@
 # Story 001: The hour moves only on a wave
 
 > **Epic**: Clock and light
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: M
@@ -21,7 +21,7 @@
 - `data/light.json`
 
 ## Test Evidence
-Tests: `production/qa/evidence/light-*.png`, unit tests under the paths above.
+Tests: unit tests under the paths above.
 
 ## Completion Notes
-_Filled in by the owner._
+Built and in the game.

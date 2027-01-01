@@ -205,7 +205,7 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .deeds button { max-width: 100%; text-align: center; text-wrap: balance; }
 .ui .print[data-open] .deeds { opacity: 1; transition: opacity var(--in) .15s; }
 .ui .deeds .save { position: relative; padding: 0 .6em; }
-.ui .deeds .save::before { inset: calc(-.6 * var(--u)) calc(-1.2 * var(--u)); z-index: -1; }
+.ui .deeds .save::before { inset: calc(-.6 * var(--u)) calc(-1.2 * var(--u)); z-index: -1; opacity: .32; }
 /* a phone on its side: the print as large as it can be, or nobody reads its words */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .ui .print { --w: calc(.69 * var(--tall)); --rise: calc(.04 * var(--tall)); } .ui .deeds .filled { padding-inline: .9em; } }
 @media (max-width: 700px) and (min-aspect-ratio: 1/1) { .ui .deeds .filled { padding-inline: .55em; } }

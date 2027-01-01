@@ -50,3 +50,10 @@ test('whoever sits on her board and does what the word says is carried by a wave
     for (let t = 0; t < 75; t += 1 / 30) { h.low = said >= 0 && t > said + 2 && t < said + 2.4; g.step(1 / 30); if (said < 0 && hints.voice?.id === 'wake') { said = t; told++; } if (said >= 0 && c.carried && c.ride >= 3) { carried++; break; } if (said >= 0 && t > said + 25) break; }
   } expect(told).toBeGreaterThanOrEqual(10); expect(carried).toBeGreaterThanOrEqual(told - 2);
 });
+
+test('whoever has sat for 40 s in silence hears of a wave within reach, and a few pushes bring her to it', () => {
+  const places = [[14, -714, -212, -1.86, 584], [12, 343, 261, 2.99, 735], [16, 1673, -734, 0.21, 523], [14, -688, -171, -1.83, 549], [13, 1225, 1052, -2.39, 362], [12, 1364, -347, -1.59, 599], [13, 921, 1650, -1.61, 671], [15, 1698, -81, -3.12, 405]] as const; /* seeds, places and times at which a wave had left somebody whom no wave came to */ let told = 0, carried = 0; for (const [seed, x, z, way, from] of places) {
+    const g = new Game(SEA, seed), { board: b, clock: c, hands: h } = g, w = new Witness(), hints = new Hints(), sits = 38; g.flow.go('play'); g.ghostly = false; g.start(x, z, way, from + sits); b.rests = true; b.speed = 0; b.u.x = b.u.y = b.u.z = 0; b.sitting = 1; Object.assign(b, { quiet: 99, since: 99 }); w.rides = 2; w.since = w.without = 60; w.sat = sits; let said = -1; g.parts.push({ update(m) { hints.step(w.look(m), () => 'Hold Space, then let go'); } });
+    for (let t = 0; t < 40; t += 1 / 30) { const u = t - said - 2.5; h.low = said >= 0 && u >= 0 && u < 4.5 && u % 1.5 < 0.4; g.step(1 / 30); if (said < 0 && hints.voice) { expect(hints.voice.id).toBe('reach'); said = t; told++; expect(t).toBeLessThan(5); } if (said >= 0 && c.carried && c.ride >= 3) { carried++; break; } if (said >= 0 && t > said + 30) break; }
+  } expect(told).toBe(places.length); expect(carried).toBeGreaterThanOrEqual(told - 2);
+});

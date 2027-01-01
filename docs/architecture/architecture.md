@@ -12,7 +12,7 @@ Feature     src/surfer   src/places   src/life   src/gfx/spray.ts   src/beach
 Presentation  src/sound   src/input   src/ui
 Entry       src/main.ts  joins everything      src/hook.ts  what checks may ask and press
 ```
-A layer uses only its own and those above it in this list (`tests/unit/core/layers.test.ts`). Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound` runs in Node without a browser, and is tested there.
+A layer uses only its own and those above it in this list (`tests/unit/core/layers.test.ts`). Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound`, `src/input/input.ts`, `src/print/paint.ts` and the two entry files runs in Node without a browser, and is tested there.
 
 ## One step
 `Game.step(dt)`: hands or ghost -> board and sea at 120 Hz or finer -> lens -> clock -> light -> every part in this order: beach, places, life, surfer, spray, name, sound, screens, words, picture, shade (it copies the picture just drawn). A part implements `update(m: Moment)` (`src/game/moment.ts`), reads whatever it needs from `m`, and writes only to:
@@ -20,7 +20,7 @@ A layer uses only its own and those above it in this list (`tests/unit/core/laye
 | | who writes | who reads |
 |---|---|---|
 | `m.heard` | places, life | sound, captions |
-| `m.splashes` (whoever throws one also leaves its foam with `m.mark`) | places, life, surfer | spray |
+| `m.splashes` (whoever throws one also leaves its foam with `m.mark`) | places, life | spray |
 | `m.mark(...)` | anyone who stirs the water | foam map |
 | `m.seat`, `m.lens.held`, `m.day` | beach | surfer, lens, screens |
 | `shared.u.uFire` | beach | everything the fire lights |
@@ -38,7 +38,8 @@ Parts never import each other. What one needs from another goes through the mome
 - Under water: `picture.ts` sets `uBelow` to 1 while the eye is below the surface. `airy()` in `COMMON` then gives the water's absorption instead of haze, and the sky dome shows `within(d)`, the water in that direction. A new solid material gets both by calling `airy()`.
 - Where land meets water (`src/places/tide.ts`): each island has up to 128 places along its shore, one every 7.5 m, with the height of the water and of the wash. 14 of them ask the sea in each picture, the nearest first in turn. A face may hold only neighbours: `Shape.unwrap` doubles the corners where the numbers begin again.
 - The water before a shore (`src/gfx/coast.ts`): the nearest island is measured once, some rows of cells in each picture (128 x 128: metres to the water's edge, when the swell gets there, sand or rock; height), and drawn upside down into 256 x 24 points for the mirror. The water reads two textures there, the open sea none. `SWASH` in `src/sea/runup.ts` is the one rule for tongues and low surf, read by the ground and by the water.
-- Seated, the sand draws 5,632 triangles (2,560 on small devices) and her own island its far mesh; on small devices she has .78 of the rows of her body.
+- Seated, the sand draws 5,632 triangles (2,560 on small devices) and her own island its far mesh. On small devices she, her board and the animals have .7 of the rings and points of their bodies, the spray half its drops (`data/detail.json`), and while the phone lies on its side islands go over to their far mesh at 450 m instead of 560.
+- Animals, bell buoys, boats, rocks, pieces of a wave's veil and whole islands that the picture cannot show are not handed to the graphics card (`Lens.shows()`, `Lens.showsAny()`). A new swarm asks too; whoever draws while the sea stands still asks again when the window changes its shape (`reshape` in `src/main.ts`).
 
 ## Budgets
 | | laptop, integrated graphics | three year old phone |
@@ -48,7 +49,7 @@ Parts never import each other. What one needs from another goes through the mome
 | of that simulation and parts | 3 ms | 6 ms |
 | of that surfer / places / life / spray / sound / screens | .5 / .3 / .3 / .5 / .3 / .1 ms | twice that |
 | draw calls | 90 | 70 |
-| triangles without water | 60,000 | 40,000 |
+| triangles without water (at most 48,500 counted on a laptop, 34,600 on an upright phone, 38,700 on one that lies on its side, and there once 40,400 with pelicans, dolphins and terns together beside Gull Island; `tests/unit/gfx/load.test.ts` watches the budgets past the big islands) | 60,000 | 40,000 |
 | start to first picture | 1.5 s | 3 s |
 | the whole page, compressed | 700 KB | |
 

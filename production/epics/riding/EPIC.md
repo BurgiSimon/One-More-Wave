@@ -11,3 +11,4 @@
 | # | story | type | status |
 |---|---|---|---|
 | 001 | [The board on the water](story-001-the-board-on-the-water.md) | Logic | Complete |
+| 002 | [Speed without a wave, and onto the wave sooner](story-002-speed-without-a-wave.md) | Logic, Visual/Feel | In Review |

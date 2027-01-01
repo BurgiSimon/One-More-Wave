@@ -27,9 +27,9 @@ Lean toward the wave to climb, away from it to drop. Everything else is one rule
 - **Tube:** low and still under the lip, and the wave closes over you.
 - **Air:** climb fast and straight at the lip. Lean to spin, low to grab the board.
 - **Out at sea** the same rule makes speed: low, let go, low, like pushing a skateboard. Every swell is a hill: ride down its front, let go near its top and you hop off its back.
-- **Giants:** waves come in sets of different heights, faces of 3 to 15 metres. On five reefs the tallest line of a set stands up to more than 20. Nobody is put on one; you see the hill coming and choose.
+- **Giants:** waves come in sets of different heights, faces of 3 to 15 metres. On five reefs the tallest line of a set stands up to more than 20. No hint and no help leads you onto one; you see the hill coming and choose.
 
-Falls last three seconds and cost nothing. Reefs, islands and beaches always stand in the same place, and their waves always break the same way, so the sea can be learnt. Smoke by day and lamps at night show where to go. Each day you end on the sand leaves a print on the shelf, drawn from your rides.
+Falls last three seconds and cost nothing. Reefs, islands and beaches always stand in the same place, and their waves always break the same way, so the sea can be learnt. Smoke by day and lamps at night show where to go. Each day with a ride in it that you end on the sand leaves a print on the shelf, drawn from your rides; the last 24 stay.
 
 The menu can hold the light where you like it, let the sea surf by itself ("Just watch"), and has boards, captions, a calm lens, larger words and free choice of keys. The game remembers your evening in the browser and sends nothing anywhere.
 
@@ -52,9 +52,11 @@ npm run dev
 | `npm run test:unit` | the rules of sea, board, light, sound and screens |
 | `npm run test:e2e` | the finished page in a real browser |
 | `npm run ride` | rides every reef without a screen and prints how each wave went |
-| `node tools/play.mjs` | plays the real page step by step from the command line |
+| `node tools/play.mjs` | plays the real page step by step from the command line, while `npm run dev` is running |
+| `node tools/portraits.mjs` | takes the three pictures of this page anew, from the same running page |
+| `node tools/evidence.mjs` | takes one picture of every promise of the release, for `production/qa/evidence/` |
 
-There are no picture, model or sound files: sea, islands, surfer, sounds and music are made by the code when the page opens. The numbers that shape the game are in [data](data).
+There are no picture, model or sound files: sea, islands, surfer, sounds and music are made by the code when the page opens. Only the picture on the card of a shared link lies beside the published page, and the game never loads it. The numbers that shape the game are in [data](data).
 
 | Read | For |
 |---|---|

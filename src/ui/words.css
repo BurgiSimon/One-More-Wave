@@ -23,8 +23,8 @@
 .oversea p { --glow: rgb(11 36 48 / var(--halo, 1)); text-shadow: 0 0 .12em var(--glow), 0 0 .12em var(--glow), 0 0 .3em var(--glow), 0 0 .3em var(--glow), 0 0 .7em var(--glow), 0 0 .7em var(--glow); }
 .oversea .shade { position: absolute; inset: calc(-1.6 * var(--u)) calc(var(--spare, 0px) - 2.4 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--ink); filter: blur(calc(1.1 * var(--u))); opacity: .23; }
 
-/* what a friend says: low in the picture on the side where she is not (data-side); with touch, or in an upright picture, at the top */
-.oversea .says { position: absolute; inset: 76% max(24px, 50vw - 84vh) 0; padding: 0 var(--right) var(--bottom) var(--left); display: grid; place-content: safe center end; justify-items: center; }
+/* what a friend says: low in the picture on the side where she is not (data-side), growing upward where the lowest quarter does not hold it; with touch, in an upright picture and where the row is too narrow, at the top */
+.oversea .says { position: absolute; inset: auto max(24px, 50vw - 84vh) 0; min-height: 24%; box-sizing: border-box; padding: calc(.3 * var(--u)) var(--right) calc(var(--bottom) + .3 * var(--u)) var(--left); display: grid; place-content: safe center end; justify-items: center; }
 .oversea .says[data-side='left'] { justify-content: start; }
 .oversea .hint { position: relative; max-width: 17.2em; text-wrap: balance; opacity: 0; translate: 0 var(--travel); transition: opacity .6s ease-in, translate .6s ease-in; }
 /* low in the picture the letters reach the margin, not their box: more room beside her */
@@ -33,8 +33,8 @@
 .oversea .hint .line { font-weight: 600; }
 .oversea .hint .hand { margin-top: calc(.4 * var(--u)); }
 .oversea .hint[data-open] { opacity: 1; translate: none; transition: opacity .4s var(--ease), translate .4s var(--ease); }
-.oversea[data-touch] .says { inset: 0 88px 64%; padding: var(--top) var(--right) 0 var(--left); }
-.oversea[data-touch] .says[data-side='middle'], .oversea .says[data-side='middle'] { inset: 0 16px 64%; padding: var(--top) var(--right) 0 var(--left); justify-content: safe center; }
+.oversea[data-touch] .says { inset: 0 88px 64%; min-height: 0; padding: var(--top) var(--right) 0 var(--left); }
+.oversea[data-touch] .says[data-side='middle'], .oversea .says[data-side='middle'] { inset: 0 16px 64%; min-height: 0; padding: var(--top) var(--right) 0 var(--left); justify-content: safe center; }
 :is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .hint { translate: 0 calc(-1 * var(--travel)); }
 :is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .hint[data-open] { translate: none; }
 

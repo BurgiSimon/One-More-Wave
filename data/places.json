@@ -1,7 +1,7 @@
 {
   "$about": "What stands in the sea and is not alive. Sizes and colours: design/art/art-bible.md section 7; hours: design/gdd/clock-and-light.md rule 9. Metres, seconds, degrees. Places beside a beach are [metres along the water, metres inland]; places of an island are in its own metres and turn with its mirror image.",
   "sight": { "fade": [1040, 1238], "coarse": 560, "sink": 0.55, "hazy": [260, 520], "clears": 9 },
-  "land": { "rays": 106, "rings": 19, "chisel": 0.05, "chiselMost": 1.7, "relief": 0.05, "onSand": 0.45, "atEnds": 1.35, "under": 12, "shelf": 52, "deep": -24, "edge": 7.5 },
+  "land": { "rays": 106, "rings": 19, "chisel": 0.05, "chiselMost": 1.7, "relief": 0.05, "onSand": 0.45, "atEnds": 1.35, "under": 12, "shelf": 52, "apron": 7, "deep": -24, "edge": 7.5 },
   "ashore": { "sandDown": 0.42, "greenUp": 0.3 },
   "fire": { "height": 0.5, "aside": 1.2, "smokeTall": 78, "smokeWide": 26, "sunFrom": 2, "sunFull": 8, "sparks": 9, "glow": 1.05, "wander": 0.12, "hazeUp": 2.2, "ring": 0.56 },
   "light": { "stars": 0.1, "seconds": 2, "turn": 9, "beam": 760, "beamWide": 34, "windows": [-1, -6] },

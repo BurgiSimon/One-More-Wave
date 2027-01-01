@@ -38,7 +38,7 @@ export class Ashore {
   get steering(): boolean { return this.state === 'sea' || (this.state === 'back' && this.t >= L.steer); }
 
   update(m: Moment): void {
-    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); else { m.board.homeward = m.board.landing = false; this.home = null; } return; } this.t += m.dt;
+    if (m.dt <= 0) return; this.recorder.update(m); if (this.state === 'sea') { if (m.flow.stage === 'play') this.feel(m); else { m.board.homeward = m.board.landing = false; this.home = null; this.keep(m, this.sand(m), 0); } return; } this.t += m.dt;
     if (this.state === 'slide') this.slide(m); else if (this.state === 'sit' && m.flow.stage === 'play') { this.state = 'back'; this.t = 0; Object.assign(this.from, this.held); this.peak = steep(this.from.fov); this.goal = backToSea(m.world, this.spot!.beach, m.board.p.x, m.board.p.z); }
     if (this.state === 'sit') this.sit(m); else if (this.state === 'back') this.back(m);
   }
@@ -56,11 +56,15 @@ export class Ashore {
   private dabs(b: Board, w: World): boolean {
     if (this.leant >= H.within || b.mode !== 'ride') return false; for (const q of w.layout.beaches) if (Math.hypot(offSand(b, q), beside(b, q)) < H.near && this.hand * bearing(b, q, 0) > 0) { w.rock(b.p.x, b.p.z, this.rock); return this.rock.d > H.clear; } return false;
   }
+  /** The sand within reach of her. Where a trough leaves it dry the board lies on it. */
+  private sand(m: Moment): Beach | null { const { board: b, world: w } = m, near = b.mode === 'under' ? null : w.beach(b.p.x, b.p.z, C.aimReach); if (near) b.p.y = Math.max(b.p.y, w.land(b.p.x, b.p.z) + C.over); return near; }
+  /** Keeps off it whoever does not land there; the ghost never does. `hand`: as in `pass`. */
+  private keep(m: Moment, near: Beach | null, hand: number): void { const { board: b } = m; if (!near) return; stay(b, near, m.dt); if (b.mode === 'ride' && !b.homeward) pass(b, near, m.dt, hand); }
   /** The last metres to the sand, and the moment it has her. */
   private feel(m: Moment): void {
-    this.head(m); const { board: b, world: w, lens: l } = m, rides = b.mode === 'ride', near = b.mode === 'under' ? null : w.beach(b.p.x, b.p.z, C.aimReach), u = near ? beside(b, near) : 0, half = near ? near.wide / 2 : 0, least = Math.cos(C.noseIn * RAD), lands = near !== null && rides && Math.abs(u) < half + C.edge && b.aimed && b.quiet < C.idle && headsIn(b.nose, near) > least && (this.home !== null || headsIn(b.meant, near) > least); b.homeward = lands || this.home !== null; // nobody ends the day but the player
-    b.landing = lands || this.dabs(b, w); if (near) b.p.y = Math.max(b.p.y, w.land(b.p.x, b.p.z) + C.over); // where a trough leaves the sand dry the board lies on it
-    if (!near || !lands || offSand(b, near) > C.washReach) { this.touch = 0; if (near) { stay(b, near, m.dt); if (rides && !b.homeward) pass(b, near, m.dt, this.leant < H.within ? this.hand : 0); } return; }
+    this.head(m); const { board: b, world: w, lens: l } = m, rides = b.mode === 'ride', near = this.sand(m), u = near ? beside(b, near) : 0, half = near ? near.wide / 2 : 0, least = Math.cos(C.noseIn * RAD), lands = near !== null && rides && Math.abs(u) < half + C.edge && b.aimed && b.quiet < C.idle && headsIn(b.nose, near) > least && (this.home !== null || headsIn(b.meant, near) > least); b.homeward = lands || this.home !== null; // nobody ends the day but the player
+    b.landing = lands || this.dabs(b, w);
+    if (!near || !lands || offSand(b, near) > C.washReach) { this.touch = 0; this.keep(m, near, this.leant < H.within ? this.hand : 0); return; }
     b.x -= Math.cos(near.yaw) * C.washPush * m.dt; b.s -= Math.sin(near.yaw) * C.washPush * m.dt; // the wash carries her in
     this.touch = b.p.y - w.land(b.p.x, b.p.z) < C.sandDepth ? this.touch + m.dt : 0; if (this.touch < C.hold) return;
     const v = Math.hypot(b.v.x, b.v.z), d = m.light.keyDir; this.touch = 0; this.state = 'slide'; this.t = 0; this.asked = this.set = false; this.v0 = Math.min(C.slideMost, v); this.wayX = v > 0.1 ? b.v.x / v : -Math.cos(near.yaw); this.wayZ = v > 0.1 ? b.v.z / v : -Math.sin(near.yaw); this.x0 = b.p.x; this.z0 = b.p.z; const run = this.v0 * C.slideFade, sx = -Math.sin(near.yaw), sz = Math.cos(near.yaw), end = u + (this.wayX * sx + this.wayZ * sz) * run, bend = Math.max(0, Math.abs(end) - half + C.inner) / Math.max(run, 1) * -Math.sign(end); this.wayX += sx * bend; this.wayZ += sz * bend; /* the slide ends on the sand, not in the rock beside it */ this.groove.x = this.x0 + this.wayX * run; this.groove.z = this.z0 + this.wayZ * run;

@@ -44,6 +44,8 @@ export class Clay {
   /** `fine` below 1 makes every loft of fewer rings and points: the same shape for a small device. */
   constructor(fine = 1) { this.fine = fine; }
   get count(): number { return this.p.length / 3; }
+  /** A count of rings or points for this device, `least` at the least. */
+  less(n: number, least: number): number { return Math.max(least, Math.round(n * this.fine)); }
   /** Adds a point; its normal is the way the field grows. */
   add(p: Vec3, f: Field, s: Skin): number {
     const e = 0.004, q = { ...p }, g = (k: 'x' | 'y' | 'z'): number => { q[k] = p[k] + e; const a = f(q); q[k] = p[k] - e; const b = f(q); q[k] = p[k]; return a - b; }, nx = g('x'), ny = g('y'), nz = g('z'), l = Math.hypot(nx, ny, nz) || 1;
@@ -62,7 +64,7 @@ export class Clay {
   }
   /** Rings along a loft, moved out to the surface of the whole field. */
   mould(m: Mould): void {
-    const { l } = m, segs = Math.max(5, Math.round(m.segs * this.fine)), rows = Math.max(3, Math.round(m.rows * this.fine)), crowd = m.crowd ?? ((t): number => t); let last = -1;
+    const { l } = m, segs = this.less(m.segs, 5), rows = this.less(m.rows, 3), crowd = m.crowd ?? ((t): number => t); let last = -1;
     for (let i = 0; i <= rows; i++) {
       const s = m.s0 + (m.s1 - m.s0) * crowd(i / rows), first = this.count;
       for (let j = 0; j < segs; j++) {

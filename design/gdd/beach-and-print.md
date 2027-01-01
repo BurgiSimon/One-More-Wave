@@ -9,7 +9,7 @@ This picture is the evening I just had; only I could have drawn it.
 
 ## Detailed Rules
 **1. Going in.** An island with a fire has sand 40 m wide or more, slope 1:12 or flatter. Contact: board over sand, water under 0.35 m deep, for 0.3 s. No button. Rock turns the board away.
-*On her way home* (`home` in `data/beach.json`). Whoever turns toward a beach with a fire wants to land, long before she is there. It begins 30 to 150 m from the sand, not more than 75° beside straight out, when the hands have turned her there in the last 1.5 s and her nose has stood within 16° of the middle of the sand for 0.3 s; no wave has her then. From there on a free board keeps that course: no swell, no wave's foot, no rip and nothing of rule 8 of `riding.md` turns her, foam from behind only pushes, and with hands off she comes round to the middle of the sand by 0.35 rad/s at most. It ends when the hands, or a wave that carries her, have taken her nose more than 10° off the whole width of the sand, 175 m from it, or 20 s after the last input. It ends no day: contact does that, as always.
+*On her way home* (`home` in `data/beach.json`). Whoever turns toward a beach with a fire wants to land, long before she is there. It begins 10 to 150 m from the sand, not more than 75° beside straight out, when the hands have turned her there in the last 1.5 s and her nose has stood within 16° of the middle of the sand for 0.3 s; no wave has her then. From there on a free board keeps that course: no swell, no wave's foot, no rip and nothing of rule 8 of `riding.md` turns her, foam from behind only pushes, and with hands off she comes round to the middle of the sand by 0.35 rad/s at most. It ends when the hands, or a wave that carries her, have taken her nose more than 10° off the whole width of the sand, 175 m from it, or 20 s after the last input. It ends no day: contact does that, as always.
 *Short leans add up.* Within 60 m, for 1.5 s after a lean toward the sand, neither the rock beside it (from 12 m on) nor the wash turns her back the other way: three small drags of a thumb bring her home as one long one does.
 Within 10 m the wash carries her in at 1.5 m/s, and contact counts, only while her nose is within 60° of straight in, now and at the last input, and that input is under 20 s old and not the one that woke her from sitting (riding, rule 14); from 30 m out she then runs straight, no swell turns her. Otherwise the wash takes her speed toward the sand (none is left 4 m from the water line), turns her nose along the shore at 1.5 rad/s while nobody leans, and pushes her off at 1.5 m/s until she is 4 m out.
 *The water line holds* whoever does not land, at every speed, on the water and in the air: from 4 m out it takes her way up the slope, at the line all of it. The board is never lower than the ground (6 cm above it where a trough leaves the sand dry). The sand is the painted width and 1 m more on each side; beside that rock begins, nothing lands, and the wash turns her toward the sand. A slide over the sand bends so that it ends 2 m inside its width.
@@ -24,7 +24,7 @@ Within 10 m the wash carries her in at 1.5 m/s, and contact counts, only while h
 | to 7.6 | quiet; any press brings the print at once |
 
 **3. The scene.** She faces the sea, knees up, hat on; breathes every 4 s, turns her head now and then (8 to 14 s). Fire 1.4 m ahead to the right, 0.5 m tall, `#FF9A4A`, wandering 12% at 3 to 7 Hz; by day smoke. Board upright in the sand 2.2 m to her right, leaning 8 degrees; its groove runs to the water.
-Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horizon .42 from the top, sliding right 0.05 m/s and 0.3 m at most (0.8 m brought her back under the button "One more wave" within 20 s, in every window). It turns along the shore until the sun or the moon stands in the picture, 64 degrees at most (upright 71). A disc it could not bring in, further from straight out than that plus half the picture less 3 degrees (16:9: 88, upright phone: 78), is left out: the lens turns 42 degrees to its side. Upright phone: 9 m, she in the lower middle, the board 1.45 m from her.
+Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horizon .42 from the top, sliding right 0.05 m/s and 0.3 m at most (0.8 m brought her back under the button "One more wave" within 20 s, in every window). It turns along the shore until the sun or the moon stands in the picture, 64 degrees at most (upright 71). A disc it could not bring in, further from straight out than that plus half the picture less 3 degrees (16:9: 88, upright phone: 78), is left out: the lens turns 42 degrees to its side. Upright phone: 9 m behind, 1.5 m up, 42 degrees, she in the lower middle, the board 1.45 m from her.
 
 **4. The print arrives.** Rises in 0.7 s, 84% of the height or the width less 32 px, tilted 1.5 degrees, right half (upright: centre). Rides draw themselves in order, 0.35 s each, 3.5 s at most, each with one plucked note; a press finishes them. The button is there at once; input counts 0.5 s after all keys are up.
 
@@ -54,7 +54,7 @@ Margin, ink `#0B2430`: bottom left place name, 116 px, baseline 2200; on the sam
 
 Straight blend between. Words: dawn 5 to 7.5, morning to 11, noon to 14, afternoon to 16.5, gold to 18.2, sunset to 19, dusk to 20.5, else night.
 
-**7. Keeping.** The print joins the shelf as it appears, as samples, place, hours, date; 24 days in `omw.shelf`, the oldest falls off. "Save this print": PNG `one-more-wave-2026-12-30-gull-island.png`, a download, on touch the share sheet. On screen it is an `<img>`.
+**7. Keeping.** The print joins the shelf the moment she is on the sand, as samples, place, hours, date; 24 days in `omw.shelf`, the oldest falls off. "Save this print": PNG `one-more-wave-2026-12-30-gull-island.png`, a download, on touch the share sheet. On screen it is an `<img>`.
 
 **8. One more wave.** From the press: print drops 0.4 s, lens to the sky 0 to 0.55, down 0.75 to 1.4, steering from 0.9. She is 60 to 225 m from the sand (`leave.near`, `leave.far`), on clear deep water, at 7 m/s, nose at the place where the next breaking wave with a long way to go meets her, 3 s from now or little more (`leave.soon`, `World.afresh`): who does nothing is on it too. The next ride starts a new day.
 
@@ -66,7 +66,7 @@ Straight blend between. Words: dawn 5 to 7.5, morning to 11, noon to 14, afterno
 
 ## Edge Cases
 - No ride today: no print; the button comes at 7.6 s.
-- The ghost turns away 30 m before sand.
+- The ghost turns away 30 m before sand and rock (`riding.md`, rule 16), and the wash keeps it off as it does anybody who does not land.
 - Tab hidden: the scene waits. Page closed: the print is kept; next visit opens at the same hour.
 - PNG refused: "Press and hold the print". Storage full: drop the oldest, three tries, then memory only. Font late by 1 s: system serif.
 - Lens "Calm": 0.5 s dissolves for looks to the sky; no slide, no tilt, print complete at once.
