@@ -1,7 +1,7 @@
 # Story 001: One surface for board and picture
 
 > **Epic**: Water and lens
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: L
@@ -21,7 +21,7 @@
 - `tests/unit/sea/`
 
 ## Test Evidence
-Tests: `production/qa/evidence/water-*.png`, unit tests under the paths above.
+Tests: unit tests under the paths above, and `tests/unit/gfx/mesh.test.ts`, which runs the shader's own text beside the board's sums.
 
 ## Completion Notes
-_Filled in by the owner._
+Built and in the game.

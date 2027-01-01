@@ -27,11 +27,11 @@
 - `dev/life.*`
 
 ## Test Evidence
-Pictures: `production/qa/evidence/life-*.png`, unit tests under the paths above.
+Pictures: `production/qa/evidence/life-*.jpg`, unit tests under the paths above.
 
 ## Completion Notes
-- 18 unit tests (seven kinds of flaws: hours, pops, jumps, distance to her and lens, seed, restart, slow frames), on both layouts, 10 to 60 pictures a second.
-- Simulation cost in Node: median 0.04 ms, 95 % under 0.13 ms on a crowded machine; at most 6 draw calls, 17 600 triangles with everybody there. Not measured on a real graphics card.
+- 23 unit tests (seven kinds of flaws: hours, pops, jumps, distance to her and lens, seed, restart, slow frames), on both layouts, 10 to 60 pictures a second.
+- Simulation cost in Node: median 0.04 ms, 95 % under 0.13 ms on a crowded machine; at most 6 draw calls, 17 838 triangles with everybody there. Not measured on a real graphics card.
 - Pictures: `life-wave`, `life-upright`, `life-whale`, `life-reef-open-night` (.jpg), all from `dev/life.html`; in the game itself only the title was photographed.
-- `design/gdd/sea-and-places.md` was not there yet: where animals live follows the reefs and the clock, to be checked against it.
-- Pelicans do not sleep on rocks or posts; at night the whale is only heard.
+- The hours agree with `design/gdd/sea-and-places.md` and the clock's rule 9.
+- Not built: pelicans asleep on the stacks at night; they fly off. At night the whale is only heard.

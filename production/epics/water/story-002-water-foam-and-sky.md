@@ -1,7 +1,7 @@
 # Story 002: Water, foam and sky
 
 > **Epic**: Water and lens
-> **Status**: In Review
+> **Status**: In Review: won the blind comparison of 30 December 2026; 24 commits have changed the picture since, and it was not judged again
 > **Layer**: Core
 > **Type**: Visual/Feel
 > **Estimate**: L
@@ -20,7 +20,7 @@
 - `src/gfx/`
 
 ## Test Evidence
-Pictures: `production/qa/evidence/water-*.png`, unit tests under the paths above.
+Pictures: `production/qa/evidence/water-blind-4.jpg`, unit tests under the paths above.
 
 ## Completion Notes
 Fourth blind comparison, 30 December 2026: **16 of 21 votes** for the new game (rounds before: not counted, 7, 10). Sheet: `production/qa/evidence/water-blind-4.jpg`.

@@ -29,11 +29,10 @@
 - `dev/words.*`
 
 ## Test Evidence
-Pictures: `production/qa/evidence/screens-name-*.jpg`, `screens-words-*.jpg`, unit tests under the paths above.
+Pictures: `production/qa/evidence/screens-name-*.jpg`, `screens-words-*.jpg`, unit tests under the paths above. The pictures are of 30 December; the letters of the name have changed since.
 
 ## Completion Notes
-The light is inside the O at 17.5 h, where the first evening begins; the letters then shrink to 76%. Later than about 17.5 h it is too low and stands under the O. At 17.15 h it would be in the middle, the name larger.
-72 unit tests (`name`, `hints`, `words`). Contrast in real pictures: hints and captions 4.7:1 or more for 99% of the pixels behind them (8 hours); the name 3.2:1 or more in the median (dawn to dusk).
-Place names were seen over the real islands with `Places` added by hand: `main.ts` did not add them yet.
+The light is inside the O at 17.15 h (17:09), where the first evening begins; the letters give way by about a quarter at most.
+164 unit tests (`name`, `hints`, `words`). Contrast in real pictures: hints and captions 4.7:1 or more for 99% of the pixels behind them (8 hours); the name 3.2:1 or more in the median (dawn to dusk).
 Changed on the way: high places say their name from further than 220 m, so that it stands in the sky.
 Not measured: cost on a real graphics card; a screen reader; a real phone.

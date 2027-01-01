@@ -30,10 +30,10 @@
 - `dev/surfer.*`
 
 ## Test Evidence
-Pictures: `production/qa/evidence/surfer-*.png`, unit tests under the paths above.
+Pictures: `production/qa/evidence/surfer-*.jpg`, unit tests under the paths above. The pictures are of 30 December; the white water has changed since.
 
 ## Completion Notes
-Twenty poses in layers, springs from hips to hands, braid and hems with their own weight; one skinned mesh, one board, one shadow: 3 draw calls, at most 11,854 triangles, 0.09 ms a picture (median, 95% under 0.36 ms, measured in Node on a busy machine).
-33 unit tests: soles within 2.2 mm of the deck over a scripted minute with air, flips, tail landings, tube and falls.
+Twenty-three poses in layers, springs from hips to hands, braid and hems with their own weight; one skinned mesh, one board, one shadow: 3 draw calls, at most 11,950 triangles, 0.09 ms a picture (median, 95% under 0.36 ms, measured in Node on a busy machine).
+63 unit tests: soles within 3.7 mm of the deck over a scripted minute with air, flips, tail landings, tube and falls.
 Pictures: `surfer-poses.jpg`, `surfer-hours.jpg`, `surfer-flip.jpg`, `surfer-fall-boards-seat.jpg`.
 Small leftovers: close up, a sliver of skin at the waist in one hard turn; hands have no fingers. Not measured on a real graphics card.
