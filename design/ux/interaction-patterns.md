@@ -8,7 +8,7 @@
 | ink, paper | `#0B2430`, `#FFF6E6` (14.9:1). Vermilion is never used for controls: it belongs to the surfer and the sun |
 | size `u` | `clamp(16px, 13px + 1.02vmin, 28px)`; "Large" words: 1.3 `u` |
 | type | text 1 `u`, hand line and captions 0.85 `u` (14 px at least), place names 2 `u`, line height 1.35, 34 characters a line at most |
-| space | 0.5 `u` steps; edges: safe area + 16 px |
+| space | 0.5 `u` steps; edges: safe area + 16 px. With "Large" words the groups of a page stand 0.7 `u` apart, not 1: the words grow, not the gaps |
 | touch target | 44 x 44 px at least, 8 px between two |
 | motion | in 240 ms, out 160 ms, `cubic-bezier(.2,.7,.2,1)`, 12 px of travel. Lens "Calm": opacity only |
 | sound | one soft wooden tap on press, none on focus |
@@ -53,7 +53,7 @@ Height 3 `u` (48 px at least), side padding 1.7 of the letter size. In the panel
 Row 48 px: name left, track 4 px, thumb 28 px, value right in words ("Off", "10" to "100"). Steps of 10. Drag anywhere in the row; Left and Right, A and D one step, held 400 ms then 8 a second; Home, End. Works while dragging: a sample of the sound plays at the new level, 300 ms apart at most. `role="slider"` with `aria-valuetext`.
 
 ## Choice row
-Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name). Chosen: full opacity and a 3 px underline; others 72% (5.2:1 on the panel). Left and Right move and choose at once, no wrap. A touch or click beside the values takes the next one, after the last the first. `radiogroup` of `radio`. Nothing to confirm. A value that explains nothing by its name has one quiet line under the row, for the chosen value only.
+Row 48 px: name left, 2 to 4 values right, all visible (narrow: below the name). Chosen: full opacity and a 3 px underline; others 72% (5.2:1 on the panel). Left and Right move and choose at once, no wrap. A touch or click beside the values takes the next one, after the last the first. `radiogroup` of `radio`. Nothing to confirm. A value that explains nothing by its name has one quiet line under the row, for the chosen value only; its letters stand 3 to 4 px clear of the underline, normal and Large.
 
 ## Panel
 Ink at 82%, square corners, `min(560px, 100vw)` at the right edge, full height; upright phone: whole screen. Rows scroll, focused row 1 row from the edge; "Back" does not scroll away. While more follows below, the last row fades and a small arrow points down. Upright phone: "Back" bottom left, the cross bottom right, the rows gathered above them. `role="dialog"`, focus stays inside and returns to where it was. Back goes one page up, then closes. The mark becomes a cross.

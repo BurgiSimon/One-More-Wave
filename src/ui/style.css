@@ -104,6 +104,7 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .page { min-height: 100%; display: flex; flex-direction: column; gap: var(--u); padding: calc(var(--top) + 12px) max(var(--right) + 16px, 2 * var(--u)) calc(var(--bottom) + 1.5 * var(--u)) max(16px, 2 * var(--u)); animation: turn var(--in) var(--ease); }
 .ui .page[data-way='1'] { --from: 1; } .ui .page[data-way='-1'] { --from: -1; }
 @keyframes turn { from { opacity: 0; transform: translateX(calc(var(--from, 0) * var(--travel))); } }
+:root[data-words='large'] .ui .page:not(.shelf, .alone) { gap: calc(.7 * var(--u)); padding-bottom: calc(var(--bottom) + var(--u)); } /* larger words, not larger gaps: the menu stays in one piece on a screen 720 px high */
 .ui .group { display: flex; flex-direction: column; align-items: flex-start; }
 .ui .group > .filled { margin-bottom: .5em; }
 .ui .page h2 { font-size: 1.7em; font-weight: 600; line-height: 1.15; letter-spacing: -.015em; }
@@ -113,8 +114,8 @@ canvas.was[data-gone] { opacity: 0; }
 .ui .row { width: 100%; min-height: 48px; display: flex; align-items: center; gap: var(--u); scroll-margin-block: 92px 60px; }
 .ui button.row { flex-wrap: wrap; row-gap: 0; }
 .ui .bar .row { width: fit-content; }
-/* the quiet line under a row that a stranger could not guess */
-.ui .about { flex: 0 0 100%; margin-top: calc(-.55 * var(--u)); padding-bottom: .45em; font-size: max(.85em, 14px); line-height: 1.3; opacity: .72; }
+/* the quiet line under a row that a stranger could not guess. Its letters begin 3 to 4 px below the stroke under a value, whatever the size: a value is 48 px high, its letters 1.35 u in the middle of that, and the stroke ends .32 u under them */
+.ui .about { flex: 0 0 100%; margin-top: calc(.7 * var(--u) - 19px); padding-bottom: .45em; font-size: max(.85em, 14px); line-height: 1.3; opacity: .72; }
 .ui .about:empty { display: none; } .ui button.row:has(.about) { align-content: center; padding-top: .45em; } .ui button.row .about { margin-top: .1em; }
 /* what the hands do */
 .ui .hands { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .5em 1.2em; } .ui .hands dt { font-weight: 600; } .ui .hands dd { margin: 0; }
