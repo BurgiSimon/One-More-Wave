@@ -104,12 +104,12 @@ export class WaveSpray {
     for (let i = 0; i < n; i++) { const ago = c.dust.ago(i), d = (from - 40 * r()) * g, x = cx + side * (d - run * ago); if (!this.front(sea, b, x, 0.8)) continue; const size = t.in(S.tumble.puff) * stout(o.st.amp); t.puff(o.p.x, o.p.y + 0.2 * g, o.p.z + CELERITY * ago, t.around(), q * (1.2 + 1.4 * r()), -CELERITY, size, 0.8, 0.6, 1.1 + 0.8 * r(), 0.35, Math.max(-0.2, o.p.y - 1.4 * g), ago); }
   }
 
-  /** Waves further away: the veil does the rest, here is the white that jumps at the foot. */
+  /** Waves further away: the veil does the rest, here is the white that jumps at the foot. Only where the wave has broken: a hill that still comes has both its curls at one place and green water behind them. */
   private far(sea: Sea, c: Curl, b: Break, side: number, cx: number, hollow: number, k: number, g: number, dt: number): void {
     const { t, o } = this, r = t.rnd, q = Math.sqrt(g); let n = c.smoke.pour(S.far.mist * k * t.misty, dt);
-    for (let i = 0; i < n; i++) { const x = cx + side * g * lerp(-4, -34, r()); if (!this.look(sea, b, x, -6)) continue; const size = stout(g) * (1 + 1.3 * r()); t.puff(o.p.x, o.p.y + size * 0.3, o.p.z, side, q * (1.4 + 2 * r()), -CELERITY, size, 1, 0.8, 1.4 + 0.8 * r(), 0.3, o.p.y - 0.8 * g, c.smoke.ago(i)); }
+    for (let i = 0; i < n; i++) { const x = cx + side * g * lerp(-4, -34, r()); if (!this.look(sea, b, x, -6) || o.st.phase < S.far.from) continue; const size = stout(g) * (1 + 1.3 * r()); t.puff(o.p.x, o.p.y + size * 0.3, o.p.z, side, q * (1.4 + 2 * r()), -CELERITY, size, 1, 0.8, 1.4 + 0.8 * r(), 0.3, o.p.y - 0.8 * g, c.smoke.ago(i)); }
     n = c.crown.pour(S.far.rate * k * t.room, dt);
-    for (let i = 0; i < n; i++) { const x = cx + side * g * lerp(-3, -30, r()); if (!this.look(sea, b, x, hollow > 0.45 && r() < 0.5 ? 7.1 : -7)) continue; t.drop(o.p.x, o.p.y + 0.2, o.p.z, t.around() * 2, q * (2 + 4 * r()), -CELERITY - r(), q * (0.4 + 0.5 * r()), r() < 0.4 ? SHEET : CLUSTER, 0.35 + 0.5 * r(), 0.6, -0.3, c.crown.ago(i)); }
+    for (let i = 0; i < n; i++) { const x = cx + side * g * lerp(-3, -30, r()); if (!this.look(sea, b, x, hollow > 0.45 && r() < 0.5 ? 7.1 : -7) || o.st.phase < S.far.from) continue; t.drop(o.p.x, o.p.y + 0.2, o.p.z, t.around() * 2, q * (2 + 4 * r()), -CELERITY - r(), q * (0.4 + 0.5 * r()), r() < 0.4 ? SHEET : CLUSTER, 0.35 + 0.5 * r(), 0.6, -0.3, c.crown.ago(i)); }
   }
 
   /** Air caught in the tube comes out with a sigh: at times, and always when the tube closes. */

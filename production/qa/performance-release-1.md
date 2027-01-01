@@ -146,3 +146,14 @@ The scripts and raw numbers were in `qa/perf/`, a temporary folder that is not i
 - **6, and the sea on a phone, kept since 1 January 2027** (stories-sea-7). Boats, terns, buoys, the veil of a wave and whole islands were handed to the graphics card also when nothing of them was in the picture; now they are left out, and on phones her board, her hat and the animals have fewer corners. Counted without a browser over 25 minutes of ghost rides, all three beaches and the breaking wave of all 35 reefs with the animals called to it: at most 32,955 triangles at sea on an upright phone (50,447 on the rides before), 29,510 on the sand (43,846), 38,690 on a phone that lies on its side (53,287), 48,503 on a laptop. A second count with wild hands, other starts and every animal called at once: 34,609 upright (1,500 pictures), 46,051 on a laptop (770), and on its side 37,953, but for one picture of 1,400 with 40,442, when pelicans, dolphins and terns were together beside Gull Island. That same picture has 41,410 where the browser's bars leave it two and a half times as wide as high. The same 105 pictures of the real page with phone settings: at most 28,589 instead of 45,032. `tests/unit/gfx/load.test.ts` holds it. Twelve staged laptop pictures are the same to the last point; the phone's, before and after: `evidence/phone-fewer-triangles.jpg`.
 - **The reads that always happen are still there.** The finest ripples and flutes can be left out where `close` is 0, 18 m and more from the eye: tried, not one of 230,400 points changed, but drawn in software it saved only 0 to 4 %, within the noise. Anisotropy 2 took 23 % off the same pictures.
 - No real card and no real phone has seen any of this yet.
+
+## Again on the final state
+
+1 January 2027, commit 2a2e1d0, on the same machine; only the sound was measured while nothing else ran on it.
+
+- **The brake against flashing** (decisions 88 and 89) adds four small passes to every picture. Drawn in software at 390 x 844 with the phone's settings, a picture takes 573.7 ms with it and 566.8 ms without: 1.2 % more. The size of a laptop was not measured.
+- **Garbage**: 121 KB a picture on a wave, 99 on a giant, 96 on a wave with a phone's settings (limit 200). **JavaScript**: 4.8, 4.7 and 3.7 ms of the processor a picture (limit 5).
+- **Page**: 475,616 bytes as one file after `gzip -9`, 471,975 as a folder, all files together (limit 700 KB).
+- **Sound**: a ride renders 17.0 times faster than real time, on a phone's settings 17.8 times (15 are asked).
+- The repairs of the last round cost nothing that could be measured: a tube 1,038 and 1,035 ms, the lip of a giant 1,297 and 1,294 ms, before and after.
+- Still nobody has measured this on a real graphics card or phone.

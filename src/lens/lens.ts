@@ -39,7 +39,7 @@ export class Lens {
   mode: LensMode = 'play';
   /** 0..1: the eye is under water. */ under = 0; /** 0..1: a wall of water stands right before the glass and hides her. */ shut = 0;
   /** Comfort "Lens": fewer and slower movements. */ calm = false;
-  /** Seconds since the last breaking wave let go. */ private lost = 9;
+  /** Seconds since the last breaking wave let go. */ private lost = 9; /** Which way it looked in the last picture. */ private readonly sent = { yaw: 0, pitch: 0 };
   private way = 0; private rim = 0; private readonly seen = { x: 0, y: 0 }; private off = 0; private swing = 0; private readonly at: Vec3 = { x: 0, y: 0, z: 0 }; private readonly shot: number[] = [...S.ride!]; private tube = 0; private wave = 0; private wide = 0; /** 0..1: the wave is a giant, the eye stands back. */ private grand = 0; private air = 0; /** 0..1 fast on open water. */ private run = 0; private kick = 0; private title = 0; private fresh = true; private dip = 0; private dipV = 0; private lift = 0; private readonly fix = { x: 0, y: 0 };
   /** Which way along the wave the picture looks: 1 to +x, -1 to -x, 0 on open water; and for how long she has gone the other way. */ private side = 0; private against = 0;
   /** 0..1 how much the wave says where the picture looks, and how far that is from her course: it never leaps from one side to the other. */ private hold = 0; private bend = 0;
@@ -47,8 +47,8 @@ export class Lens {
   /** The game says where land is; without it there is none. */ land: Land | null = null;
   /** While set, the eye is held exactly here: the beach does that. */ held: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
   /** Whether the eye is under the water drawn there, which stands `height` high as the board feels it: the drawn one is a net with flat meshes, and a hand's breadth higher here and there. */ below(height: number): boolean { return height + W.over > this.eye.y; }
-  /** How much of a new picture comes through `dt` seconds after the last one, 1 all of it. While the eye is under water, as it comes up through the foam, and while it goes through a wall the old one lingers, longer with the calm lens: white water right before the glass would flash. */
-  comes(dt: number): number { const wet = smooth(W.from[0]!, W.from[1]!, Math.max(this.under, this.shut)); return wet > 0 ? lerp(1, 1 - Math.exp(-dt / (this.calm ? W.lingerCalm : W.linger)), wet) : 1; }
+  /** How much of a new picture comes through `dt` seconds after the last one, 1 all of it. While the eye is under water, as it comes up through the foam, and while it goes through a wall the old one lingers, longer with the calm lens: white water right before the glass would flash. So it does while the beach swings the eye up into the sky and down to the fire, for hut, hill and sand fly past. Asked once a picture. */
+  comes(dt: number): number { const q = this.sent, turn = Math.hypot(wrapAngle(this.yaw - q.yaw) * Math.cos(this.pitch), this.pitch - q.pitch) / Math.max(dt, 0.001); q.yaw = this.yaw; q.pitch = this.pitch; if (this.held) return lerp(1, 1 - Math.exp(-dt / W.swept), smooth(W.sweep[0]!, W.sweep[1]!, turn)); const wet = smooth(W.from[0]!, W.from[1]!, Math.max(this.under, this.shut)); return wet > 0 ? lerp(1, 1 - Math.exp(-dt / (this.calm ? W.lingerCalm : W.linger)), wet) : 1; }
   /** Puts it in place at once: at the start, or after a jump. */
   jump(): void { this.fresh = true; }
   /** A hard landing makes it nod. */

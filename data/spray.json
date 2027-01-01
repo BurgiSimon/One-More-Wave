@@ -1,5 +1,5 @@
 {
-  "$about": "Water in the air. rate: tears of water per second (each tear is a few drops), mist: puffs per second, up: m/s, size: half size in metres. Look: art bible, section 5. Which move throws what: design/gdd/riding.md, rules 3 to 10.",
+  "$about": "Water in the air. rate: tears of water per second (each tear is a few drops), mist: puffs per second, up: m/s, size: half size in metres. far.from: the phase from which a wave is white at its foot. Look: art bible, section 5. Which move throws what: design/gdd/riding.md, rules 3 to 10.",
   "pool": { "drops": 2800, "mist": 300 },
   "wind": [0.3, 4.2],
   "opaque": 0.25,
@@ -14,7 +14,7 @@
   "inner": { "rate": 90, "drops": 7, "mist": 110, "up": [2.2, 7.5], "size": [0.12, 0.3], "puff": [0.45, 0.8] },
   "crown": { "rate": 12, "drops": 18, "up": [1.2, 7.4], "size": [0.15, 0.34] },
   "tumble": { "rate": 36, "mist": 10, "up": [1.4, 4.8], "size": [0.14, 0.3], "puff": [0.8, 1.7] },
-  "far": { "mist": 7, "rate": 22 },
+  "far": { "mist": 7, "rate": 22, "from": 2.5 },
   "spit": { "every": [6, 10], "after": 1, "seconds": 0.55, "mist": 80, "rate": 110, "speed": 17 },
   "rail": { "rate": 170, "from": 0.07, "out": [1.2, 4.4], "up": [1.4, 6], "size": [0.1, 0.13], "mist": 8, "inTube": 0.55 },
   "wake": { "rate": 30, "from": 8.5 },
