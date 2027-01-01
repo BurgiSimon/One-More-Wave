@@ -72,17 +72,18 @@ float threads(vec2 p, float cut, vec2 dx, vec2 dy) {
 /** White water on the ground, h metres high: rgb and how much of it. On rock one line that is never even, over it what has climbed and drains, torn at its upper edge, from some 50 m on an even pale line; q goes up a wall as well as along it. On sand (sandy 1) the torn rim of the sheet that runs up and the threads behind it: run is what swash() says, px metres of height and pm metres of sand in one point of the picture, dx and dy the way over the ground from one point to the next; from far away it is one calm line, never dashes. */
 vec4 white(vec2 q, float h, float px, float pm, vec3 N, float slope, float sandy, vec4 run, vec2 dx, vec2 dy) { // (one of two patterns, never a mixture: between coordinates that far apart it would be hatched)
   float slow = noise(q * .19 + 7.), mid = noise(q * 1.3 + vec2(0., uT * .3)), calm1 = smoothstep(.040, .075, px) * (1. - sandy), fine = mix(noise(q * 4.3 - vec2(uT * .2, 0.)), .5, calm1), rise = vTide.y - vTide.x, on = 0.;
+  float near1 = smoothstep(.018, .006, px) * (1. - sandy), grit = near1 > 0. ? (noise(q * 13. - vec2(uT * .1, 0.)) - .5) * near1 : 0., high1 = smoothstep(.10, .45, rise); // from 14 m on nearer one finer step of the tear and edges as clear as those of the foam on the water: else it looks out of focus
   if (sandy < .99) {
-    float thick = (.03 + .34 * slow * slow + .20 * (mid - .3)) * (.55 + .9 * smoothstep(.1, .8, rise)) + px, solid = smoothstep(.05 + px, -.05, h - vTide.x - thick - .06 * (fine - .5)), up = (h - vTide.x - thick) / max(rise, .1);
-    float torn = smoothstep(-.04 - px, .30 + px * 2.5, mid * .72 + fine * .34 - .14 - .74 * up), line1 = smoothstep(1.1, .1, up); // it hangs together below and is torn above: single threads are scribble on dark rock
-    on = max(solid, smoothstep(.10, .45, rise) * mix(torn * .92, .60 * line1, calm1) * step(0., 1.2 - up)); // from some 50 m on an even pale line, never dots
+    float thick = (.03 + .34 * slow * slow + .20 * (mid - .3)) * (.55 + .9 * smoothstep(.1, .8, rise)) + px, solid = smoothstep(.05 + px - .04 * near1, -.05 + .04 * near1, h - vTide.x - thick - .06 * (fine - .5) - .06 * grit), up = (h - vTide.x - thick) / max(rise, .1);
+    float torn = smoothstep(-.04 - px + .14 * near1, .30 + px * 2.5 - .16 * near1, mid * .72 + fine * .34 + grit * .32 - .14 - .74 * up - near1 * (1. - high1)), line1 = smoothstep(1.1, .1, up); // it hangs together below and is torn above: single threads are scribble on dark rock
+    on = max(solid, mix(high1, 1., near1) * mix(torn * .92, .60 * line1, calm1) * step(0., 1.2 - up)); // from some 50 m on an even pale line, never dots
   }
   if (sandy > .01) {
     float young = smoothstep(${(UP + DOWN).toFixed(1)}, 1.2, run.y), behind = (run.x - h) / slope + .35 * (fine - .5), rim = (.09 + .42 * young * mid + .10 * slow) * (1. + .7 * min(pm, 1.5)), w = max(1.7 * pm, .05), edge = sat((min(behind + w * .5, rim) - max(behind - w * .5, 0.)) / w) * mix(.55, 1., young);
     float lace = threads(q * .8, .22 + .75 * smoothstep(.1, 2.2 + 1.6 * young, behind) - .22 * young, dx * .8, dy * .8) * smoothstep(0., .1 + w, behind) * (.30 + .60 * young), calm = .50 * young * (.75 + .5 * mid) * exp(-max(behind, 0.) / 1.4) * smoothstep(-.5 * w, .5 * w, behind), left = smoothstep(.016, .002, abs(h - run.z + .012 * (fine - .5))) * smoothstep(.46, .62, noise(q * 3.1)) * .45 * run.w * smoothstep(0., -.05, behind) * smoothstep(.12, .04, pm);
     on = mix(on, max(max(edge, mix(lace, calm, smoothstep(.05, .30, pm))), left), sandy);
   }
-  vec3 fn = normalize(mix(N, vec3(0., 1., 0.), .75 * sandy) + vec3(mid - .5, .35, fine - .5) * .9); float light = sat(dot(fn, uKeyDir) * .5 + .5), lump = mid * .55 + fine * .45;
+  vec3 fn = normalize(mix(N, vec3(0., 1., 0.), .75 * sandy) + vec3(mid - .5, .35, fine - .5) * .9); float light = sat(dot(fn, uKeyDir) * .5 + .5), lump = mid * .55 + fine * .45 + grit * .45;
   vec3 foam = mix(mix(uFoamShade, uFoamTint, .20), uFoamTint, smoothstep(.30, .95, light * .75 + (lump - .5) * .9)) * mix(vec3(1.), vec3(.40, .48, .58), uNight); return vec4(foam + warm(vP, fn) * .5, on * .94);
 }
 /** The ground: what grows and lies here, and its light. */
