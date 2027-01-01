@@ -78,7 +78,7 @@ export class Captions {
 const make = (parent: HTMLElement, kind: string, tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = kind; parent.append(e); return e; };
 const write = (e: HTMLElement, s: string): void => { if (e.textContent !== s) e.textContent = s; };
 /** Seconds in which words leave: words.css has the same. */
-const FADE = 0.6;
+const FADE = data.hintTime.fade;
 /** A few words with a soft shade behind them. They stay in the page until they have faded. */
 class Voice {
   private readonly range = document.createRange(); readonly el: HTMLElement; readonly words: HTMLElement; readonly hand: HTMLElement; private readonly shade: HTMLElement; private alpha = 0; private gone = 9; private readonly box = { x: 0, y: 0, w: 0, h: 0 }; private stale = 0;

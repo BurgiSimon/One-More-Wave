@@ -19,7 +19,7 @@
   },
   "nearTurn": { "behind": "Turn round. The next one comes from behind you.", "left": "Turn left. The next one comes from there.", "right": "Turn right. The next one comes from there." },
   "nearWhere": { "ahead": "ahead of you", "behind": "behind you", "left": "to your left", "right": "to your right" },
-  "hintTime": { "base": 2, "word": 0.45, "least": 5, "most": 9, "learned": 1.5, "quiet": 20, "hush": 4, "stand": 5, "again": 45, "times": 3, "over": 1, "off": 0.3, "steady": 0.5, "glance": 0.8, "glanceWord": 0.25 },
+  "hintTime": { "base": 2, "word": 0.45, "least": 5, "most": 9, "learned": 1.5, "quiet": 20, "hush": 4, "fade": 0.6, "stand": 5, "again": 45, "times": 3, "over": 1, "off": 0.3, "steady": 0.5, "glance": 0.8, "glanceWord": 0.25 },
   "hintWhen": {
     "leanAfter": 1.5, "leanFrom": 3, "leanTo": 40, "leanHeight": 1.5, "lowThird": 0.333, "lowLoad": 1.4, "lowDug": 0.3,
     "tubeFrom": 2, "tubeTo": 14, "tubeHollow": 0.6, "tubeIn": 3, "tubeStay": 1, "tubeBack": 3,
@@ -27,7 +27,7 @@
     "glideOpen": 5, "glideAfter": 8, "glideSlow": 10, "glideFast": 11, "glideStay": 3, "glidePushes": 2, "ripNear": 90, "ripCarried": 40,
     "flyRide": 4, "flyFirst": 12, "lentFor": 0.5, "flyStay": 0.5, "spinAfter": 1, "spinUntil": 4, "spinGrab": 0.3,
     "sandRides": 1, "sandFar": 250, "sandFaces": 0.25, "sandDay": 6, "sandHere": 70, "homeSun": -1, "homeNear": 400, "homeNose": 30, "menuAfter": 4,
-    "nearAfter": 5, "nearIn": 12, "nearLost": 30, "nearFar": 45, "nearOff": 60, "nearAgain": 18, "nearOften": 3, "nearRest": 60, "nearKnown": 12, "nearLater": 12, "nearLook": 0.5, "wakeSat": 4, "wakeFrom": 4.5, "wakeTo": 10, "wakeAgain": 30, "wakeTimes": 2, "rideCounts": 3
+    "nearAfter": 5, "nearIn": 12, "nearLost": 30, "nearFar": 45, "nearOff": 60, "nearRound": 100, "nearAgain": 18, "nearOften": 3, "nearRest": 60, "nearKnown": 12, "nearLater": 12, "nearLook": 0.5, "wakeSat": 4, "wakeFrom": 4.5, "wakeTo": 10, "wakeAgain": 30, "wakeTimes": 2, "rideCounts": 3
   },
   "place": { "after": 2, "near": 220, "tall": 9, "sky": 0.07, "middle": 0.7, "again": 600, "between": 20, "in": 0.8, "stay": 4, "out": 1.2, "over": 0.06, "lag": 0.25, "steady": 0.6, "lost": 0.3, "look": 0.25 },
   "seat": { "wide": 0.9, "right": 0.51, "row": 27.2 },
