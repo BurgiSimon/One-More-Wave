@@ -7,7 +7,7 @@ import { glance, Hints, readingTime, soundHints, type HintId, type Seen, type Tu
 const T = data.hintTime, W = data.hintWhen, DT = 0.05;
 const store = (): { kept: Map<string, string> } => { const kept = new Map<string, string>(); keepIn({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }); return { kept }; };
 /** A calm moment on open water in which no hint has anything to say. */
-const calm = (o: Partial<Seen> = {}): Seen => ({ dt: DT, sitting: false, sat: 0, idle: o.sitting === true, playing: true, away: false, since: 60, riding: false, ride: 0, rides: 0, without: 0, sinceWave: -1, face: o.standing === true, standing: false, mode: 'ride', covered: false, behind: false, inTube: 0, inAir: 0, sinceFall: -1, sinceFlight: -1, climbed: 0, dropped: 0, low: false, crouched: false, surged: false, open: o.slow ?? 0, slow: 0, fast: 0, carried: 0, spun: 0, held: 0, still: false, night: false, dark: false, smoke: true, clear: true, bright: true, menu: false, sand: false, throwing: () => false, reef: () => false, rip: () => false, beach: () => false, disc: () => false, shore: () => false, homing: () => false, coming: () => -1, fire: () => 'ahead', next: () => null, turns: (told) => o.next?.() === told, ...o });
+const calm = (o: Partial<Seen> = {}): Seen => ({ dt: DT, sitting: false, sat: 0, idle: o.sitting === true, playing: true, away: false, since: 60, riding: false, ride: 0, rides: 0, without: 0, sinceWave: -1, face: o.standing === true, standing: false, mode: 'ride', covered: false, behind: false, inTube: 0, inAir: 0, sinceFall: -1, sinceFlight: -1, climbed: 0, dropped: 0, low: false, crouched: false, surged: false, open: o.slow ?? 0, slow: 0, fast: 0, carried: 0, spun: 0, held: 0, still: false, night: false, dark: false, smoke: true, clear: true, bright: true, menu: false, sand: false, throwing: () => false, reef: () => false, rip: () => false, beach: () => false, disc: () => false, shore: () => false, homing: () => false, coming: () => -1, reach: () => false, fire: () => 'ahead', next: () => null, turns: (told) => o.next?.() === told, ...o });
 const hand = (): string => 'Left and right arrows, or A and D';
 /** Plays one kind of moment for a while and notes what was said, with its start and length. */
 function play(h: Hints, sec: number, o: Partial<Seen>, on = true, room = true): { id: HintId; from: number; long: number; words: string }[] {
@@ -35,6 +35,7 @@ describe('when each hint speaks and when it is learned', () => {
     ['home', { rides: 1 }, { rides: 1, dark: true }, { sand: true }],
     ['near', { without: 4.9, next: () => 'left' }, { without: 5.1, next: () => 'left' }, null],
     ['wake', { sitting: true, sat: 9, coming: () => W.wakeFrom - 0.1 }, { sitting: true, sat: 9, coming: () => W.wakeFrom }, null],
+    ['reach', { sitting: true, sat: W.reachSat - 0.1, reach: () => true }, { sitting: true, sat: W.reachSat, reach: () => true }, null],
     ['menu', { rides: 1, without: 9 }, { rides: 2, without: 4 }, { menu: true, playing: false }],
   ];
   test('every hint has a row here', () => { expect(rows.map(([id]) => id)).toEqual(Object.keys(data.hints)); });
@@ -86,8 +87,8 @@ describe('the first minutes', () => {
     expect(play(only('fall'), 1, { ...just, sinceFall: 1, mode: 'under' })[0]!.id).toBe('fall'); expect(play(only('sun'), 1, { ...just, sinceWave: T.hush })[0]!.id).toBe('sun'); expect(play(only('tube'), 1, { ...just, riding: true })[0]!.id).toBe('tube');
   });
   test('until leaning was spoken of only what belongs to the moment and to open water may speak; a replaced word was spoken', () => {
-    const all: Partial<Record<HintId, Partial<Seen>>> = { low: { low: true }, tube: { throwing: () => true }, fall: { sinceFall: 1, mode: 'under' }, sun: { rides: 1, without: 9 }, pale: { without: 11, reef: () => true }, glide: { slow: 20 }, rip: { rides: 1, rip: () => true, still: true }, fly: { riding: true, rides: 3, ride: 1 }, spin: { sinceFlight: 2, riding: true, face: true }, sand: { rides: 3, beach: () => true }, home: { rides: 1, dark: true }, menu: { rides: 2, without: 5 }, near: { without: 11, next: () => 'left' }, wake: { sitting: true, sat: 9, coming: () => 6 } };
-    const first = Object.entries(all).filter(([id, o]) => play(only('lean', id as HintId), 1, o).length > 0).map(([id]) => id); expect(first).toEqual(['tube', 'fall', 'sun', 'pale', 'glide', 'sand', 'home', 'near', 'wake']); const h = only('lean', 'tube', 'glide'); play(h, 1, { standing: true }); play(h, 6, tube); expect(shown('lean')).toBe(0); expect(play(h, 60, { slow: 20 })[0]!.id).toBe('glide');
+    const all: Partial<Record<HintId, Partial<Seen>>> = { low: { low: true }, tube: { throwing: () => true }, fall: { sinceFall: 1, mode: 'under' }, sun: { rides: 1, without: 9 }, pale: { without: 11, reef: () => true }, glide: { slow: 20 }, rip: { rides: 1, rip: () => true, still: true }, fly: { riding: true, rides: 3, ride: 1 }, spin: { sinceFlight: 2, riding: true, face: true }, sand: { rides: 3, beach: () => true }, home: { rides: 1, dark: true }, menu: { rides: 2, without: 5 }, near: { without: 11, next: () => 'left' }, wake: { sitting: true, sat: 9, coming: () => 6 }, reach: { sitting: true, sat: W.reachSat, reach: () => true } };
+    const first = Object.entries(all).filter(([id, o]) => play(only('lean', id as HintId), 1, o).length > 0).map(([id]) => id); expect(first).toEqual(['tube', 'fall', 'sun', 'pale', 'glide', 'sand', 'home', 'near', 'wake', 'reach']); const h = only('lean', 'tube', 'glide'); play(h, 1, { standing: true }); play(h, 6, tube); expect(shown('lean')).toBe(0); expect(play(h, 60, { slow: 20 })[0]!.id).toBe('glide');
   });
   test('where the next wave comes from is told 5 s after the last one, also to somebody who has not met any', () => { const o = { next: () => 'left' as Turn }; for (const h of [() => only('lean', 'near'), () => only('near')]) { expect(play(h(), 1, { ...o, without: W.nearAfter - 0.1 })).toEqual([]); expect(play(h(), 1, { ...o, without: W.nearAfter })[0]!.id).toBe('near'); } });
 });
@@ -155,6 +156,15 @@ describe('a wave is coming, and nobody pushes', () => {
     play(h, 1, {}); play(h, W.wakeAgain, sits); expect(play(only('wake'), 1, sits).length).toBe(1);
   });
   test('she has pushed, or rides: it has done its work', () => { for (const then of [{ idle: false }, { riding: true, ride: 1 }]) { const h = only('wake'); play(h, 4, sits); let t = 0; while (h.voice && t < 20) { h.step(calm(then), hand); t += DT; } expect(t).toBeLessThan(T.off + 3 * DT); } });
+  /** What somebody hears who sits for `sec` seconds; `at` says what the sea does by then. */
+  const sat = (h: Hints, sec: number, at: (t: number) => Partial<Seen>): string[] => { const said: string[] = []; let was = h.voice; for (let t = 0; t < sec; t += DT) { const v = h.step(calm({ ...sits, coming: () => -1, sat: t, ...at(t) }), hand); if (v && v !== was) said.push(`${v.id} ${Math.round(t)}`); was = v; } return said; };
+  test('nobody has said a word for 40 s and a wave is within reach: that is said once, and what to do', () => {
+    const near = { reach: () => true }, h = new Hints(); expect(sat(h, 400, () => near)).toEqual([`reach ${W.reachSat}`]); expect(data.hints.reach.words).toMatch(/get low.*stand up.*times/i); expect(sat(new Hints(), 400, () => ({}))).toEqual([]); expect(sat(new Hints(), 400, (t) => (t > 90 ? near : {}))).toEqual(['reach 90']);
+    play(h, 1, {}); expect(sat(h, 60, () => near)).toEqual([`reach ${W.reachSat}`]); // she sits down anew
+  });
+  test('who has heard of a coming wave already is not told of one farther off, and no more than two words in all', () => {
+    const near = { reach: () => true }, come = { ...near, coming: () => 6 }; expect(sat(new Hints(), 400, (t) => (t > 8 && t < 12 ? come : near))).toEqual(['wake 8']); expect(sat(new Hints(), 400, (t) => (t > 60 ? come : near))).toEqual([`reach ${W.reachSat}`, 'wake 60']);
+  });
   test('whoever glides without having pushed hears it too, in her first dozen rides, after the word about speed and not on the way to a beach', () => {
     expect(play(only('wake'), 1, idle).length).toBe(1); for (const o of [{ idle: false }, { rides: W.nearKnown }, { homing: () => true }, { without: W.nearAfter - 0.1 }]) expect(play(only('wake'), 5, { ...idle, ...o })).toEqual([]); expect(play(only('glide', 'wake'), 1, idle)).toEqual([]);
   });
