@@ -28,14 +28,21 @@ async function open(page: Page): Promise<void> {
   });
 }
 const HINTS = [['Turn toward the wave to climb, away to drop.', 'lean'], ['Here comes a wave. Get low, stand up, and it carries you.', 'low'], ['It is about to throw. Stay low, stay close.', 'tube'], ['Next time you fly, lean to turn. Stay low to hold the board.', 'tube'], ['The dark lane beside the reef runs back out. Turn with it, let go.', ''], ['The night stands still now. It only moves on while a wave carries you.', '']] as const, HAND: Record<string, [keys: string, touch: string]> = { lean: ['Left and right arrows, or A and D', 'Drag a thumb left or right'], low: ['Hold Space, then let go', 'Hold a second thumb, or pull down, then let go'], tube: ['Hold Space', 'Hold a second thumb, or pull down'], '': ['', ''] };
-const CAPTIONS = ['A wave breaks to the right', 'The lip is throwing', 'Dolphins behind you'];
+const CAPTIONS = ['A wave breaks behind you', 'A wave breaks to the right', 'The lip is throwing', 'Dolphins behind you'];
 /** What is wrong with it in this window. */
-const faults = ({ hint: h, caption: c }: Laid, w: number, t: number): string[] => [h[0]! < 0 || h[1]! < 0 || h[2]! > w || h[3]! > t ? `hint cut: ${h.map(Math.round)}` : '', c[0]! < 0 || c[1]! < 0 || c[2]! > w || c[3]! > t ? `caption cut: ${c.map(Math.round)}` : '', Math.max(h[0]! - c[2]!, c[0]! - h[2]!, h[1]! - c[3]!, c[1]! - h[3]!) < 4 ? `caption on the hint: ${h.map(Math.round)} and ${c.map(Math.round)}` : ''].filter(Boolean);
+const faults = ({ hint: h, caption: c }: Laid, w: number, t: number): string[] => [h[2]! > 0 && (h[0]! < 0 || h[1]! < 0 || h[2]! > w || h[3]! > t) ? `hint cut: ${h.map(Math.round)}` : '', Math.min(c[0]!, c[1]!, w - c[2]!, t - c[3]!) < 16 ? `caption cut: ${c.map(Math.round)}` : '', Math.max(h[0]! - c[2]!, c[0]! - h[2]!, h[1]! - c[3]!, c[1]! - h[3]!) < 4 ? `caption on the hint: ${h.map(Math.round)} and ${c.map(Math.round)}` : ''].filter(Boolean);
 
 test('hint, hand line and caption stand whole and apart, in windows of every shape, normal and large, with keys and touch', async ({ page }) => {
   test.slow(); await open(page); const bad: string[] = [];
   for (const [w, h] of [[320, 640], [320, 568], [390, 844], [400, 225], [480, 270], [568, 320], [640, 360], [740, 360], [844, 390], [1000, 280], [480, 480], [700, 700], [1024, 768], [1920, 1080]] as const) { await page.setViewportSize({ width: w, height: h });
     for (const large of [false, true]) { await page.evaluate((on) => window.sea.large(on), large); for (const touch of [false, true]) { const laid = await page.evaluate(({ list, captions, touch }) => list.flatMap(([words, hand]) => captions.map((c) => window.sea.say(words, hand, c, touch))), { list: HINTS.map(([words, hand]) => [words, HAND[hand]![touch ? 1 : 0]] as const), captions: CAPTIONS, touch }); for (const l of laid) for (const f of faults(l, w, h)) bad.push(`${w} x ${h} ${large ? 'large' : 'normal'} ${touch ? 'touch' : 'keys'} ${f}`); } } }
+  expect(bad).toEqual([]);
+});
+
+test('a caption alone stands whole, with the margin of the picture, on both sides', async ({ page }) => {
+  test.slow(); await open(page); const bad: string[] = [];
+  for (const [w, h] of [[320, 640], [390, 844], [400, 225], [568, 320], [640, 360], [844, 390], [700, 700], [1024, 768], [1920, 1080]] as const) { await page.setViewportSize({ width: w, height: h });
+    for (const large of [false, true]) { await page.evaluate((on) => window.sea.large(on), large); for (const touch of [false, true]) for (const side of ['left', 'right']) for (const l of await page.evaluate(({ captions, touch, side }) => captions.map((c) => { const says = document.querySelector<HTMLElement>('.oversea .says')!; window.sea.say('', '', '', touch); if (says.dataset.side !== 'middle') says.dataset.side = side; return window.sea.say('', '', c, touch); }), { captions: CAPTIONS, touch, side })) for (const f of faults(l, w, h)) bad.push(`${w} x ${h} ${large ? 'large ' : ''}${touch ? 'touch ' : ''}${side}: ${f}`); } }
   expect(bad).toEqual([]);
 });
 
