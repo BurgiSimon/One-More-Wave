@@ -6,10 +6,10 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 
 ### New
 - **Waves of many heights.** They come in sets of six uneven lines, with faces of 3 to 15 metres. Before, all of them stood between 3 and 7.
-- **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill about 20 seconds before it breaks, hear it, and choose; nobody is put on one.
+- **Giants.** On five reefs the tallest line of a set stands up to a wave of more than 20 metres. You see the hill about 20 seconds before it breaks, hear it, and choose; no hint and no help leads you onto one.
 - **Speed without a wave.** Get low, let go, get low again, in a calm rhythm: on flat water that now pushes the board to 13 metres a second, where it used to crawl at 6.
 - **Onto a wave sooner.** The foot of a wave helps you round onto its face. From a random place the next ride comes about ten seconds earlier.
-- **The next wave finds you.** Let go after a ride and the board comes round to where the next one stands up. A wave you are chasing from behind draws you over onto its face, and the hint says which way to turn. In tests, a rider who does not know the sea now needs about 20 seconds to the next ride instead of 36.
+- **The next wave finds you.** Let go after a ride and the board comes round to where the next one stands up. A wave you are chasing from behind draws you over onto its face, and the hint says which way to turn. In tests, a scripted rider who does not know the sea now needs about 20 seconds to the next ride instead of 36.
 - The game tells you once that riding onto a beach ends the day, and where the nearest fire is when the sun has gone.
 - A page "How to ride" in the menu, with every key.
 - She sits down astride her board and waits if you leave her alone, and the light waits with her.
@@ -42,7 +42,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Hints come in their moment, leave with it, and no longer lie over her. What is still true stays until you could read it, the name of a place too, and nothing is cut in small windows.
 - "Turn left" goes as soon as it is no longer the way, and words keep clear of her board.
 - Captions name each breaking wave once and not every few seconds.
-- The print of the day stands beside her and the fire, not over them, and its words are large enough for a phone.
+- In a wide window the print of the day stands beside her and the fire, not over them; on an upright phone it lies over them. Its words are large enough for a phone.
 - W, A, S and D, your own keys and the pad go through the menu too. A slider at 0 is silent at once.
 - On a phone the whole menu row can be touched, and Back lies under the thumb.
 - In the air she folds over the board with a hand at the rail, and opens up to land.

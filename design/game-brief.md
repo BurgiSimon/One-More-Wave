@@ -18,15 +18,15 @@ Carried over from the rounds on the first version: a whole open sea instead of o
 **Intent:** no goal to reach (you said) · soft or no failure (you said)
 
 ## Look and references
-- Look: the last hour of light, held. Painterly 3D with long calm shapes and one layer of crisp detail at the curl, the rail and the wake. Only thin water glows. White means broken water and nothing else. Vermilion belongs to the surfer and the setting sun. *(guessed)*
+- Look: the last hour of light, held. Painterly 3D with long calm shapes and one layer of crisp detail at the curl, the rail and the wake. Only thin water glows. White means broken water and nothing else. Vermilion belongs to the surfer and the sun of the print; the setting sun is amber (decision 39). *(guessed)*
 - References: the first One More Wave (its tube, gold and night pictures are the bar to beat); long-lens surf photographs; mid-century surf film posters; Journey and Alto's Odyssey for light and restraint. *(guessed)*
-- View: 3D · Camera: low, long lens behind and beside the surfer, level horizon; rises when a wave lets go so the next place is in the picture. *(guessed)*
+- View: 3D · Camera: low and near, 57° wide, behind and beside the surfer (decision 38), level horizon; rises when a wave lets go so the next place is in the picture. *(guessed)*
 
 ## First minute
 The title stands on the horizon over a live ride. Any key and you have the board, no cut: you are already trimming down a long green face. "Turn toward the wave to climb, away to drop." The line meets a reef, the lip begins to glow, and it throws slowly over you. Stay low and still and you are in the tube, sun at its mouth. Deep water: the wall goes soft, you slide off the back, and it is quiet. The sun is lower than it was, and now it has stopped. The lens has risen: behind the next dark line is pale water, a rock with a hole through it, and a lip starting to feather.
 
 ## Challenge
-None that can beat you. The depth is in the hands: standing up is worth the weight you stand up into, so a release at the deepest point of a bottom turn is a surge and a release on flat water is nothing. The nearer the curl, the faster and the more covered. A mistake costs three seconds under green water, then the hat floats up and she comes up under it.
+None that can beat you. The depth is in the hands: standing up is worth the weight you stand up into, so a release at the deepest point of a bottom turn is a surge and a release on flat water is small, though a calm rhythm of them makes 13 metres a second (decision 49). The nearer the curl, the faster and the more covered. A mistake costs three seconds under green water, then the hat floats up and she comes up under it.
 
 ## Core loop
 - Look: pale water, a feathering lip, birds, a bell.
@@ -35,17 +35,17 @@ None that can beat you. The depth is in the hands: standing up is worth the weig
 - Leave: the reef ends, the wave lies down, the lens rises, the light stops. One more?
 
 ## Goal & fail state
-- A session feels complete when you ride onto the sand beside a fire. The day becomes one print, every ride a line in the colour of its light. Below it is one button: One more wave.
+- A session feels complete when you ride onto the sand beside a fire. The day becomes one print, every ride a line in the colour of its light. Beside or under it: One more wave, and Save this print.
 
 ## Features
-- [ ] A sea whose waves are made by reefs and islands, and bend around them; a throwing lip, a tube you can sit in, white water that stays on the sea
-- [ ] Riding with two verbs: trim, bottom turn, cutback, off the lip, tube, airs with spins and grabs, gliding and jumping on open swell, a soft fall
-- [ ] The light that moves only while a breaking wave carries you, one continuous day from dawn to a glowing night
-- [ ] An open sea without edges: reefs, islands with beaches and fires, an arch, sea stacks, a lighthouse, rips, bell buoys, animals
-- [ ] The beach and the print; a shelf of earlier days
-- [ ] A surfer who is somebody: hat, loose shirt, readable poses; boards that feel different
-- [ ] Surf heard in space, music that builds with the ride and only comes home on the sand
-- [ ] Title, hints from a friend, quiet menu, "Just watch", hold this light, comfort settings, every input
+- [x] A sea whose waves are made by reefs and islands, and bend around them; a throwing lip, a tube you can sit in, white water that stays on the sea
+- [x] Riding with two verbs: trim, bottom turn, cutback, off the lip, tube, airs with spins and grabs, gliding and jumping on open swell, a soft fall
+- [x] The light that moves only while a breaking wave carries you, one continuous day from dawn to a glowing night
+- [x] An open sea without edges: reefs, islands with beaches and fires, an arch, sea stacks, a lighthouse, rips, bell buoys, animals
+- [x] The beach and the print; a shelf of earlier days
+- [x] A surfer who is somebody: hat, loose shirt, readable poses; boards that feel different
+- [x] Surf heard in space, music that builds with the ride and only comes home on the sand (checked by tests and measurements; nobody has listened yet)
+- [x] Title, hints from a friend, quiet menu, "Just watch", hold this light, comfort settings, every input (pad and touch imitated in a browser, no real device yet)
 
 ## Keep
 - (from the first version) right turns right whichever way the board points; the name and its lettering standing on the horizon; the sun in the mouth of the tube; the glowing wake at night; pelicans; the voice of a friend

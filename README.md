@@ -27,7 +27,7 @@ Lean toward the wave to climb, away from it to drop. Everything else is one rule
 - **Tube:** low and still under the lip, and the wave closes over you.
 - **Air:** climb fast and straight at the lip. Lean to spin, low to grab the board.
 - **Out at sea** the same rule makes speed: low, let go, low, like pushing a skateboard. Every swell is a hill: ride down its front, let go near its top and you hop off its back.
-- **Giants:** waves come in sets of different heights, faces of 3 to 15 metres. On five reefs the tallest line of a set stands up to more than 20. Nobody is put on one; you see the hill coming and choose.
+- **Giants:** waves come in sets of different heights, faces of 3 to 15 metres. On five reefs the tallest line of a set stands up to more than 20. No hint and no help leads you onto one; you see the hill coming and choose.
 
 Falls last three seconds and cost nothing. Reefs, islands and beaches always stand in the same place, and their waves always break the same way, so the sea can be learnt. Smoke by day and lamps at night show where to go. Each day you end on the sand leaves a print on the shelf, drawn from your rides.
 
