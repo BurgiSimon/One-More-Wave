@@ -13,6 +13,8 @@ const errors: string[] = [];
 async function open(page: Page, query = ''): Promise<void> { errors.length = 0; page.on('pageerror', (e) => errors.push(e.message)); await page.goto(`${base}?sea=0&${query}`); await page.waitForFunction(() => 'look' in window); await page.waitForTimeout(120); }
 const flow = (page: Page): Promise<string> => page.evaluate(() => `${window.look.flow.stage} ${window.look.flow.over}`);
 const focus = (page: Page): Promise<string> => page.evaluate(() => { const a = document.activeElement as HTMLElement; if (a.closest('.mark')) return 'Menu'; const row = a.closest('.row'); return ((row?.querySelector('.name') ?? a.querySelector('.words') ?? a).textContent || a.getAttribute('aria-label')) ?? ''; });
+/** Waits until nothing on the page moves any more but the board that bobs for ever: a box measured while a page of the menu slides in is up to 24 px off, and a drag reckoned from it ends one stop too far. */
+const still = (page: Page): Promise<void> => page.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))); });
 const said = (page: Page): Promise<string[]> => page.evaluate(() => window.look.said.splice(0));
 test.afterEach(() => { expect(errors).toEqual([]); });
 
@@ -92,7 +94,7 @@ test('changing keys: taken ones are refused, new ones are named in the hints and
 test('sound: M, the small line, and the slider that turns it on again', async ({ page }) => {
   await open(page, 'muted=1'); await expect(page.getByText('Sound is off. Press M for sound.')).toBeVisible(); await page.keyboard.press('KeyM'); await expect(page.getByText('Sound is off')).toBeHidden(); expect(await flow(page)).toBe('title none'); await page.keyboard.press('KeyM');
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Sound', exact: true }).click(); const all = page.getByRole('slider', { name: 'All' }); await expect(all).toHaveAttribute('aria-valuetext', 'Off'); await all.focus(); await page.keyboard.press('ArrowRight'); await expect(all).toHaveAttribute('aria-valuetext', '80'); expect(await page.evaluate(() => window.look.settings.now.muted)).toBe(false);
-  const box = (await page.locator('.slider').nth(1).locator('.track').boundingBox())!; await said(page); await page.mouse.move(box.x + box.width, box.y + 24); await page.mouse.down(); for (let i = 1; i <= 20; i++) { await page.mouse.move(box.x + box.width * (1 - i / 40), box.y + 24); await page.waitForTimeout(20); } await page.mouse.up(); expect(await page.evaluate(() => window.look.settings.now.surf)).toBe(50); const samples = (await said(page)).filter((s) => s === 'sample surf').length; expect(samples).toBeGreaterThan(0); expect(samples).toBeLessThan(6);
+  await still(page); const box = (await page.locator('.slider').nth(1).locator('.track').boundingBox())!; await said(page); await page.mouse.move(box.x + box.width, box.y + 24); await page.mouse.down(); for (let i = 1; i <= 20; i++) { await page.mouse.move(box.x + box.width * (1 - i / 40), box.y + 24); await page.waitForTimeout(20); } await page.mouse.up(); expect(await page.evaluate(() => window.look.settings.now.surf)).toBe(50); const samples = (await said(page)).filter((s) => s === 'sample surf').length; expect(samples).toBeGreaterThan(0); expect(samples).toBeLessThan(6);
 });
 
 test('the print: held keys do not press its button, saving answers in its own words, one press goes on', async ({ page }) => {
