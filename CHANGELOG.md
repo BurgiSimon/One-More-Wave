@@ -51,6 +51,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The game in one file shows its first evening at once instead of an empty page.
 
 ### Repaired
+- White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it.
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
 - Coming up after a fall the picture clears like a wet lens. Before, white foam rushed past so close that it flickered, and for a moment there was a pale hole under the water.
