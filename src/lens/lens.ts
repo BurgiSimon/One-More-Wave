@@ -37,7 +37,7 @@ export class Lens {
   /** Where it looks: angle in the plane (0 = +x, PI/2 = out to sea), height angle, field of view in degrees. */
   yaw = 0; pitch = 0; fov = 40; aspect = 16 / 9;
   mode: LensMode = 'play';
-  /** 0..1: the eye is under water. */ under = 0;
+  /** 0..1: the eye is under water. */ under = 0; /** 0..1: a wall of water stands right before the glass and hides her. */ shut = 0;
   /** Comfort "Lens": fewer and slower movements. */ calm = false;
   /** Seconds since the last breaking wave let go. */ private lost = 9;
   private way = 0; private rim = 0; private readonly seen = { x: 0, y: 0 }; private off = 0; private swing = 0; private readonly at: Vec3 = { x: 0, y: 0, z: 0 }; private readonly shot: number[] = [...S.ride!]; private tube = 0; private wave = 0; private wide = 0; /** 0..1: the wave is a giant, the eye stands back. */ private grand = 0; private air = 0; /** 0..1 fast on open water. */ private run = 0; private kick = 0; private title = 0; private fresh = true; private dip = 0; private dipV = 0; private lift = 0; private readonly fix = { x: 0, y: 0 };
@@ -47,15 +47,15 @@ export class Lens {
   /** The game says where land is; without it there is none. */ land: Land | null = null;
   /** While set, the eye is held exactly here: the beach does that. */ held: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
   /** Whether the eye is under the water drawn there, which stands `height` high as the board feels it: the drawn one is a net with flat meshes, and a hand's breadth higher here and there. */ below(height: number): boolean { return height + W.over > this.eye.y; }
-  /** How much of a new picture comes through `dt` seconds after the last one, 1 all of it. While the eye is under water and as it comes up through the foam the old one lingers, longer with the calm lens: white water right before the glass would flash. */
-  comes(dt: number): number { const wet = smooth(W.from[0]!, W.from[1]!, this.under); return wet > 0 ? lerp(1, 1 - Math.exp(-dt / (this.calm ? W.lingerCalm : W.linger)), wet) : 1; }
+  /** How much of a new picture comes through `dt` seconds after the last one, 1 all of it. While the eye is under water, as it comes up through the foam, and while it goes through a wall the old one lingers, longer with the calm lens: white water right before the glass would flash. */
+  comes(dt: number): number { const wet = smooth(W.from[0]!, W.from[1]!, Math.max(this.under, this.shut)); return wet > 0 ? lerp(1, 1 - Math.exp(-dt / (this.calm ? W.lingerCalm : W.linger)), wet) : 1; }
   /** Puts it in place at once: at the start, or after a jump. */
   jump(): void { this.fresh = true; }
   /** A hard landing makes it nod. */
   nod(v: number): void { if (!this.calm) this.dipV -= Math.min(2.4, v * 0.22); }
 
   update(dt: number, b: Board, sea: Sea): void {
-    if (this.held) { const h = this.held; this.eye.x = h.x; this.eye.y = h.y; this.eye.z = h.z; this.yaw = h.yaw; this.pitch = h.pitch; this.fov = h.fov; this.under = 0; this.fresh = true; return; }
+    if (this.held) { const h = this.held; this.eye.x = h.x; this.eye.y = h.y; this.eye.z = h.z; this.yaw = h.yaw; this.pitch = h.pitch; this.fov = h.fov; this.under = this.shut = 0; this.fresh = true; return; }
     const snap = this.fresh, /* the picture has another shape: the phone was turned */ turned = this.shape > 0 && Math.abs(this.aspect / this.shape - 1) > V.turned, now = snap || turned; this.fresh = false; this.shape = this.aspect; const go = (from: number, to: number, rate: number): number => (now ? to : damp(from, to, this.calm ? rate * 0.7 : rate, dt));
     const st = b.o.st, onWave = b.mode !== 'under' && st.amp > 0.3 && st.near < 60 && b.r > -22 && b.r < 9 && (b.foam < 0.8 || b.big > 1.6); this.lost = onWave ? 0 : this.lost + dt;
     this.wave = go(this.wave, onWave || (b.mode === 'air' && this.lost < 2) ? 1 : 0, onWave ? 2.2 : 1.1); this.air = go(this.air, b.mode === 'air' && b.airTime > 0.12 ? 1 : 0, 3.2); this.title = go(this.title, this.mode === 'title' ? 1 : 0, 1.5);
@@ -115,6 +115,8 @@ export class Lens {
     this.free = go(this.free, Math.max(free, Math.min(1, Q.least / long)), free < this.free ? Q.in : Q.out);
     // it goes there quickly, but never leaps
     const dx = lerp(cx, e.x, this.free) - x0 - m.x, dy = lerp(cy, e.y, this.free) - y0 - m.y, dz = lerp(cz, e.z, this.free) - z0 - m.z, k = now ? 1 : Math.min(1 - Math.exp(-Q.in * dt), ((this.calm ? Q.fastCalm : Q.fast) * dt) / (Math.hypot(dx, dy, dz) || 1)); m.x += dx * k; m.y += dy * k; m.z += dz * k; e.x = x0 + m.x; e.y = y0 + m.y; e.z = z0 + m.z;
+    // and where it still has to go through the water: how near that is
+    { const open = on && this.cut > 0.05 && this.under < 0.1 ? seen() : 2, off = open < 1 ? (1 - open) * Math.hypot(e.x - cx, e.y - cy, e.z - cz) : Infinity, to = smooth(W.glass[0]!, W.glass[1]!, off); this.shut = now ? 0 : damp(this.shut, to, to > this.shut ? W.shuts : W.clears, dt); if (this.shut < W.gone) this.shut = 0; }
     this.round = Math.hypot(m.x, m.z) > 0.01 ? clamp(wrapAngle(Math.atan2(e.z - cz, e.x - cx) - Math.atan2(z0 - cz, x0 - cx)), -1.2, 1.2) : 0;
   }
   /** How much of the way from her to the eye is free of land when the eye goes `a` radians round her, 0..1: here, and where she will be in a moment. */
