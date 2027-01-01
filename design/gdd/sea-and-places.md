@@ -72,7 +72,7 @@ Nothing stands between 15.3 and 21.7 m: a giant is never mistaken for a big one.
 
 - The hill rises from 250 m before the tip and stands 112 m before it, long before anything breaks (`HILL` in `src/sea/breaks.ts`): its face passes 8 m 19 s before the tip, at Thunderhead, which has less swell, 11 s. A shorter hill was seen 9 s ahead and came too late for half of those who wanted it. It lies down again over 92 m, and so does the end where it does not run: no white wall is left standing.
 - An ordinary reef is silent on every line where a giant would press its wave flat: on the tall line 3, 11, 15, 16, 17, 25, 26 and 27; 11, 16 and 27 also on the line before, so that the hill stands alone; 5 on the line after. No wave is left that looks rideable and is not.
-- Nobody is put on a giant: the goal of ghost and hints skips them, and the foot of a giant does not turn her onto it. Whoever wants one rides to its hill and drops in; a missed one comes back after 89 s.
+- Nobody is put on a giant: the goal of ghost and hints skips them, no visit begins on one, and the foot of a giant does not turn her onto it. Whoever wants one rides to its hill and drops in; a missed one comes back after 89 s.
 
 **4. Landmarks**, in metres, each with the reef that belongs to it.
 

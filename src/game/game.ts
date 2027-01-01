@@ -29,15 +29,15 @@ export class Game {
   }
   /** Puts her on the water at (x, z) with the sea in full swing. */
   start(x: number, z: number, heading = 0, t = 300): void { const { world: w, board: b } = this; w.sea.t = t; w.settle(x, z); w.step(0, null); const k = w.sea.lineOf(x, z); b.place(x, k, w.sea.behind(z, w.sea.shape(x, k, b.o.sh)), 8, 0, 1); b.nose.x = Math.cos(heading); b.nose.y = 0; b.nose.z = Math.sin(heading); b.u = { x: b.nose.x * 8, y: 0, z: b.nose.z * 8 }; this.lens.jump(); }
-  /** The breaking wave nearest to (x, z) at second `t`; one that runs to `side` is worth a detour. */
-  waveNear(x: number, z: number, t: number, side = 0): { line: number; side: number; cx: number; cost: number } | null {
+  /** The breaking wave nearest to (x, z) at second `t`; one that runs to `side` is worth a detour. Without `giants`: an ordinary one. */
+  waveNear(x: number, z: number, t: number, side = 0, giants = true): { line: number; side: number; cx: number; cost: number } | null {
     const { world: w } = this; w.sea.t = t; w.sea.breaks.length = 0; w.settle(x, z); w.step(0, null); let best = null, least = Infinity;
-    for (const q of w.sea.breaks) for (const to of [1, -1]) { const e = to > 0 ? q.reef.right : q.reef.left, zeta = to > 0 ? q.zetaR : q.zetaL; if (!e || zeta < 12 || zeta > e.run - 120) continue; const cx = to > 0 ? q.xr : q.xl, cost = Math.hypot(cx - x, w.sea.crestZ(q.line, cx) - z) + (side && to !== side ? 400 : 0) + zeta * 0.5; if (cost < least) { least = cost; best = { line: q.line, side: to, cx, cost }; } }
+    for (const q of w.sea.breaks) for (const to of [1, -1]) { const e = to > 0 ? q.reef.right : q.reef.left, zeta = to > 0 ? q.zetaR : q.zetaL; if (!e || (q.reef.deep && !giants) || zeta < 12 || zeta > e.run - 120) continue; const cx = to > 0 ? q.xr : q.xl, cost = Math.hypot(cx - x, w.sea.crestZ(q.line, cx) - z) + (side && to !== side ? 400 : 0) + zeta * 0.5; if (cost < least) { least = cost; best = { line: q.line, side: to, cx, cost }; } }
     return best;
   }
   /** Puts her on the face of that wave, already riding; false when none breaks near. */
-  startOnWave(x: number, z: number, t = 300, side = 0): boolean {
-    const f = this.waveNear(x, z, t, side); if (!f) return false; const { world: w, board: b } = this; w.settle(f.cx, w.sea.crestZ(f.line, f.cx)); b.place(f.cx + f.side * 12, f.line, -4, 11, 0.45, f.side); this.lens.jump(); return true;
+  startOnWave(x: number, z: number, t = 300, side = 0, giants = true): boolean {
+    const f = this.waveNear(x, z, t, side, giants); if (!f) return false; const { world: w, board: b } = this; w.settle(f.cx, w.sea.crestZ(f.line, f.cx)); b.place(f.cx + f.side * 12, f.line, -4, 11, 0.45, f.side); this.lens.jump(); return true;
   }
   /** She is not on the water (she sits on the sand): the sea goes on without her. */ asleep = false;
   /** How fast time runs, 0..1: comes up softly after a pause. */ private pace = 1; private turn: { f: number; sec: number } | null = null;

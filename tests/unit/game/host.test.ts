@@ -24,6 +24,12 @@ describe('the host', () => {
     const game = new Game(SEA, 7), host = new Host(game, new Book()); host.begin(null, SEA.start); const b = game.board; for (let i = 0; i < 25 * 60; i++) { host.drive(1 / 60, () => {}); game.step(1 / 60); if (i < 240) continue; expect(b.mode).toBe('ride'); expect(b.low).toBeLessThan(0.05); expect(b.r).toBeGreaterThan(-4.5); expect(b.r).toBeLessThan(-1); expect(b.o.st.near).toBeGreaterThan(8); expect(Math.abs(b.lean)).toBeLessThan(0.45); }
   });
   test('the next visit goes on with the evening of the last one', () => { const { game, book, host } = make(LAST); expect(game.clock.hour).toBe(19.3); expect(game.clock.bearing).toBe(-1.2); expect(book.list).toHaveLength(1); expect(game.board.side).toBe(-1); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); expect(host.now().rides).toEqual(LAST.rides); });
+  test('a later visit begins on a wave, but never on a giant, also where the evening ended before one', () => {
+    let near = 0; for (const r of SEA.reefs) if (r.deep) for (const [dx, dz] of [[40, -60], [-40, -60], [60, -160], [-60, -160]] as const) for (const seed of [3, 7]) {
+      const x = r.x + dx, z = r.z + dz, game = new Game(SEA, seed), host = new Host(game, new Book()); host.begin({ ...LAST, x, z }, SEA.start); const { st } = game.board.o; game.step(1 / 60); expect(st.brk, r.name).not.toBeNull(); expect(st.brk!.reef.deep, r.name).toBeFalsy(); expect(st.amp).toBeGreaterThan(0.35);
+      if (Math.hypot(game.board.p.x - x, game.board.p.z - z) < 700) near++;
+    } expect(near).toBe(5 * 4 * 2);
+  });
   test('a place far out is the same place in the sea nearby', () => { const { game } = make({ ...LAST, x: 1000 + 60 * SIZE, z: 300 - 41 * SIZE }); expect(Math.hypot(game.board.p.x - 1000, game.board.p.z - 300)).toBeLessThan(700); });
   test('a press takes the board without a jump', () => {
     const { game, host } = make(); for (let i = 0; i < 60; i++) { host.drive(1 / 60, right); game.step(1 / 60); } const ghost = game.hands.lean, { x, z } = game.board.p, yaw = game.lens.yaw; game.flow.go('play'); expect(game.ghostly).toBe(false); host.drive(1 / 60, right); game.step(1 / 60);
