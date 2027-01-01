@@ -110,3 +110,29 @@
 | L4 | S4 | A wave ridden straight to the shore leaves no print and no word why | Wanted: a ride counts from 3 s and 25 m on, and a day without one gives no print (beach-and-print.md rule 5) |
 | L5 | S4 | The title's name is cut by the edge after the phone is turned | **Repaired**, aa6c660 |
 | L6 | S4 | Captions repeat "A wave breaks ..." all the time | **Repaired**, 92f8ebc. About 90 an hour in "Just watch", 270 before |
+
+## Third round
+
+> Four AI testers on the joined build 9ec05d6, which has been live since 97c44d0: one watched what the eye does, one looked at pictures, one read the words and went the ways to the fires, one played it as a newcomer. A sceptic then tried to refute them. Reports: `playtests/2026-12-31-{eye-3,pictures-3,words-ways-3,newcomer-3}.md`.
+> Result: 0 S1, 0 S2; "this build may be released, and it is better than the live one". Of 20 earlier findings about pictures 16 were gone and 4 better, of 17 about words and ways 14 gone and 3 better. What was left is below. Each repair was made in a copy of its own, and a second AI then tried to break it with seeds, places and windows the first had not used.
+
+| Severity | Finding | Outcome |
+|---|---|---|
+| S3, new | Upright with the calm lens the eye hangs above her at Barn Door, for up to 14 s | **Repaired**, ca32ceb. The longest time 2.2 s (before all these repairs 2.0) |
+| S3, new | Past the tip of Gull Sand one sees the sky through the sea | **Repaired**, 69e9809, 6c7c2c3. Points of sky in 36 pictures from chosen and unchosen sides: 507 before, 2 now |
+| S3, new | In the deep tube of the giants the way out leaves the picture for 2 to 5 s | **Better**, 4700a5a (decision 82). Riding low, hands off, high or close to the curl it is never away for longer than 0.5 s. Left: upright, when she climbs the wall out of the tube, up to 5 s. The cause was deeper than thought: every point of a wave is also thrown along the wave, by metres on a giant, and neither the eye nor the measure knew it. The times hidden told in the second round are therefore too small; decision 82 has them measured anew |
+| S3 | The eye sinks behind white water for a moment | **Left**. Three ways were tried, each hid her more on giants. Much rarer than before the second round |
+| S3 | Upright she is cut by the edge of the picture | **Left**: 0.04 s a minute on giants, 0.2 to 0.4 on ordinary waves |
+| S3 | One sitting surfer in four hears nothing while swells pass | **Repaired**, 25dd144. A new hint after 40 s, where a wave is within reach. Of 143 who sat 15 still hear nothing; for 12 of them no swell passed |
+| S3 | Rock beside a beach turns her away with short thumb drags | **Left**: 29 of 30 land (26 before). The cure would take the steering out of the player's hand |
+| S4, new | The calm lens makes twice as many quick moves as before | **Repaired**, 43f7638. 1.0 and 0.7 a minute on giants, lying and upright (1.8 and 1.2 before) |
+| S4, new | The water's edge is a stair of dots that stand still on the screen | **Repaired**, 0503c39 |
+| S4 | "Save this print" has a contrast of 4.2 : 1 at noon, 4.5 is promised | **Repaired**, 3cd98cd. 4.9 to 5.1 |
+| S4 | Foam on rock is out of focus from less than 5 m | **Repaired**, 4a2d478 |
+| S4 | The line about the keys is cut in low windows, captions lie over a hint in narrow ones, a hint is cut for a moment after the window was turned | **Repaired**, 5a3c33e, b829583. Nothing cut or covered in 25 window sizes and 36 turnings |
+| S4 | Some words are gone too soon to read | **Repaired** where they were still true, df4596e, and for the names of places, 12e3d27: 4 of 5 stood too short, 1 of 11 now. What goes early now has become untrue, and its first sentence could be read |
+| S4 | Words come close to the board at 400 x 225 | **Better**, b829583: in windows that small they stand at the top |
+| S4 | At Long Head, upright, a wave or the rock covers letters of the title | Not sure: seen once, not repeated |
+| refuted | A wave turns the board away from the fire; "The next one comes from there" against the picture; "Here comes a wave" in foam, and without a direction; words about a wave on flat water; the moon where the sun went down; an empty sky after landing; the straight piece of a fallen lip | Wanted, or known and decided: decisions 16, 54, 74, 75, 78, 81, and N5, N6, N8 above |
+
+Found while joining: the repair of the hole asked the next point of the screen where the water ends. A graphics card reads a picture between two cells in 256 steps only, and with that imitated the edge broke into flickering blocks for an eye 1.3 m above the water. It asks the picture of the shore itself now (6c7c2c3), and the blocks are gone in the same pictures. No real graphics card was there to look at it.

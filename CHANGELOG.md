@@ -15,13 +15,14 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - She sits down astride her board and waits if you leave her alone, and the light waits with her.
 - **Three beaches you can tell apart.** Gull Sand has a canoe and a cloth line, Palm Cay boards on a rack and sunshades, Long Sand nets, posts and a cairn. Huts of three kinds light their lamps one after the other, and a path with footprints leads from the fire to one of them.
 - Letters of its own for the name, with the sun inside the O.
-- Whoever sits and rests is told how to take the next wave, a few seconds before it is there: get low, stand up, and it carries you.
+- Whoever sits and rests is told how to take the next wave, a few seconds before it is there: get low, stand up, and it carries you. Where none will come to you but one is near, you hear that once.
 - Turn toward a beach with a fire, and the board keeps that course, even if you only push now and then.
 
 ### Better
 - The sea ends in low surf and a clear sheet of water that runs up the sand and slides back; the sand behind it is wet and dries. Hill and cliff lie as dark smears in the calm water before them.
 - Sand runs out softly between stones, grass comes down in torn tongues, bushes have leaves, and palms and huts throw shadows. In the evening sand, hill, huts and fire keep their own colours.
 - The sea thins out on the sand unevenly, like water. Before, it ended in a ruled line.
+- Foam on rock keeps crisp edges when you come close.
 - Each fire on a beach lies on logs in a ring of stones, the jetty comes down to the sand, and nets are nets from afar too.
 - Sand keeps its colour when she sits down on it, and the camp shows the trunk of its own beach.
 - The falling lip lands in white water, and the lens goes through it into the tube.
@@ -35,9 +36,10 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
 - The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
 - On a giant the eye stands a little nearer, so she can be read against the wall.
-- A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is a fraction of one, and rare.
+- A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is rare, and less than one.
+- Ride low through the closing tube of a giant, and the light at its end stays in the picture.
 - "Just watch" travels through the sea. Before, it could go to and fro between two reefs for minutes.
-- Hints come in their moment, leave with it, and no longer lie over her.
+- Hints come in their moment, leave with it, and no longer lie over her. What is still true stays until you could read it, the name of a place too, and nothing is cut in small windows.
 - "Turn left" goes as soon as it is no longer the way, and words keep clear of her board.
 - Captions name each breaking wave once and not every few seconds.
 - The print of the day stands beside her and the fire, not over them, and its words are large enough for a phone.
