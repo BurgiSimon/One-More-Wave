@@ -77,6 +77,15 @@ describe('on her way home', () => {
     const sand = SEA.beaches[0]!, o = from(sand, 100, 0, 0, 300), { board: b, hands } = o.game; o.step(1); expect(b.homeward).toBe(false); // nobody has turned toward anything
     const p = from(sand, 100, 0, 50, 300), q = p.game.board; turnTo(p, sand); p.step(0.6); expect(q.homeward).toBe(true); p.game.hands.lean = 1; p.step(1.2); expect(q.homeward).toBe(false); p.game.hands.lean = 0; p.step(12, () => expect(q.homeward).toBe(false)); expect(hands.lean).toBe(0);
   });
+  /** A ride counts for 1.5 s after its wave has let go of her: the clock stands still at that moment, with or without the wave. */
+  const ridden = (o: Out, held: boolean): void => { const { clock } = o.game; clock.update = () => { clock.carried = true; clock.pulled = held; }; clock.update(0, o.game.board, 0); };
+  test.each(SEA.beaches)('a turn toward the fire of $name counts as soon as no wave holds her, though the ride is not over yet', (sand) => {
+    for (const off of [55, -55]) { const o = from(sand, 100, 0, off, 300), { board: b, hands } = o.game; ridden(o, false); turnTo(o, sand); o.step(0.6); expect(b.carried).toBe(true); expect(b.homeward).toBe(true); o.step(1); expect(b.homeward).toBe(true); expect(Math.abs(way(o, sand))).toBeLessThan(0.3); hands.lean = Math.sign(off); o.step(1.2); expect(b.homeward).toBe(false); } // and turning away still ends it
+  });
+  test('no lean counts while a wave holds her; one that is kept until after it does', () => {
+    const sand = SEA.beaches[0]!, o = from(sand, 100, 0, 55, 300); ridden(o, true); turnTo(o, sand); o.step(1, () => expect(o.game.board.homeward).toBe(false)); ridden(o, false); o.step(0.8); expect(o.game.board.homeward).toBe(false); // let go before: it was the wave she leaned on
+    const p = from(sand, 100, 0, 75, 300); ridden(p, true); p.game.hands.lean = Math.sign(way(p, sand)); p.step(0.3); ridden(p, false); turnTo(p, sand); p.step(0.6); expect(p.game.board.homeward).toBe(true);
+  });
 });
 
 test('however long the print is looked at, her back never comes under the button beside her', () => { // .ui .deeds in src/ui/style.css ends at 34% of the width less 15.4% of the height and 14 px

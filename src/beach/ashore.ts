@@ -45,11 +45,11 @@ export class Ashore {
 
   /** On her way home? It begins where the hands have turned her toward the fire on open water, and ends when they turn her away, a wave carries her off, or nobody has touched anything for a while. */
   private head(m: Moment): void {
-    const { board: b, world: w } = m; if (Math.abs(b.lean) > H.lean && !b.carried) { this.leant = 0; this.hand = Math.sign(b.lean); } else this.leant += m.dt; let to = this.home;
+    const { board: b, world: w } = m, held = b.carried && m.clock.pulled; /* a ride is over only 1.5 s after its wave has let go: the hands turn her from the first of them on */ if (Math.abs(b.lean) > H.lean && !held) { this.leant = 0; this.hand = Math.sign(b.lean); } else this.leant += m.dt; let to = this.home;
     if (!to && this.leant < H.within) for (const q of w.layout.beaches) { const off = offSand(b, q), far = Math.hypot(off, beside(b, q)); if (far < H.from && off > C.washReach && off > far * Math.cos(H.side * RAD)) to = q; }
     if (!to) { this.aim = b.homing = 0; return; } const e = bearing(b, to, 0), l = bearing(b, to, to.wide / 2), r = bearing(b, to, -to.wide / 2), off = l * r < 0 && Math.abs(l - r) < Math.PI ? 0 : Math.abs(l) < Math.abs(r) ? l : r; // the way to the middle of the sand, and by how much her nose misses all of it
-    if (!this.home) { this.aim = b.mode === 'ride' && !b.carried && b.onFace < 0.3 && Math.abs(e) < H.cone * RAD ? this.aim + m.dt : 0; if (this.aim >= H.hold) this.home = to; }
-    else if (b.quiet >= C.idle || Math.hypot(offSand(b, to), beside(b, to)) > H.to || (Math.abs(off) > H.off * RAD && (b.carried || (Math.abs(b.lean) > H.lean && b.lean * off < 0)))) { this.home = null; this.aim = 0; }
+    if (!this.home) { this.aim = b.mode === 'ride' && !held && b.onFace < 0.3 && Math.abs(e) < H.cone * RAD ? this.aim + m.dt : 0; if (this.aim >= H.hold) this.home = to; }
+    else if (b.quiet >= C.idle || Math.hypot(offSand(b, to), beside(b, to)) > H.to || (Math.abs(off) > H.off * RAD && (held || (Math.abs(b.lean) > H.lean && b.lean * off < 0)))) { this.home = null; this.aim = 0; }
     b.homing = this.home ? Math.max(-H.help, Math.min(H.help, e)) : 0;
   }
   /** Short leans toward sand close by add up: between them the rock beside it does not turn her back, until it is `clear` metres away. */
