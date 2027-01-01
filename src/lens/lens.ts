@@ -16,7 +16,7 @@ const STEEP = 1.35;
 /** Metres between the eye and her, at least. */
 const CLOSEST = 2;
 /** Where on the way from the eye to her the wall is looked at; how far it must stand from that line there, per metre still to go; the furthest step out for it, metres. */
-const SIGHT = [0.35, 0.6, 0.8] as const, FREE: number = data.free, FREE_UPRIGHT: number = data.freeUpright, STEP_OUT: number = data.stepOut;
+const SIGHT = [0.35, 0.6, 0.8] as const, FREE: number = data.free, FREE_UPRIGHT: number = data.freeUpright, STEP_OUT: number = data.stepOut, /** The same off the wall of the tube. */ TUBE_OUT: number = data.tubeOut;
 const S = data as unknown as Record<string, Shot>, RAD = Math.PI / 180, /** Degrees the title's picture turns away from the wave, toward the light. */ TITLE_WAY: number = data.titleWay;
 const C = data.course, B = data.box, V = data.view, W = data.wet, Q = data.clear;
 export type LensMode = 'play' | 'title' | 'beach';
@@ -78,8 +78,8 @@ export class Lens {
     this.at.x = go(this.at.x + b.v.x * dt * (snap ? 0 : 1), b.p.x, 7); this.at.z = go(this.at.z + b.v.z * dt * (snap ? 0 : 1), b.p.z, 5); this.at.y = go(this.at.y, b.p.y, b.mode === 'air' ? 3.4 : 2.2);
     const sway = clamp(Math.cos(this.way) * 1.35, -1, 1), cx = Math.cos(this.way), cz = Math.sin(this.way), e = this.eye, round = (1 - sway * sway) * (1 - this.tube) * this.wave, back = near + round * Math.max(0, 9.5 - near); // the beach side is the same side whichever way she rides; swinging round takes a longer arm
     e.x = this.at.x - cx * back + cz * out * sway; e.z = this.at.z - cz * back - cx * out * sway;
-    // in the tube: off its wall, where the eye is
-    let close = 0; if (this.tube > 0.2 && this.title < 0.5 && b.mode === 'ride' && b.r < 9) { sea.at(e.x, b.line, 0, this.o); sea.at(e.x, b.line, this.o.big > 1 ? sea.sOf(WALL, this.o.st, this.o.sh) : WALL, this.o); close = Math.max(0, e.z - this.o.p.z + 1.25) * this.tube; }
+    // in the tube: off its wall, where the eye is. A wave is thrown along itself as well, on a giant metres far: what stands beside the eye comes from further on.
+    let close = 0; if (this.tube > 0.2 && this.title < 0.5 && b.mode === 'ride' && b.r < 9) { sea.at(e.x, b.line, 0, this.o); const s = this.o.big > 1 ? sea.sOf(WALL, this.o.st, this.o.sh) : WALL; sea.at(e.x, b.line, s, this.o); sea.at(2 * e.x - this.o.p.x, b.line, s, this.o); close = clamp(e.z - this.o.p.z + 1.25, 0, TUBE_OUT) * this.tube; }
     // the wall never stands between the eye and her board, nor does it lie edge on; under the roof there is no room for that
     if (this.wave > 0.3 && this.title < 0.5 && b.mode === 'ride' && b.r < 2) { const open = 1 - smooth(0.05, 0.4, b.cover), far = Math.hypot(e.x - b.p.x, e.z - b.p.z), eyeY = Math.max(e.y, b.p.y - 1.2); let more = 0; for (const t of SIGHT) { const w = sea.faceAt(lerp(e.x, b.p.x, t), b.line, lerp(eyeY, b.p.y, t)); if (w < Infinity) more = Math.max(more, e.z - (w - lerp(FREE, FREE_UPRIGHT, upright) * far * (1 - t) - b.p.z * t) / (1 - t)); } close = Math.max(close, Math.min(more, STEP_OUT) * open * this.wave); }
     this.off = go(this.off, close, close > this.off ? 9 : 3); e.z -= this.off;
@@ -98,7 +98,7 @@ export class Lens {
     this.fov = clamp(fov + (this.calm ? 0 : 2.5 * smooth(10, 16, b.speed) * (1 - this.tube)), 24, 82); this.keep(dt, b, this.way + this.dodge + yaw * RAD * sway + this.round * (this.calm ? 1 : upright) /* a narrow picture, and the slow one of the calm lens, have no room for that: they turn along */, pitch * RAD, now);
   }
   /** The height of the eye before all that follows. */ private high = 3;
-  /** What a breaking wave does to its place. 0..1 how much it keeps to the side her hat is on, and which side that is; 0..1 the wave stands between her and the place the eye would have without all this; 0..1 how far the curl has left her behind in the tube; how much of its arm it has. */ private aside = 0; private readonly up: Vec3 = { x: 0, y: 1, z: 0 }; private cut = 0; private deep = 0; private free = 1;
+  /** What a breaking wave does to its place. 0..1 how much it keeps to the side her hat is on, and which side that is; 0..1 the wave stands between her and the place the eye would have without all this; 0..1 how far the curl has left her behind in the tube; 0..1 she is hidden there from behind too; how much of its arm it has. */ private aside = 0; private readonly up: Vec3 = { x: 0, y: 1, z: 0 }; private cut = 0; private deep = 0; private twice = 0; private free = 1;
   /** Metres all this has moved it, and radians round her. */ private readonly mend: Vec3 = { x: 0, y: 0, z: 0 }; private round = 0; private readonly sight = new Sight();
   /** The last word on a breaking wave: whatever the wall does under her board, the eye is on the side her hat is on; and where wall, lip or white water cut her off it comes nearer on the straight way to her. */
   private clear(dt: number, b: Board, sea: Sea, now: boolean): void {
@@ -106,8 +106,11 @@ export class Lens {
     const h = 1.5 - 0.5 * b.low, l = Math.hypot(b.up.x, b.up.y + 1, b.up.z) || 1, ux = (b.up.x / l) * h, uy = ((b.up.y + 1) / l) * h, uz = (b.up.z / l) * h /* from her soles to her hat */, cx = b.p.x + ux * 0.8, cy = b.p.y + uy * 0.8, cz = b.p.z + uz * 0.8;
     const seen = (): number => { let free = 2; sight.look(sea, b.line, b.p.x, e.x); for (let at = 0.7 /* chest */; at < 1.1; at += 0.3 /* hat */) { const f = sight.free(b.p.x + ux * at, b.p.y + uy * at, b.p.z + uz * at, e.x, e.y, e.z, Q.skip); if (f >= 0) free = Math.min(free, f); } return free; };
     n.x = go(n.x, own ? b.up.x : 0, 8); n.y = go(n.y, own ? b.up.y : 1, 8); n.z = go(n.z, own ? b.up.z : 0, 8); this.aside = go(this.aside, own ? smooth(0.9, 0.6, n.y) : 0, own ? 5 : 2.5); this.deep = go(this.deep, own ? smooth(Q.deep[0]!, Q.deep[1]!, st.near) * smooth(0.05, 0.4, b.cover) : 0, 6);
-    let free = on ? seen() : 1; this.cut = go(this.cut, free < 1 ? 1 : 0, free < 1 ? 14 : 2.5); const much = Math.max(this.aside * this.cut, this.deep), ny = lerp(n.y, Math.min(n.y, 0), this.deep) /* where the tube closes the lip comes down from above */, a = Math.hypot(n.x, ny, n.z);
-    if (much > 0.01 && a > 0.05) { swing(e, cx, cy, cz, n.x / a, ny / a, n.z / a, lerp(Q.aside, Q.shut, this.deep), much); if (on) free = seen(); }
+    let free = on ? seen() : 1; this.cut = go(this.cut, free < 1 ? 1 : 0, free < 1 ? 14 : 2.5); const inside = this.deep * this.cut, much = this.aside * this.cut * (1 - inside), a = Math.hypot(n.x, n.y, n.z);
+    if (much > 0.01 && a > 0.05) { swing(e, cx, cy, cz, n.x / a, n.y / a, n.z / a, Q.aside, much); if (on) free = seen(); }
+    // where the tube closes behind her: right behind her, a little above and toward the beach, so that the light in its mouth stays in the picture. Beside her only where she is hidden from there as well
+    if (inside > 0.01) { const { over, beside } = Q, wx = Math.cos(this.way), wz = Math.sin(this.way), s = beside * Math.sign(wx), q = Math.hypot(e.x - cx, e.y - cy, e.z - cz) / Math.hypot(1, over, beside); e.x = lerp(e.x, cx + (wz * s - wx) * q, inside); e.y = lerp(e.y, cy + over * q, inside); e.z = lerp(e.z, cz - (wx * s + wz) * q, inside); if (on) free = seen(); }
+    this.twice = go(this.twice, inside > 0.5 && free < 1 ? 1 : 0, free < 1 ? 14 : 2.5); if (this.twice * this.aside > 0.01 && a > 0.05) { swing(e, cx, cy, cz, n.x / a, n.y / a, n.z / a, Q.aside, this.twice * this.aside); if (on) free = seen(); }
     const long = Math.hypot(e.x - cx, e.y - cy, e.z - cz) || 1; if (free > 1) free = this.free; /* the water has closed over her: nothing to be gained */ else if (free < 1) free -= Q.short / long;
     this.free = go(this.free, Math.max(free, Math.min(1, Q.least / long)), free < this.free ? Q.in : Q.out);
     // it goes there quickly, but never leaps
