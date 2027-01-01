@@ -1,5 +1,6 @@
 // The release's evidence: one picture of every promise, from the running game. node tools/evidence.mjs [names…] [--url=http://localhost:5199/] [--dir=production/qa/evidence/release-1]
 // Every scene is staged: a visit, a place set by hand, the ghost or keys, then so many sixtieths of a second. The same build gives the same picture. Needs `npm run dev`.
+// Each scene runs twice: once without drawing, to know how long it is, and once with its last second drawn, thirty pictures, because light lingers from one picture to the next (src/gfx/linger.ts, brake.ts).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, quiet, SOFTWARE_GL } from './browser.mjs';
 const args = process.argv.slice(2), opt = (k, d) => args.find((a) => a.startsWith(`--${k}=`))?.split('=').slice(1).join('=') ?? d, names = args.filter((a) => a[0] !== '-');
@@ -48,31 +49,38 @@ function stage({ stage: how, at, pick }) {
 /** Runs up to 90 sixtieths, until the thing waited for is true; `low` pushes the board with a slow beat of the low key meanwhile. Runs in the page. */
 function until([kind, test, low]) {
   const g = window.sim, done = kind === '?' ? new Function('g', 'return ' + test) : () => [...document.querySelectorAll('[role=status]')].some((e) => new RegExp(test).test(e.textContent));
-  for (let i = 0; i < 90; i++) { if (done(g)) { if (low) window.game.hold('Space', false); return true; } if (low && i % 45 === 0) window.game.hold('Space', i === 0); window.game.step(1, false); } return false;
+  for (let i = 0; i < 90; i++) { if (done(g)) { if (low) window.game.hold('Space', false); return true; } if (low && i % 45 === 0) window.game.hold('Space', i === 0); window.go(1); } return false;
 }
 const url = opt('url', 'http://localhost:5199/'), dir = opt('dir', 'production/qa/evidence/release-1'), keep = (page, key, value) => page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`omw.${key}`, JSON.stringify({ version: 1, value })]); mkdirSync(dir, { recursive: true });
 /** A slow machine draws behind the game's back and never catches up, unless every second of the game waits for the picture's own work. */
 const settle = (page) => page.evaluate(() => { const gl = document.querySelector('canvas').getContext('webgl2'); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
 const browser = await chromium.launch({ args: SOFTWARE_GL }); let bad = 0;
+/** Plays a scene up to its end and draws every step from number `from` on. Gives back the page, how many steps it took, and what there is to tell. */
+async function play(s, from) {
+  const [width, height] = s.size ?? [1280, 720], tall = height > width, page = await browser.newPage({ viewport: { width, height }, hasTouch: tall, isMobile: tall }); page.on('pageerror', (e) => { bad++; console.log('ERROR', e.message); });
+  await page.route('**/src/main.ts*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('install({', 'window.sim = game; install({') }); });
+  await keep(page, 'her', 1); if (s.day) { const d = days[s.day]; await keep(page, 'day', { hour: s.hour, bearing: -1.2, x: 0, z: 0, rides: d.rides, from: d.from }); } if (s.shelf) await keep(page, 'shelf', Object.values(days).map((d, k) => ({ ...d, id: `${d.id}-${k}` })));
+  await quiet(page); await page.goto(`${url}?manual=1${s.day ? '' : `&fresh=1&hour=${s.hour}`}&level=0&seed=7${s.query ? '&' + s.query : ''}`); await page.waitForFunction('window.sim && window.game?.step', null, { timeout: 120_000 });
+  await page.evaluate((from) => { window.taken = 0; window.go = (m, draw = false) => { for (; m > 0; ) { const on = draw || window.taken >= from, k = Math.min(m, on ? 2 : from - window.taken); window.game.step(k, on); window.taken += k; m -= k; } }; }, from);
+  if (!s.words) await page.addStyleTag({ content: '[role=status], .mark { visibility: hidden !important }' }); if (s.board) await page.evaluate((k) => window.sim.settings.set('board', k), s.board); if (s.day) await page.evaluate((h) => { window.sim.clock.hour = h; }, s.hour);
+  let told = s.stage ? await page.evaluate(stage, s) : ''; if (told === 'NO WAVE') bad++;
+  for (const k of s.steps) {
+    if (typeof k === 'number') { for (let n = k; n > 0; n -= 20) { await page.evaluate((m) => window.go(m), Math.min(n, 20)); await settle(page); } continue; }
+    const how = k[0], what = k.slice(1);
+    if (how === '?' || how === '~') { let n = 0, ok = false; while (n < 12000 && !ok) { ok = await page.evaluate(until, [how, what, s.low]); n += 90; await settle(page); } if (!ok) { bad++; told += ` NEVER ${what}`; } }
+    else if (how === '@') await page.evaluate((js) => new Function('g', js)(window.sim), what); else if (how === '*') await page.touchscreen.tap(...what.split(' ').map(Number));
+    else if (how === '=') await page.getByRole('button', { name: what }).or(page.getByText(what, { exact: true })).first().evaluate((e) => (e.closest('button') ?? e).click());
+    else if (how === '%') { await page.evaluate(() => window.go(1, true)); await page.waitForTimeout(Number(what)); } else await page.evaluate(([h, key]) => (h === '!' ? window.game.press(key) : window.game.hold(key, h === '+')), [how, what]);
+  }
+  await page.evaluate(() => window.go(1, true)); await settle(page); return { page, told, taken: await page.evaluate(() => window.taken) };
+}
 for (const [name, s] of Object.entries(SCENES)) {
-  if (names.length && !names.includes(name)) continue; const [width, height] = s.size ?? [1280, 720], tall = height > width, page = await browser.newPage({ viewport: { width, height }, hasTouch: tall, isMobile: tall }); page.on('pageerror', (e) => { bad++; console.log('ERROR', e.message); });
+  if (names.length && !names.includes(name)) continue;
   try {
-    await page.route('**/src/main.ts*', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('install({', 'window.sim = game; install({') }); });
-    await keep(page, 'her', 1); if (s.day) { const d = days[s.day]; await keep(page, 'day', { hour: s.hour, bearing: -1.2, x: 0, z: 0, rides: d.rides, from: d.from }); } if (s.shelf) await keep(page, 'shelf', Object.values(days).map((d, k) => ({ ...d, id: `${d.id}-${k}` })));
-    await quiet(page); await page.goto(`${url}?manual=1${s.day ? '' : `&fresh=1&hour=${s.hour}`}&level=0&seed=7${s.query ? '&' + s.query : ''}`); await page.waitForFunction('window.sim && window.game?.step', null, { timeout: 120_000 });
-    if (!s.words) await page.addStyleTag({ content: '[role=status], .mark { visibility: hidden !important }' }); if (s.board) await page.evaluate((k) => window.sim.settings.set('board', k), s.board); if (s.day) await page.evaluate((h) => { window.sim.clock.hour = h; }, s.hour);
-    let told = s.stage ? await page.evaluate(stage, s) : ''; if (told === 'NO WAVE') bad++;
-    for (const k of s.steps) {
-      if (typeof k === 'number') { for (let n = k; n > 0; n -= 60) { await page.evaluate((m) => window.game.step(m, false), Math.min(n, 60)); await settle(page); } continue; }
-      const how = k[0], what = k.slice(1);
-      if (how === '?' || how === '~') { let n = 0, ok = false; while (n < 12000 && !ok) { ok = await page.evaluate(until, [how, what, s.low]); n += 90; await settle(page); } if (!ok) { bad++; told += ` NEVER ${what}`; } }
-      else if (how === '@') await page.evaluate((js) => new Function('g', js)(window.sim), what); else if (how === '*') await page.touchscreen.tap(...what.split(' ').map(Number));
-      else if (how === '=') await page.getByRole('button', { name: what }).or(page.getByText(what, { exact: true })).first().evaluate((e) => (e.closest('button') ?? e).click());
-      else if (how === '%') { await page.evaluate(() => window.game.step(1, true)); await page.waitForTimeout(Number(what)); } else await page.evaluate(([h, key]) => (h === '!' ? window.game.press(key) : window.game.hold(key, h === '+')), [how, what]);
-    }
-    await page.evaluate(() => window.game.step(1, true)); await settle(page); await page.waitForTimeout(1200); await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 84, timeout: 150_000 });
+    const first = await play(s, Infinity); await first.page.close(); const { page, told, taken } = await play(s, first.taken - 60); if (taken !== first.taken) { bad++; console.log(name, 'ERROR', first.taken, 'steps without drawing,', taken, 'with'); }
+    await page.waitForTimeout(1200); await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 84, timeout: 150_000 });
     console.log(name.padEnd(18), told, await page.evaluate(() => { const g = window.sim, b = g.board; return `${g.flow.stage} ${b.mode} ${b.speed.toFixed(1)} m/s, hour ${g.clock.hour.toFixed(1)}, cover ${b.cover.toFixed(1)}, ${b.o.st.brk?.reef.name ?? 'no wave'}; ${[...document.querySelectorAll('[role=status]')].map((e) => e.textContent.trim()).filter(Boolean).join(' | ')}`; }));
+    await page.close();
   } catch (e) { bad++; console.log(name, 'FAILED', e.message.split('\n')[0]); }
-  await page.close();
 }
 await browser.close(); process.exit(bad ? 1 : 0);
