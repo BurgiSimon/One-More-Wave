@@ -22,7 +22,7 @@ describe('the lens after a dive', () => {
   /** Rides a reef from its start; `hands` may lean, or get low, each step; `look` sees every step. */
   const ride = (name: string, sec: number, calm: boolean, hands: ((g: Game, t: number) => void) | null, look: (g: Game) => void): void => { const g = new Game(SEA, 7), r = SEA.reefs.find((q) => q.name === name)!; g.flow.go('play'); g.startOnWave(r.x, r.z, 300, r.right ? 1 : -1); g.ghostly = !hands; g.lens.calm = calm; g.lens.jump(); for (let i = 0; i < sec * 60; i++) { hands?.(g, i / 60); g.step(1 / 60); look(g); } };
   test('a wall that stands right before the glass makes the old picture linger, and the eye is clear again within half a second', () => {
-    const l = new Lens(); l.shut = 1; expect(left(l, 6, 60)).toBeLessThan(0.75); const was = (): number => { l.shut *= Math.exp(-W.clears * 0.5); return l.comes(1 / 60); }; expect(was()).toBe(1);
+    const l = new Lens(); l.shut = 1; expect(left(l, 6, 60)).toBeLessThan(0.75); const soon = new Lens(); soon.shut = Math.exp(-W.clears * 0.25); expect(soon.comes(1 / 60), 'after a quarter of one hardly anything lingers').toBeGreaterThan(0.8); const was = (): number => { l.shut *= Math.exp(-W.clears * 0.5); return l.comes(1 / 60); }; expect(was()).toBe(1);
   });
   test('on an ordinary ride no wall stands before the glass: the picture is sharp', () => {
     for (const calm of [false, true]) for (const name of ['The Shoulder', 'Honey', 'Barn Door']) { let wet = 0, all = 0; ride(name, 20, calm, null, (g) => { all++; if (g.lens.comes(1 / 60) < 0.99) wet++; }); expect(wet / all, name).toBeLessThan(0.02); }
