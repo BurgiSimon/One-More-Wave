@@ -88,6 +88,13 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Going through the falling lip into the tube, the water parts round you in fine threads. Torn patches and white cones like folded paper are gone.
 - The mist a tube blows out behind you is soft: no pale panes with straight edges stand on the wave any more.
 - Steering up into the falling lip she hung there head down. Now she slides back into the tube, or slips off softly if you insist.
+- A jump that ends inside the curl comes down on the wave there. Before, she could stand on top of the lip in the next moment, on a giant many metres higher.
+- Turn toward a beach just as a wave lets you go, and the board goes there. It used to turn back out to sea.
+- The light stands on the side you ride to, so that the sun is in the mouth of the tube. From some ends of a reef it stood behind you for the whole ride.
+- Closing the page in the middle of a ride no longer loses that ride, and the day still ends with its print.
+- Captions stand whole on a touch screen held sideways, and no line runs through a sentence of the menu.
+- "The sun stands still now" goes as soon as the next wave has you.
+- The nets at Long Sand can be seen by night.
 - White water held whoever headed out to sea, for minutes. Get low and she goes under it; standing she rides over it.
 - Behind a giant that has passed she is let go after a moment.
 - Sand never throws her off: Palm Cay turns her along its shore, all the way round. Rock is still rock.
