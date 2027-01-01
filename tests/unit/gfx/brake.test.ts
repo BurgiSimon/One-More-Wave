@@ -1,0 +1,30 @@
+// The brake against flashing (src/gfx/brake.ts): accessibility-requirements.md, row 2. It runs the shader's own rule for one cell.
+import { describe, expect, it } from 'vitest';
+import LENS from '../../../data/lens.json' with { type: 'json' };
+import { cells, RULE } from '../../../src/gfx/brake.ts';
+
+type Cell = { held: number; edge: number; turn: number; stir: number };
+const names = 'max min abs exp sign'.split(' ').map((n) => `${n} = Math.${n}`).join(', ');
+/** The rule as JavaScript: the same words, but for `float`. */
+const rule = new Function('cell', 'light', 'was', 'near', 'dt', `const ${names}, clamp = (v, a, b) => Math.min(Math.max(v, a), b); let { held, edge, turn, stir } = cell; ${RULE.replace(/\bfloat\b/g, 'let')} return { held, edge, turn, stir };`) as (cell: Cell, light: number, was: number, near: number, dt: number) => Cell;
+/** What is shown of a light that changes as `f` says, the whole neighbourhood alike, at so many pictures a second. */
+const shown = (f: (t: number) => number, seconds = 5, fps = 60): number[] => { let c: Cell = { held: 0, edge: 0, turn: 0, stir: 0 }, was = 0; const out: number[] = []; for (let i = 0; i < seconds * fps; i++) { const l = f(i / fps); c = rule(c, l, was, Math.max(Math.abs(c.turn) - 1, 0), 1 / fps); was = l; out.push(c.held); } return out; };
+/** The most flashes in any second: pairs of opposite changes of a tenth or more, the darker under .8. */
+const flashes = (v: readonly number[], fps = 60): number => { let lo = v[0]!, hi = lo, way = 0; const at: number[] = []; v.forEach((x, i) => { if (way >= 0) { hi = Math.max(hi, x); if (hi - x >= 0.1 && x < 0.8) { at.push(i); way = -1; lo = x; } } if (way <= 0) { lo = Math.min(lo, x); if (x - lo >= 0.1 && lo < 0.8) { at.push(i); way = 1; hi = x; } } }); return Math.max(0, ...at.map((i) => at.filter((q) => q > i - fps && q <= i).length)) / 2; };
+const swing = (a: number, hz: number, mid = 0.5) => (t: number): number => mid + (a / 2) * (Math.floor(t * hz * 2 + 1e-6) % 2 ? 1 : -1);
+
+describe('the brake against flashing', () => {
+  it.each([0.12, 0.2, 0.3, 0.4, 0.5, 0.6])('a swing of %f, however quick, flashes three times a second at most', (a) => {
+    for (const hz of [3.5, 4, 5, 6, 7.5, 10]) for (const mid of [0.35, 0.5, 0.65]) for (const fps of [30, 60, 120]) { const before = flashes(Array.from({ length: fps * 5 }, (_, i) => swing(a, hz, mid)(i / fps)), fps); expect(before).toBeGreaterThan(3); expect(flashes(shown(swing(a, hz, mid), 5, fps), fps), `${hz} a second around ${mid}, ${fps} pictures`).toBeLessThanOrEqual(3); }
+  });
+  it('lets one change through untouched, however great, and a slow one, and a picture that only drifts', () => {
+    for (const f of [(t: number) => (t < 2 ? 0.1 : 0.95), (t: number) => 0.5 + 0.4 * Math.sin(t * 1.5), (t: number) => 0.2 + 0.1 * t, swing(0.06, 9), swing(0.5, 1)]) shown(f).forEach((v, i) => expect(v).toBeCloseTo(f(i / 60), 6));
+  });
+  it('lets go within half a second once the place is quiet', () => {
+    const f = (t: number): number => (t < 3 ? swing(0.3, 6)(t) : 0.8), v = shown(f); let most = 0; v.slice(60, 180).forEach((x, i) => { most = Math.max(most, Math.abs(x - f(1 + i / 60))); }); expect(most).toBeGreaterThan(0.1); v.slice(210).forEach((x) => expect(Math.abs(x - 0.8)).toBeLessThan(0.05)); v.slice(240).forEach((x) => expect(Math.abs(x - 0.8)).toBeLessThan(0.01));
+  });
+  it('never dims or lifts more than its play', () => {
+    const f = swing(0.4, 8), v = shown(f), off = v.map((x, i) => x - f(i / 60)), { most, up } = LENS.brake; expect(Math.min(...off)).toBeGreaterThanOrEqual(-most * (1 - up) - 1e-9); expect(Math.max(...off)).toBeLessThanOrEqual(most * up + 1e-9);
+  });
+  it('has square cells, lying and upright', () => { for (const [w, h] of [[1920, 1080], [390, 844], [256, 144], [1000, 1000]] as const) { const [c, r] = cells(w, h); expect(Math.min(c, r)).toBe(LENS.brake.cells); expect(w / c / (h / r)).toBeGreaterThan(0.95); expect(w / c / (h / r)).toBeLessThan(1.05); } });
+});
