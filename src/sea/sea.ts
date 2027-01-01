@@ -312,6 +312,16 @@ export class Sea {
     }
     if (o) this.at(rx, k, best, o); return top;
   }
+  /** The water nearest to a place in the air near a wave, for whoever is inside its curl or right before its face: how far the place is out of it, metres, below 0 within it. */
+  nearest(x: number, y: number, z: number, o: Spot): number {
+    let rx = x, best = 0; const k = this.lineOf(x, z), a = this.q;
+    for (let pass = 0; pass < 2; pass++) {
+      drop[0] = rx; const sh = this.lies(k, this.shA); drop[3] = sh.c; const st = this.does(k, this.tmpA), { s } = LOOKS[st.amp > 1.1 ? 1 : 0]!; let least = Infinity, pz = 0, py = 0;
+      for (let i = 0; i <= LOOK; i++) { drop[1] = s[i]!; this.raise(st, sh, a); if (i) { const dz = a.z - pz, dy = a.y - py, f = clamp01(((z - pz) * dz + (y - py) * dy) / (dz * dz + dy * dy || 1)), off = Math.hypot(z - pz - f * dz, y - py - f * dy); if (off < least) { least = off; best = lerp(s[i - 1]!, s[i]!, f); } } pz = a.z; py = a.y; }
+      drop[1] = best; this.raise(st, sh, a); rx += x - a.x;
+    }
+    this.at(rx, k, best, o); const { es, p } = o, on = ((z - p.z) * es.z + (y - p.y) * es.y) / (es.z * es.z + es.y * es.y || 1); this.at(rx, k, best + clamp(on, -0.5, 0.5), o); return (x - o.p.x) * o.n.x + (y - o.p.y) * o.n.y + (z - o.p.z) * o.n.z;
+  }
 }
 /** The z of the water that rests at each of those places: `raise` without the heights. */
 function drift(look: { readonly s: Float64Array; readonly swell: Float64Array }, st: LineState, sh: LineShape): void {
