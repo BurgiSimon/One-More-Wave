@@ -39,14 +39,14 @@ export class World implements Around {
   land(x: number, z: number): number { let h = -20; for (const i of this.layout.islands) h = Math.max(h, heightOf(i, x, z)); return h; }
   /** The beach she is on or in front of, within `reach` metres of its edge. */
   beach(x: number, z: number, reach = 12): Beach | null { for (const b of this.layout.beaches) { const dx = shortest(x - b.x), dz = shortest(z - b.z), out = dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw), along = -dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); if (Math.abs(along) < b.wide / 2 + SAND_SIDE && out < reach && out > -30) return b; } return null; }
-  /** The soonest place somebody at (x, z) can meet a breaking wave: where, in how many seconds, and which way it runs. `but`: a reef to leave out. `long`: seconds somebody would wait longer for a wave that still runs 200 m. `least`: no sooner than so many seconds, only from in front, and with no land in the way: whoever is behind a crest runs after it for ever. */
+  /** The soonest place somebody at (x, z) can meet a breaking wave with no land in the way: where, in how many seconds, and which way it runs. `but`: a reef to leave out. `long`: seconds somebody would wait longer for a wave that still runs 200 m. `least`: no sooner than so many seconds, and only from in front: whoever is behind a crest runs after it for ever. */
   meet(x: number, z: number, speed = 8.5, most = 45, but: readonly Reef[] | null = null, long = 0, giants = false, least = -1): { x: number; z: number; t: number; side: number; reef: Reef } | null {
-    let best: { x: number; z: number; t: number; side: number; reef: Reef } | null = null, cheap = Infinity; const { sea } = this;
+    let best: { x: number; z: number; t: number; side: number; reef: Reef } | null = null, cheap = Infinity; const { sea } = this, floor = clamp(this.land(x, z), -3, -0.5);
     for (const r of this.reefs) {
       if ((r.deep && !giants) || but?.includes(r)) continue; const held = sea.delay(r.x, r.z), crest = r.z - held + CELERITY * sea.t, k1 = Math.ceil(crest / GAP) + 3, k0 = Math.floor((crest - Math.max(r.right?.run ?? 0, r.left?.run ?? 0)) / GAP);
       for (let k = k0; k <= k1; k++) if (this.breaks.brings(r, k, this.reefs) && (least < 0 || sea.crestZ(k, x) > z + 6)) for (const side of [1, -1]) {
         const e = side > 0 ? r.right : r.left; if (!e) continue; const zeta = crest - k * GAP; // metres past the tip now; negative: still coming
-        for (let t = Math.max(0, least, -zeta / CELERITY); t < Math.min(most, cheap); t += 0.5) { const q = zeta + t * CELERITY; if (q > e.run - 56) break; const px = r.x + side * (e.offset(q) + 14), flat = r.z - q - held, pz = flat + sea.delay(px, flat + held) - 5; if (Math.hypot(px - x, pz - z) <= speed * t + 6) { if (least >= 0 && !this.clear(x, z, px, pz)) { t += 1.5; continue; } const cost = t + long * (1 - Math.min(1, (e.run - q) / 200)); if (cost < cheap) { cheap = cost; best = { x: px, z: pz, t, side, reef: r }; } break; } }
+        for (let t = Math.max(0, least, -zeta / CELERITY); t < Math.min(most, cheap); t += 0.5) { const q = zeta + t * CELERITY; if (q > e.run - 56) break; const px = r.x + side * (e.offset(q) + 14), flat = r.z - q - held, pz = flat + sea.delay(px, flat + held) - 5; if (Math.hypot(px - x, pz - z) <= speed * t + 6) { const cost = t + long * (1 - Math.min(1, (e.run - q) / 200)); if (cost >= cheap) break; if (!this.clear(x, z, px, pz, floor)) { t += 1.5; continue; } cheap = cost; best = { x: px, z: pz, t, side, reef: r }; break; } }
       }
     }
     return best;
@@ -65,7 +65,7 @@ export class World implements Around {
     }
     return best;
   }
-  /** Open water all the way. */ private clear(x: number, z: number, toX: number, toZ: number): boolean { for (let i = 1; i <= 6; i++) if (this.land(x + ((toX - x) * i) / 6, z + ((toZ - z) * i) / 6) > -3) return false; return true; }
+  /** Open water all the way: no ground higher than `floor`, looked at often enough that no rock of The Eye slips through. */ private clear(x: number, z: number, toX: number, toZ: number, floor: number): boolean { const n = Math.max(6, Math.ceil(Math.hypot(toX - x, toZ - z) / 20)); for (let i = 1; i <= n; i++) if (this.land(x + ((toX - x) * i) / n, z + ((toZ - z) * i) / n) > floor) return false; return true; }
   rock(x: number, z: number, out: { d: number; x: number; z: number; soft?: boolean }): void {
     out.d = 99; out.soft = false; for (const i of this.layout.islands) rockOf(i, x, z, out); for (const r of this.layout.rocks) { let dx = shortest(x - r.x), dz = shortest(z - r.z); if (Math.abs(dx) > 260 || Math.abs(dz) > 260) continue; if (r.ax || r.az) { const l = r.ax * r.ax + r.az * r.az, t = Math.max(-1, Math.min(1, (dx * r.ax + dz * r.az) / l)); dx -= t * r.ax; dz -= t * r.az; } const l = Math.hypot(dx, dz) || 1, d = l - r.r; if (d < out.d) { out.d = d; out.x = dx / l; out.z = dz / l; out.soft = r.ax !== 0 || r.az !== 0; /* a jetty is wood */ } }
   }
