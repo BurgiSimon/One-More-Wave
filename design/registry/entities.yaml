@@ -1,4 +1,4 @@
-# Game World Entity Registry
+# Game World Entity Registry (not used in this game: names and numbers stand in `data/*.json`)
 #
 # PURPOSE: Single source of truth for all named game-world facts that appear
 # in more than one document. Skills check this before writing new content to

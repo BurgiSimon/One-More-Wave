@@ -18,7 +18,7 @@ Level horizon, no cuts. Eye: metres behind the surfer, to the beach side, above 
 | riding left | mirror: x = 1 - x | | | | | |
 | tube | 60° | 4.2, 1, 1.6 | 0°, 0° | 19%; .62 .60 | .50 | .38 .37 |
 | gliding | 44° | 10, 1, 4.6 | 4°, -8° | 19%; .52 .86 | .33 | .27 .10 |
-| pushing, from 9 m/s, full at 12.5 | 54° | 7.2, 1, 3.3 | 4°, -7° | 21%; .53 .83 | .36 | .25 .12 |
+| pushing, from 8.5 m/s, full at 13 | 54° | 7.2, 1, 3.3 | 4°, -7° | 21%; .53 .83 | .36 | .25 .12 |
 | on a giant | 64° | 13.4, 9.8, 4.2 | 14°, 10.5° | 7% high on the face, 12% at its foot; .68 .58 | .64 | .30 .55 |
 | tube of a giant | 70° | 7.8, 2.2, 2.5 | 5°, 6° | 8%; .60 .60 | .58 | .36 .48 |
 | air | 46° | 8, 4, 4.2 | 4°, 5° | 15%; .75 .80, higher in a big air | .60 | .29 .39 |
@@ -129,13 +129,13 @@ A woman, 1.72 m, 7 heads, legs 52%, hands and feet 15% large.
 
 **Outline at 90 px.** Shorts and water share one lightness all day (1.0 to 1.4:1): shirt, hat and rim carry the shape. Air between arms, trunk and knees, 8 cm or more. Rim toward the light 1.5 px, value max(L, .5). Backlit shirt +.35 L. Her light never below .70 in its brightest channel by day; wet skin mirrors some of the sky, so dark skin never turns black against the sun. **At night** shirt and shorts lose 40 to 45% of their light, the board 20%; all are a third to a half less saturated and shifted to blue, the side away from the moon darker still, the shirt never below the water behind it; a cool rim on hat, shoulder, arms and board edge toward the moon keeps her the clearest thing in the picture.
 
-**Poses** (height, 1 = standing), blended in .18 to .35 s:
+**Poses** (height, 1 = standing), blended in .08 to .45 s:
 1. Trim .78: knees at 90 to 110°, the back one tucked in; hips low and behind the middle, never straight above the heels as on a chair; chest over the front knee. Front hand low down the line, back arm out behind and a little up, on a face toward the wall: arms open, elbows soft. Never both arms straight out. Hands hang from the wrist, fingers apart and bent more from the first to the last, never a flat blade. Faster is lower: .66 from 10.5 to 16 m/s.
 2. Low .53: chest down beside the front knee, .2 m from the middle of her trunk to the knee, never on it: the leg would stand out of the back of her shirt. Back arm out.
 3. Bottom turn .55: leans 50°, one hand on the water, the other arm out; .6 with her back to the wave, back arm low behind her, never at the hat.
 4. Stand up .84: hips forward, knees still bent, arms wide.
 5. Climb .72: eyes on the lip.
-6. Off the lip .62: trunk twisted 70°.
+6. Off the lip .68 to .7: trunk twisted 70°.
 7. Cutback .64, heels .7: looks back, arms wide.
 8. Tube .48: front arm low to the light, back hand on the wall.
 9. Air .34: folded over the board within .1 s of the lip, knees to the chest, back hand on the rail, the other ahead. From half way she opens, unless the player holds the grab.
@@ -172,7 +172,7 @@ Rock `#8E7B6E`, basalt `#5B5D66`, green `#5E7F4A`, sand `#F0DDB8`. Known by outl
 ## 8 Lettering and screens
 `@fontsource/young-serif` 400: places, print, the words on the board. The name has its own letters. `@fontsource/figtree` 400, 600: the rest. Ink `#0B2430`, paper `#FFF6E6`; sizes: `../ux/interaction-patterns.md`.
 
-**The name** stands on the water, "One More" / "Wave", in nine letters of its own (`LETTERS` in `src/ui/name.ts`): thick and thin like a brush, a leaning O, a W that curls over the a. Size .20 of the picture's height, lines .80 em apart, lower baseline on the horizon; it gives way to .75 of that. **At gold the light stands inside the O**, middle .384 em from the left and .364 em up. It ends 5.5% of the width before her and changes sides when she does: never a letter before or behind her. After a turn of the phone it is whole in the first picture, there at once and not on its way. Ink; paper when stars > .3. Reflection 35%. No full stop. Upright: the same two lines over 95% of the width.
+**The name** stands on the water, "One More" / "Wave", in nine letters of its own (`LETTERS` in `src/ui/name.ts`): thick and thin like a brush, a leaning O, a W that curls over the a. Size .20 of the picture's height, lines .80 em apart, lower baseline on the horizon; it gives way to .78 of that. **At gold the light stands inside the O**, middle .384 em from the left and .364 em up. It ends 5.5% of the width before her and changes sides when she does: never a letter before or behind her. After a turn of the phone it is whole in the first picture, there at once and not on its way. Ink; paper when stars > .3. Reflection 35%. No full stop. Upright: the same two lines over 95% of the width.
 
 **The print**: a silkscreen poster, 1800 x 2400, paper `#F4E9D6`, shown over the beach scene. Sky of the last hour in three flat bands, disc at its height, each ride a paper-cut swell. Inks multiply at 85%, .3% out of register. Shapes, colours, widths and words: `../gdd/beach-and-print.md`, rule 6.
 

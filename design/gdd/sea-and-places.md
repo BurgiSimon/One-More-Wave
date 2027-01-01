@@ -10,31 +10,31 @@ The wave lets me go, I look up, and there is one more place to go.
 After three evenings I steer by the hole in the rock, the bell and the fire.
 
 ## Detailed Rules
-**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12.7 s, 98.5% within 27 s, the last up to 36 s (Formula 2). Pushing (riding, rule 8) at 12 m/s: 11.5 s and 29 s.
+**1. Density.** From any water and heading, gliding at 8.5 m/s, she meets a face with 8 s left in it: median 12.7 s, 98.5% within 27 s, the last up to 36 s (Formula 2). Pushing (riding, rule 8) at 12 m/s: 9.5 s, 98.5% within 20 s, the last up to 30 s.
 
-**2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip, size .9 or more.
+**2. Kinds.** Points (2, 5, 6, 7, 12, 13, 16; one edge, 49 to 70 s): roads. Shoals (19 to 26, 29; 21 to 30 s): stepping stones, hollow .4 at most. The rest: walls and tubes. The first tube starts 12 s or more after the tip (10 s on Organ Pipes and Glass House), size .9 or more.
 
-**3. Reefs.** Tip x, z in metres. R runs to +x, L to -x; sections are `seconds/curl speed/hollow/size`. "Then": what lies ahead of the ride's end, by number, with metres.
+**3. Reefs.** Tip x, z in metres. R runs to +x, L to -x; sections are `seconds/curl speed/hollow/size`. "Then": what lies ahead of the ride's end, by number, with metres; where a reef has two edges, the end of R first.
 
 |#|name|tip|edges|character|then|
 |---|---|---|---|---|---|
 |1|Doorstep|504, 1680|L 8/8.5/.25/.7 12/9/.35/.75 12/8/.1/.7<br>R 7/7.7/.25/.7 7/8.5/.4/.85 9/9.8/.85/1.1 9/8.1/.2/.7|the first wave|22 (203), Eye (397)<br>13 (220)|
-|2|The Shoulder|1776, 498|L 8/9.5/.3/1 8/11/.4/1.6 14/12/.85/2.1 10/11/.35/1.6 10/11/.75/1.5 6/8.5/.1/.8|long wall, two tubes|19 (343)|
+|2|The Shoulder|1776, 498|L 8/9.5/.3/1 8/11/.4/1.6 14/12/.85/2.1 10/11/.35/1.6 10/11/.75/1.5 6/8.5/.1/.8|long wall, two tubes|19 (363)|
 |3|Keyhole|1170, 1626|L 6/9/.35/.85 7/10/.4/1.1 9/11/.95/1.25 8/8.5/.2/.7<br>R 7/9/.35/.8 12/9.5/.4/.95 11/8/.1/.7|breaks round The Eye|28 (396)<br>8 (338)|
-|4|Organ Pipes|2430, 2100|L 10/10/.4/1.1 8/12/.95/2 6/10.5/.4/1.6 8/12/.9/2.1 8/9/.2/.9|two deep tubes|16 (345)|
-|5|Lamplighter|960, 684|L 10/8.5/.3/.75 8/9.2/.4/1 12/10.3/.8/1.3 12/9/.35/.95 8/8/.1/.7|long, late tube|25 (229)|
+|4|Organ Pipes|2430, 2100|L 10/10/.4/1.1 8/12/.95/2 6/10.5/.4/1.6 8/12/.9/2.1 8/9/.2/.9|two deep tubes|16 (362)|
+|5|Lamplighter|960, 684|L 10/8.5/.3/.75 8/9.2/.4/1 12/10.3/.8/1.3 12/9/.35/.95 8/8/.1/.7|long, late tube|25 (224)|
 |6|Milk Run|1860, 1158|L 14/8/.15/.75 16/8/.25/.8 12/8.5/.3/.8 14/8/.1/.65|slow and kind|21 (312)|
-|7|Salt Road|564, 1302|L 10/8.5/.2/.7 14/8.7/.35/1 12/10.5/.7/1.6 14/8.8/.25/1 12/9.6/.65/1.15 8/8/.1/.7|the longest|20 (345)|
-|8|Old Rope|918, 1080|L 12/8.7/.3/.85 14/10.6/.8/1.35 13/8/.1/.7|steep, then quiet|18 (339)|
-|9|Glass House|1284, 1962|L 10/10/.4/1.1 13/12/1/2.2 12/9.5/.3/1<br>R 10/10/.4/1.1 9/12/.95/2.1 7/9.5/.3/1|deepest tubes|16 (358)<br>22 (366)|
+|7|Salt Road|564, 1302|L 10/8.5/.2/.7 14/8.7/.35/1 12/10.5/.7/1.6 14/8.8/.25/1 12/9.6/.65/1.15 8/8/.1/.7|the longest|20 (325)|
+|8|Old Rope|918, 1080|L 12/8.7/.3/.85 14/10.6/.8/1.35 13/8/.1/.7|steep, then quiet|18 (335)|
+|9|Glass House|1284, 1962|L 10/10/.4/1.1 13/12/1/2.2 12/9.5/.3/1<br>R 10/10/.4/1.1 9/12/.95/2.1 7/9.5/.3/1|deepest tubes|16 (348)<br>22 (380)|
 |10|Slow Sunday|978, 144|L 10/8/.1/.65 12/8.5/.2/.7 13/8/.1/.6<br>R 12/8/.1/.65 14/8.5/.25/.7 14/8/.1/.6|lazy walls|9 (399)<br>11 (418)|
-|11|Barn Door|408, 2088|L 8/10.5/.35/1.4 10/11.7/.4/2.1 11/8.7/.2/.8<br>R 9/10.5/.35/1.4 11/12/.4/2.2 8/11/.3/1.6 9/8.5/.2/.8|the biggest|3 (416)<br>26 (151)|
+|11|Barn Door|408, 2088|L 8/10.5/.35/1.4 10/11.7/.4/2.1 11/8.7/.2/.8<br>R 9/10.5/.35/1.4 11/12/.4/2.2 8/11/.3/1.6 9/8.5/.2/.8|the biggest|3 (422)<br>26 (172)|
 |12|Low Door|1548, 1992|R 12/9.5/.4/.9 11/11.5/1/1.2 8/9.5/.4/.9 9/9/.3/.75 11/8/.1/.7|one low tube|15 (301)|
 |13|Easy Street|36, 1356|L 12/8.5/.2/.7 16/9/.3/.8 14/8.5/.2/.7 15/8/.1/.6|soft cruise|20 (151), Cay (217)|
 |14|Drumskin|2154, 156|L 12/9.5/.4/.9 10/10.5/.75/1.2 9/8.5/.2/.7<br>R 13/9/.4/.9 10/11/.85/1.3 13/8/.2/.7|tube each way|4 (305)<br>29 (227)|
-|15|Two Moons|2334, 1638|L 12/9.5/.35/1.1 8/11.5/.85/1.9 8/9.5/.2/1.1 8/11.5/.85/1.7 11/8.3/.1/.7|tube, rest, tube|6 (157), Cay (368)|
+|15|Two Moons|2334, 1638|L 12/9.5/.35/1.1 8/11.5/.85/1.9 8/9.5/.2/1.1 8/11.5/.85/1.7 11/8.3/.1/.7|tube, rest, tube|6 (151), Cay (363)|
 |16|Blue Stairs|1794, 1524|L 8/8.4/.2/.7 7/10/.4/1 8/8.5/.2/.7 7/10.1/.4/1.1 8/8.5/.2/.7 11/8/.1/.7|fast, slow, fast|28 (174)|
-|17|Whistler|366, 354|R 12/10/.4/1 12/12/.9/1.9 8/10/.35/1.1 8/8/.1/.6|one long tube|19 (417)|
+|17|Whistler|366, 354|R 12/10/.4/1 12/12/.9/1.9 8/10/.35/1.1 8/8/.1/.6|one long tube|19 (426)|
 |18|Honey|234, 732|L 10/8/.2/.75 14/9/.35/.8 15/8/.1/.65<br>R 10/8/.2/.75 12/9/.35/.8 13/8/.1/.65|soft both ways|Lamp (387)<br>23 (165)|
 |19|Kettle|1062, 2256|L 6/9/.4/.7 8/10/.4/.8 12/8.5/.2/.65<br>R 6/9/.4/.7 10/9.5/.4/.75 13/8.5/.2/.65|quick|12 (235)<br>11 (418)|
 |20|Penny|2100, 816|L 6/8/.3/.65 8/8.5/.35/.7 11/8/.15/.65<br>R 6/8.5/.3/.65 8/9/.35/.7 12/8/.1/.6|tiny|23 (227)<br>2 (187)|
@@ -105,7 +105,7 @@ Every fire island: a point on one flank, a rip on the other, 50 m of sand on the
 
 **6. Bells** ring where a rip ends, struck by every line of swell, heard to 520 m: E5 at 246, 42; D5 at 1882, 588; B5 at 1976, 1258; F#5 at 670, 1387; A5 at 590, 1740.
 
-**7. From wave to wave.** Every edge ends with a tip or landmark 150 to 420 m ahead: within 75° of her course, 60 m back to sea at most. Rights hand her on toward the beach and +x, lefts toward -x. The first visit starts at 504, 1620, on 1 going right, on a line of 1.1 with the tall line right behind it; it ends beside a rip, The Eye 397 m ahead, 3 breaking round it.
+**7. From wave to wave.** Every edge ends with a tip or landmark 150 to 430 m ahead: within 75° of her course, 60 m back to sea at most. Rights hand her on toward the beach and +x, lefts toward -x. The first visit starts at 504, 1620, on 1 going right, on a line of 1.1 with the tall line right behind it; it ends beside a rip, The Eye 397 m ahead, 3 breaking round it.
 
 **8. Reading the sea.** The gliding lens, 4.6 m up, sees over the swell.
 
@@ -125,8 +125,8 @@ Over the bed the water is 1.8 times as bright as beside it at noon, a few steps 
 4. Quiet water: the swell left by islands (`Ground.tall`) is .35 or more at every curl, from 1 s after its tip to 3 s before its edge ends.
 5. Lean: a reef out to sea of a tip bends the line. Where `delay` falls by .2 per metre ahead of her, a wave under .8 needs curl speeds of 8.5 or less (26), or she drops off the back.
 
-6. Size at the curl: an ordinary reef `section * (1 + swing * (tall - 1)) * (.94 to 1.06)`, a giant `section * (.97 to 1.02)`. A face in metres is 5.6 to 5.9 times that size. Example: The Shoulder's third section, 1.05, swing .3, on the tall line 1.5: `1.05 * 1.15 = 1.21`.
-7. Beside a giant the swell lies down: `* (1 - S(1.15, 2.1, over))`, `over` = the giant's size at that x on the line before or after. The end where it does not run: `size = lerp(min(1, size), size, 1 - S(60, 190, metres already broken))`.
+6. Size at the curl: an ordinary reef `section * (1 + swing * (tall - 1)) * (.94 to 1.06)`, a giant `section * (.97 to 1.02)`. A face in metres is 5.6 to 5.9 times that size. Example: The Shoulder's third section, 2.1, swing .3, on the tall line 1.5: `2.1 * 1.15 = 2.42`.
+7. Beside a giant the swell lies down: `* (1 - S(1.15, 2.1, over))`, `over` = the giant's size less 1 at that x on the line before or after. The end where it does not run: `size = lerp(min(1, size), size, 1 - S(60, 190, metres already broken))`.
 8. Silence: an edge of an ordinary reef does not break if anywhere along it a giant's real height is over .7 on the same line or over 2.3 on a line beside it, or if it comes within 70 m of the giant's lane.
 
 ## Edge Cases
@@ -151,7 +151,7 @@ Over the bed the water is 1.8 times as bright as beside it at noon, a few steps 
 |rip floor|9.5 m/s|8 to 10.5|ground speed 12 to 14|
 |`rip.wide`|24 m|20 to 32|how easy to stay in|
 |room|85 m|70 to 120|open face where two waves meet|
-|ahead|150 to 420 m|120 to 450|the gap between rides|
+|ahead|150 to 430 m|120 to 450|the gap between rides|
 |`set`|3a|tall 1.4 to 1.6, others .7 to 1.1|how uneven the swell is; exactly one value may reach `deep`|
 |`swing`|.3 or .6|0 to .7|how much a reef follows the set|
 |giant sizes|3.7 to 4|3.7 to 4.05|under 3.7 the face falls below three times the first release's highest, 7.1 m|

@@ -47,7 +47,7 @@ At most one filled button per screen.
 
 **The board** starts the ride, on the title only: a longboard of paper, nose to the right, ink words in Young Serif, pinline and shadow, tilted 2°. 3.3 `u` high, 56 px at least. It bobs 1.5 px and .7°; the target does not move. Calm lens: level and still. It lies on the side of the name.
 
-Height 3 `u` (48 px at least), side padding 1.5 `u`. In the panel a button is as wide as the panel: the whole row acts, not only its words. Acts on release over it, once: a held Enter does not press again. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
+Height 3 `u` (48 px at least), side padding 1.7 of the letter size. In the panel a button is as wide as the panel: the whole row acts, not only its words. Acts on release over it, once: a held Enter does not press again. A button that cannot be used is not shown. A step that loses something asks by changing its own words, never with a dialog.
 
 ## Slider
 Row 48 px: name left, track 4 px, thumb 28 px, value right in words ("Off", "10" to "100"). Steps of 10. Drag anywhere in the row; Left and Right, A and D one step, held 400 ms then 8 a second; Home, End. Works while dragging: a sample of the sound plays at the new level, 300 ms apart at most. `role="slider"` with `aria-valuetext`.
@@ -76,7 +76,7 @@ Like a hint, 0.85 `u`, in the lower corner on the other side (at the top: under 
 
 ## Saving without notices
 No notice, spinner or "saved" sign appears by itself.
-- Settings: on change. Ride: at its end. Hour and place: every 10 s while the light moves, and when the tab is hidden. Print: as it appears.
+- Settings: on change. Ride: at its end. Hour and place: every 10 s while the light moves, and when the tab is hidden. Print: the moment she is on the sand.
 - A picture the player asked for answers in its own button: "Save this print", "Saving", "Saved" (3 s, or until focus leaves). If the browser refuses: "Press and hold the print".
 - Storage full or missing: play goes on from memory. The shelf then says: "This browser does not keep days. Save a print to keep it."
 
