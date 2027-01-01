@@ -40,6 +40,12 @@ test('the press that starts the ride already steers, and its low waits', async (
   await open(page); await page.mouse.click(600, 300); expect(await flow(page)).toBe('play none');
 });
 
+test('title: the small line never lies on the board, and the board stays whole, in low narrow windows and on both sides', async ({ page }) => {
+  await open(page, 'words=large&muted=1'); await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[640, 360], [568, 320], [844, 390]] as const) { await page.setViewportSize({ width, height }); await page.waitForTimeout(60);
+    for (const side of ['left', 'right']) for (const line of ['Press any key to ride', 'Press any button to ride']) { const at = await page.evaluate(({ side, line }) => { const t = document.querySelector<HTMLElement>('.ui .title')!, ride = t.querySelector('.ride')!, w = ride.querySelector('.words')!, g = document.createRange(), box = (e: Element) => { g.selectNodeContents(e); return g.getBoundingClientRect(); }; t.dataset.side = side; w.textContent = line; const b = ride.getBoundingClientRect(), l = box(w), s = box(t.querySelector('.small')!); return { apart: Math.max(s.left - b.right, b.left - s.right, s.top - b.bottom, b.top - s.bottom), inside: Math.min(l.left - b.left, b.right - l.right), edge: Math.min(b.left, s.left, innerWidth - b.right, innerWidth - s.right, innerHeight - s.bottom) }; }, { side, line });
+      const where = `${width} x ${height}, ${side}, "${line}"`; expect(at.apart, `${where}: small line and board`).toBeGreaterThan(-3); expect(at.inside, `${where}: words on the board`).toBeGreaterThan(8); expect(at.edge, `${where}: from the edge`).toBeGreaterThan(4); } }
+});
 test('title: Tab goes ride, menu; Enter opens it and the focus comes back', async ({ page }) => {
   await open(page); await page.keyboard.press('Tab'); expect(await focus(page)).toBe('Press any key to ride'); await page.keyboard.press('Tab'); expect(await focus(page)).toBe('Menu'); await page.keyboard.press('Enter'); expect(await flow(page)).toBe('title menu'); expect(await focus(page)).toBe('Back to the sea'); await page.keyboard.press('Escape'); expect(await flow(page)).toBe('title none'); expect(await focus(page)).toBe('Menu');
 });
