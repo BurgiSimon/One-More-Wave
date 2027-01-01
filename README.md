@@ -6,7 +6,7 @@ A calm surfing game for the browser. The sun only moves while a breaking wave ca
 
 ![The title: the name stands on the horizon with the sun inside its O, a surfer trims along a wave below it](docs/title.jpg)
 
-| Under the lip | At the fire |
+| Under the lip | Coming ashore |
 |---|---|
 | ![Inside the tube, looking out at the light](docs/tube.jpg) | ![Riding up to a beach with huts, palms and a fire](docs/fire.jpg) |
 
@@ -34,6 +34,8 @@ Falls last three seconds and cost nothing. Reefs, islands and beaches always sta
 The menu can hold the light where you like it, let the sea surf by itself ("Just watch"), and has boards, captions, a calm lens, larger words and free choice of keys. The game remembers your evening in the browser and sends nothing anywhere.
 
 It needs a browser with WebGL 2. Sound starts with your first press.
+
+In tubes and falls bright foam rushes past close to the eye. The game softens what flickers, and its picture is counted against the usual limit, but nobody who is sensitive to flashing light has tried it. If you are, take care.
 
 ## Working on it
 
