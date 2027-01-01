@@ -66,6 +66,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Dark skin no longer turned black against the sun.
 - A rip carries her all the way out before she may rest.
 - A later visit never begins on a giant.
+- "How to ride" says what holds the board in the air: Space or a mouse button. S and the down arrow flip her there.
 - Getting low while a wave arrives no longer loses the wave.
 - Fast along a beach the board ran under the sand, and once through the foot of a cliff. It stays on top now.
 - Boulders hung on the rock with their undersides in view. Stones, trunks and boats lie on the ground.

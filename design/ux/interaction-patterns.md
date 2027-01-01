@@ -24,7 +24,7 @@
 
 In the air lean spins and low holds the board, on every device. A key the player chose for lean or low never flips. In a menu such a key does what it does at sea: lean left and right move, low presses, once however long it is held; the arrows stay what they are.
 
-**"Low: Press".** The first press of a low key or button gets low, the next stands her up, in the air as on the water. So Down and S, pressed in the air while she is low, stand her up; once she stands they flip her forward again. Up and W flip back at any time, and the stick or d-pad of the pad flips both ways at any time. "How to ride" says it: "Up arrow, or down arrow once she stands".
+**"Low: Press".** The first press of a low key or button gets low, the next stands her up, in the air as on the water. So Down and S, pressed in the air while she is low, stand her up; once she stands they flip her forward again. Up and W flip back at any time, and the stick or d-pad of the pad flips both ways at any time. "How to ride" says it: "Up arrow or W, down arrow or S once she stands".
 
 **The pad goes** (empty battery, plug pulled): what it held is let go, she stands up and rides on hands off; words speak of keys or touch again. No menu opens: nothing is lost by waiting. Of several pads one with the usual buttons comes before a wheel or a headset, then the one with a button down, then the one that rode last.
 

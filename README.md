@@ -29,7 +29,7 @@ Lean toward the wave to climb, away from it to drop. Everything else is one rule
 - **Out at sea** the same rule makes speed: low, let go, low, like pushing a skateboard. Every swell is a hill: ride down its front, let go near its top and you hop off its back.
 - **Giants:** waves come in sets of different heights, faces of 3 to 15 metres. On five reefs the tallest line of a set stands up to more than 20. No hint and no help leads you onto one; you see the hill coming and choose.
 
-Falls last three seconds and cost nothing. Reefs, islands and beaches always stand in the same place, and their waves always break the same way, so the sea can be learnt. Smoke by day and lamps at night show where to go. Each day you end on the sand leaves a print on the shelf, drawn from your rides.
+Falls last three seconds and cost nothing. Reefs, islands and beaches always stand in the same place, and their waves always break the same way, so the sea can be learnt. Smoke by day and lamps at night show where to go. Each day with a ride in it that you end on the sand leaves a print on the shelf, drawn from your rides; the last 24 stay.
 
 The menu can hold the light where you like it, let the sea surf by itself ("Just watch"), and has boards, captions, a calm lens, larger words and free choice of keys. The game remembers your evening in the browser and sends nothing anywhere.
 

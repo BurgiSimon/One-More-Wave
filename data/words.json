@@ -11,7 +11,7 @@
     "pale": { "words": "Pale water is shallow. That is where a wave stands up.", "dim": "White water marks a reef. The next wave stands up there." },
     "rip": { "words": "The dark lane beside the reef runs back out. Let it take you." },
     "fly": { "words": "Stand up just as you reach the lip, and you will fly." },
-    "spin": { "words": "Next time you fly, lean to turn. Stay low to hold the board." },
+    "spin": { "words": "Next time you fly, lean to turn. Stay low to hold the board.", "hand": "tube" },
     "home": { "words": "The sun is down. Done for today? A fire waits {where}." },
     "near": { "words": "{turn}" },
     "wake": { "words": "Here comes a wave. Get low, stand up, and it carries you.", "hand": "low" },

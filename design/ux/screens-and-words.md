@@ -32,7 +32,7 @@
 3. "Hold this light": "Off", "On", under it "The sun stays where it is, however long you ride."
 4. "Board": names from the riding document, under them what the chosen one is like: "Round and easy. A bit of everything." · "Short and quick to turn." · "Long and slow to turn, and she runs on."
 5. "How to ride": the list below · "Hear the hints again", pressed: "You will hear them again" for 3 s · "Hints": "On", "Off" · "Change keys"
-6. "The shelf", under it "Every day that ended on a beach, as a print."
+6. "The shelf", under it "Days that ended on a beach, as prints."
 7. "Sound": "All", "Surf", "Music" · "Captions": "Off", "On"
 8. "Comfort": "Lens": "Lively", "Calm" ("It leans and looks around with her." · "It stays level, and turns slowly.") · "Low": "Hold", "Press" ("Low for as long as you hold." · "One press goes low, the next stands up.") · "Lean": "Soft", "Even", "Quick" · "Words": "Normal", "Large"
 9. "Full screen" (hidden where the browser has none; leaving it opens the menu)
@@ -41,7 +41,7 @@ Rows 5 to 8 and "Change keys" are pages; "Back" stays in sight on each.
 
 **The quiet lines.** Only a row whose words tell a stranger nothing has one, of eleven words at most. A choice explains the value that is chosen, not the others.
 
-**How to ride** lists what she does and which hand does it, for the device used last: "Lean left", "Lean right" (touch and pad: "Lean"), "Get low", with keys also "Or by mouse", then "Gain speed": "Get low, stand up, and again" · "Catch a wave": "Get low, stand up as it comes" · "In the air": "Lean to spin, stay low to grab" · keys and pad "Flip in the air" ("Up arrow or down arrow"; low set to Press: "Up arrow, or down arrow once she stands") · "End the day": "Ride onto the sand by a fire" · "Menu" · keys "Sound", "Full screen". Changed keys show their new names.
+**How to ride** lists what she does and which hand does it, for the device used last: "Lean left", "Lean right" (touch and pad: "Lean"), "Get low", with keys also "Or by mouse", then "Gain speed": "Get low, stand up, and again" · "Catch a wave": "Get low, stand up as it comes" · "In the air": "Lean to spin, stay low to grab", with keys and mouse "Lean to spin, hold Space or a mouse button to grab" (there S and the down arrow flip her; with low set to Press the first sentence is true again) · keys and pad "Flip in the air" ("Up arrow or W, down arrow or S"; low set to Press: "Up arrow or W, down arrow or S once she stands") · "End the day": "Ride onto the sand by a fire" · "Menu" · keys "Sound", "Full screen". Changed keys show their new names.
 
 "Change keys": "Lean left", "Lean right", "Low", "As they were". Pressed row: "Press a key". Refused key: "That one is taken." A phone without a keyboard does not show it.
 
@@ -63,7 +63,7 @@ The upper row speaks first.
 | pale | "Pale water is shallow. That is where a wave stands up." (sun under 15°, when it is hardly paler: "White water marks a reef. The next wave stands up there.") | free, 10 s without a ride, **glide** has spoken, sun above 3°, a reef in the picture | that is so | second ride |
 | rip | "The dark lane beside the reef runs back out. Let it take you." | free, **sun** shown or the light held, sun above 3°, the lane in the picture within 90 m | that is so | carried 40 m |
 | fly | "Stand up just as you reach the lip, and you will fly." | first 12 s of a ride, from the fourth on | the ride | 0.5 s in the air |
-| spin | "Next time you fly, lean to turn. Stay low to hold the board." | 1 to 4 s after a flight, still on the face | the ride | half a turn, or a 0.3 s grab |
+| spin | "Next time you fly, lean to turn. Stay low to hold the board." + hand of tube | 1 to 4 s after a flight, still on the face | the ride | half a turn, or a 0.3 s grab |
 | home | "The sun is down. Done for today? A fire waits to your left." (right, ahead of you, behind you: the nearest) | free, one ride, sun below -1°, light not held | free | shown, or first beach |
 | near | "Turn round. The next one comes from behind you." ("Turn left. The next one comes from there.", right) | free, 5 s without a ride (12 s from the twelfth ride on), she meets one from in front within 12 s (after 30 s without a ride: 30 s), it lies more than 60° off her nose and on the same side in the picture, no wave draws her, she is not on her way to a beach | all of that is so and the way still leads there (a little past straight behind her both do); else it is **gone** | never; every 18 s, from the fourth time in one search on once a minute |
 | wake | "Here comes a wave. Get low, stand up, and it carries you." + hand of low | a wave will stand up where she is in 4.5 to 10 s, and she has sat for 4 s; or, **glide** has spoken, in her first twelve rides, 5 s without one: she glides, has not pushed since the last, and it comes from within 60° of her nose | the wave is still to come; once she pushes or rides it is **gone** | never; twice at most until she pushes or rides, 30 s apart |

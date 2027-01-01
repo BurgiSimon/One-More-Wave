@@ -18,14 +18,14 @@ export function hoursLine(from: number, to: number): string { const a = HOURS[st
 export function dateLine(date: string): string { const [y, m, d] = date.split('-').map(Number); if (!y || !m || !d) return date; return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d)); }
 /** The quiet lines under a row of the menu whose words alone would not tell a stranger what they are for. */
 export const TELLS = {
-  hold: 'The sun stays where it is, however long you ride.', shelf: 'Every day that ended on a beach, as a print.',
+  hold: 'The sun stays where it is, however long you ride.', shelf: 'Days that ended on a beach, as prints.',
   board: { egg: 'Round and easy. A bit of everything.', fish: 'Short and quick to turn.', log: 'Long and slow to turn, and she runs on.' } satisfies Record<BoardName, string>,
   lens: { lively: 'It leans and looks around with her.', calm: 'It stays level, and turns slowly.' }, low: { hold: 'Low for as long as you hold.', press: 'One press goes low, the next stands up.' },
 } as const;
-/** "How to ride": what she does, and which hand does it on this device. A computer has keys, whatever was touched last. `flips`: the keys that flip her. */
-export function handsTable(d: Device, hand: (id: HandLine) => string, keys: (job: Job) => string, flips: string, canFill = false): [string, string][] {
+/** "How to ride": what she does, and which hand does it on this device. A computer has keys, whatever was touched last. `flips`: the keys that flip her. `grab`: the key that has to be held in the air for a grab, empty where she stays low by herself. */
+export function handsTable(d: Device, hand: (id: HandLine) => string, keys: (job: Job) => string, flips: string, grab = '', canFill = false): [string, string][] {
   const desk = d === 'keys' || d === 'mouse', all: [string, string][] = desk ? [['Lean left', keys('keyLeft')], ['Lean right', keys('keyRight')], ['Get low', keys('keyLow')], ['Or by mouse', 'Move to lean, hold to get low']] : [['Lean', hand('lean')], ['Get low', hand('tube')]];
-  all.push(['Gain speed', 'Get low, stand up, and again'], ['Catch a wave', 'Get low, stand up as it comes'], ['In the air', 'Lean to spin, stay low to grab']); if (desk && flips) all.push(['Flip in the air', flips]); if (d === 'pad') all.push(['Flip in the air', 'Stick up or down']);
+  all.push(['Gain speed', 'Get low, stand up, and again'], ['Catch a wave', 'Get low, stand up as it comes'], ['In the air', desk && grab ? `Lean to spin, hold ${grab} or a mouse button to grab` : 'Lean to spin, stay low to grab']); if (desk && flips) all.push(['Flip in the air', flips]); if (d === 'pad') all.push(['Flip in the air', 'Stick up or down']);
   all.push(['End the day', 'Ride onto the sand by a fire'], ['Menu', desk ? 'Escape or P' : d === 'touch' ? 'The mark in the top right corner' : hand('menu')]); if (desk) { all.push(['Sound', 'M']); if (canFill) all.push(['Full screen', 'F']); } return all;
 }
 /** "Off", "10" to "100". */
