@@ -50,7 +50,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - On a slow device the picture gets lighter in less than half a second when a tube asks too much, and is sharp again six seconds later.
 - The game in one file shows its first evening at once instead of an empty page.
 - A link to the game shows a picture of it where it is shared.
-- On a phone the graphics card gets a quarter fewer triangles for everything that is not water.
+- On a phone the graphics card gets a third fewer triangles for everything that is not water.
 
 ### Repaired
 - White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it.

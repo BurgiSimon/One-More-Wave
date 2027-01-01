@@ -55,6 +55,8 @@ const topSize = new WeakMap<Break['reef'], number>();
 
 /** Metres behind the eye from which on a crest is left out: nothing of its veil can blow into the picture. */
 const AROUND = 12;
+/** Metres from its foot, on a wave of size 1, that no piece of a veil flies past: what the picture cannot show is not drawn. */
+const FLIES = 15;
 /** Metres over which the veils of two curls on one crest go over into each other. */
 const SHARED = 16;
 
@@ -95,7 +97,7 @@ export class Veil {
     for (let from = 0; from <= n; from++) { // a piece needs both its ends; at the ends of a strip there is nothing left to see
       if (!h[from * HELD + 3]) continue; let last = from; while (last < n && h[(last + 1) * HELD + 3]) last++; const wide = Math.max(1, Math.round(ROUNDED / one)); this.iron(from, last, wide); this.iron(from, last, wide);
       for (let i = from + 1; i <= last && to.n < to.most; i++) {
-        const a = to.n++ * STRIDE, p = (i - 1) * HELD, o = i * HELD, q = to.data; q[a] = h[p]! - m.ox; q[a + 1] = h[p + 1]!; q[a + 2] = h[p + 2]! - m.oz; q[a + 3] = h[p + 3]!; q[a + 4] = h[o]! - m.ox; q[a + 5] = h[o + 1]!; q[a + 6] = h[o + 2]! - m.oz; q[a + 7] = h[o + 3]!;
+        const p = (i - 1) * HELD, o = i * HELD, q = to.data; if (!m.lens.shows(h[p]!, h[p + 1]!, h[p + 2]!, FLIES * g + step)) continue; const a = to.n++ * STRIDE; q[a] = h[p]! - m.ox; q[a + 1] = h[p + 1]!; q[a + 2] = h[p + 2]! - m.oz; q[a + 3] = h[p + 3]!; q[a + 4] = h[o]! - m.ox; q[a + 5] = h[o + 1]!; q[a + 6] = h[o + 2]! - m.oz; q[a + 7] = h[o + 3]!;
         q[a + 8] = mod((i0 + i - 1) * step, ROUND); q[a + 9] = step; q[a + 10] = h[p + 4]!; q[a + 11] = h[o + 4]!; q[a + 12] = this.sh.sx; q[a + 13] = this.sh.sz; q[a + 14] = side; q[a + 15] = mod(b.line * 0.37 + (side > 0 ? 0 : 0.5), 1);
         this.run(q, a + 16, i - 1, from, last, wide); this.run(q, a + 18, i, from, last, wide);
       }

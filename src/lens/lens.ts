@@ -162,6 +162,16 @@ export class Lens {
     const { eye: e } = this, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), dx = x - e.x, dy = y - e.y, dz = z - e.z, flat = dx * cy + dz * sy, deep = flat * cp + dy * sp, high = Math.tan((this.fov * RAD) / 2), wide = high * this.aspect;
     return deep > -r && Math.abs(dz * cy - dx * sy) < deep * wide + r * Math.sqrt(1 + wide * wide) && Math.abs(dy * cp - flat * sp) < deep * high + r * Math.sqrt(1 + high * high);
   }
+  /** The same for a thing at (x, y, z) that fills some boxes along the axes of the world: each its middle and half its sides, one after the other. Closer than one ball where a thing is long and flat. */
+  showsAny(x: number, y: number, z: number, boxes: Float64Array): boolean {
+    const { eye: e } = this, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), high = Math.tan((this.fov * RAD) / 2), wide = high * this.aspect, fx = cy * cp, fz = sy * cp;
+    for (let k = 0; k < boxes.length; k += 6) {
+      const dx = x + boxes[k]! - e.x, dy = y + boxes[k + 1]! - e.y, dz = z + boxes[k + 2]! - e.z, hx = boxes[k + 3]!, hy = boxes[k + 4]!, hz = boxes[k + 5]!; let inside = fx * dx + sp * dy + fz * dz > -(Math.abs(fx) * hx + Math.abs(sp) * hy + Math.abs(fz) * hz);
+      for (let s = -1; s <= 1 && inside; s += 2) { // not past the left or the right edge of the picture, nor below or above it
+        const ax = s * sy + wide * fx, ay = wide * sp, az = wide * fz - s * cy, bx = s * cy * sp + high * fx, by = high * sp - s * cp, bz = s * sy * sp + high * fz; inside = ax * dx + ay * dy + az * dz > -(Math.abs(ax) * hx + Math.abs(ay) * hy + Math.abs(az) * hz) && bx * dx + by * dy + bz * dz > -(Math.abs(bx) * hx + Math.abs(by) * hy + Math.abs(bz) * hz);
+      } if (inside) return true;
+    } return false;
+  }
   /** How much of the picture's height a thing 1 m tall takes at this distance. */
   size(m: number, distance: number): number { return clamp01(m / (2 * distance * Math.tan((this.fov * RAD) / 2))); }
 }
