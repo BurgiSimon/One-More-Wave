@@ -29,7 +29,7 @@
 | QA-22 | S3 | The drawn water cuts through the board and, at take-off, through her body | **Repaired**, a892945 and round 1. The crest stands back from her before she leaves it. Points of her body inside the drawn water: 0 in 6 000 pictures of take-offs (44 before) |
 | QA-23 | S3 | Seen from behind, the crest carries a hard dark stripe | **Repaired**, e6f8c54 |
 | QA-24 | S3 | Water's edge: a flat white collar round rocks, and a cut-out bowl with foam spikes on beaches | **Repaired**, 9b76508. Foam at rock and sand follows the swell and drains. The light path of a fire is made of small glints; in small windows a few still look like short lines |
-| QA-25 | S3 | In small or lying windows the buttons under the print cover her and the fire | **Repaired**, 361e7d2 and round 1. In every lying window the buttons stand on the sand left of her. Left: in an exactly square window the print is partly over her |
+| QA-25 | S3 | In small or lying windows the buttons under the print cover her and the fire | **Repaired**, 361e7d2 and round 1. In every lying window the buttons stand on the sand left of her. Left: in an exactly square window the print is partly over her. Upright it covers her and the fire, as designed (beach-and-print.md, rule 4) |
 | QA-26 | S3 | JavaScript takes 7.0 ms a picture on a wave; the budget is 5 | **Repaired**, 089860d. 4.0 ms on a wave, 3.6 on a giant, 3.1 on a phone page, with the same numbers to the last bit |
 | QA-27 | S3 | 2.1 to 2.2 MB of garbage a picture; the budget is 200 KB, and the project's own probe reports 172 KB | **Repaired**, 089860d. 87 to 103 KB a picture; the probe now measures the whole page and fails above 200 |
 | QA-28 | S3 | The speed governor lowers the picture for nothing on 30 and 50 Hz screens and reacts late in tubes | **Repaired**, 3d70304. The governor learns the beat of the screen; at 30, 48, 50 and 120 Hz it no longer moves, in a tube it helps after 0.4 s (2.7 before) |
@@ -39,9 +39,11 @@
 | QA-32 | S4 | Small words and missing answers in the menu, title and print | **Better**, 361e7d2, be25b45 and round 1. "Hear the hints again" answers; words on the print are 14 px and more on a phone. Left: 12 to 13 px when less than 360 px of height can be seen |
 | QA-33 | S4 | Small faults on boats, huts, lighthouse, rider and pelican | **Better**, 9b76508, bf45825. Hull, waterline, steps, ladder, beam and the shoal of light. The pelican keeps 8 m. Not looked into: shorts that show through the shirt in one picture |
 | QA-34 | S4 | Small faults on far waves and behind giants | **Better**, 64d579e, 5efe2d7 and round 1. Behind a giant she is held 4.3 s at most (7.9 before). Left: on a giant the closing end of the thrown sheet can still be made out |
-| QA-35 | S4 | Smaller speed items | **Repaired**, 5dc9818, 3d70304, fa969ec. First picture of the one-file page after 0.2 to 0.4 s; 40 000 triangles on the sand, 34 000 on a phone; phones read the water with less effort. Left: nineteen texture reads for a pixel of water, trying fewer brought nothing |
+| QA-35 | S4 | Smaller speed items | **Repaired**, 5dc9818, 3d70304, fa969ec. First picture of the one-file page after 0.2 to 0.4 s; 45 000 to 51 000 triangles on the sand, 38 000 to 42 000 on a phone, where 40 000 are allowed (fd492ba); phones read the water with less effort. Left: nineteen texture reads for a pixel of water, trying fewer brought nothing |
 
 ## What nobody tested
+
+As of round 1. Later rounds tried Fish and Log, the first contact with giants, "Hold this light", long and second visits, the start after "One more wave" and, in numbers only, the governor at 30 to 54 Hz. Still open at release: real devices and a real graphics card, sound by ear, a real pad, Safari and Firefox, a real screen reader, people. All testers were AI agents and scripts in Chromium with software drawing; the only person whose play is written down is the owner (`playtests/2026-12-30-owner-first-play.md`, an early build).
 
 - Real devices: frame rate, heat, battery and time to the first picture on a real phone and an ordinary laptop. Everything so far ran on a software renderer or as node sums.
 - Sound by ear: nobody has listened to the surf, the tube, the music, the bells of the rips or the mix at low volume. The QA plan itself says a human must do it.
@@ -124,7 +126,7 @@
 | S3 | The eye sinks behind white water for a moment | **Left**. Three ways were tried, each hid her more on giants. Much rarer than before the second round |
 | S3 | Upright she is cut by the edge of the picture | **Left**: 0.04 s a minute on giants, 0.2 to 0.4 on ordinary waves |
 | S3 | One sitting surfer in four hears nothing while swells pass | **Repaired**, 25dd144. A new hint after 40 s, where a wave is within reach. Of 143 who sat 15 still hear nothing; for 12 of them no swell passed |
-| S3 | Rock beside a beach turns her away with short thumb drags | **Left**: 29 of 30 land (26 before). The cure would take the steering out of the player's hand |
+| S3 | Rock beside a beach turns her away with short thumb drags | **Left**: 29 of 30 land (26 before). At Palm Cay, 50 to 70 degrees to one side of straight in, whoever leans at the sand all the time is led round the island: 13 of 18 were not ashore after a minute. The cure would take the steering out of the player's hand |
 | S4, new | The calm lens makes twice as many quick moves as before | **Repaired**, 43f7638. 1.0 and 0.7 a minute on giants, lying and upright (1.8 and 1.2 before) |
 | S4, new | The water's edge is a stair of dots that stand still on the screen | **Repaired**, 0503c39 |
 | S4 | "Save this print" has a contrast of 4.2 : 1 at noon, 4.5 is promised | **Repaired**, 3cd98cd. 4.9 to 5.1 |
@@ -133,6 +135,7 @@
 | S4 | Some words are gone too soon to read | **Repaired** where they were still true, df4596e, and for the names of places, 12e3d27: 4 of 5 stood too short, 1 of 11 now. What goes early now has become untrue, and its first sentence could be read |
 | S4 | Words come close to the board at 400 x 225 | **Better**, b829583: in windows that small they stand at the top |
 | S4 | At Long Head, upright, a wave or the rock covers letters of the title | Not sure: seen once, not repeated |
+| S4, found on fd492ba | A hint, and the rider of "Just watch", can point through an island: the straight way to the next wave crosses land from 6 of 1,500 random places. North of Long Head a bot that follows pushed against the cliff for 150 s | Written down. No trap: whoever steers to sea or lets go is 40 m away after 4 to 7 s |
 | refuted | A wave turns the board away from the fire; "The next one comes from there" against the picture; "Here comes a wave" in foam, and without a direction; words about a wave on flat water; the moon where the sun went down; an empty sky after landing; the straight piece of a fallen lip | Wanted, or known and decided: decisions 16, 54, 74, 75, 78, 81, and N5, N6, N8 above |
 
 Found while joining: the repair of the hole asked the next point of the screen where the water ends. A graphics card reads a picture between two cells in 256 steps only, and with that imitated the edge broke into flickering blocks for an eye 1.3 m above the water. It asks the picture of the shore itself now (6c7c2c3), and the blocks are gone in the same pictures. No real graphics card was there to look at it.
