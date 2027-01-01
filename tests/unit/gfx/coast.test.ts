@@ -49,6 +49,9 @@ describe('on sand the sea thins out and never ends at a line (S2, B7)', () => {
     /** The rule of the shader: `down` metres down and `out` metres away from the shore for each metre the look goes on. */ const thin = (down: number, out: number): number => smooth(edge.meets[0]!, edge.meets[1]!, down - edge.falls * out);
     for (const far of [10, 30, 60, 100]) expect(thin(1.2 / far, -1), `${far} m before the sand`).toBe(1); /* past a tip, out to sea: the sand falls away faster than so flat a look */ for (const far of [10, 30, 60]) expect(thin(1.2 / far, 1), `${far} m behind a tip`).toBe(0); expect(edge.falls).toBeGreaterThan(swash.slope); expect(FRAGMENT).toContain(`V.y / flat1 - ${edge.falls.toFixed(4)} * clamp(out2, -1., 1.)`);
   });
+  test('it takes that from the picture of the shore itself, one step on, and not from one point of the screen to the next: a graphics card reads between two cells in 256 steps only, and near by that made flickering blocks', () => {
+    const cell = Math.max(...isles.map(reachOf)) * 2 / CELLS, coarse = cell / 256; expect(edge.step / coarse, 'steps of the card in one step on').toBeGreaterThan(50); expect(edge.step).toBeLessThan((edge.full + edge.uneven) / swash.slope); expect(FRAGMENT).toContain(`out2 = (shoreAt(vP.xz - V.xz / flat1 * ${edge.step.toFixed(4)}).x - sh.x) / ${edge.step.toFixed(4)}`);
+  });
   test('nothing in the paint of the water stands on the screen', () => { expect(FRAGMENT).not.toContain('gl_FragCoord'); });
 });
 
