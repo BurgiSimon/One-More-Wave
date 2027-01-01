@@ -140,3 +140,20 @@ As of round 1. Later rounds tried Fish and Log, the first contact with giants, "
 | refuted | A wave turns the board away from the fire; "The next one comes from there" against the picture; "Here comes a wave" in foam, and without a direction; words about a wave on flat water; the moon where the sun went down; an empty sky after landing; the straight piece of a fallen lip | Wanted, or known and decided: decisions 16, 54, 74, 75, 78, 81, and N5, N6, N8 above |
 
 Found while joining: the repair of the hole asked the next point of the screen where the water ends. A graphics card reads a picture between two cells in 256 steps only, and with that imitated the edge broke into flickering blocks for an eye 1.3 m above the water. It asks the picture of the shore itself now (6c7c2c3), and the blocks are gone in the same pictures. No real graphics card was there to look at it.
+
+## Audit of the release
+
+> Six AI auditors held every story, every document and every promise of the README, the changelog and the brief against the build fd492ba; a sceptic for each lane tried to refute what they found. 87 findings: 0 S1, 0 S2, 3 S3, 16 S4, and 68 places where a paper was behind the game. The sceptics refuted none as a whole and narrowed a dozen. The flicker was found a little later, while the check for it was being read. Repairs were made in four copies, and a second AI then tried to break each with other places and seeds.
+
+| Severity | Finding | Outcome |
+|---|---|---|
+| **S2, in every build up to fd492ba** | White foam flickers right before the lens: in every bright tube that was tried more than three times a second over 27 to 39% of the picture with the lively lens (16 to 21% with the calm one; limit 25), 29% beside high white water, 67% for a moment when a tube comes down on her | **Repaired**, bd0b255, 0b293d4, decisions 85 and 86. Now 4 to 12% lying, 3 to 14% upright. The check had missed it: its scene called "tube" was never in one. It refuses a scene now that does not show what it is meant to |
+| S3 | Hands off, a rip does not carry her out: 10 of 64 starts reach its end | **Repaired**, 611e31f: 126 of 128, and 80 of 80 with the second AI's starts. Price: who taps left and right near a rip and never gets low waits 46 s for a wave instead of 40 |
+| S3 | A later visit can begin on a giant | **Repaired**, ed2a620: 0 of 297 and 0 of 160 (10 and 17 before) |
+| S3 | "Just watch" rides over the sand of a beach and through an island | **Repaired**, 614967b: 0 of 126 and 0 of 84 starts (6 and 16 before) |
+| S4 | A phone draws up to 50,000 triangles where 40,000 are allowed | **Repaired**, 1815672, 0de457a, 4902481: 34,600 upright, 38,700 on its side; once in 1,400 pictures 40,400 |
+| S4 | "How to ride" gives a key for the grab that flips her, and leaves out two flip keys; the shelf promises a print for every day | **Repaired**, 11c6234 |
+| S4 | A shared link shows no picture; without JavaScript the first page waits for ever; publishing did not open the folder it publishes; `npm run dev` served another port than the tools open; too old Node versions were allowed; tools nobody used | **Repaired**, 503ebfc to 242c7a3 |
+| S4 | For a few pictures the eye dips under the drawn lumps of the foam | **Left**, see the third round |
+| papers | 68 numbers and sentences behind the game: stories, design papers, traceability, security and speed reports, brief | **Corrected**, 358665b to eeb94f0 and with the repairs |
+| open, the owner's word | The game has no licence of its own, so nobody else may use its code. Messages of the owner are quoted in the papers and commits carry links to the working sessions: both are public | Written down. Quotes can be reworded on request |
