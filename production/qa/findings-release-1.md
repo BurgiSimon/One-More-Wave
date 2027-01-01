@@ -39,7 +39,7 @@
 | QA-32 | S4 | Small words and missing answers in the menu, title and print | **Better**, 361e7d2, be25b45 and round 1. "Hear the hints again" answers; words on the print are 14 px and more on a phone. Left: 12 to 13 px when less than 360 px of height can be seen |
 | QA-33 | S4 | Small faults on boats, huts, lighthouse, rider and pelican | **Better**, 9b76508, bf45825. Hull, waterline, steps, ladder, beam and the shoal of light. The pelican keeps 8 m. Not looked into: shorts that show through the shirt in one picture |
 | QA-34 | S4 | Small faults on far waves and behind giants | **Better**, 64d579e, 5efe2d7 and round 1. Behind a giant she is held 4.3 s at most (7.9 before). Left: on a giant the closing end of the thrown sheet can still be made out |
-| QA-35 | S4 | Smaller speed items | **Repaired**, 5dc9818, 3d70304, fa969ec. First picture of the one-file page after 0.2 to 0.4 s; 45 000 to 51 000 triangles on the sand, 38 000 to 42 000 on a phone, where 40 000 are allowed (fd492ba); phones read the water with less effort. Left: nineteen texture reads for a pixel of water, trying fewer brought nothing |
+| QA-35 | S4 | Smaller speed items | **Repaired**, 5dc9818, 3d70304, fa969ec. First picture of the one-file page after 0.2 to 0.4 s; on the sand at most 45 000 triangles, on a phone 29 500 (51 000 and 42 000 before islands and veils outside the picture were left out, 0de457a); phones read the water with less effort. Left: nineteen texture reads for a pixel of water, trying fewer brought nothing |
 
 ## What nobody tested
 
