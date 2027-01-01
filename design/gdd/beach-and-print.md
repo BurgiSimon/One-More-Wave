@@ -38,7 +38,7 @@ Lens: 6.5 m behind, 1.15 m up, 32 degrees vertical, she on the left third, horiz
 | `hour` 0..24 | 24/256 |
 | `flags` 1 tube, 2 air, 4 fall, bits 4 to 7 full turns | |
 
-Thinned at the end (Formula 2). A day keeps 24 rides; for a 25th the shortest goes, never the first or last.
+Thinned at the end (Formula 2). A day keeps 24 rides; for a 25th the shortest goes, never the first or last. Whenever the evening is written down (`clock-and-light.md`, rule 11) the ride she is on goes with it as far as it has come, if that is long enough to count; on the page it goes on and is still one ride.
 
 **6. The picture.** A silkscreen poster (art bible, section 8), 1800 x 2400 px, paper `#F4E9D6`, 2D canvas. On top the sky of the last hour in three flat bands with the disc on the first swell (its hour's colour, 60% toward vermilion `#F2432A`; a pale disc is bare paper); below it the rides, first ride on top. Rides to her right run left to right, others right to left. Per ride, in this order:
 - **Wave:** a paper-cut swell in the water colour of its hour, its top edge the `lip`, only where `a` grows.

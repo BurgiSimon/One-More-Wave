@@ -45,3 +45,14 @@ test('the rides of a visit go on in the next one', () => {
 test('a damaged ride of the last visit is left out, the others stay', () => {
   const a = new Recorder(), good = { way: 1, n: 3, data: pack([0, 20, 45].map((v) => ({ a: v, h: 2, lip: 4, rail: 0.2, hour: 17.5, flags: 0 }))) } as const; a.restore([{ way: 1, n: 3, data: '%%%' }, good, { way: 1, n: 1, data: '' }]); expect(a.keep()).toEqual([good]);
 });
+describe('a page that closes in the middle of a ride', () => {
+  /** What the next visit starts with when this one is written down now, as text like the browser keeps it. */
+  const next = (r: Recorder): Recorder => { const n = new Recorder(); n.restore(JSON.parse(JSON.stringify(r.keep()))); return n; };
+  test('keeps what was ridden so far, so that the day has its print', () => { const r = new Recorder(); play(r, 15, () => ({})); expect(r.rides).toBe(0); const d = end(next(r))!; expect(d.rides).toHaveLength(1); expect(samples(d).at(-1)!.a).toBeGreaterThan(120); expect(d.to).toBeGreaterThan(d.from); });
+  test('but nothing too short to count, and not the end that no wave carried', () => { const r = new Recorder(), s = new Recorder(), q = new Recorder(); play(r, 2.5, () => ({})); expect(r.keep()).toEqual([]); play(s, 10, () => ({ v: 1 })); expect(s.keep()).toEqual([]); play(q, 6, (t) => ({ pulled: t < 5 })); expect(samples(end(next(q))).at(-1)!.a).toBeCloseTo(45, 0); });
+  test('a ride that goes on is one ride, the same as if nobody had looked', () => {
+    const how = (t: number): Say => ({ carried: t < 38, cover: t > 9 && t < 20 ? 1 : 0 }), quiet = new Recorder(), r = new Recorder(); let most = 0; play(quiet, 40, how); play(r, 40, (t) => { most = Math.max(most, r.keep().length); return how(t); }, 1 / 60); // the page hidden and shown again at every picture
+    expect(most).toBe(1); expect(r.rides).toBe(1); expect(r.keep()).toHaveLength(1); expect(end(r)).toEqual(end(quiet)); expect(r.keep()).toEqual([]);
+  });
+  test('never more rides, and never longer ones, than a day keeps', () => { const r = new Recorder(); for (let i = 0; i < 24; i++) play(r, 12, (t) => ({ carried: t < 5 + (i % 5) })); play(r, 300, (t) => ({ v: 9 * Math.cos(t), cover: t % 7 < 2 ? 1 : 0 })); expect(r.rides).toBe(24); const kept = r.keep(); expect(kept).toHaveLength(24); expect(kept.at(-1)!.n).toBeLessThanOrEqual(320); expect(r.rides).toBe(24); });
+});
