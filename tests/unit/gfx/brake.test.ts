@@ -8,10 +8,10 @@ const names = 'max min abs exp sign'.split(' ').map((n) => `${n} = Math.${n}`).j
 /** A rule as JavaScript: the same words, but for `float`. */
 const script = (args: string, body: string): unknown => new Function(...args.split(' '), `const ${names}; ${body.replace(/\bfloat\b/g, 'let')}`);
 const rule = script('cell light was near gate under led dt', `let { held, edge, turn, stir } = cell; ${RULE} return { held, edge, turn, stir };`) as (cell: Cell, light: number, was: number, near: number, gate: number, under: number, led: number, dt: number) => Cell;
-const watch = script('seen light dt', `let { edge, turn } = seen; ${WATCH} return { edge, turn };`) as (seen: Seen, light: number, dt: number) => Seen;
+const watch = script('seen light led dt', `let { edge, turn } = seen; ${WATCH} return { edge, turn };`) as (seen: Seen, light: number, led: number, dt: number) => Seen;
 const flashing = script('turn', `return ${FLASHING};`) as (turn: number) => number, opened = script('crowd', `return ${GATE};`) as (crowd: number) => number;
 /** What is shown of a light that changes as `f` says over this share of the picture, while the rest stands still; the whole neighbourhood alike, at so many pictures a second. */
-const shown = (f: (t: number) => number, seconds = 5, fps = 60, share = 1, under = (_: number): number => 0, led = (_: number): number => 0): number[] => { let c: Cell = { held: 0, edge: 0, turn: 0, stir: 0 }, e: Seen = { edge: 0, turn: 0 }, was = 0; const out: number[] = [], dt = 1 / fps; for (let i = 0; i < seconds * fps; i++) { const l = f(i / fps); e = watch(e, l, dt); c = rule(c, l, was, Math.max(Math.abs(c.turn) - 1, 0), opened(share * flashing(e.turn)), under(i / fps), led(i / fps), dt); was = l; out.push(c.held); } return out; };
+const shown = (f: (t: number) => number, seconds = 5, fps = 60, share = 1, under = (_: number): number => 0, led = (_: number): number => 0): number[] => { let c: Cell = { held: 0, edge: 0, turn: 0, stir: 0 }, e: Seen = { edge: 0, turn: 0 }, was = 0; const out: number[] = [], dt = 1 / fps; for (let i = 0; i < seconds * fps; i++) { const l = f(i / fps); e = watch(e, l, led(i / fps), dt); c = rule(c, l, was, Math.max(Math.abs(c.turn) - 1, 0), opened(share * flashing(e.turn)), under(i / fps), led(i / fps), dt); was = l; out.push(c.held); } return out; };
 /** The most flashes in any second: pairs of opposite changes of a tenth or more, the darker under .8. */
 const flashes = (v: readonly number[], fps = 60): number => { let lo = v[0]!, hi = lo, way = 0; const at: number[] = []; v.forEach((x, i) => { if (way >= 0) { hi = Math.max(hi, x); if (hi - x >= 0.1 && x < 0.8) { at.push(i); way = -1; lo = x; } } if (way <= 0) { lo = Math.min(lo, x); if (x - lo >= 0.1 && lo < 0.8) { at.push(i); way = 1; hi = x; } } }); return Math.max(0, ...at.map((i) => at.filter((q) => q > i - fps && q <= i).length)) / 2; };
 const swing = (a: number, hz: number, mid = 0.5) => (t: number): number => mid + (a / 2) * (Math.floor(t * hz * 2 + 1e-6) % 2 ? 1 : -1);
@@ -37,6 +37,10 @@ describe('the brake against flashing', () => {
   it('rests while the beach leads the eye: what hung in the picture is gone at once, and nothing new stays behind', () => {
     const f = (t: number): number => (t < 2 ? swing(0.5, 6)(t) : t < 2.3 ? 0.1 : 0.6), off = (v: readonly number[]): number => Math.max(...v.slice(121, 300).map((x, i) => Math.abs(x - f((i + 121) / 60)))); expect(off(shown(f))).toBeGreaterThan(0.1);
     expect(off(shown(f, 5, 60, 1, undefined, (t) => (t >= 2 ? 1 : 0)))).toBeLessThan(1e-9);
+  });
+  it('remembers nothing of the swing the beach led: once the eye is hers again the first changes stand as they are, and real flashes are held as ever', () => {
+    const back = (t: number): number => (t < 2 ? 1 : 0), f = (t: number): number => (t < 2 ? swing(0.5, 6)(t) : t < 2.2 ? 0.1 : t < 2.4 ? 0.5 : 0.1), off = (v: readonly number[]): number => Math.max(...v.slice(120, 300).map((x, i) => Math.abs(x - f((i + 120) / 60))));
+    expect(off(shown(f))).toBeGreaterThan(0.1); expect(off(shown(f, 5, 60, 1, undefined, back))).toBeLessThan(1e-9); expect(flashes(shown(swing(0.5, 6), 6, 60, 1, undefined, back).slice(120))).toBeLessThanOrEqual(3);
   });
   it('never dims or lifts more than its play', () => {
     const f = swing(0.4, 8), v = shown(f), off = v.map((x, i) => x - f(i / 60)), { most, up } = LENS.brake; expect(Math.min(...off)).toBeGreaterThanOrEqual(-most * (1 - up) - 1e-9); expect(Math.max(...off)).toBeLessThanOrEqual(most * up + 1e-9);

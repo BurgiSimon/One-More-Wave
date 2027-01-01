@@ -195,5 +195,8 @@ Found while joining: the repair of the hole asked the next point of the screen w
 | S4 | After a reload on a big wave to the right, the wave stands before the W of the name on the title | **Left.** The name can be read |
 | S4 | From far away the falling lip of a giant turns white in hard blotches with a straight edge; once a dark oval patch stood in it | **Left.** Calmer than the dashes before 391ef2c |
 | S4 | Small things in single pictures: spray behind the tail as a brown smudge with upright strokes, flat flakes of foam close to the eye, red shorts that cut into the hem of the shirt when she is very low, no ring on the water round buoy and sitting board | **Left.** None stops anybody; each was seen in one or a few of 52 pictures |
+| S3, in the live builds from PR 14 to 16 | After "One more wave" grey mist lies on the calm dark water beside her for about a second, over up to a third of the picture, and a pale tail hangs beside the moon (the tester of dad538e) | **Repaired**, decision 93, last part: in the tester's two scenes the brake no longer changes anything |
+| S4 | Coming out of a tube a soft dark ghost can stand above her for a moment, and a pale patch in the sky: the brake at work (the same tester, one scene) | **Left.** The price of no flashing; the squares are gone |
+| S4 | In the first quick look up after "One more wave" sun or moon is a pale disc under its own blurred streak for 0.15 s | **Left.** The pan of decision 93 |
 
 Not checked by anybody in this round: a real phone or tablet, a real graphics card, Safari, a whole ride in Firefox, sound by ear, a person who is sensitive to flashing light.
