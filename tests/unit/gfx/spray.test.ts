@@ -171,6 +171,10 @@ describe('the veil off the crest', () => {
       const p = a.data.subarray(i * Q, i * Q + Q), high = Math.max(p[10]!, p[11]!); if (j < b.n && p.every((v, n) => v === b.data[j * Q + n])) { j++; drawn++; continue; } out++; expect(shows(p[0]! + m.ox, p[1]!, p[2]! + m.oz, Math.max(plumes(high, p[9]!), sheets(high)))).toBe(false);
     } } }); for (let i = 0; i < 60 * 12; i++) game.step(1 / 60); expect(drawn).toBeGreaterThan(300); expect(out).toBeGreaterThan(300);
   }, 60_000);
+  test('reaches the edges of the picture again when the phone is turned in the menu', () => {
+    const { game, spray, run } = ride(), { lens, moment: m } = game, { near, far } = spray.veil; lens.aspect = 390 / 844; let gained = 0;
+    for (let i = 0; i < 6; i++) { run(1, 60); m.dt = 0; const tall = near.n + far.n; lens.aspect = 844 / 390; spray.show(m); const wide = near.n + far.n; gained += wide - tall; expect(wide).toBeGreaterThanOrEqual(tall); lens.aspect = 390 / 844; spray.show(m); expect(near.n + far.n).toBe(tall); } expect(gained).toBeGreaterThan(60);
+  }, 30_000);
   test('its pieces stand still along the sea while the curl runs on', () => { const { spray, run, game } = ride(), n = spray.veil.near; run(1, 60); const cells = (): Set<string> => new Set(Array.from({ length: n.n }, (_, i) => n.data[i * Q + 8]!.toFixed(2))); const a = cells(), at = game.board.o.st.brk!.xr; run(0.1, 60); const b = cells(); expect(game.board.o.st.brk!.xr).not.toBe(at); expect([...b].filter((c) => a.has(c)).length).toBeGreaterThan(b.size * 0.9); }, 30_000);
   test('the calm lens sees a thinner one', () => { const most = (lens: 'calm' | 'near'): number => { const { game, spray, run } = ride(); if (lens === 'calm') game.settings.now.lens = 'calm'; run(0.5, 60); let top = 0; for (let i = 0; i < spray.veil.near.n; i++) top = Math.max(top, spray.veil.near.data[i * Q + 3]!); return top; }; expect(most('calm')).toBeLessThan(most('near') * 0.85); }, 30_000);
 });

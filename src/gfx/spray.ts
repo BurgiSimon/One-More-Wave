@@ -30,13 +30,15 @@ export class Spray implements Part {
   update(m: Moment): void {
     const t = this.thrower, { fan } = this.rider, dt = m.dt, calm = m.settings.now.lens === 'calm', much = this.much * (calm ? SPRAY.calm : 1); if (Number.isNaN(this.ox)) { this.ox = m.ox; this.oz = m.oz; }
     if (m.ox !== this.ox || m.oz !== this.oz) { for (const p of [t.drops, t.mist, fan]) p.shift(m.ox - this.ox, m.oz - this.oz); this.ox = m.ox; this.oz = m.oz; } t.ox = m.ox; t.oz = m.oz;
-    t.drops.step(dt); t.mist.step(dt); if (dt > 0) { this.rider.update(m, dt, much); this.wave.update(m, dt, much); } this.rider.splashes(m, much); t.drops.send(); t.mist.send(); this.veil.update(m, calm ? SPRAY.calm : 1);
+    t.drops.step(dt); t.mist.step(dt); if (dt > 0) { this.rider.update(m, dt, much); this.wave.update(m, dt, much); } this.rider.splashes(m, much); t.drops.send(); t.mist.send(); this.show(m);
     const { p, nose, up } = m.board; (this.u.uHer!.value as Vector3[]).forEach((h, i) => h.set(p.x - m.ox + nose.x * (i - 1) * 1.1 + up.x * (i === 1 ? 0.9 : 0.1), p.y + nose.y * (i - 1) * 1.1 + up.y * (i === 1 ? 0.9 : 0.1), p.z - m.oz + nose.z * (i - 1) * 1.1 + up.z * (i === 1 ? 0.9 : 0.1)));
     // drops are drawn along their way through the picture, and the picture moves with her
     const e = m.lens.eye, pan = this.u.uPan!.value as Vector3; if (dt > 0) { const vx = (e.x - this.ex) / dt, vz = (e.z - this.ez) / dt; if (Math.hypot(vx, vz) < 40) { pan.x = damp(pan.x, vx * 0.75, 5, dt); pan.z = damp(pan.z, vz * 0.75, 5, dt); } this.ex = e.x; this.ez = e.z; }
     this.u.uNow!.value = t.drops.now; this.u.uFanNow!.value = fan.now; this.u.uBlow!.value = mod(m.sea.t, LAP); (this.u.uNearFade!.value as Vector2).fromArray(calm ? SPRAY.nearCalm : SPRAY.near);
-    this.sheet.visible = fan.most > 0.003; this.veils[0]!.visible = this.veil.far.n > 0; this.veils[1]!.visible = this.veil.near.n > 0;
+    this.sheet.visible = fan.most > 0.003;
   }
+  /** Lays the veils as far as the picture reaches: also when only the picture has changed its shape. */
+  show(m: Moment): void { const { veil, veils } = this; veil.update(m, m.settings.now.lens === 'calm' ? SPRAY.calm : 1); veils[0]!.visible = veil.far.n > 0; veils[1]!.visible = veil.near.n > 0; }
   /** How many pixels a metre takes one metre away. */
   private measure(r: WebGLRenderer, c: Camera): void { const h = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(this.px).y; this.u.uPixel!.value = (h / 2) * c.projectionMatrix.elements[5]!; }
 }
