@@ -48,6 +48,14 @@ describe('the lens and the falling sheet', () => {
     const whole = sum(FRAGMENT, /float whole1 = ([^;]*?);/, ['dist', 'much', 'dot', 'N', 'V']), gap = sum(FRAGMENT, /, gap = ([^;]*?), soft1/, ['whole1', 'fil', 'tip', 'close1', 'dist']), at = (dist: number, much: number, fil: number): number => { const w = whole(dist, much, () => 1, 0, 0); return w >= 1 ? 1 : gap(w, fil, 9, smooth(1, 0.6, w), dist); }, share = (dist: number, much = 1): number => { let n = 0; for (let f = 0; f <= 50; f++) if (at(dist, much, f / 50) > 0) n++; return n / 51; };
     expect(share(0.6)).toBe(0); expect(share(8)).toBeGreaterThan(0.95); let last = 0; for (let d = 0.5; d < 8; d += 0.25) { const s = share(d); expect(s).toBeGreaterThanOrEqual(last); last = s; } expect(share(3)).toBeGreaterThan(0.05); expect(share(3)).toBeLessThan(0.8); expect(share(2, 0.12), 'closed').toBe(1);
   });
+  test('the threads run out before the parting ends: no straight cut across the sheet', () => {
+    const gap = sum(FRAGMENT, /, gap = ([^;]*?), soft1/, ['whole1', 'fil', 'tip', 'close1', 'dist']), open = (w: number): number => { let n = 0; for (let f = 0; f <= 50; f++) if (gap(w, f / 50, 9, smooth(1, 0.6, w), 8) <= 0) n++; return n / 51; }; // it was a third of them at the very end
+    expect(open(0.97)).toBe(0); expect(open(0.5)).toBeGreaterThan(0.2); for (let w = 0.5; w < 1; w += 0.02) expect(open(w) - open(w + 0.02), String(w)).toBeLessThan(0.12);
+  });
+  test('the edge tears into fingers for an eye in the air only: from inside the water it is one skin, and a gap in it is a dark wedge in the foam', () => {
+    const finger = sum(FRAGMENT, /float finger = ([\s\S]*?); if \(tip < torn \* finger\) discard;/, ['noise', 'step', 'fp', 'huge', 'uT', 'phase', 'fall', 'close1', 'uBelow']), at = (phase: number, below: number): number => finger(() => 0.5, (edge: number, v: number) => (v < edge ? 0 : 1), 0, 0, 0, phase, 0.2, 0, below);
+    for (const phase of [2.4, 3, 3.6, 4.2]) { expect(at(phase, 0)).toBeGreaterThan(0.05); expect(at(phase, 0.4), 'as it comes up').toBe(at(phase, 0)); expect(at(phase, 1)).toBe(0); }
+  });
   test('no wall of white water stands before the eye without holes: up close that is a cone of folded paper', () => {
     const away = sum(VERTEX, /float away = (smoothstep\([^;]*?) \/\*/, ['p', 'uEye', 'length', 'sqrt', 'big']), low = sum(FRAGMENT, /low1 = torn \* smoothstep\(-5\., -7\., r\) \* ([^;]*?);/, ['vP', 'uEye', 'length', 'sqrt', 'amp']), closed = Number(/\+ ([\d.]+) \* low1 \/\*/.exec(FRAGMENT)?.[1]); expect(closed).toBeGreaterThan(1);
     const high = (d: number): number => away({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1), shut = (d: number): number => low({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1); let worst = 0; for (let d = 0; d < 20; d += 0.25) worst = Math.max(worst, high(d) * closed * shut(d)); // it was .8 at 8 m
