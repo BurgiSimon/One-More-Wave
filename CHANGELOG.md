@@ -53,7 +53,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - On a phone the graphics card gets a third fewer triangles for everything that is not water.
 
 ### Repaired
-- White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it. When a tube comes down on her, the picture melts from inside to outside instead of flickering through the wall.
+- White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it. When a tube comes down on her, the picture melts from inside to outside instead of flickering through the wall. And the game watches its own picture now: should anything still flicker more than three times a second, it is softened until it does not, in every place and with every setting.
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
 - Under water after a fall no dark wedge and no cut-off end of the lip stands in the foam over you.

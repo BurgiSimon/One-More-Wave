@@ -157,3 +157,11 @@ Found while joining: the repair of the hole asked the next point of the screen w
 | S4 | For a few pictures the eye dips under the drawn lumps of the foam | **Left**, see the third round |
 | papers | 68 numbers and sentences behind the game: stories, design papers, traceability, security and speed reports, brief | **Corrected**, 358665b to eeb94f0 and with the repairs |
 | open, the owner's word | The game has no licence of its own, so nobody else may use its code. Messages of the owner are quoted in the papers and commits carry links to the working sessions: both are public | Written down. Quotes can be reworded on request |
+
+## The release candidate
+
+> Five AI testers went through the frozen c41649e, the build meant to be 2.1.0: one ran the smoke test, one searched for flicker, one played two whole visits, one took the evidence pictures, one repeated old findings. Reports: `smoke-release-1.md`, `playtests/2027-01-01-visit.md`.
+
+| Severity | Finding | Outcome |
+|---|---|---|
+| **S1, in every build up to c41649e** | White water still flashes more than three times a second over 27 to 62% of the picture (limit 25), in places the check did not know: restless hands at Kettle, Button, The Shoulder, Keyhole and Organ Pipes, and in the tubes and under the lips of Old Mountain, The Attic, Cathedral and Thunderhead, there worst with the calm lens. 24 of 62 films. The repair of decision 85 was true for the scenes it was measured on and for no others | **Repaired** by rule and no longer place by place, a943c6a, decision 88: the finished picture passes a brake. The same films again, counted in four ways: none over the limit, 13% at most |
