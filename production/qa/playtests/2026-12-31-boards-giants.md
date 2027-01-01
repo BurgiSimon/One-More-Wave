@@ -3,7 +3,7 @@
 Tester: an AI tester (boards-giants), playing by pictures and key presses; it can find faults, it cannot say whether the game feels good
 
 - Build: commit 5ade692, the frozen one-file page. About 90 minutes, windows of 480 x 270 to 1280 x 720, seed 5.
-- Pictures: `/tmp/claude-0/s/065504618723/scratchpad/qa/proof/v-boards-giants-<nr>.png` (called "bg-nr" here). D steers to her right, A to her left.
+- Pictures: `qa/proof/v-boards-giants-<nr>.png` (called "bg-nr" here). The pictures and logs lay in a temporary folder and are not in the repository. D steers to her right, A to her left.
 - The game was stepped by a script (`?manual=1`), most steps without drawing them. Where that could make a fault by itself, it is said.
 - Giants were reached by a script that steers with the ordinary keys and knows place and time of the tall line. Whether a person would find them unaided is not shown by this.
 

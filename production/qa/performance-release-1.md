@@ -16,7 +16,7 @@
 | 16 ms a picture on a middling laptop | not measured | **not assessed** | needs a graphics card |
 | JavaScript 5 ms a picture here | ordinary wave: median **7.0**, 99th percentile **11.2**; giant: median **6.5**, 99th percentile **8.9** | **no** | 60 s of the ghost, 3,600 pictures each; everything runs, only the card's drawing is swallowed |
 | 200 KB garbage a picture | **2,212 KB** on a wave, **2,075 KB** on a giant | **no** | growth of the heap from picture to picture in the page; V8's sampling says 2,188 and 2,077 |
-| page 700 KB compressed | 419 KB (one file, gzip); 417 KB (folder build, all files) | **yes** | `gzip -9`; brotli 356 KB |
+| page 700 KB compressed | 419 KB (one file, gzip); 417 KB (folder build, all files); at release, fd492ba: 468 and 465 KB | **yes** | `gzip -9`; brotli 356 KB |
 | memory (no number set) | 10.9 MB after 1 minute, 11.6 after 5, 12.1 after 10; 13.4 after 8 evenings on the sand | **yes**, no leak seen | heap after three forced collections; page nodes stay at 310 to 314, textures at 26 to 27 |
 | start to first picture 1.5 s (`architecture.md`) | JavaScript 0.75 to 0.8 s; with the drawing swallowed the first picture stands after 1.7 to 1.8 s; drawn in software 8.6 to 15.0 s | **not assessed** | the time a real card needs for the 40 shader programs is unknown |
 
@@ -122,7 +122,7 @@ None is S1 or S2, because none could be shown to hurt a player on a real device.
 
 ## How to repeat it
 
-The scripts and raw numbers are in `/tmp/claude-0/s/065504618723/scratchpad/qa/perf/`, which is temporary. `patch.mjs` makes a copy of the page that hands out its own parts and changes nothing else; `scenes.mjs`, `beaches.mjs`, `js.mjs`, `heap.mjs`, `mem.mjs`, `reads.mjs`, `blocks.mjs`, `gov.mjs`, `verts.mjs` and `start.mjs` each make one part of this page. The twelve scenes as pictures: `sheet-scenes.png` there; each was taken shortly after its count, not in the dearest picture.
+The scripts and raw numbers were in `qa/perf/`, a temporary folder that is not in the repository. `patch.mjs` makes a copy of the page that hands out its own parts and changes nothing else; `scenes.mjs`, `beaches.mjs`, `js.mjs`, `heap.mjs`, `mem.mjs`, `reads.mjs`, `blocks.mjs`, `gov.mjs`, `verts.mjs` and `start.mjs` each make one part of this page. The twelve scenes as pictures: `sheet-scenes.png` there; each was taken shortly after its count, not in the dearest picture.
 
 **Limits.** Software drawing says nothing about frames per second. The very first picture stopped the page for 0.6 to 0.8 s here even with the drawing swallowed; whether a real card does that too is not known. The proportions of the shader's parts come from a processor, where a texture read is dearer than on a card. The made-up devices of the governor test are guesses about cost, the governor is the real one. The proposals were tried only as far as written here; none is in the game.
 

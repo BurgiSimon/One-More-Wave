@@ -2,9 +2,9 @@
 
 Tester: an AI tester (regression-a), playing by pictures and key presses; it can find faults, it cannot say whether the game feels good
 
-- Build: `scratchpad/qa/index.html`, commit 5ade692. Date: 2026-12-31. Window 640x360 and 390x844.
+- Build: the frozen page of commit 5ade692. Date: 2026-12-31. Window 640x360 and 390x844.
 - **Browser** means keys or touches on the frozen build, with pictures. **Headless** means the same source run in Node with a simulated hand, next to the old build d89b367. Headless numbers say how often something happens, not how it looks.
-- Pictures: `scratchpad/qa/proof/v-regression-a-<nr>.png`.
+- Pictures: `qa/proof/v-regression-a-<nr>.png`. The pictures and logs lay in a temporary folder and are not in the repository.
 
 ## Result
 

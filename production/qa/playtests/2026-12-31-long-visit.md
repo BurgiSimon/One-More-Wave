@@ -3,7 +3,7 @@
 Tester: an AI tester (long-visit), playing by pictures and key presses; it can find faults, it cannot say whether the game feels good
 
 - Build: commit 5ade692, the frozen one-file page (sha256 67901d1f...). About 90 minutes of game time in the browser, stepped by hand (`manual=1`), without `fresh=1`. "Node" means the sources run without a picture.
-- Pictures: `/tmp/claude-0/s/065504618723/scratchpad/qa/proof/v-long-visit-<nr>.png` ("lv-nr" here).
+- Pictures: `qa/proof/v-long-visit-<nr>.png` ("lv-nr" here). The pictures and logs lay in a temporary folder and are not in the repository.
 - Pictures per second were not judged.
 
 ## Answer
