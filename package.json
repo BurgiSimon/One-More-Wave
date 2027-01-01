@@ -5,7 +5,7 @@
   "description": "A calm surfing game for the browser: the sun only moves while a wave carries you.",
   "type": "module",
   "engines": {
-    "node": "^22.12 || ^24 || >=26"
+    "node": "^22.18 || ^24 || >=26"
   },
   "scripts": {
     "dev": "vite --port 5199 --strictPort",
