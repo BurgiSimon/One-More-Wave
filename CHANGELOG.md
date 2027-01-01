@@ -36,7 +36,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
 - The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
 - On a giant the eye stands a little nearer, so she can be read against the wall.
-- A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is rare, and less than one.
+- A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is rare and short.
 - Ride low through the closing tube of a giant, and the light at its end stays in the picture.
 - "Just watch" travels through the sea. Before, it could go to and fro between two reefs for minutes.
 - Hints come in their moment, leave with it, and no longer lie over her. What is still true stays until you could read it, the name of a place too, and nothing is cut in small windows.
