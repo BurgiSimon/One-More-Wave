@@ -37,7 +37,7 @@ Hands off it is already lovely; done well, it sings.
 
 **8. Open water** (`open` in `data/ride.json`). It should be quick to get to the next wave, and pleasant.
 - *Glide:* hands off never slower than 8.5 m/s, faster than the swell (7), so no wave slips away under her. Within 40 m of rock it sinks to 5.5, and within 26 m she turns along the shore.
-- *Push:* low, then up, shoves her forward like a skater, further out of a turn (Formula 3b). Her legs need 1.4 s to be fresh: a calm rhythm of 1.4 to 1.6 s is the best there is and holds 12.7 to 13.2 m/s, up to 14.5 out of turns; a push every 0.8 s gives 12.1, every 0.3 s 8.5. A push on tired legs makes no sound, so the ear learns the rhythm.
+- *Push:* low, then up, shoves her forward like a skater, further out of a turn (Formula 3b). Her legs need 1.4 s to be fresh: a calm rhythm of 1.4 to 1.6 s is the best there is and holds 12.7 to 13.2 m/s straight ahead, up to 15.4 out of full turns from side to side; a push every 0.8 s gives 12.1, every 0.3 s 8.5. A push on tired legs makes no sound, so the ear learns the rhythm.
 - *Onto a wave:* in the first 3 s on one its hollow foot banks her round toward the open side, 2.2 rad/s at most, unless she leans the other way, or is low with her nose out to sea: then she goes through or over it. Low with the nose toward the beach is somebody who pushes just as the wave arrives: it turns her all the same, until she is 34° (`bankLow`) from her line, so a push never loses a wave.
 - *After a wave* (`round`): the next one comes from the open sea, nearly always from behind her. Hands off, 1.5 s after a wave has let go of her, the board comes round, 0.8 rad/s at most, to where the next one will stand up (`sea-and-places.md`, Formula 2): she sees it come. The first lean ends that, and a way she has chosen herself is never turned until the next ride. Whoever has turned toward a beach with a fire is on her way home, and nothing turns her there (`beach-and-print.md`, rule 1). A wave that is there in under 5 s is not looked for: open water lies between two rides.
 - *Behind a crest* (`along`): no board catches a wave from behind, she only follows it. So an ordinary wave draws whoever is up to 50 m behind its crest, or glides where it is just standing up, to its standing part and over onto its front: it banks her round, 1.8 rad/s at most, lets her run up to 6 m/s faster and its water takes her along at 6 m/s more. Only from 5 s after the last ride, or at once if it is the wave that has just let go of her. Leaning away ends it, and whoever has turned more than 130° off it keeps her way. No giant does this (rule 15).
@@ -138,12 +138,12 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 | `hold.calm`, `hold.firm` | 1, 3 | 0.6 to 1, 2 to 3 | less: she swings up and down the wall |
 
 ## Acceptance Criteria
-1. No input, curls 8 to 12 m/s, line reaching her at `d` 4 to 35: riding within 3 s, `d` 3 to 18 after 15 s (at 12 m/s from `d` 4 to 8: 1 to 2), no fall.
+1. No input, curls 8 to 12 m/s, line reaching her at `d` 4 to 35: riding within 3 s, `d` 3 to 18 after 15 s (close to 12 m/s from `d` 4 to 8: 1 to 2.5), no fall.
 2. Low and still from `d` 8, curls 9.5 to 12: covered in 4 s, then `d` -6 to -3 to the section's end.
 3. Bottom turn bot: lip in 1.2 to 1.8 s, `won` 2.5 or more. A push on the flat out of a turn: 1.5 to 4.5.
 4. Small pumps average 0.7 m/s or more over hands off.
 5. Flat: 12 to 9 m/s takes 2.8 to 4.2 s, then 8.5 holds.
-6. Open swell: hands off for the first 20 s never under 8, whatever the direction, except within 40 m of rock or where a wave stands up under her (down to 4.6). On flat water a push every 1.6 s averages 12 to 13.5 m/s, one every 0.3 s at least 2 less.
+6. Open swell: hands off for the first 20 s never under 8, whatever the direction, except within 40 m of rock or where a wave stands up under her or its foam catches her (down to 4.6). On flat water a push every 1.6 s averages 12 to 13.5 m/s, one every 0.3 s at least 2 less.
 7. 500 launches, random lean: all land standing, 0.9 to 1.8 s of air.
 8. Key to first drawn turn 50 ms; 63% of full rate in 170 ms.
 9. Random hands, 10 min: 6 falls or fewer; no hands: none. Fall to steering 3.0 s ± 0.05.

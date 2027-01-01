@@ -12,7 +12,7 @@ Feature     src/surfer   src/places   src/life   src/gfx/spray.ts   src/beach
 Presentation  src/sound   src/input   src/ui
 Entry       src/main.ts  joins everything      src/hook.ts  what checks may ask and press
 ```
-A layer uses only its own and those above it in this list (`tests/unit/core/layers.test.ts`). Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound`, `src/input/input.ts` and `src/print/paint.ts` runs in Node without a browser, and is tested there.
+A layer uses only its own and those above it in this list (`tests/unit/core/layers.test.ts`). Everything outside `src/gfx`, `src/surfer`, `src/places`, `src/life`, `src/ui`, `src/sound`, `src/input/input.ts`, `src/print/paint.ts` and the two entry files runs in Node without a browser, and is tested there.
 
 ## One step
 `Game.step(dt)`: hands or ghost -> board and sea at 120 Hz or finer -> lens -> clock -> light -> every part in this order: beach, places, life, surfer, spray, name, sound, screens, words, picture, shade (it copies the picture just drawn). A part implements `update(m: Moment)` (`src/game/moment.ts`), reads whatever it needs from `m`, and writes only to:
