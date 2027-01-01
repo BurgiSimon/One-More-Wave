@@ -1,6 +1,6 @@
 // A brake against flashing. A coarse grid of square cells follows how bright each place of the finished picture is. Where that swings to and fro too
 // often, the picture follows only what goes beyond a little play, so the swings shrink until they are no flashes any more. One change, however great,
-// passes untouched: a cut, a cloud of spray, the crest that comes down. Limit and how it is counted: design/accessibility-requirements.md, row 2. Numbers: data/lens.json, brake.
+// passes untouched: a cut, a cloud of spray, the crest that comes down; so does what sparkles in a small part of the picture, like the sun on the water. Limit and how it is counted: design/accessibility-requirements.md, row 2. Numbers: data/lens.json, brake.
 
 import { HalfFloatType, LinearFilter, NearestFilter, RGBAFormat, Vector2, WebGLRenderTarget, type Texture, type WebGLRenderer } from 'three';
 import LENS from '../../data/lens.json' with { type: 'json' };
@@ -8,16 +8,25 @@ import { clamp } from '../core/math.ts';
 import { pass, passMaterial, type Shared, type Uniforms } from './shared.ts';
 
 const B = LENS.brake, num = (n: number): string => n.toFixed(4), vec = (v: readonly number[]): string => `vec3(${v.map(num).join(', ')})`;
+/** Counts how often a light `v` turns round: edge: the furthest it went since it last did; way: where it goes. */
+const turned = (v: string, step: number): string => `float high = way >= 0. ? max(edge, ${v}) : edge, low = way <= 0. ? min(edge, ${v}) : edge;
+  if (way >= 0. && high - ${v} >= ${num(step)}) { way = -1.; edge = ${v}; count += 1.; } else if (way <= 0. && ${v} - low >= ${num(step)}) { way = 1.; edge = ${v}; count += 1.; } else { edge = way > 0. ? high : way < 0. ? low : edge; }
+  turn = way * (count + 1.);`;
 /** What one cell does in one picture; GLSL, and JavaScript too but for the word `float`, so the tests run this very text.
- *  held: how bright the cell is shown; light, was: how bright it is drawn, now and the picture before; edge: the furthest it went since it last turned round; turn: which way it goes, and one more than how many turns it remembers; stir: how much is going on in it; near: the turns it and its neighbours remember. */
+ *  light, was: how bright it is drawn, now and the picture before; held: how bright it is shown; turn: which way that goes, and one more than how many turns it remembers; stir: how much is going on in the cell; near: the turns it and its neighbours remember; gate: 0 while little of the picture flashes, 1 when much does. */
 export const RULE = /* glsl */ `
   float way = sign(turn), count = max(abs(turn) - 1., 0.) * exp(-dt / ${num(B.memory)}); stir = stir * exp(-dt / ${num(B.rest)}) + abs(light - was);
-  float play = min(min(max(near * exp(-dt / ${num(B.memory)}) - ${num(B.from)}, 0.) * ${num(B.per)}, stir * ${num(B.share)}), ${num(B.most)});
+  float play = min(min(max(near * exp(-dt / ${num(B.memory)}) - ${num(B.from)}, 0.) * ${num(B.per)}, stir * ${num(B.share)}), ${num(B.most)}) * gate;
   held = clamp(held, light - ${num(1 - B.up)} * play, light + ${num(B.up)} * play);
-  float high = way >= 0. ? max(edge, held) : edge, low = way <= 0. ? min(edge, held) : edge;
-  if (way >= 0. && high - held >= ${num(B.step)}) { way = -1.; edge = held; count += 1.; } else if (way <= 0. && held - low >= ${num(B.step)}) { way = 1.; edge = held; count += 1.; } else { edge = way > 0. ? high : way < 0. ? low : edge; }
-  turn = way * (count + 1.);
+  ${turned('held', B.step)}
 `;
+/** The same count for the light as it is drawn: what the gate asks. */
+export const WATCH = /* glsl */ `
+  float way = sign(turn), count = max(abs(turn) - 1., 0.) * exp(-dt / ${num(B.memory)});
+  ${turned('light', 0.1)}
+`;
+/** How far a cell counts as flashing, by the turns it remembers; and how far the gate opens, by the share of such cells. */
+export const FLASHING = `smoothstep(${num(B.busy[0]!)}, ${num(B.busy[1]!)}, max(abs(turn) - 1., 0.))`, GATE = `smoothstep(${num(B.crowd[0]!)}, ${num(B.crowd[1]!)}, crowd)`;
 const GLOW = /* glsl */ `const vec3 EYE = vec3(.2126, .7152, .0722); vec3 linear(vec3 c) { return mix(c / 12.92, pow((max(c, 0.) + .055) / 1.055, vec3(2.4)), step(.04045, c)); }\n`;
 /** GLSL: `calmed(c)`: a colour of the finished picture as the brake wants it. White that is dimmed goes into blue shade, as foam and sky do, and a colour keeps its own; what is lifted gets a little mist. Needs `uBrake` and `srgb()`. */
 export const CALMED = /* glsl */ `${GLOW}uniform sampler2D uBrake;
@@ -27,13 +36,14 @@ vec3 calmed(vec3 c) { vec2 k = texture(uBrake, vUv).rg; if (k.x > .998 && k.y < 
 export const cells = (w: number, h: number): readonly [number, number] => (w < h ? [B.cells, Math.round((B.cells * h) / w)] : [Math.round((B.cells * w) / h), B.cells]);
 
 export class Brake {
-  private readonly light; private readonly state; private readonly field; private now: WebGLRenderTarget | null = null; private was: WebGLRenderTarget | null = null; private held: WebGLRenderTarget | null = null; private next: WebGLRenderTarget | null = null; private out: WebGLRenderTarget | null = null;
+  private readonly light; private readonly crowd; private readonly state; private readonly field; private readonly gate = new WebGLRenderTarget(1, 1, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter }); private now: WebGLRenderTarget | null = null; private was: WebGLRenderTarget | null = null; private held: WebGLRenderTarget | null = null; private next: WebGLRenderTarget | null = null; private out: WebGLRenderTarget | null = null;
   /** `shown`: GLSL with a function `vec3 shown(vec2 uv)`, the finished picture at a place; `uniforms`: what it reads. */
   constructor(s: Shared, shown: string, uniforms: Uniforms) {
-    this.light = passMaterial(s, /* glsl */ `${shown}${GLOW}uniform vec2 uCells; uniform int uTaps; void main() { vec2 cell = floor(gl_FragCoord.xy); float n = float(uTaps), sum = 0.; for (int j = 0; j < uTaps; j++) for (int i = 0; i < uTaps; i++) sum += dot(linear(shown((cell + (vec2(i, j) + .5) / n) / uCells)), EYE); sum /= n * n; outColor = vec4(sum > 0. && sum < 2. ? sum : 0.); }`, { ...uniforms, uCells: { value: new Vector2() }, uTaps: { value: 8 } });
-    this.state = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uWas, uHeld; uniform float uDt; float turns(ivec2 p) { return max(abs(texelFetch(uHeld, clamp(p, ivec2(0), textureSize(uHeld, 0) - 1), 0).b) - 1., 0.); }
-      void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 cell = texelFetch(uHeld, p, 0); float held = cell.r, edge = cell.g, turn = cell.b, stir = cell.a, light = texelFetch(uNow, p, 0).r, was = texelFetch(uWas, p, 0).r, dt = uDt, near = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) near += turns(p + ivec2(x, y)) * float((2 - abs(x)) * (2 - abs(y))) / 16.; ${RULE} outColor = vec4(held, edge, turn, stir); }`, { uNow: { value: null }, uWas: { value: null }, uHeld: { value: null }, uDt: { value: 0 } });
-    this.field = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uHeld; void main() { ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(uNow, 0) - 1; vec2 sum = vec2(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 q = clamp(p + ivec2(x, y), ivec2(0), last); float light = texelFetch(uNow, q, 0).r, held = texelFetch(uHeld, q, 0).r; sum += vec2(min(held / max(light, .001), 1.), max(held - light, 0.)) * float((2 - abs(x)) * (2 - abs(y))) / 16.; } outColor = vec4(sum, 0., 1.); }`, { uNow: { value: null }, uHeld: { value: null } });
+    this.light = passMaterial(s, /* glsl */ `${shown}${GLOW}uniform sampler2D uWas; uniform vec2 uCells; uniform float uDt; uniform int uTaps; void main() { vec2 cell = floor(gl_FragCoord.xy); float n = float(uTaps), sum = 0.; for (int j = 0; j < uTaps; j++) for (int i = 0; i < uTaps; i++) sum += dot(linear(shown((cell + (vec2(i, j) + .5) / n) / uCells)), EYE); sum /= n * n; vec4 past = texelFetch(uWas, ivec2(cell), 0); float light = sum > 0. && sum < 2. ? sum : 0., edge = past.g, turn = past.b, dt = uDt; ${WATCH} outColor = vec4(light, edge, turn, 1.); }`, { ...uniforms, uWas: { value: null }, uDt: { value: 0 }, uCells: { value: new Vector2() }, uTaps: { value: 8 } });
+    this.crowd = passMaterial(s, /* glsl */ `uniform sampler2D uNow; void main() { ivec2 n = textureSize(uNow, 0); float crowd = 0.; for (int y = 0; y < n.y; y++) for (int x = 0; x < n.x; x++) { float turn = texelFetch(uNow, ivec2(x, y), 0).b; crowd += ${FLASHING}; } crowd /= float(n.x * n.y); outColor = vec4(${GATE}, crowd, 0., 1.); }`, { uNow: { value: null } });
+    this.state = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uWas, uHeld, uGate; uniform float uDt; float turns(ivec2 p) { return max(abs(texelFetch(uHeld, clamp(p, ivec2(0), textureSize(uHeld, 0) - 1), 0).b) - 1., 0.); }
+      void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 cell = texelFetch(uHeld, p, 0); float held = cell.r, edge = cell.g, turn = cell.b, stir = cell.a, light = texelFetch(uNow, p, 0).r, was = texelFetch(uWas, p, 0).r, dt = uDt, gate = texelFetch(uGate, ivec2(0), 0).r, near = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) near += turns(p + ivec2(x, y)) * float((2 - abs(x)) * (2 - abs(y))) / 16.; ${RULE} outColor = vec4(held, edge, turn, stir); }`, { uNow: { value: null }, uWas: { value: null }, uHeld: { value: null }, uGate: { value: this.gate.texture }, uDt: { value: 0 } });
+    this.field = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uHeld; void main() { ivec2 p = ivec2(gl_FragCoord.xy); float light = texelFetch(uNow, p, 0).r, held = texelFetch(uHeld, p, 0).r; outColor = vec4(min(held / max(light, .001), 1.), max(held - light, 0.), 0., 1.); }`, { uNow: { value: null }, uHeld: { value: null } });
   }
   /** Fits the grid to a picture; what it remembered is gone. */
   resize(w: number, h: number): void {
@@ -43,7 +53,7 @@ export class Brake {
   /** Looks at the picture that is about to be shown, `dt` seconds after the last one. Returns what `calmed` needs. */
   step(r: WebGLRenderer, dt: number): Texture {
     const light = this.was!, { now: was, held, next, out } = this; this.now = light; this.was = was; this.held = next; this.next = held;
-    pass(r, this.light, light); const u = this.state.uniforms; u.uNow!.value = light.texture; u.uWas!.value = was!.texture; u.uHeld!.value = held!.texture; u.uDt!.value = clamp(dt, 0, 0.1); pass(r, this.state, next);
+    dt = clamp(dt, 0, 0.1); const l = this.light.uniforms; l.uWas!.value = was!.texture; l.uDt!.value = dt; pass(r, this.light, light); this.crowd.uniforms.uNow!.value = light.texture; pass(r, this.crowd, this.gate); const u = this.state.uniforms; u.uNow!.value = light.texture; u.uWas!.value = was!.texture; u.uHeld!.value = held!.texture; u.uDt!.value = dt; pass(r, this.state, next);
     const f = this.field.uniforms; f.uNow!.value = light.texture; f.uHeld!.value = next!.texture; pass(r, this.field, out); return out!.texture;
   }
 }

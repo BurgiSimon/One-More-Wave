@@ -8,7 +8,7 @@
 
 ## Verdict: PASS WITH WARNINGS
 
-Nothing failed. Six of the seven points passed in all three windows. Of the first point one half is open: the page opens on the title without an error, but whether it does so in 3 seconds on a slow machine could not be checked here. That half is about speed and is advisory. The second warning: two browser tests ran out of time on this busy machine and passed only with longer limits.
+None of the seven points failed; six of them passed in all three windows. That is a smoke test and no release: on the same day another tester found this very build flashing over the limit (`findings-release-1.md`, "The release candidate"), so it was not released as it stood. Of the first point one half is open: the page opens on the title without an error, but whether it does so in 3 seconds on a slow machine could not be checked here. That half is about speed and is advisory. The second warning: two browser tests ran out of time on this busy machine and passed only with longer limits.
 
 ## The seven points
 
@@ -16,7 +16,7 @@ Passed means: seen or measured in that window. All runs used real key, mouse and
 
 | Point | 1280 x 720, keys and mouse | 390 x 844, touch | 844 x 390, touch |
 |---|---|---|---|
-| 1a. Opens on the title without an error | **Passed.** Opened as a visitor does, in real time. Name, sun in the O, rider and "Press any key to ride" are there. No error and no warning in the console | **Passed.** The same, with "Touch to ride" | **Passed.** The same |
+| 1a. Opens on the title without an error | **Passed.** Opened as a visitor does, in real time. Name, sun in the O, rider and "Press any key to ride" are there. No error and no warning in the console | **Passed.** The same, with "Touch to ride" | **Passed**, by the name of the scene only: this picture was taken but not looked at |
 | 1b. In 3 s on a slow machine | **Not checked.** The evening with the name on it was painted after 0.5 s. The moving title stood after 36 s | **Not checked.** 0.5 s and 23 s | **Not checked.** 0.5 s and 29 s |
 | 2. Any press starts the ride on a standing face, but for the exceptions | **Passed.** 10 of 10 starts: G, D, 5, left arrow, Enter, Space, a click on the sea, a click on the words, the right button, A on a made-up pad. Ten seeds, 1 to 25 s after the title began. Tab, Caps Lock, both Shifts, Ctrl, Alt, M, F, F1 to F4, F6 to F10 and F12 left the title alone. M turned the sound off and on, F the full screen. Escape, P and the made-up pad's Start opened the menu and closed it again | **Passed.** 4 of 4 starts: a tap on the sea, on the words, high in the sky, and two thumbs. The mark in the corner opened the menu, "Back to the sea" closed it | **Passed.** The same four starts, the same menu |
 | 3. Leaning steers, low speeds up or stalls, a jump lands | **Passed**, with keys and again with the mouse. Leaning for half a second turned her 12° right and 17° left; let go, she stood straight. Hands off she made 11 m/s, after low turns at the foot of the wave up to 15. Low and still: from 11.4 down to 7.6 m/s, and the tube closed over her after 6.5 s. Two jumps of 1.0 to 1.1 s each time, all landed on the wave | **Passed**, low with a second thumb. 12° and 17°; 11 to 15 m/s; 11.4 down to 7.6 m/s; tube after 6.5 s; two jumps of 1.1 and 1.2 s, both landed | **Passed**, low by pulling the thumb down. 12° and 18°; 11 to 15 m/s; 11.4 down to 7.6 m/s; tube after 6.5 s; two jumps of 1.2 s, both landed |

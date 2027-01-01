@@ -17,7 +17,7 @@
 | QA-10 | S3 | Steering up into the thrown lip, she rides upside down on the ceiling for about 3 s instead of the soft fall | **Repaired**, 5efe2d7. She slides off the roof: head down for 1.2 s at most, 5 s before. Whoever goes on steering up falls softly |
 | QA-11 | S3 | Heading straight out to sea without pumping, she is held in the white water of big breaks for minutes | **Repaired**, 5efe2d7. 150 m out through white water, hands off, worst of eight starts: Gull 37 s, The Sisters 40 s (never before) |
 | QA-12 | S3 | Lip, splash and the falls of giants break into flat sheets, straight cuts and holes | **Better**, 335bb14, 62bc2c2, 64d579e. The lens goes through the lip between threads of water; cones, panes and cut mist are gone. Left: coming back out through the sheet one or two pictures show broad green bands |
-| QA-13 | S3 | Hints come late, stay when their moment is over, or speak at the wrong one | **Repaired**, 4c954ba. Hints fade when their moment is over: wrong 26% of the time before, 6% now, none begins wrong |
+| QA-13 | S3 | Hints come late, stay when their moment is over, or speak at the wrong one | **Repaired**, 4c954ba. Hints fade when their moment is over: wrong 26% of the time before, 6% now. "None begins wrong" stood here and was too good: the last round counted 5 of 400, the three that named a wrong direction gone after 1.3 s |
 | QA-14 | S3 | Place names stay after the place has left the picture, lie under the menu mark, and can be dark on dark | **Repaired**, 4c954ba |
 | QA-15 | S3 | With keys, hints and captions lie over her and the board | **Repaired**, 4c954ba. Words over her 65% of the time before, 1% now |
 | QA-16 | S3 | "Touch the top right corner" is shown while the mark in that corner is hidden | **Repaired**, 4c954ba |
@@ -75,7 +75,7 @@ As of round 1. Later rounds tried Fish and Log, the first contact with giants, "
 | N2 | S3 | Close to a beach the board turns away from the sand | **Better**, 2586f26 (decision 75). The sceptic could not repeat it as told, but from 80 to 150 m a rider who only pushes was turned away in 22% of the tries, now in 11 to 13%, and lands in the end |
 | N3 | S3 | "Turn left / right. The next one comes from there" goes out of date | **Repaired**, 374a99f. "Turn left" was untrue for 91 of 166 s before, for 9 of 42 s now: it stands until it can be read |
 | L2, B4 | S3 | An old hint comes back after "One more wave" | **Repaired**, 374a99f. A word that stood at the landing is gone after the beach |
-| L1 | S3 | "Just watch" gets stuck between two neighbouring reefs | **Repaired**, 66498e4 (decision 79). The longest row on one or two reefs: 8 rides before, 4 now |
+| L1 | S3 | "Just watch" gets stuck between two neighbouring reefs | **Repaired**, 66498e4 (decision 79). The longest row on one or two reefs: 8 rides before, 4 then, 5 in the last round, which is the limit |
 | L3 | S3 | The shelf loses the chosen print when the window changes size | **Repaired**, 079c999. The chosen print stays in the middle through every change of size |
 | S5 | S3 | The camp shows a trunk the beach does not have | **Repaired**, 2647dd3 (decision 80) |
 | B3 | S3 | The eye enters the rock when she steers on into it | Written down, not repaired: the eye touches rock only while she steers on into it, 0.4 s in 12 minutes of doing so on purpose (rest of QA-19) |
