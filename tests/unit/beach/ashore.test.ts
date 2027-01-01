@@ -110,6 +110,15 @@ describe('one more wave', () => {
   test('and a second evening follows the first', () => { const o = back(); o.step(3); const { game } = o; game.start(900, 890, Math.PI / 2, game.world.sea.t); expect(land(o)).toBeGreaterThan(0); o.step(3.2); expect(o.ashore.state).toBe('sit'); });
 });
 
+describe('"Just watch" chosen close to a beach', () => {
+  test.each(SEA.beaches.map((b) => [b.name, b] as const))('%s: the ghost keeps off sand and rock, and finds its way out', (_name, sand) => {
+    let dry = 0, under = 0, out = 0, n = 0; for (const [k, far] of [35, 80].entries()) for (const off of [-60, 0, 60]) {
+      const a = sand.yaw + off * RAD, x = sand.x + Math.cos(a) * far, z = sand.z + Math.sin(a) * far, game = new Game(SEA, 7), { world: w, board: b } = game; if (w.land(x, z) > -2) continue; n++; game.parts.push(new Ashore(game, () => NOW)); game.clock.hour = 16; game.ghostly = false; game.flow.go('play'); game.start(x, z, a + Math.PI, 300 + 40 * k + off); game.step(1 / 30); game.flow.go('watch');
+      let away = 0; for (let t = 0; t < 30; t += 1 / 30) { game.step(1 / 30); const h = w.land(b.p.x, b.p.z); if (h > 0.3) dry += 1 / 30; under = Math.max(under, h > 0 ? h - b.p.y : 0); away = Math.max(away, Math.hypot(shortest(b.p.x - sand.x), shortest(b.p.z - sand.z))); } if (away > far + 40) out++;
+    } expect(n).toBeGreaterThanOrEqual(5); expect(dry).toBe(0); expect(under).toBeLessThan(0.1); expect(out).toBeGreaterThanOrEqual(n - 1);
+  }, 60_000);
+});
+
 test('beside the sand nothing throws her about, and she never rides through the ground', () => {
   for (const q of SEA.beaches) for (const u of [-1, 1]) for (const off of [-2, 2, 5, 9]) {
     const c = Math.cos(q.yaw), s = Math.sin(q.yaw), a = u * (q.wide / 2 + off), head = q.yaw + Math.PI, o = near(q.x + 45 * c - s * a, q.z + 45 * s + c * a, head, 8, { layout: SEA }), { board: b, hands, world } = o.game, rock = { d: 99, x: 0, z: 0 }; let px = b.p.x, pz = b.p.z, buried = 0;

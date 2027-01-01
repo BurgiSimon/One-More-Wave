@@ -10,9 +10,9 @@ import type { Board, Hands } from './board.ts';
 type Plan = 'trim' | 'down' | 'bottom' | 'up' | 'cut' | 'back' | 'tube' | 'go';
 /** Seconds the ghost would wait longer for a wave that still has a long way to run. */ const LONG = 20;
 
-/** How many reefs it keeps away from. */ const MANY = 12;
+/** How many reefs it keeps away from. */ const MANY = 12; /** Ground higher than this is land to it, metres: a little under the water. */ const SHOAL = -1;
 export class Ghost {
-  plan: Plan = 'go'; /** 0 only trims, 1 turns all the time. */ mood = 0.6; private left = 0; private look = 0; private goal: { x: number; z: number } | null = null; private turns = 0; private air = 0; /** The reefs of the last rides, the newest last. */ private readonly seen: Reef[] = [];
+  plan: Plan = 'go'; /** 0 only trims, 1 turns all the time. */ mood = 0.6; private left = 0; private look = 0; private goal: { x: number; z: number } | null = null; private turns = 0; private air = 0; /** Which way it turns from the land ahead, 0 from none. */ private aside = 0; /** The reefs of the last rides, the newest last. */ private readonly seen: Reef[] = [];
   private readonly rnd: () => number; constructor(rnd: () => number) { this.rnd = rnd; }
   think(b: Board, w: World, h: Hands, dt: number): void {
     h.follow = 7; this.left -= dt; const st = b.o.st, face = b.mode === 'ride' && st.amp > 0.35 && b.r > -17 && b.r < 5 && b.foam < 0.5 && st.near < 60, way = Math.cos(Math.atan2(b.nose.z, b.nose.x)) >= 0 ? 1 : -1, to = b.side; // leaning `to` turns toward the wave while she rides with it
@@ -37,6 +37,10 @@ export class Ghost {
   private remember(reef: Reef | undefined): void { if (!reef) return; const { seen } = this, i = seen.indexOf(reef); if (i >= 0) seen.splice(i, 1); seen.push(reef); if (seen.length > MANY) seen.shift(); }
   private travel(b: Board, w: World, h: Hands, dt: number): void {
     this.plan = 'go'; this.look -= dt; if (this.look < 0) { this.look = 0.5; const { x, z } = b.p; const pace = clamp(b.speed, 6, 8.5); let n = this.seen.length; do this.goal = w.meet(x, z, pace, 45, this.seen.slice(-n), LONG); while (!this.goal && (n >>= 1) > 0); this.goal ??= w.meet(x, z, pace, 45, null, LONG); }
-    h.low = false; if (!this.goal) { h.lean = 0; return; } const want = Math.atan2(this.goal.z - b.p.z, this.goal.x - b.p.x), e = wrapAngle(want - Math.atan2(b.nose.z, b.nose.x)); h.lean = Math.abs(e) < 0.08 ? 0 : clamp(e * 1.4, -0.8, 0.8);
+    h.low = false; if (!this.goal) { h.lean = 0; this.shun(b, w, h); return; } const want = Math.atan2(this.goal.z - b.p.z, this.goal.x - b.p.x), e = wrapAngle(want - Math.atan2(b.nose.z, b.nose.x)); h.lean = Math.abs(e) < 0.08 ? 0 : clamp(e * 1.4, -0.8, 0.8); this.shun(b, w, h);
   }
+  /** Land ahead turns it away 30 m before, to the side where there is less of it, and that side until the way is free. */
+  private shun(b: Board, w: World, h: Hands): void { if (this.high(b, w, 0) < SHOAL) this.aside = 0; else h.lean = this.aside ||= this.high(b, w, 0.9) <= this.high(b, w, -0.9) ? 1 : -1; }
+  /** How high the ground is 15 and 30 m ahead, `off` radians to the right of her nose, metres over the water. */
+  private high(b: Board, w: World, off: number): number { const a = Math.atan2(b.nose.z, b.nose.x) + off, c = Math.cos(a), s = Math.sin(a), { x, z } = b.p; return Math.max(w.land(x + 15 * c, z + 15 * s), w.land(x + 30 * c, z + 30 * s)); }
 }

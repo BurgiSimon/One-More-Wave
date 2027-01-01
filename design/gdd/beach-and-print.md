@@ -66,7 +66,7 @@ Straight blend between. Words: dawn 5 to 7.5, morning to 11, noon to 14, afterno
 
 ## Edge Cases
 - No ride today: no print; the button comes at 7.6 s.
-- The ghost turns away 30 m before sand.
+- The ghost turns away 30 m before sand and rock (`riding.md`, rule 16), and the wash keeps it off as it does anybody who does not land.
 - Tab hidden: the scene waits. Page closed: the print is kept; next visit opens at the same hour.
 - PNG refused: "Press and hold the print". Storage full: drop the oldest, three tries, then memory only. Font late by 1 s: system serif.
 - Lens "Calm": 0.5 s dissolves for looks to the sky; no slide, no tilt, print complete at once.
