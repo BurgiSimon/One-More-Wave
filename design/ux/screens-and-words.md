@@ -5,7 +5,7 @@
 ## Screens
 | screen | on it | words | input | opens, closes |
 |---|---|---|---|---|
-| **First start** | sky `#6F86B5` to `#F7B267`, the name in ink where the 3D name will stand | after 4 s: "The sea is filling up." | none | dissolves into the title, 0.8 s |
+| **First start** | sky `#6F86B5` to `#F7B267`, the name in ink where the 3D name will stand | after 4 s: "The sea is filling up." · without JavaScript, at once and for good: "This sea needs JavaScript." | none | dissolves into the title, 0.8 s |
 | **Title** | the name on the horizon, the ghost riding, light held at the saved hour (first time: gold), the mark, the board with one line, one small line | "Press any key to ride" · "Touch to ride" · "Press any button to ride" | any riding input, Enter, click: that press already steers and starts the sound | control passes in 0.6 s, no cut; lines fade in 0.4 s, the name in 1.6 s |
 | **Playing** | one hint or one place name | below | lean, low, menu | menu, beach |
 | **Menu** | panel, sea still, surf muffled | below | arrows, W A S D, Tab, stick move; Enter, Space, A press; Escape, B, Start or a press beside it go back | in 240 ms, out 160 ms; time runs up to full in 0.6 s |

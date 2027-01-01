@@ -84,6 +84,13 @@ test('it says so also when the graphics card keeps the first picture back', asyn
   await page.goto(page0); await expect(page.getByRole('alert')).toContainText('This sea needs WebGL 2');
 });
 
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const [width, height] of [[390, 844], [1280, 720]] as const) test(`the first page says what is missing, at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height }); await page.goto(page0); const line = page.locator('#first noscript p'), box = (await line.boundingBox())!; await expect(line).toHaveText('This sea needs JavaScript.'); await expect(line).toHaveCSS('opacity', '1'); await expect(page.locator('#first p[role]')).toBeHidden(); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width); expect(box.y + box.height).toBeLessThan(height - 16); expect(box.height).toBeLessThan(40);
+  });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   test('upright: nothing hangs over the edge, and a thumb starts and steers', async ({ page }) => {
