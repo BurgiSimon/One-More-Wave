@@ -20,7 +20,7 @@
   "coverAt": -4.5, "blastAt": -10.5, "blast": 3, "closeAt": -14.5, "spitAt": 0.9, "lipAt": -1.2,
   "launchNear": 34, "launchClimb": 6, "launchMax": 7.2, "launchBase": 3.2, "launchGain": 0.45,
   "spin": 8, "spinFollow": 7, "grabSpin": 1.25, "flipTime": 0.75,
-  "landMax": 15, "floaterTime": 1.4,
+  "landMax": 15, "landReach": 0.5, "floaterTime": 1.4,
   "fallTime": 3, "fallSpeed": 6.5,
   "rockLeast": 0.3,
   "kind": 0.15,

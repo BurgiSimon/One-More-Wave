@@ -97,6 +97,7 @@ The ghost never sits.
 - Input while a wave goes over her as she sits: speed at once, the surface again behind the wave.
 - Low held for ever: a slow, safe rider, no surge.
 - Landing on foam or behind the crest: a normal landing.
+- Coming down inside the curl, or before a steep face that comes up to her: on the water nearest to her, never on the lip over her, never on the ceiling (`landReach`).
 - Frame over 100 ms: 12 steps, the rest dropped.
 - Focus or touch lost: lean 0, low off, no surge.
 
@@ -157,3 +158,4 @@ Needs sea (surface, `d`, hollow, amp, whiteness), rock distance, rips, input; fr
 15. Hands off after a ride she looks toward the next wave (within 20°) after 7 s, never turning faster than 0.85 rad/s; after one lean she keeps her way within 6° for 8 s. Within 30 m behind a standing crest: on its front in 9 s. No giant draws her.
 16. The ghost, 1500 s from the usual start, six seas (`node tools/probe/tour.mjs`): 10 reefs or more in each, 25 or more in all six together, never more than 5 rides in a row on the same one or two; next wave after 20 s in the middle, 90 of 100 within 40 s. "Just watch" begun 30 to 200 m off any beach or island, 14 times each: never over land.
 17. Space held for the 1.5 s in which a wave arrives, nose anywhere at the beach: she is on its face 7 s later, as with hands off. One push at any second of a glide loses no wave (`node tools/probe/push.mjs`).
+18. A landing moves her less than 1 m beyond her own speed, on ordinary waves and giants.

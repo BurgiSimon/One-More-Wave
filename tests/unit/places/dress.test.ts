@@ -4,7 +4,8 @@ import data from '../../../data/places.json' with { type: 'json' };
 import { makeRng } from '../../../src/core/rng.ts';
 import { land } from '../../../src/places/land.ts';
 import { Casts, CASTS } from '../../../src/places/shade.ts';
-import { Shape } from '../../../src/gfx/shape.ts';
+import { KIND, Shape } from '../../../src/gfx/shape.ts';
+import { nets } from '../../../src/places/dress.ts';
 import { bush } from '../../../src/places/growth.ts';
 import { furnish } from '../../../src/places/sites.ts';
 import { onPath, turfAt } from '../../../src/places/turf.ts';
@@ -38,6 +39,11 @@ describe('nothing lies alone on open sand', () => {
 
 test('a bush is one card of two triangles that knows how the ground slopes under it', () => {
   const s = new Shape(); bush(s, makeRng(3), 10, 20, 3, 0.5, (x, z) => 2 + 0.3 * x - 0.1 * z, true); expect(s.index.length).toBe(6); expect(s.extra.length).toBe(0); for (let k = 0; k < 4; k++) { expect(s.paint[k * 4]).toBeCloseTo(0.3, 6); expect(s.paint[k * 4 + 1]).toBeCloseTo(-0.1, 6); expect(s.pos[k * 3 + 1]).toBeCloseTo(3 + 3 * data.groves.up, 6); }
+});
+
+test('by night the threads of the nets are lighter than the hill behind them, and darker than their poles', () => {
+  const s = new Shape(), light = (c: ArrayLike<number>): number => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!, all: { threads: boolean; light: number }[] = []; nets(s, makeRng(3), 6); for (let k = 0; k < s.count; k++) { const threads = s.paint[k * 4 + 3] === KIND.cloth && s.more[k * 4 + 1]! > 1.5, c = s.paint.slice(k * 4, k * 4 + 3); all.push({ threads, light: light(threads ? c.map((v, i) => v + (data.nets.salt[i]! - v) * data.nets.night) : c) }); }
+  const /** The lightest paint of rock and of meadow in src/places/paint.ts. */ hill = Math.max(light([0.270, 0.198, 0.156]), light([0.112 * 1.9, 0.212 * 1.42, 0.068 * 1.05])), threads = all.filter((c) => c.threads).map((c) => c.light), poles = all.filter((c) => !c.threads).map((c) => c.light); expect(threads.length).toBeGreaterThan(20); expect(Math.min(...threads)).toBeGreaterThan(hill * 1.1); expect(Math.max(...threads)).toBeLessThan(Math.min(...poles) * 0.85);
 });
 
 describe('the border of the grass', () => {

@@ -48,5 +48,6 @@
 .oversea .caption { position: absolute; left: calc(var(--left) + .6 * var(--u)); bottom: calc(var(--bottom) + 16px + .3 * var(--u)); white-space: nowrap; opacity: 0; transition: opacity .6s ease-in; }
 .oversea .says[data-side='left'] .caption { left: auto; right: calc(var(--right) + .6 * var(--u)); }
 .oversea .caption[data-open] { opacity: 1; transition: opacity .3s var(--ease); }
-:is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .pair { position: relative; display: grid; justify-items: center; }
+/* a caption (10.2 u at most) hangs in the middle of this, also when no hint stands: so wide that it keeps 24 px from the edge, where .says keeps 88 */
+:is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .pair { position: relative; min-width: calc(10.4 * var(--u) - 128px); display: grid; justify-items: center; }
 :is(.oversea[data-touch] .says, .oversea .says[data-side='middle']) .caption { left: 50%; right: auto; bottom: auto; top: calc(100% + 1.9 * var(--u)); translate: -50% 0; }

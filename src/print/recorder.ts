@@ -35,15 +35,16 @@ export class Recorder {
     return { a: this.run, h: Math.max(0, b.p.y - low), lip: top - low, rail: air ? 0 : this.rail, hour, flags: flagsOf(!air && b.cover > 0.5, air, air ? this.turns + this.flips : 0) };
   }
   /** The ride is over: keeps it when it was one. */
-  private close(fell: boolean): void {
-    this.going = false; const raw = fell ? this.raw : this.raw.slice(0, this.solid), n = raw.length; if (n < 2 || (n - 1) * this.step < K.leastSeconds) return;
-    let lo = Infinity, hi = -Infinity; for (const s of raw) { lo = Math.min(lo, s.a); hi = Math.max(hi, s.a); } if (hi - lo < K.leastMetres) return;
-    const way = raw[n - 1]!.a >= raw[0]!.a ? 1 : -1, least = way > 0 ? lo : -hi; for (const s of raw) s.a = way * s.a - least; if (fell) raw[n - 1]!.flags |= FALL;
-    const list = thin(raw, K.tolerance, K.most); this.kept.push({ line: { way, n: list.length, data: pack(list) }, long: hi - lo, from: raw[0]!.hour, to: raw[n - 1]!.hour });
-    if (this.kept.length > K.ridesKept) { let at = 1; for (let i = 1; i < this.kept.length - 1; i++) if (this.kept[i]!.long < this.kept[at]!.long) at = i; this.kept.splice(at, 1); }
+  private close(fell: boolean): void { this.going = false; const ride = this.ridden(fell); if (ride) { this.kept.push(ride); fit(this.kept); } }
+  /** This ride as far as it has come, null while it is too short to count. It only looks: the ride may go on. */
+  private ridden(fell: boolean): Kept | null {
+    const raw = this.raw.slice(0, fell ? this.raw.length : this.solid), n = raw.length; if (n < 2 || (n - 1) * this.step < K.leastSeconds) return null;
+    let lo = Infinity, hi = -Infinity; for (const s of raw) { lo = Math.min(lo, s.a); hi = Math.max(hi, s.a); } if (hi - lo < K.leastMetres) return null;
+    const way = raw[n - 1]!.a >= raw[0]!.a ? 1 : -1, least = way > 0 ? lo : -hi, drawn = raw.map((s) => ({ ...s, a: way * s.a - least })); if (fell) drawn[n - 1]!.flags |= FALL;
+    const list = thin(drawn, K.tolerance, K.most); return { line: { way, n: list.length, data: pack(list) }, long: hi - lo, from: raw[0]!.hour, to: raw[n - 1]!.hour };
   }
-  /** The rides of the day so far, to be kept until the next visit. */
-  keep(): readonly RideLine[] { return this.kept.map((k) => k.line); }
+  /** The rides of the day so far, to be kept until the next visit: also the one she is on, for the page may close before it ends. */
+  keep(): readonly RideLine[] { const now = this.going ? this.ridden(false) : null; return (now ? fit([...this.kept, now]) : this.kept).map((k) => k.line); }
   /** Goes on with the rides of the last visit. */
   restore(rides: readonly RideLine[]): void { this.kept.splice(0); for (const line of rides) try { const list = unpack(line.data); if (list.length < 2) continue; const a = list.map((s) => s.a); this.kept.push({ line, long: Math.max(...a) - Math.min(...a), from: list[0]!.hour, to: list[list.length - 1]!.hour }); } catch { /* damaged: this ride is left out, the evening goes on */ } }
   /** Ends the day and starts a new one: the print, or null when there was no ride. */
@@ -52,3 +53,5 @@ export class Recorder {
     return { id: `${date}-${now.getTime().toString(36)}`, date, place, from: list[0]!.from, to: list[list.length - 1]!.to, rides: list.map((k) => k.line) };
   }
 }
+/** A day keeps so many rides: of one more the shortest goes, never the first or the last. */
+function fit(rides: Kept[]): Kept[] { if (rides.length > K.ridesKept) { let at = 1; for (let i = 1; i < rides.length - 1; i++) if (rides[i]!.long < rides[at]!.long) at = i; rides.splice(at, 1); } return rides; }
