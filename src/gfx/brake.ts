@@ -13,11 +13,11 @@ const turned = (v: string, step: number): string => `float high = way >= 0. ? ma
   if (way >= 0. && high - ${v} >= ${num(step)}) { way = -1.; edge = ${v}; count += 1.; } else if (way <= 0. && ${v} - low >= ${num(step)}) { way = 1.; edge = ${v}; count += 1.; } else { edge = way > 0. ? high : way < 0. ? low : edge; }
   turn = way * (count + 1.);`;
 /** What one cell does in one picture; GLSL, and JavaScript too but for the word `float`, so the tests run this very text.
- *  light, was: how bright it is drawn, now and the picture before; held: how bright it is shown; turn: which way that goes, and one more than how many turns it remembers; stir: how much is going on in the cell; near: the turns it and its neighbours remember; gate: 0 while little of the picture flashes, 1 when much does. */
+ *  light, was: how bright it is drawn, now and the picture before; held: how bright it is shown; turn: which way that goes, and one more than how many turns it remembers; stir: how much is going on in the cell; near: the turns it and its neighbours remember; gate: 0 while little of the picture flashes, 1 when much does; under: how far the eye is under water. There the brake only dims and lifts nothing: foam stands so bright against the deep that its old light would hang beside it in steps. */
 export const RULE = /* glsl */ `
   float way = sign(turn), count = max(abs(turn) - 1., 0.) * exp(-dt / ${num(B.memory)}); stir = stir * exp(-dt / ${num(B.rest)}) + abs(light - was);
   float play = min(min(max(near * exp(-dt / ${num(B.memory)}) - ${num(B.from)}, 0.) * ${num(B.per)}, stir * ${num(B.share)}), ${num(B.most)}) * gate;
-  held = clamp(held, light - ${num(1 - B.up)} * play, light + ${num(B.up)} * play);
+  held = clamp(held, light - ${num(1 - B.up)} * play, light + ${num(B.up)} * play * (1. - under));
   ${turned('held', B.step)}
 `;
 /** The same count for the light as it is drawn: what the gate asks. */
@@ -37,12 +37,12 @@ export const cells = (w: number, h: number): readonly [number, number] => (w < h
 
 export class Brake {
   private readonly light; private readonly crowd; private readonly state; private readonly field; private readonly gate = new WebGLRenderTarget(1, 1, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter }); private now: WebGLRenderTarget | null = null; private was: WebGLRenderTarget | null = null; private held: WebGLRenderTarget | null = null; private next: WebGLRenderTarget | null = null; private out: WebGLRenderTarget | null = null;
-  /** `shown`: GLSL with a function `vec3 shown(vec2 uv)`, the finished picture at a place; `uniforms`: what it reads. */
-  constructor(s: Shared, shown: string, uniforms: Uniforms) {
+  /** `shown`: GLSL with a function `vec3 shown(vec2 uv)`, the finished picture at a place; `uniforms`: what it reads; `under`: how far the eye is under water. */
+  constructor(s: Shared, shown: string, uniforms: Uniforms, under: { readonly value: number }) {
     this.light = passMaterial(s, /* glsl */ `${shown}${GLOW}uniform sampler2D uWas; uniform vec2 uCells; uniform float uDt; uniform int uTaps; void main() { vec2 cell = floor(gl_FragCoord.xy); float n = float(uTaps), sum = 0.; for (int j = 0; j < uTaps; j++) for (int i = 0; i < uTaps; i++) sum += dot(linear(shown((cell + (vec2(i, j) + .5) / n) / uCells)), EYE); sum /= n * n; vec4 past = texelFetch(uWas, ivec2(cell), 0); float light = sum > 0. && sum < 2. ? sum : 0., edge = past.g, turn = past.b, dt = uDt; ${WATCH} outColor = vec4(light, edge, turn, 1.); }`, { ...uniforms, uWas: { value: null }, uDt: { value: 0 }, uCells: { value: new Vector2() }, uTaps: { value: 8 } });
     this.crowd = passMaterial(s, /* glsl */ `uniform sampler2D uNow; void main() { ivec2 n = textureSize(uNow, 0); float crowd = 0.; for (int y = 0; y < n.y; y++) for (int x = 0; x < n.x; x++) { float turn = texelFetch(uNow, ivec2(x, y), 0).b; crowd += ${FLASHING}; } crowd /= float(n.x * n.y); outColor = vec4(${GATE}, crowd, 0., 1.); }`, { uNow: { value: null } });
-    this.state = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uWas, uHeld, uGate; uniform float uDt; float turns(ivec2 p) { return max(abs(texelFetch(uHeld, clamp(p, ivec2(0), textureSize(uHeld, 0) - 1), 0).b) - 1., 0.); }
-      void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 cell = texelFetch(uHeld, p, 0); float held = cell.r, edge = cell.g, turn = cell.b, stir = cell.a, light = texelFetch(uNow, p, 0).r, was = texelFetch(uWas, p, 0).r, dt = uDt, gate = texelFetch(uGate, ivec2(0), 0).r, near = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) near += turns(p + ivec2(x, y)) * float((2 - abs(x)) * (2 - abs(y))) / 16.; ${RULE} outColor = vec4(held, edge, turn, stir); }`, { uNow: { value: null }, uWas: { value: null }, uHeld: { value: null }, uGate: { value: this.gate.texture }, uDt: { value: 0 } });
+    this.state = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uWas, uHeld, uGate; uniform float uDt, uUnder; float turns(ivec2 p) { return max(abs(texelFetch(uHeld, clamp(p, ivec2(0), textureSize(uHeld, 0) - 1), 0).b) - 1., 0.); }
+      void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 cell = texelFetch(uHeld, p, 0); float held = cell.r, edge = cell.g, turn = cell.b, stir = cell.a, light = texelFetch(uNow, p, 0).r, was = texelFetch(uWas, p, 0).r, dt = uDt, gate = texelFetch(uGate, ivec2(0), 0).r, under = uUnder, near = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) near += turns(p + ivec2(x, y)) * float((2 - abs(x)) * (2 - abs(y))) / 16.; ${RULE} outColor = vec4(held, edge, turn, stir); }`, { uNow: { value: null }, uWas: { value: null }, uHeld: { value: null }, uGate: { value: this.gate.texture }, uDt: { value: 0 }, uUnder: under });
     this.field = passMaterial(s, /* glsl */ `uniform sampler2D uNow, uHeld; void main() { ivec2 p = ivec2(gl_FragCoord.xy); float light = texelFetch(uNow, p, 0).r, held = texelFetch(uHeld, p, 0).r; outColor = vec4(min(held / max(light, .001), 1.), max(held - light, 0.), 0., 1.); }`, { uNow: { value: null }, uHeld: { value: null } });
   }
   /** Fits the grid to a picture; what it remembered is gone. */
