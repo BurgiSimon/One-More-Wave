@@ -1,5 +1,5 @@
 // Many copies of one solid thing, each with its own place and attitude: bells,
-// boats, rocks. One draw call for all of a kind, none when nobody is there.
+// boats, rocks. One draw call for all of a kind, none when none is in the picture.
 
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, type ShaderMaterial } from 'three';
 import type { Shared, Uniforms } from '../gfx/shared.ts';
@@ -7,9 +7,9 @@ import { solid } from './paint.ts';
 import type { Shape } from '../gfx/shape.ts';
 
 export class Crowd {
-  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>; private readonly at: InstancedBufferAttribute; private readonly turn: InstancedBufferAttribute; private readonly long: InstancedBufferAttribute; private count = 0; private readonly most: number;
+  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>; private readonly at: InstancedBufferAttribute; private readonly turn: InstancedBufferAttribute; private readonly long: InstancedBufferAttribute; private count = 0; private readonly most: number; /** Metres from the place of one to its furthest corner, and a little more. */ readonly reach: number;
   constructor(s: Shared, shape: Shape, most: number, u: Uniforms) {
-    const body = shape.geometry(), g = new InstancedBufferGeometry(); g.index = body.index; for (const k of ['position', 'normal', 'aPaint', 'aMore']) g.setAttribute(k, body.getAttribute(k)); this.most = most;
+    const body = shape.geometry(), { center, radius } = body.boundingSphere!, g = new InstancedBufferGeometry(); this.reach = 1.1 * (center.length() + radius); g.index = body.index; for (const k of ['position', 'normal', 'aPaint', 'aMore']) g.setAttribute(k, body.getAttribute(k)); this.most = most;
     const attr = (name: string): InstancedBufferAttribute => { const a = new InstancedBufferAttribute(new Float32Array(Math.max(1, most) * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(name, a); return a; }; this.at = attr('aAt'); this.turn = attr('aTurn'); this.long = attr('aLong'); this.mesh = new Mesh(g, solid(s, u, true)); this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   clear(): void { this.count = 0; }

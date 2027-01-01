@@ -38,7 +38,8 @@ Parts never import each other. What one needs from another goes through the mome
 - Under water: `picture.ts` sets `uBelow` to 1 while the eye is below the surface. `airy()` in `COMMON` then gives the water's absorption instead of haze, and the sky dome shows `within(d)`, the water in that direction. A new solid material gets both by calling `airy()`.
 - Where land meets water (`src/places/tide.ts`): each island has up to 128 places along its shore, one every 7.5 m, with the height of the water and of the wash. 14 of them ask the sea in each picture, the nearest first in turn. A face may hold only neighbours: `Shape.unwrap` doubles the corners where the numbers begin again.
 - The water before a shore (`src/gfx/coast.ts`): the nearest island is measured once, some rows of cells in each picture (128 x 128: metres to the water's edge, when the swell gets there, sand or rock; height), and drawn upside down into 256 x 24 points for the mirror. The water reads two textures there, the open sea none. `SWASH` in `src/sea/runup.ts` is the one rule for tongues and low surf, read by the ground and by the water.
-- Seated, the sand draws 5,632 triangles (2,560 on small devices) and her own island its far mesh; on small devices she has .78 of the rows of her body.
+- Seated, the sand draws 5,632 triangles (2,560 on small devices) and her own island its far mesh. On small devices she, her board and the animals have .7 of the rings and points of their bodies, the spray half its drops (`data/detail.json`).
+- Animals, bell buoys, boats and rocks that the picture cannot show are not handed to the graphics card (`Lens.shows()`). A new swarm asks it too; whoever draws while the sea stands still asks again when the window changes its shape (`reshape` in `src/main.ts`).
 
 ## Budgets
 | | laptop, integrated graphics | three year old phone |
@@ -48,7 +49,7 @@ Parts never import each other. What one needs from another goes through the mome
 | of that simulation and parts | 3 ms | 6 ms |
 | of that surfer / places / life / spray / sound / screens | .5 / .3 / .3 / .5 / .3 / .1 ms | twice that |
 | draw calls | 90 | 70 |
-| triangles without water | 60,000 | 40,000 |
+| triangles without water (at most 52,000 and 36,700 counted; `tests/unit/gfx/load.test.ts` holds both) | 60,000 | 40,000 |
 | start to first picture | 1.5 s | 3 s |
 | the whole page, compressed | 700 KB | |
 

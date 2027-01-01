@@ -157,6 +157,11 @@ export class Lens {
   private readonly o = spot();
   /** A point well ahead in the middle of the picture. */
   aim(): Vec3 { const c = Math.cos(this.pitch); return { x: this.eye.x + Math.cos(this.yaw) * c * 10, y: this.eye.y + Math.sin(this.pitch) * 10, z: this.eye.z + Math.sin(this.yaw) * c * 10 }; }
+  /** Can anything within `r` metres of (x, y, z) be in the picture? What cannot need not be drawn. */
+  shows(x: number, y: number, z: number, r: number): boolean {
+    const { eye: e } = this, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), dx = x - e.x, dy = y - e.y, dz = z - e.z, flat = dx * cy + dz * sy, deep = flat * cp + dy * sp, high = Math.tan((this.fov * RAD) / 2), wide = high * this.aspect;
+    return deep > -r && Math.abs(dz * cy - dx * sy) < deep * wide + r * Math.sqrt(1 + wide * wide) && Math.abs(dy * cp - flat * sp) < deep * high + r * Math.sqrt(1 + high * high);
+  }
   /** How much of the picture's height a thing 1 m tall takes at this distance. */
   size(m: number, distance: number): number { return clamp01(m / (2 * distance * Math.tan((this.fov * RAD) / 2))); }
 }

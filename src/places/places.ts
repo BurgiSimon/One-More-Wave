@@ -48,9 +48,10 @@ export class Places implements Part {
     this.buoys = new Crowd(shared, buoy(), this.bells.length, u); this.hulls = new Crowd(shared, boat(), this.boats.length, u); this.rocks = new Crowd(shared, boulder((a, f) => 0.62 * (1 - f) ** 0.5 * (0.75 + 0.5 * noise1(a * 1.3 + 4, 71)) + 0.12 * hash2(Math.round(a * 9), Math.round(f * 20), 8)), layout.rocks.length, u); this.glow = new Glow(shared); this.group.add(this.buoys.mesh, this.hulls.mesh, this.rocks.mesh, this.glow.mesh);
   }
 
-  update(m: Moment): void {
+  /** `still`: nothing moves, only the picture may have changed its shape or its hour. */
+  update(m: Moment, still = m.flow.still): void {
     this.hazy = m.flow.stage === 'title' ? 1 : clamp01(this.hazy - m.dt / data.sight.clears);
-    const { glow, common } = this, { light } = m, L = data.light, calm = m.settings.now.lens === 'calm', { still } = m.flow, lit = light.stars > L.stars ? 1 : 0; this.lamp = this.lamp < 0 ? lit : clamp01(this.lamp + (lit ? 1 : -1) * (m.dt / L.seconds)); common.uUp!.value = light.sunUp; common.uLamp!.value = this.lamp; common.uGale!.value = calm ? 0.6 : 1; glow.day.value = clamp01(smooth(-6, 14, light.sunUp)); glow.clear(m.ox, m.oz);
+    const { glow, common } = this, { light } = m, L = data.light, calm = m.settings.now.lens === 'calm', lit = light.stars > L.stars ? 1 : 0; this.lamp = this.lamp < 0 ? lit : clamp01(this.lamp + (lit ? 1 : -1) * (m.dt / L.seconds)); common.uUp!.value = light.sunUp; common.uLamp!.value = this.lamp; common.uGale!.value = calm ? 0.6 : 1; glow.day.value = clamp01(smooth(-6, 14, light.sunUp)); glow.clear(m.ox, m.oz);
     let room: number = data.shore.marks; for (const s of this.standing) { this.stand(s, m); if (s.gone >= 1) continue; if (!still) { room -= s.surf.update(m, s.x, s.z, room); if (s.gone < 0.4) s.tide.update(m.sea, s.x, s.z, m.lens.eye.x, m.lens.eye.z, m.dt); } this.shine(s, m, calm); }
     if (!still) { for (const l of this.lanes) l.update(m); for (const p of this.piles) p.update(m); } this.float(m, still); glow.send();
   }
@@ -87,9 +88,9 @@ export class Places implements Part {
 
   /** Bells, boats and rocks. */
   private float(m: Moment, still: boolean): void {
-    const { buoys, hulls, rocks, glow } = this, e = m.lens.eye, there = (d: number): number => smooth(1220, 1080, d); buoys.clear(); hulls.clear(); rocks.clear();
-    for (const [k, b] of this.bells.entries()) { if (!still) b.update(m); const a = b.at; if (a.far < 760) buoys.add(a.x - m.ox, a.y, a.z - m.oz, smooth(760, 700, a.far), a.yaw, a.leanX, a.leanZ, 0, 0, 0, k); }
-    for (const [k, b] of this.boats.entries()) { if (!still) b.update(m); const a = b.at, on = there(Math.max(Math.abs(a.x - e.x), Math.abs(a.z - e.z))); if (on <= 0) continue; hulls.add(a.x - m.ox, a.y - (1 - on) * 6, a.z - m.oz, 1, a.yaw, a.leanX, a.leanZ, 0, 0, 0, k); if (this.lamp > 0) { const c = Math.cos(a.yaw), n = Math.sin(a.yaw), x = a.x + c * BOAT_LAMP.x + a.leanX * BOAT_LAMP.y, y = a.y + BOAT_LAMP.y - (a.leanX * c + a.leanZ * n) * BOAT_LAMP.x, z = a.z + n * BOAT_LAMP.x + a.leanZ * BOAT_LAMP.y; glow.add(GLOW.halo, x, y, z, 3.4, 0.6 * this.lamp * on, LAMP, 0.5); this.road(m, x, y, z, 0.42 * this.lamp * on, LAMP, x, z, 0.8); } }
-    for (const [k, r] of this.world.layout.rocks.entries()) { if (r.ax || r.az) continue; /* a jetty: it stands with its island */ const dx = shortest(r.x - e.x), dz = shortest(r.z - e.z); if (Math.hypot(dx, dz) < 700) rocks.add(e.x + dx - m.ox, 0, e.z + dz - m.oz, r.r * smooth(700, 640, Math.hypot(dx, dz)), 0, 0, 0, r.ax, r.az, 0, k); } buoys.send(); hulls.send(); rocks.send();
+    const { buoys, hulls, rocks, glow } = this, { lens } = m, e = lens.eye, there = (d: number): number => smooth(1220, 1080, d); buoys.clear(); hulls.clear(); rocks.clear();
+    for (const [k, b] of this.bells.entries()) { if (!still) b.update(m); const a = b.at; if (a.far < 760 && lens.shows(a.x, a.y, a.z, buoys.reach)) buoys.add(a.x - m.ox, a.y, a.z - m.oz, smooth(760, 700, a.far), a.yaw, a.leanX, a.leanZ, 0, 0, 0, k); }
+    for (const [k, b] of this.boats.entries()) { if (!still) b.update(m); const a = b.at, on = there(Math.max(Math.abs(a.x - e.x), Math.abs(a.z - e.z))); if (on <= 0) continue; if (lens.shows(a.x, a.y, a.z, hulls.reach)) hulls.add(a.x - m.ox, a.y - (1 - on) * 6, a.z - m.oz, 1, a.yaw, a.leanX, a.leanZ, 0, 0, 0, k); if (this.lamp > 0) { const c = Math.cos(a.yaw), n = Math.sin(a.yaw), x = a.x + c * BOAT_LAMP.x + a.leanX * BOAT_LAMP.y, y = a.y + BOAT_LAMP.y - (a.leanX * c + a.leanZ * n) * BOAT_LAMP.x, z = a.z + n * BOAT_LAMP.x + a.leanZ * BOAT_LAMP.y; glow.add(GLOW.halo, x, y, z, 3.4, 0.6 * this.lamp * on, LAMP, 0.5); this.road(m, x, y, z, 0.42 * this.lamp * on, LAMP, x, z, 0.8); } }
+    for (const [k, r] of this.world.layout.rocks.entries()) { if (r.ax || r.az) continue; /* a jetty: it stands with its island */ const dx = shortest(r.x - e.x), dz = shortest(r.z - e.z); if (Math.hypot(dx, dz) < 700 && lens.shows(e.x + dx, 0, e.z + dz, r.r * rocks.reach)) rocks.add(e.x + dx - m.ox, 0, e.z + dz - m.oz, r.r * smooth(700, 640, Math.hypot(dx, dz)), 0, 0, 0, r.ax, r.az, 0, k); } buoys.send(); hulls.send(); rocks.send();
   }
 }

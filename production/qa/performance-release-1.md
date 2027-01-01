@@ -22,7 +22,7 @@
 
 About the JavaScript numbers: the runs above were made at a load of 4 to 5. Later runs at a load of 7 to 8 gave medians of 7.4 and 7.0 and 99th percentiles of 19.1 and 16.5. The processor time of the thread hardly moved (6.8 to 7.1 ms on a wave, 6.6 on a giant), so the median is the game and the late pictures are mostly the busy machine. With the phone's detail: median 4.9, 99th percentile 9.0.
 
-The phone has budgets of its own in `architecture.md`: 70 calls (45 at most, pass) and 40,000 triangles without the water (42,810 at sea, **56,551 on the sand**, no).
+The phone has budgets of its own in `architecture.md`: 70 calls (45 at most, pass) and 40,000 triangles without the water (42,810 at sea, **56,551 on the sand**, no; kept since, see 6 at the end).
 
 ## Twelve scenes
 
@@ -143,6 +143,6 @@ The scripts and raw numbers were in `qa/perf/`, a temporary folder that is not i
 
 - `node tools/probe/heap.mjs [wave|giant] [phone]` runs the real page, swallows only the drawing itself, and fails above 200 KB a picture.
 - The heights are the same to the last bit (`tests/unit/sea/rows.test.ts`), and six pictures of the same moments (title, gold, tube, noon, giant, open water) differ in 3 to 180 of 518,400 points, all but three of them by one step of 255. A phone differs by its anisotropy: a little less glitter far out.
-- **6 is open**: the sand's triangles belong to the work on the beach.
+- **6, and the sea on a phone, kept since 1 January 2027** (stories-sea-7). Boats, terns and buoys behind the eye were handed to the graphics card in every picture. What the picture cannot show is left out now, and on phones her board, her hat and the animals have fewer corners. Phone detail, 25 minutes of ghost rides and all three beaches: at most 36,673 triangles instead of 50,447 at sea, 30,786 instead of 43,846 on the sand. `tests/unit/gfx/load.test.ts` counts it without a browser. Laptop pictures are the same to the last point; the phone's, before and after: `evidence/phone-fewer-triangles.jpg`.
 - **The reads that always happen are still there.** The finest ripples and flutes can be left out where `close` is 0, 18 m and more from the eye: tried, not one of 230,400 points changed, but drawn in software it saved only 0 to 4 %, within the noise. Anisotropy 2 took 23 % off the same pictures.
 - No real card and no real phone has seen any of this yet.

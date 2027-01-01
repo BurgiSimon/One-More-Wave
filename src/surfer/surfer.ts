@@ -29,12 +29,12 @@ export class Surfer implements Part {
   /** Add this to the picture's world. */ readonly group = new Group();
   /** Her movements, for looking at one pose. */ readonly rider = new Rider();
   /** Which of the five she is, 0..4. */ readonly who: number;
-  private readonly body: ShaderMaterial; private readonly paint: ShaderMaterial; private readonly shade: ShaderMaterial; private readonly board: Mesh; private readonly shapes = new Map<BoardName, BufferGeometry>(); private kind: BoardName | null = null;
+  private readonly body: ShaderMaterial; private readonly paint: ShaderMaterial; private readonly shade: ShaderMaterial; private readonly board: Mesh; private readonly shapes = new Map<BoardName, BufferGeometry>(); private kind: BoardName | null = null; private readonly fine: number;
   private readonly dq = Array.from({ length: BONES * 2 }, () => new Vector4()); private readonly lumpA = Array.from({ length: LUMPS }, () => new Vector4()); private readonly lumpB = Array.from({ length: LUMPS }, () => new Vector4()); private readonly net = Array.from({ length: GRID * GRID }, () => new Vector3());
   private readonly at = { value: new Vector3() }; private readonly sunk = { value: 0 }; private readonly pixel = { value: 0.001 }; private readonly half = { value: new Vector2(1, 0.27) }; private readonly hatAt = { value: new Vector3() }; private readonly hatUp = { value: new Vector3(0, 1, 0) }; private readonly m = new Matrix4(); private readonly t = { x: 0, y: 0, z: 0 }; private world: Moment['world'] | null = null; private readonly now = { calm: false, land: (x: number, z: number): number => this.world!.land(x, z) } as { -readonly [K in keyof Now]: Now[K] };
 
   constructor(shared: Shared, seed = Math.floor(performance.timeOrigin), fine = 1) {
-    let who = load('omw.her', 1, (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < HER.length ? v : null)); if (who === null) { who = Math.floor(hash2(seed, 5) * HER.length); save('omw.her', 1, who); } this.who = who;
+    this.fine = fine; let who = load('omw.her', 1, (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < HER.length ? v : null)); if (who === null) { who = Math.floor(hash2(seed, 5) * HER.length); save('omw.her', 1, who); } this.who = who;
     const c = (s: string): { value: Color } => ({ value: new Color(s) }), shirt = c('#f7f0e2'), shorts = c('#f2432a'), skin = c(HER[who]![0]), lumps = { uLumpA: { value: this.lumpA }, uLumpB: { value: this.lumpB }, uHatAt: this.hatAt, uHatUp: this.hatUp }, deckColour = c('#f2b233');
     const s = makeBody(fine), g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(s.position, 3)); g.setAttribute('normal', new BufferAttribute(s.normal, 3)); g.setAttribute('aBone', new BufferAttribute(s.bone, 4)); g.setAttribute('aShare', new BufferAttribute(s.share, 4, true)); g.setAttribute('aLook', new BufferAttribute(s.look, 4)); g.setIndex(new BufferAttribute(s.index, 1));
     this.body = shared.material(HER_VERTEX, HER_FRAGMENT, { ...lumps, uBone: { value: this.dq }, uWind: { value: new Vector3() }, uHem: { value: new Vector3() }, uFlap: { value: 1 }, uSkin: skin, uHair: c(HER[who]![1]), uShirt: shirt, uShorts: shorts, uStraw: c('#e8bc62'), uInk: c('#0b2430'), uAt: this.at, uSunk: this.sunk, uPixel: this.pixel }, { side: DoubleSide });
@@ -47,7 +47,7 @@ export class Surfer implements Part {
   }
   /** Chooses the board she rides. */
   private take(kind: BoardName): void {
-    this.kind = kind; let g = this.shapes.get(kind); if (!g) { const s = makeBoard(kind); g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(s.position, 3)); g.setAttribute('normal', new BufferAttribute(s.normal, 3)); g.setAttribute('aLook', new BufferAttribute(s.look, 2)); g.setIndex(new BufferAttribute(s.index, 1)); this.shapes.set(kind, g); }
+    this.kind = kind; let g = this.shapes.get(kind); if (!g) { const s = makeBoard(kind, this.fine); g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(s.position, 3)); g.setAttribute('normal', new BufferAttribute(s.normal, 3)); g.setAttribute('aLook', new BufferAttribute(s.look, 2)); g.setIndex(new BufferAttribute(s.index, 1)); this.shapes.set(kind, g); }
     this.board.geometry = g; const u = this.paint.uniforms, p = PAINT[kind]; (u.uDeck!.value as Color).set(p[0]); (u.uRail!.value as Color).set(p[1]); (u.uUnderside!.value as Color).set(p[2]); (u.uMark!.value as Color).set(p[3]); u.uKind!.value = KIND[kind]; this.half.value.set(BOARDS[kind].long / 2, BOARDS[kind].wide / 2);
   }
   update(m: Moment): void {

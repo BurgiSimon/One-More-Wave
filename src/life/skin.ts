@@ -5,6 +5,7 @@
 import { DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector4, type BufferGeometry, type ShaderMaterial, type ShaderMaterialParameters } from 'three';
 import { SKY_READ } from '../gfx/chunks.ts';
 import type { Shared, Uniforms } from '../gfx/shared.ts';
+import type { Moment } from '../game/moment.ts';
 import type { Pose } from './pose.ts';
 import type { Wing } from './shapes.ts';
 
@@ -89,19 +90,19 @@ const PAINT = {
     vec3 back = vec3(.034, .044, .058), pale = vec3(.46, .47, .46); if (vL.z > .5) return mix(back, pale, (vM.x < -4.8 ? .75 : .55) * step(dot(vN, vec3(0., 1., 0.)), .0) * smoothstep(.15, .5, vL.y)); float low = edge(-.62 - .03 * vM.x, vM.y); return mix(mix(pale * .7, back * 1.6, step(.42, fract(vM.z * 3.4))), back, low); }`,
 };
 
-/** A swarm of one kind: one draw call for all of them, none when there are none. */
+/** A swarm of one kind: one draw call for all of them that the picture can show, none when it shows none. */
 export class Herd {
-  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>; private readonly at: InstancedBufferAttribute; private readonly turn: InstancedBufferAttribute; private readonly move: InstancedBufferAttribute; private readonly water: InstancedBufferAttribute; private readonly most: number; private count = 0;
+  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>; private readonly at: InstancedBufferAttribute; private readonly turn: InstancedBufferAttribute; private readonly move: InstancedBufferAttribute; private readonly water: InstancedBufferAttribute; private readonly most: number; /** Metres from the middle of a life-size body to its furthest tip, and a little more. */ private readonly reach: number; private count = 0;
   constructor(body: BufferGeometry, most: number, material: ShaderMaterial) {
-    this.most = most; const g = new InstancedBufferGeometry(); g.index = body.index; for (const k of ['position', 'normal', 'aLimb']) g.setAttribute(k, body.getAttribute(k));
+    this.most = most; body.computeBoundingSphere(); this.reach = 1.1 * (body.boundingSphere!.center.length() + body.boundingSphere!.radius); const g = new InstancedBufferGeometry(); g.index = body.index; for (const k of ['position', 'normal', 'aLimb']) g.setAttribute(k, body.getAttribute(k));
     const attr = (name: string): InstancedBufferAttribute => { const a = new InstancedBufferAttribute(new Float32Array(most * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(name, a); return a; }; this.at = attr('aAt'); this.turn = attr('aTurn'); this.move = attr('aMove'); this.water = attr('aWater');
     this.mesh = new Mesh(g, material); this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   /** Begins a new picture. */
   clear(): void { this.count = 0; }
-  /** Adds one animal, its place relative to the picture's origin. */
-  add(p: Pose, ox: number, oz: number): void {
-    if (p.size <= 0 || this.count >= this.most) return; const i = this.count++ * 4, a = this.at.array, q = this.turn.array, m = this.move.array, w = this.water.array;
+  /** Adds one animal, if it is there and the picture can show it. */
+  add(p: Pose, { lens, ox, oz }: Moment): void {
+    if (p.size <= 0 || this.count >= this.most || !lens.shows(p.x, p.y, p.z, this.reach * p.size)) return; const i = this.count++ * 4, a = this.at.array, q = this.turn.array, m = this.move.array, w = this.water.array;
     a[i] = p.x - ox; a[i + 1] = p.y; a[i + 2] = p.z - oz; a[i + 3] = p.size; m[i] = p.beat; m[i + 1] = p.stroke; m[i + 2] = p.fold; m[i + 3] = p.lift; w[i] = p.nx; w[i + 1] = p.nz; w[i + 2] = p.over; w[i + 3] = p.through;
     // first roll about its own length, then pitch, then yaw
     const cy = Math.cos(-p.yaw / 2), sy = Math.sin(-p.yaw / 2), cp = Math.cos(p.pitch / 2), sp = Math.sin(p.pitch / 2), cr = Math.cos(p.roll / 2), sr = Math.sin(p.roll / 2);

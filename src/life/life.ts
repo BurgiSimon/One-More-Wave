@@ -16,15 +16,18 @@ export const BEATS: Record<'pelican' | 'tern' | 'flyer', Beat> = { pelican: { ar
 export class Life implements Part {
   /** Goes into `picture.world`. */ readonly group = new Group(); readonly company: Company;
   private readonly pelicans: Herd; private readonly terns: Herd; private readonly flyers: Herd; private readonly dolphins: Herd; private readonly whales: Herd; private readonly breath: Breath;
-  constructor(shared: Shared, seed = 7) {
+  /** `fine` below 1 makes every body of fewer corners: the same shape for a small device. */
+  constructor(shared: Shared, seed = 7, fine = 1) {
     const c = (this.company = new Company(seed));
-    this.pelicans = flock(shared, pelican(), c.pelicans.birds.length, 'pelican', PELICAN, BEATS.pelican); this.terns = flock(shared, tern(), c.terns.colonies.reduce((n, k) => n + k.birds.length, 0), 'tern', TERN, BEATS.tern); this.flyers = flock(shared, flyingFish(), c.flyers.fish.length, 'flyer', FLYER, BEATS.flyer);
-    this.dolphins = pod(shared, dolphin(), c.dolphins.pod.length, 'dolphin', DOLPHIN, true); this.whales = pod(shared, whale(), 1, 'whale', WHALE, false); this.breath = new Breath(shared);
+    this.pelicans = flock(shared, pelican(fine), c.pelicans.birds.length, 'pelican', PELICAN, BEATS.pelican); this.terns = flock(shared, tern(fine), c.terns.colonies.reduce((n, k) => n + k.birds.length, 0), 'tern', TERN, BEATS.tern); this.flyers = flock(shared, flyingFish(fine), c.flyers.fish.length, 'flyer', FLYER, BEATS.flyer);
+    this.dolphins = pod(shared, dolphin(fine), c.dolphins.pod.length, 'dolphin', DOLPHIN, true); this.whales = pod(shared, whale(fine), 1, 'whale', WHALE, false); this.breath = new Breath(shared);
     this.group.add(this.pelicans.mesh, this.terns.mesh, this.flyers.mesh, this.whales.mesh, this.dolphins.mesh, this.breath.mesh);
   }
-  update(m: Moment): void {
-    const c = this.company, { ox, oz } = m; c.update(m); for (const h of [this.pelicans, this.terns, this.flyers, this.dolphins, this.whales]) h.clear();
-    for (const b of c.pelicans.birds) this.pelicans.add(b.pose, ox, oz); for (const k of c.terns.colonies) if (k.reef) for (const b of k.birds) this.terns.add(b.pose, ox, oz); for (const f of c.flyers.fish) this.flyers.add(f.pose, ox, oz); for (const d of c.dolphins.pod) this.dolphins.add(d.pose, ox, oz); this.whales.add(c.whale.pose, ox, oz);
-    for (const h of [this.pelicans, this.terns, this.flyers, this.dolphins, this.whales]) h.send(); this.breath.update(c.whale.plumes, ox, oz);
+  update(m: Moment): void { this.company.update(m); this.show(m); }
+  /** Draws everyone where they are, as far as the picture reaches: also when only the picture has changed its shape. */
+  show(m: Moment): void {
+    const c = this.company; for (const h of [this.pelicans, this.terns, this.flyers, this.dolphins, this.whales]) h.clear();
+    for (const b of c.pelicans.birds) this.pelicans.add(b.pose, m); for (const k of c.terns.colonies) if (k.reef) for (const b of k.birds) this.terns.add(b.pose, m); for (const f of c.flyers.fish) this.flyers.add(f.pose, m); for (const d of c.dolphins.pod) this.dolphins.add(d.pose, m); this.whales.add(c.whale.pose, m);
+    for (const h of [this.pelicans, this.terns, this.flyers, this.dolphins, this.whales]) h.send(); this.breath.update(c.whale.plumes, m.ox, m.oz);
   }
 }
