@@ -53,6 +53,8 @@ npm run dev
 | `npm run test:e2e` | the finished page in a real browser |
 | `npm run ride` | rides every reef without a screen and prints how each wave went |
 | `node tools/play.mjs` | plays the real page step by step from the command line, while `npm run dev` is running |
+| `node tools/portraits.mjs` | takes the three pictures of this page anew, from the same running page |
+| `node tools/evidence.mjs` | takes one picture of every promise of the release, for `production/qa/evidence/` |
 
 There are no picture, model or sound files: sea, islands, surfer, sounds and music are made by the code when the page opens. The numbers that shape the game are in [data](data).
 
