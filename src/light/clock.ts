@@ -17,7 +17,7 @@ export class DayClock {
   /** How fast the light moves now, 0..1. */ pull = 0;
   /** A breaking wave has her this very moment. */ pulled = false;
   /** This counts as a ride. */ carried = false; /** Seconds of the ride so far. */ ride = 0; /** How far the clouds have moved, degrees. */ drift = 0;
-  private e = 0; private side = 1; private sideRead = false; private since = 0; private without = 9; private toBeach = 0; /** Seconds since she last went toward the beach. */ private climbs = 0;
+  private e = 0; private side = 1; private sideRead = false; /** Seconds she has gone along with a curl that runs to the other side. */ private other = 0; private since = 0; private without = 9; private toBeach = 0; /** Seconds since she last went toward the beach. */ private climbs = 0;
 
   /** `out` is how far the disc stands outside the picture, degrees; 0 inside. */
   update(dt: number, b: Board, out: number): void {
@@ -27,7 +27,9 @@ export class DayClock {
     this.since = this.pulled ? this.since + dt : 0; this.without = this.pulled ? 0 : this.without + dt;
     if (!this.carried && this.since > 0.5) { this.carried = true; this.ride = 0; } if (this.carried && (this.without > 1.5 || b.mode === 'under')) this.carried = false; if (this.carried) this.ride += dt;
     const up = this.pulled && !this.hold; this.e = clamp01(this.e + (up ? dt / of(K.easeIn, this.calm) : -dt / of(K.easeOut, this.calm))); this.pull = this.e * this.e * (3 - 2 * this.e); if (this.e === 0) { this.pull = 0; this.sideRead = false; }
-    if (!this.sideRead && this.since > 1) { this.sideRead = true; this.side = b.side; }
+    // the side the curl she is with runs to. The end of a reef that breaks one way only lies still: who goes from there to the other one is on that other one's ride
+    const { brk } = st, runs = !brk || (b.side > 0 ? brk.reef.right : brk.reef.left) ? b.side : -b.side, along = b.v.x * runs > K.along; if (runs === this.side) this.other = 0; else if (this.pulled && along) this.other += dt;
+    if (this.sideRead ? this.other > K.again : this.since > 1) { this.sideRead = true; this.side = along ? runs : b.side; this.other = 0; }
     if (this.pull === 0) return;
     const on = (paceAt(this.hour) / 60) * this.pull * dt; this.hour = (this.hour + on) % 24; this.drift = (this.drift + on * of(K.clouds, this.calm)) % 360;
     const goal = this.side * REST, left = Math.abs(goal - this.bearing) / RAD, slow = of(K.swingIn, this.calm), fast = of(K.swingOut, this.calm), rate = Math.min(slow + (fast - slow) * smooth(0, 10, out), 0.8 * left + 0.3) * RAD; this.bearing += clamp(goal - this.bearing, -rate * this.pull * dt, rate * this.pull * dt);

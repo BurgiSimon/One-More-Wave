@@ -4,6 +4,8 @@ import { makeRng } from '../../../src/core/rng.ts';
 import { DayClock } from '../../../src/light/clock.ts';
 import { Light, paceAt } from '../../../src/light/light.ts';
 import { Board } from '../../../src/ride/board.ts';
+import { Edge } from '../../../src/sea/reef.ts';
+import { CELERITY, type Break } from '../../../src/sea/sea.ts';
 import { onWave, trial } from '../../helpers/ride.ts';
 
 /** A board that is being carried, without a sea. */
@@ -31,6 +33,21 @@ test('the sun comes round to the way she rides, slowly inside the picture', () =
   const c = new DayClock(), b = carriedBoard(-1); let t = 0, most = 0, was = c.bearing, inside = -1; const RAD = Math.PI / 180;
   while (t < 30 && Math.abs(c.bearing + 76 * RAD) > 1 * RAD) { const off = Math.abs(c.bearing + 90 * RAD) / RAD, out = Math.max(0, off - 33); if (out === 0 && inside < 0) inside = t; c.update(1 / 60, b, out); t += 1 / 60; most = Math.max(most, Math.abs(c.bearing - was) / RAD * 60); was = c.bearing; }
   expect(most).toBeLessThan(14.1); expect(inside).toBeGreaterThan(8); expect(inside).toBeLessThan(14); expect(t).toBeLessThan(24);
+});
+
+describe('the side of the light', () => {
+  const RAD = Math.PI / 180, edge = new Edge([{ secs: 40, speed: 9.5, hollow: 0.2 }], CELERITY), to = (c: DayClock): number => Math.round(c.bearing / RAD);
+  /** A board on a wave of a reef with these edges, nearer to its `side` end, going `v` m/s along it. */
+  const on = (b: Board, ends: 'left' | 'right' | 'both', side: number, v: number): Board => { b.side = b.o.st.side = side; b.v.x = v; b.o.st.brk = { reef: { id: 1, x: 0, z: 0, size: 1, left: ends === 'right' ? null : edge, right: ends === 'left' ? null : edge } } as Break; return b; };
+  const fresh = (bearing: number): DayClock => { const c = new DayClock(); c.bearing = bearing * RAD; return c; };
+  test('is the one her curl runs to, also when her ride begins beyond the end that lies still', () => { for (const way of [1, -1]) { const c = fresh(76 * way), b = on(carriedBoard(), way > 0 ? 'left' : 'right', way, -9 * way); ride(c, b, 3, 60); on(b, way > 0 ? 'left' : 'right', -way, -9 * way); ride(c, b, 27, 60); expect(to(c)).toBe(-76 * way); } });
+  test('comes right when the next reef takes her the other way without a break, and once only', () => {
+    const c = fresh(-76), b = on(carriedBoard(), 'left', -1, -9); ride(c, b, 15); expect(to(c)).toBe(-76); on(b, 'right', 1, 9); let turns = 0, was = c.bearing, dir = 0; for (let i = 0; i < 30 * 60; i++) { c.update(1 / 60, b, 60); const d = Math.sign(c.bearing - was); if (d && d !== dir) { dir = d; turns++; } was = c.bearing; } expect(to(c)).toBe(76); expect(turns).toBe(1);
+  });
+  test('a cutback, a moment nearer to the other curl, a glide over the end that lies still: the light never turns back', () => {
+    const c = fresh(76), b = on(carriedBoard(), 'both', 1, 9), still = (sec: number): void => { const was = c.bearing; ride(c, b, sec); expect(c.bearing).toBe(was); }; ride(c, b, 20); const was = c.bearing; expect(to(c)).toBe(76);
+    for (let i = 0; i < 4; i++) { on(b, 'both', 1, -8); still(6); /* back toward the curl, as long as she likes */ on(b, 'both', -1, -8); still(2); /* past the middle of a young wave */ on(b, 'both', 1, 8); still(1); } on(b, 'left', 1, 9); still(20); on(b, 'both', -1, 0.5); still(20); expect(c.bearing).toBe(was);
+  });
 });
 
 test('no colour jumps', () => {

@@ -37,7 +37,7 @@ The first evening begins at 17:09. Rides of 35 s end at 17:35, 18:01, 18:26, 18:
 
 **5. One bearing.** Sun and moon stand at the same bearing `b`, degrees from straight toward the beach, + toward +x. Its rest is `b = 76 m`: `m` = +1 on a curl that runs to +x, -1 to -x. So the disc is 14° off the line she rides, on the beach side: in the open mouth of the tube both ways, at heights up to 8° from the lens 4.2 m behind her, higher when she sits near the mouth. Above that the light comes through the ceiling.
 
-**6. Choosing the side.** `m` is read once a ride, 1 s after pulled begins, from the curl she is with, not from her nose; a cutback changes nothing. If `m` is new, `b` swings through 0 (over the beach, never over the open sea), only as fast as `E` allows (Formula 2): 14°/s with the disc outside the picture, 4°/s inside. A full change: disc slides in at the picture's edge after 11 s, at rest after 17 s. A ride too short leaves it where it got to.
+**6. Choosing the side.** `m` is read 1 s after pulled begins, from the way the curl she is with runs, not from her nose; a cutback changes nothing. The end of a reef that breaks one way only lies still: whoever begins there and goes along with the end that runs is on a ride that way. It is read again only after she has gone along (2 m/s or more) for 3 s with a curl that runs to the other side and has not been back with the first: so a wrong reading is put right, and a second reef that takes her on gets its light. If `m` is new, `b` swings through 0 (over the beach, never over the open sea), only as fast as `E` allows (Formula 2): 14°/s with the disc outside the picture, 4°/s inside. A full change: disc slides in at the picture's edge after 11 s, at rest after 17 s. A ride too short leaves it where it got to.
 
 **7. Hold this light** (menu, Off or On) is the only control over the light. On: `E` sinks to 0 and stays. Hour and bearing both stand. Carried still works. Off: the next pull goes on from there.
 
@@ -74,7 +74,7 @@ Animals that leave finish their flight; none appears or goes in the picture. A n
 
 ## Edge Cases
 - Pulled for under 1 s: side not read, light hardly stirs.
-- A new curl in one ride (two reefs meet): side is read again only after `E` was 0.
+- A new curl in one ride (two reefs meet): the side is read again after 3 s with it (rule 6). Past the middle of a young wave for less than that, or over an end that lies still: nothing changes.
 - `E` still sinking when the next wave takes her: `e` climbs from where it is.
 - Sun and moon both under 4°: the key light stays at 4°, only colours change.
 - Hidden tab, open menu: no time passes.
@@ -92,6 +92,7 @@ Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), l
 | `offLine` | 14° | 8 to 20 | disc in the tube's mouth |
 | `swingOut` | 14°/s | 8 to 18 | how soon the sun is there |
 | `swingIn` | 4°/s | 1.5 to 4 | how visibly it slides |
+| `again`, `along` | 3 s, 2 m/s | 2 to 5, 1 to 4 | how soon a wrong side is put right (2, 3 and 4 s: the same rides, none of them disturbed) |
 | `aheadMax` | 34 m | 25 to 45 | when the shoulder still counts |
 | `climb` | 2.5 s | 1.5 to 3 | how long a turn off the top may last without stopping the sun |
 
@@ -106,3 +107,4 @@ Needs riding (place, ground speed, air, fall), sea (break, power, `amp`, `d`), l
 8. Reload at any moment: at most 10 s of light lost; bearing kept.
 9. Cut with rule 8.
 10. Nobody can make `E` > 0 without a breaking wave: random hands on a sea without reefs, 20 min, `E` = 0.
+11. No ride has the light behind it because its side was read wrong, and the side changes only with the ride. Counted over 545 rides of 8 s and more (`tools/probe/side.mjs`, 12 seeds, 12 min each): with the ghost and with hands that only push the light was behind her for most of none of 360 (read once a ride: 10, up to a minute long); with hands that lean at random for most of 14 of 185 (17), rides too short for a light that comes into the picture after 11 s, or through the foam and along the end that lies still. In 18 the side changed later than second 2, once each, where another curl took her on the other way.
