@@ -11,7 +11,7 @@
   "plume": { "rate": 36, "up": [1.8, 5], "size": [0.12, 0.22] },
   "fringe": { "rate": 48, "size": [0.1, 0.2] },
   "curtain": { "rate": 112, "mist": 34, "up": [3, 10.5], "size": [0.18, 0.4], "puff": [0.8, 1.7] },
-  "inner": { "rate": 130, "drops": 7, "mist": 150, "up": [2.8, 8.5], "size": [0.12, 0.3], "puff": [0.5, 0.95] },
+  "inner": { "rate": 150, "drops": 7, "mist": 190, "up": [1.4, 4.8], "size": [0.13, 0.34], "puff": [0.45, 0.85] },
   "crown": { "rate": 12, "drops": 18, "up": [1.2, 7.4], "size": [0.15, 0.34] },
   "tumble": { "rate": 36, "mist": 10, "up": [1.4, 4.8], "size": [0.14, 0.3], "puff": [0.8, 1.7] },
   "far": { "mist": 7, "rate": 22, "from": 2.5 },

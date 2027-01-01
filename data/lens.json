@@ -12,6 +12,6 @@
   "wet": { "over": 0.13, "from": [0.02, 0.3], "linger": 0.06, "lingerCalm": 0.15, "lines": 0.5, "sweep": [0.7, 2.4], "swept": 0.12, "gone": 0.002, "glass": [3.6, 2.6], "shuts": 40, "clears": 9 },
   "box": { "side": 0.66, "sideAir": 0.4, "rim": 0.95, "board": 1.1, "high": 0.62, "low": 0.56, "foot": 0.92, "hard": 0.96, "near": 2.2, "wide": 0.45, "ahead": 0.12, "follow": 12, "pan": 90, "panCalm": 40, "nod": 43, "nodCalm": 35, "loose": 2.5 },
   "rush": { "from": [6, 10], "near": [0.5, 1.2], "long": 0.06, "soft": 2, "thin": 0.55, "melt": 0.4, "turn": 6, "in": 4, "leap": 60 },
-  "mouth": { "open": 31, "share": 0.9, "free": 5, "lean": 0.9, "high": [22, 35], "aside": [45, 60], "edge": 5.7, "down": 3.1, "most": 4, "each": 0.39, "in": 4, "out": 1.5 },
+  "mouth": { "open": 31, "share": 0.9, "free": 5, "lean": 0.9, "high": [22, 35], "aside": [45, 60], "edge": 5.7, "down": 3.1, "most": 4, "each": 0.39, "over": [2, -4], "look": [4, 0], "before": [5.5, 7.5], "behind": [-4, -1], "calm": 7, "leap": 60 },
   "brake": { "cells": 32, "taps": 8, "step": 0.09, "memory": 1.1, "from": 1.8, "per": 0.45, "most": 0.6, "rest": 0.2, "share": 1, "busy": [2.5, 4], "crowd": [0.12, 0.24], "up": 0.45, "shade": [1.8, 1, 0.3], "mist": [0.85, 1.02, 1.15] }
 }

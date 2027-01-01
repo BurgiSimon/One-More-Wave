@@ -11,8 +11,12 @@ import LENS from '../../data/lens.json' with { type: 'json' };
 const M = LENS.mouth, RAD = Math.PI / 180;
 /** The moment of breaking up to which the lip is drawn further on: there the tube stands, and the sheet is down. */
 export const DOWN = 3.94;
-/** The moment of breaking in which the thrown sheet is drawn, `more` moments further on than the sea has it. The same sums as `shut` in water.ts, for its edge. */
-export const further = (phase: number, hollow: number, more: number): number => (phase > 1 && phase < DOWN ? Math.min(DOWN, phase + more * smooth(1, 2.1, phase) * smooth(0.35, 0.6, hollow)) : phase);
+/** From here on the sheet is drawn as the sea has it: between DOWN and this moment the one runs softly into the other. */
+export const DONE = DOWN + 0.8;
+/** The smaller of two numbers, rounded off where they meet, `k` wide: a hard meeting is a crease in the roof, and the light makes a jagged line of it. */
+const lesser = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - (h * h * k) / 4; };
+/** The moment of breaking in which the thrown sheet is drawn, `more` moments further on than the sea has it. The same sums as FURTHER in water.ts; a test holds them together. */
+export const further = (phase: number, hollow: number, more: number): number => { const m = more * smooth(0.35, 0.6, hollow); if (!(m > 1e-4) || phase <= 1 || phase >= DONE) return phase; const k = Math.min(0.8, m); return lesser(phase + m * smooth(1, 2.1, phase), -lesser(-DOWN, -phase, k), k); };
 
 /** 0..1: how far down on the water the thrown sheet is drawn for that eye: slowly at first and then faster, as what is thrown falls. The same sums as BOWED in water.ts; a test holds them together. */
 export const bowed = (phase: number, hollow: number): number => clamp((phase - 2.05) / 1.57, 0, 1) ** 2 * smooth(4.68, 4.46, phase) * smooth(0.35, 0.6, hollow);
@@ -31,7 +35,7 @@ export function opening(wide: number, light: Vec3, side: number): number {
 
 export class Mouth {
   /** x: how much further on the lip is drawn, in moments of breaking; y: 0..1, the eye is in the tube. */ readonly now: Vector2;
-  private readonly st = lineState(); private readonly sh = lineShape();
+  private readonly st = lineState(); private readonly sh = lineShape(); private x = NaN; private z = NaN;
   constructor(now = new Vector2()) { this.now = now; }
   /** How many metres, for a wave of size 1, the sheet has to be drawn further on, so that an eye at (ex, ez) sees it come down at the angle `open` beside the way along the wave: on line `k`, toward `side`. */
   wants(sea: Sea, k: number, side: number, ex: number, ez: number, open: number): number {
@@ -39,9 +43,9 @@ export class Mouth {
     for (let i = 0; i < 3; i++) { const x = ex + side * far; sea.shape(x, k, sh); sea.state(x, k, sh.c, st); const g = Math.max(1, st.amp); near = st.near; far = clamp((ez - sh.c + M.edge * g) / t, 2 * g, 14 * g); }
     return clamp(near + M.down, 0, M.most);
   }
-  /** `dt` seconds later; `open`: see opening(); `cover`: how deep she is in a tube. */
-  step(sea: Sea, k: number, side: number, ex: number, ez: number, open: number, cover: number, dt: number): void {
-    const { now } = this, inside = smooth(0.2, 0.8, cover), to = inside > 0 ? inside * M.each * this.wants(sea, k, side, ex, ez, open) : 0;
-    now.x = damp(now.x, to, inside > 0.5 || to > now.x ? M.in : M.out, dt); /* quick while she is in there: the edge stays at its place in the picture when she falls back; slow as she comes out */ now.y = damp(now.y, inside, inside > now.y ? 2 * M.in : M.out, dt); if (inside === 0 && now.x < 1e-3) now.x = 0; if (inside === 0 && now.y < 1e-3) now.y = 0;
+  /** `dt` seconds later; `open`: see opening(); `tube`: 0..1, the lens looks as in a tube. How far on the lip is drawn hangs on where the eye stands in the wave, and never on the clock: from a little before the curl to a good way behind it the sheet comes over, and it leaves the same way, with the water. By the clock it dropped like a lid the moment she was covered. */
+  step(sea: Sea, k: number, side: number, ex: number, ez: number, open: number, tube: number, dt: number): void {
+    const { now, st, sh } = this; sea.shape(ex, k, sh); sea.state(ex, k, sh.c, st); const r = (sh.c - ez) / Math.max(1, st.amp), { near } = st, inside = tube * smooth(M.before[1]!, M.before[0]!, r) * smooth(M.behind[0]!, M.behind[1]!, r) * smooth(0.35, 0.6, st.hollow) * (st.amp > 0.3 ? 1 : 0), leap = !(Math.hypot(ex - this.x, ez - this.z) < M.leap * dt + 0.5), go = (from: number, to: number): number => (leap ? to : damp(from, to, M.calm, dt)); this.x = ex; this.z = ez;
+    now.x = go(now.x, inside > 0 ? inside * smooth(M.over[0]!, M.over[1]!, near) * M.each * this.wants(sea, k, side, ex, ez, open) : 0); now.y = go(now.y, inside * smooth(M.look[0]!, M.look[1]!, near)); if (inside === 0 && now.x < 1e-3) now.x = 0; if (inside === 0 && now.y < 1e-3) now.y = 0;
   }
 }

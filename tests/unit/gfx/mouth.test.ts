@@ -2,9 +2,9 @@
 import { describe, expect, test } from 'vitest';
 import { clamp, smooth } from '../../../src/core/math.ts';
 import { Game } from '../../../src/game/game.ts';
-import { bowed, DOWN, further, metresOf, Mouth, opening, toDrawn } from '../../../src/gfx/mouth.ts';
+import { bowed, DONE, DOWN, further, metresOf, Mouth, opening, toDrawn } from '../../../src/gfx/mouth.ts';
 import { landed } from '../../../src/gfx/spray/wave.ts';
-import { BOWED, VERTEX } from '../../../src/gfx/water.ts';
+import { BOWED, FURTHER, VERTEX } from '../../../src/gfx/water.ts';
 import { LIP } from '../../../src/sea/profile.ts';
 import { spot, type Sea } from '../../../src/sea/sea.ts';
 import { SEA } from '../../../src/world/layout.ts';
@@ -15,14 +15,13 @@ const M = LENS.mouth, RAD = Math.PI / 180, MORE = M.most * M.each, WIDE = Math.t
 const sun = (aside: number, up: number, side = 1): { x: number; y: number; z: number } => ({ x: side * Math.cos(aside * RAD) * Math.cos(up * RAD), y: Math.sin(up * RAD), z: -Math.sin(aside * RAD) * Math.cos(up * RAD) });
 
 describe('the moment in which the lip is drawn', () => {
-  test('goes on and never back, keeps its order along the wave, ends where the sheet is down, and is the sea its own for every other eye', () => {
-    for (const more of [0.3, 1, MORE]) { let last = 0; for (let p = 0; p <= 6; p += 0.01) { const q = further(p, 0.9, more); expect(q).toBeGreaterThanOrEqual(p); expect(q).toBeGreaterThanOrEqual(last - 1e-9); if (p < DOWN) expect(q).toBeLessThanOrEqual(DOWN); if (p <= 1 || p >= DOWN) expect(q).toBe(p); last = q; } }
+  test('goes on and never back, keeps its order along the wave, has no crease, goes over softly into the standing tube, and is the sea its own for every other eye', () => {
+    for (const more of [0.3, 1, MORE]) { let last = 0, was = 0; for (let p = 0; p <= 6; p += 0.01) { const q = further(p, 0.9, more), step = q - last; expect(q).toBeGreaterThanOrEqual(p - 1e-9); expect(step).toBeGreaterThanOrEqual(-1e-9); if (p > 0.02) expect(Math.abs(step - was), `a crease at ${p}: the light makes a jagged line of it`).toBeLessThan(0.002); if (p < DOWN) expect(q).toBeLessThanOrEqual(DOWN + 0.2); if (p <= 1 || p >= DONE) expect(q).toBe(p); last = q; was = step; } }
     for (let p = 0; p <= 6; p += 0.1) { expect(further(p, 0.9, 0)).toBe(p); expect(further(p, 0.2, 1), 'a wave that only spills has no lip to draw').toBe(p); }
   });
   test('is the same in the picture and in the spray that falls with it', () => {
-    const text = /l\.phase = (min\([^;]*?\) \* smoothstep\(\.35, \.6, l\.hollow\)) \* max\(smoothstep\(-1\., 3\., r\)/.exec(VERTEX)?.[1]; expect(text).toBeDefined(); const shader = new Function('smoothstep', 'min', 'uInner', 'l', `return ${text!});`) as (...v: unknown[]) => number;
-    for (const hollow of [0.4, 0.5, 0.9]) for (let p = 1.05; p < DOWN; p += 0.1) expect(shader(smooth, Math.min, { x: 1.2 }, { phase: p, hollow })).toBeCloseTo(further(p, hollow, 1.2), 6);
-    expect(Number(/l\.phase > 1\. && l\.phase < ([\d.]+)\)/.exec(VERTEX)?.[1])).toBe(DOWN); // nothing before the crest topples and nothing behind the standing tube
+    const js = FURTHER.replace(/float (\w+)\(([^)]*)\) \{/g, (_, name: string, args: string) => `function ${name}(${args.replaceAll('float ', '')}) {`).replaceAll('float ', 'const '), shader = new Function('smoothstep', 'min', 'max', 'abs', `${js} return further;`)(smooth, Math.min, Math.max, Math.abs) as (phase: number, m: number) => number;
+    expect(VERTEX).toContain('further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * max('); for (const hollow of [0.4, 0.5, 0.9]) for (const more of [0.2, 1.2]) for (let p = 0; p < 7; p += 0.1) expect(shader(p, more * smooth(0.35, 0.6, hollow))).toBeCloseTo(further(p, hollow, more), 6);
   });
 });
 
@@ -55,9 +54,16 @@ describe('an eye in the tube', () => {
       const q = toDrawn(sea, x + side * far, sea.atLip(x + side * far, k, o), want * M.each); if (landed(q.st.phase, q.st.hollow) > 0.1 || want === M.most) closed++; }
     expect(closed).toBe(n);
   });
-  test('and no other eye: outside nothing is drawn further on, and when she comes out the lip goes back softly, to the last bit', () => {
-    const { sea, k, side, at } = here, m = new Mouth(), x = at(-6), z = sea.crestZ(k, x) - 2.5, go = (cover: number, t: number): void => { for (let i = 0; i < t * 60; i++) m.step(sea, k, side, x, z, 31 * RAD, cover, 1 / 60); };
-    go(0, 1); expect(m.now.x).toBe(0); expect(m.now.y).toBe(0); go(1, 1); expect(m.now.y).toBeGreaterThan(0.95); expect(m.now.x).toBeGreaterThan(0.5); expect(metresOf(m.now.x)).toBeLessThanOrEqual(M.most); const was = m.now.x; go(0, 1 / 60); expect(m.now.x).toBeGreaterThan(0.95 * was); go(0, 8); expect(m.now.x).toBe(0); expect(m.now.y).toBe(0);
+  /** The eye goes along the wave from `from` to `to` metres of the curl in `time` seconds, `r` metres before its crest; what is drawn at every step. */
+  const goes = (m: Mouth, from: number, to: number, time: number, tube = 1, r = 2): { x: number; y: number }[] => { const { sea, k, side, at } = here, a = at(from), b = at(to), n = Math.round(time * 60), all = []; for (let i = 0; i <= n; i++) { const x = a + ((b - a) * i) / n; m.step(sea, k, side, x, sea.crestZ(k, x) - r * Math.max(1, sea.atLip(x, k, spot()).st.amp), 31 * RAD, tube, 1 / 60); all.push({ x: m.now.x, y: m.now.y }); } return all; };
+  test('sees the sheet come over it with the wave, never like a lid: nothing outside, no jump on the way in, closed inside, no jump on the way out, gone outside', () => {
+    const m = new Mouth(), still = goes(m, 9, 5, 1); expect(still.at(-1)!.x).toBeLessThan(1e-3); expect(still.at(-1)!.y).toBeLessThan(1e-3);
+    const into = goes(m, 5, -6, 2.5), deep = goes(m, -6, -6.2, 1), out = goes(m, -6.2, 9, 3); for (const way of [into, deep, out]) for (let i = 1; i < way.length; i++) { expect(Math.abs(way[i]!.x - way[i - 1]!.x), 'the whole way takes more than half a second').toBeLessThan(MORE / 30); expect(Math.abs(way[i]!.y - way[i - 1]!.y)).toBeLessThan(1 / 30); }
+    expect(into[Math.round(into.length * 0.5)]!.x, 'it begins before she is covered').toBeGreaterThan(0.1); expect(deep.at(-1)!.y).toBeGreaterThan(0.95); expect(deep.at(-1)!.x).toBeGreaterThan(0.5); expect(metresOf(deep.at(-1)!.x)).toBeLessThanOrEqual(M.most); goes(m, 9, 9.1, 1); expect(m.now.x).toBeLessThan(1e-3); expect(m.now.y).toBeLessThan(1e-3);
   });
+  test('and no other eye: one on the beach side or behind the crest, or one that does not look as in a tube, has the sea its own', () => {
+    for (const [tube, r] of [[0, 2], [1, 8], [1, -5]] as const) { const m = new Mouth(); for (const q of goes(m, 5, -6, 2.5, tube, r)) { expect(q.x).toBe(0); expect(q.y).toBe(0); } }
+  });
+  test('an eye that is set to another place has the lip there at once: only water moves', () => { const m = new Mouth(), once = goes(m, -6, -6.01, 1 / 60)[0]!, { x, y } = goes(new Mouth(), -6, -6.01, 2).at(-1)!; expect(once.x).toBeCloseTo(x, 1); expect(once.y).toBeCloseTo(y, 1); });
   test('the edge of the lip is drawn where the spray that falls from it starts', () => { const { sea, k, at } = here, x = at(0), o = spot(), was = { ...sea.atLip(x, k, o).p }; toDrawn(sea, x, o, 0); expect(o.p).toEqual(was); toDrawn(sea, x, o, 1); expect(o.p.y).toBeLessThan(was.y); expect(sea.sOf(LIP, o.st, o.sh)).toBeCloseTo(o.s, 6); });
 });

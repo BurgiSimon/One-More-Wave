@@ -157,6 +157,8 @@ export class Lens {
   private floor(sea: Sea, x: number, z: number, roof: number): number { const { o, spare: q } = this, k = o.line; let pz = NaN, py = 0; for (let i = 0; i <= 26; i++) { sea.at(x, k, sea.sOf(-16 + i * 0.7, o.st, o.sh), q); if (q.p.z >= z && !Number.isNaN(pz)) return lerp(py, q.p.y, clamp01((z - pz) / (q.p.z - pz || 1))); if (q.p.y - py > 1.2 * (q.p.z - pz)) return py; pz = q.p.z; py = q.p.y; } return Math.min(roof, py); }
   private readonly spare = spot();
   private readonly o = spot();
+  /** 0..1: how much the eye looks as in a tube; never on the title. */
+  get inTube(): number { return this.tube * (1 - this.title); }
   /** A point well ahead in the middle of the picture. */
   aim(): Vec3 { const c = Math.cos(this.pitch); return { x: this.eye.x + Math.cos(this.yaw) * c * 10, y: this.eye.y + Math.sin(this.pitch) * 10, z: this.eye.z + Math.sin(this.yaw) * c * 10 }; }
   /** Can anything within `r` metres of (x, y, z) be in the picture? What cannot need not be drawn. */
