@@ -5,6 +5,8 @@ import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat
 import { SKY } from './chunks.ts';
 import { pass, passMaterial, type Shared } from './shared.ts';
 
+/** What is seen of the sun. sun: its colour in the table, sky: what it stands in, seen: the disc, pale: how far it is the pale sun of the day, which may burn out to white. A low sun may not: red and green at their most are lemon yellow, whatever the table says. So its red alone goes past what a screen shows, for the soft light to feed on, green and blue stay under it: gold, lighter than the sky around it, which has the amber of the table itself. GLSL, and JavaScript too. */
+export const SUN = /* glsl */ `seen.r = sun.r * 1.5 + sky.r * .5; seen.g = max(sun.g * .2 + .47, sky.g * .96); seen.b = max(sun.b * .5 + .16, sky.b * .5); pale = smoothstep(.45, .65, sun.b);`;
 export class Sky {
   readonly mesh: Mesh; readonly map: WebGLRenderTarget; private readonly small: ShaderMaterial; private age = 99; private key = -1;
   constructor(s: Shared) {
@@ -25,7 +27,7 @@ export class Sky {
         }
         c += vec3(.8, .88, 1.) * star(d) * uStars * smoothstep(.04, .22, d.y) * 1.3;
         c = mix(c, cl.rgb, cl.a);
-        float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; c = mix(c, uDisc * 1.5 + c * .5, disc * veil * day * uShown); /* never darker than the sky it stands in */
+        float day = 1. - uNight, disc = smoothstep(.0218 + px, .0218 - px, a) * smoothstep(-.07, -.03, uSunDir.y), veil = 1. - .7 * cl.a; vec3 sun = uDisc, sky = c, seen; float pale; ${SUN} c = mix(c, mix(seen, sun * 1.5 + sky * .5, pale), disc * veil * day * uShown); /* never darker than the sky it stands in */
         float moon = smoothstep(.0218 + pm, .0218 - pm, m), spots = fbm(vec2(dot(d, normalize(cross(uMoonDir, vec3(0, 1, 0)))), d.y - uMoonDir.y) * 62. + 4.); c = mix(c, uDisc * (1.12 - .30 * smoothstep(.45, .75, spots)), moon * uNight * uShown * veil * smoothstep(-.03, .0, uMoonDir.y));
         if (uBelow > .1) c = mix(c, within(d), max(step(.5, uBelow), smoothstep(-.005, -.02, d.y))); /* under water there is no sky below the surface, nor below the horizon while the eye comes up through it; where the sea ends there, a hair under the horizon, it stays sky, or a dark line lies on the whole of it */ outColor = vec4(c, 1.);
       }`, {}, { side: BackSide, depthWrite: false, depthTest: true });
