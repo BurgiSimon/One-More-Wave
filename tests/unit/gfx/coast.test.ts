@@ -1,9 +1,11 @@
 // The shore as the water before it knows it: measured where the land really ends, and in time with the tongues on the sand (places-001).
 import { beforeAll, describe, expect, test } from 'vitest';
 import data from '../../../data/shore.json' with { type: 'json' };
-import { mod } from '../../../src/core/math.ts';
+import { mod, smooth } from '../../../src/core/math.ts';
 import { CELLS, COAST, reachOf, survey, type Survey } from '../../../src/gfx/coast.ts';
+import { Shape } from '../../../src/gfx/shape.ts';
 import { FRAGMENT } from '../../../src/gfx/water.ts';
+import { land } from '../../../src/places/land.ts';
 import type { Isle } from '../../../src/sea/ground.ts';
 import { ahead, crestAge, passed, PERIOD } from '../../../src/sea/runup.ts';
 import { SEA } from '../../../src/world/layout.ts';
@@ -37,6 +39,16 @@ describe('on sand the sea thins out and never ends at a line (S2, B7)', () => {
   });
   test('where the water meets the sand nothing of it is left, whatever the lace does, and it is whole again within a board and a half', () => { expect(edge.from).toBeGreaterThanOrEqual(0); /* the lace only ever takes away */ expect(FRAGMENT).toMatch(/float ends = deep1 - [\d.]+ \* \(noise\(rest \* \.9\) \* \.45 \+ f2\.g \* \.3 \+ f3\.g \* \.25\)/); expect((edge.full + edge.uneven) / swash.slope).toBeLessThan(3.6); expect(edge.uneven).toBeGreaterThan(edge.full * 0.5); });
   test('the paint says so in its cover, and foam does not end at the line either', () => { const said = FRAGMENT.match(/float ends = deep1[^\n]*/)![0]; expect(FRAGMENT).toContain(`deep1 = sh.x * ${swash.slope.toFixed(4)} + vP.y`); expect(said).toMatch(/cover1 = min\(cover1, mix\(1\., max\(smoothstep\([\d.]+, [\d.]+, ends\), \.9 \* mask \* smoothstep\(0\., [\d.]+, ends\)\), clear1\)\)/); });
+  /** How high the drawn ground lies at a place, metres; -99 where none is drawn. */
+  const drawnAt = (s: Shape, x: number, z: number): number => { let y = -99; for (let f = 0; f < s.index.length; f += 3) { const [a, b, c] = [s.index[f]! * 3, s.index[f + 1]! * 3, s.index[f + 2]! * 3] as const, at = (o: number, k: number): number => s.pos[o + k]!, w = (at(b, 2) - at(c, 2)) * (at(a, 0) - at(c, 0)) + (at(c, 0) - at(b, 0)) * (at(a, 2) - at(c, 2)); if (Math.abs(w) < 1e-9) continue; const u = ((at(b, 2) - at(c, 2)) * (x - at(c, 0)) + (at(c, 0) - at(b, 0)) * (z - at(c, 2))) / w, v = ((at(c, 2) - at(a, 2)) * (x - at(c, 0)) + (at(a, 0) - at(c, 0)) * (z - at(c, 2))) / w; if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) y = Math.max(y, u * at(a, 1) + v * at(b, 1) + (1 - u - v) * at(c, 1)); } return y; };
+  test('wherever it thins out there is ground right under it, also past both ends of the sand: else one sees the sky through the sea', () => {
+    const thins = (edge.full + edge.uneven + 0.12 /* the deepest trough before a beach */) / swash.slope;
+    for (const b of SEA.beaches) { const k = SEA.islands.findIndex((q) => q.name === b.island), i = isles[k]!, { shore } = measured.get(i)!.s, s = new Shape(); land(SEA.islands[k]!, s); let many = 0; cells(i, (x, z, o) => { if (shore[o]! < 0 || shore[o]! > thins || shore[o + 2]! < edge.sand[0]! || Math.hypot(x - b.x, z - b.z) > 50) return; many++; expect(drawnAt(s, x - i.x, z - i.z) - deep(-shore[o]!, 0), `${b.name}, ${Math.round(x - b.x)}, ${Math.round(z - b.z)} from its middle`).toBeGreaterThan(-0.6); }); expect(many, b.name).toBeGreaterThan(10); }
+  });
+  test('it thins out only where the look that goes on under it meets the ground, and that is always so before the sand', () => {
+    /** The rule of the shader: `down` metres down and `out` metres away from the shore for each metre the look goes on. */ const thin = (down: number, out: number): number => smooth(edge.meets[0]!, edge.meets[1]!, down - edge.falls * out);
+    for (const far of [10, 30, 60, 100]) expect(thin(1.2 / far, -1), `${far} m before the sand`).toBe(1); /* past a tip, out to sea: the sand falls away faster than so flat a look */ for (const far of [10, 30, 60]) expect(thin(1.2 / far, 1), `${far} m behind a tip`).toBe(0); expect(edge.falls).toBeGreaterThan(swash.slope); expect(FRAGMENT).toContain(`V.y / flat1 - ${edge.falls.toFixed(4)} * clamp(out2, -1., 1.)`);
+  });
 });
 
 describe('what it costs the paint of the water', () => {
