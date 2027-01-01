@@ -8,7 +8,7 @@
 //   tall        how much of the picture's height she takes: in the middle, and 1 of 20
 //   cut, lost   seconds a minute in which feet, hat or one side of her are outside the picture, or all of her
 //   mouth       under the roof: seconds a minute of that in which the way out, the light in the mouth of the tube, is outside the picture; and the longest such time
-//   leaps       how often a minute the eye moves by more than 2.5 m against her within a tenth of a second
+//   leaps       in how many tenths of a second a minute the eye moves by more than 2.5 m against her
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { resolve } from 'node:path';
 import { Game } from '../../src/game/game.ts'; import { wrapAngle } from '../../src/core/math.ts'; import { SEA } from '../../src/world/layout.ts';
@@ -21,13 +21,13 @@ if (!isMainThread) {
     const g = new Game(SEA, seed), b = g.board, { sea } = g.world, think = who === 'ghost' ? null : RIDERS[who](seed * 31 + name.length); g.flow.go('watch'); if (think) { g.flow.go('play'); g.ghostly = false; }
     if (!putOn(g, SEA.reefs.find((r) => r.name === name), 14 + 23 * (seed % 3))) return parentPort.postMessage({ name, who, seed, eyes: null });
     let hit = 0; const heard = b.on; b.on = (e, v) => { heard(e, v); if (e === 'land') hit = v; };
-    const eyes = kinds.map(([shape, aspect, lens]) => { const l = new Lens(); l.aspect = aspect; l.calm = lens === 'calm'; l.land = (x, z) => g.world.land(x, z); return { shape, lens, l, yaw: 0, pitch: 0, ex: 0, ey: 0, ez: 0, run: 0, away: 0, past: [], rest: 0, o: { sec: 0, hid: 0, half: 0, long: 0, over: 0, sunk: 0, wet: 0, cut: 0, lost: 0, roof: 0, mouth: 0, mouthLong: 0, leaps: 0, turn: 0, turnMost: 0, nod: 0, nodMost: 0 }, move: [], tall: [], list: [] }; });
+    const eyes = kinds.map(([shape, aspect, lens]) => { const l = new Lens(); l.aspect = aspect; l.calm = lens === 'calm'; l.land = (x, z) => g.world.land(x, z); return { shape, lens, l, yaw: 0, pitch: 0, ex: 0, ey: 0, ez: 0, run: 0, away: 0, was: null, o: { sec: 0, hid: 0, half: 0, long: 0, over: 0, sunk: 0, wet: 0, cut: 0, lost: 0, roof: 0, mouth: 0, mouthLong: 0, leaps: 0, turn: 0, turnMost: 0, nod: 0, nodMost: 0 }, move: [], tall: [], list: [] }; });
     for (let i = 0; i < sec * 60; i++) {
       if (think) think(b, g.hands, i / 60); hit = 0; g.step(1 / 60);
       for (const e of eyes) {
         const { l, o } = e; if (hit) l.nod(hit); l.update(g.moment.dt, b, sea); const turn = Math.abs(wrapAngle(l.yaw - e.yaw)) * DEG * 60, nod = Math.abs(l.pitch - e.pitch) * DEG * 60, ex = l.eye.x - b.p.x, ey = l.eye.y - b.p.y, ez = l.eye.z - b.p.z, move = Math.hypot(ex - e.ex, ey - e.ey, ez - e.ez) * 60; e.yaw = l.yaw; e.pitch = l.pitch; e.ex = ex; e.ey = ey; e.ez = ez; if (i < 6) continue;
-        o.sec += 1 / 60; o.turn += turn / 60; o.turnMost = Math.max(o.turnMost, turn); o.nod += nod / 60; o.nodMost = Math.max(o.nodMost, nod); if (b.mode === 'under') { e.run = 0; e.past.length = 0; continue; }
-        e.past.push([ex, ey, ez]); const old = e.past.length > 6 ? e.past.shift() : null; if (e.rest-- <= 0 && old && b.under === 0 && Math.hypot(ex - old[0], ey - old[1], ez - old[2]) > 2.5) { o.leaps++; e.rest = 18; }
+        o.sec += 1 / 60; o.turn += turn / 60; o.turnMost = Math.max(o.turnMost, turn); o.nod += nod / 60; o.nodMost = Math.max(o.nodMost, nod); if (b.mode === 'under') { e.run = 0; e.was = null; continue; }
+        if (i % 6 === 0) { if (e.was && b.under === 0 && Math.hypot(ex - e.was[0], ey - e.was[1], ez - e.was[2]) > 2.5) o.leaps++; e.was = [ex, ey, ez]; }
         if (i % 3) continue; if (b.mode === 'ride' && b.cover > 0.4) { o.roof += 0.05; if (mouthOut(sea, l, b)) { o.mouth += 0.05; e.away += 0.05; o.mouthLong = Math.max(o.mouthLong, e.away); } else e.away = 0; } else e.away = 0; if (b.under === 0) e.move.push(move);
         e.tall.push(1.5 / (2 * Math.hypot(ex, ey, ez) * Math.tan(l.fov / 2 / DEG))); if (wet(sea, l.eye.x, l.eye.y, l.eye.z)) o.wet += 0.05; const how = herInPicture(l, b); if (how !== 'whole') o[how] += 0.05; const hat = veiled(sea, l, b, 1), chest = veiled(sea, l, b, 0.7); if (hat || chest) o.half += 0.05; const sunk = hat && chest && drowned(sea, b); if (sunk) o.sunk += 0.05; if (!(hat && chest) || sunk) { if (e.run > 0.3) { o.over++; e.list.at(-1).run = e.run; } e.run = 0; continue; }
         e.run += 0.05; o.hid += 0.05; o.long = Math.max(o.long, e.run); if (e.run > 0.3 && e.run - 0.05 <= 0.3) { const st = b.o.st; e.list.push({ run: e.run, t: i / 60, what: `${b.mode} r ${r1(b.r)} near ${r1(st.near)} phase ${r1(st.phase)} hollow ${r2(st.hollow)} big ${r1(b.big)} foam ${r1(b.foam)} cover ${r1(b.cover)} dive ${r1(b.dive)} | tube ${r2(l.tube)} hold ${r2(l.hold)} wide ${r2(l.wide)} off ${r1(l.off)} lift ${r1(l.lift)} eye ${r1(ex)} ${r1(ey)} ${r1(ez)} side ${b.side}` }); }

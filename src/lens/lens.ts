@@ -114,7 +114,7 @@ export class Lens {
     const long = Math.hypot(e.x - cx, e.y - cy, e.z - cz) || 1; if (free > 1) free = this.free; /* the water has closed over her: nothing to be gained */ else if (free < 1) free -= Q.short / long;
     this.free = go(this.free, Math.max(free, Math.min(1, Q.least / long)), free < this.free ? Q.in : Q.out);
     // it goes there quickly, but never leaps
-    const dx = lerp(cx, e.x, this.free) - x0 - m.x, dy = lerp(cy, e.y, this.free) - y0 - m.y, dz = lerp(cz, e.z, this.free) - z0 - m.z, k = now ? 1 : Math.min(1 - Math.exp(-Q.in * dt), (Q.fast * dt) / (Math.hypot(dx, dy, dz) || 1)); m.x += dx * k; m.y += dy * k; m.z += dz * k; e.x = x0 + m.x; e.y = y0 + m.y; e.z = z0 + m.z;
+    const dx = lerp(cx, e.x, this.free) - x0 - m.x, dy = lerp(cy, e.y, this.free) - y0 - m.y, dz = lerp(cz, e.z, this.free) - z0 - m.z, k = now ? 1 : Math.min(1 - Math.exp(-Q.in * dt), ((this.calm ? Q.fastCalm : Q.fast) * dt) / (Math.hypot(dx, dy, dz) || 1)); m.x += dx * k; m.y += dy * k; m.z += dz * k; e.x = x0 + m.x; e.y = y0 + m.y; e.z = z0 + m.z;
     this.round = Math.hypot(m.x, m.z) > 0.01 ? clamp(wrapAngle(Math.atan2(e.z - cz, e.x - cx) - Math.atan2(z0 - cz, x0 - cx)), -1.2, 1.2) : 0;
   }
   /** How much of the way from her to the eye is free of land when the eye goes `a` radians round her, 0..1: here, and where she will be in a moment. */
