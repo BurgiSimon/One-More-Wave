@@ -1,4 +1,4 @@
-// What lingers of the old picture while the lens is wet: after a dive, and while the eye goes through a wall of the wave. Only its light and its colours do,
+// What lingers of the old picture while the lens is wet: after a dive, and while the eye goes through a wall of the wave. And at the beach, while it swings up into the sky or down from it. Only its light and its colours do,
 // on a coarse grid; the lines of the new picture stand at once. So nothing flashes, and nothing, least of all
 // she herself, stands in the picture twice. When, and how long: `comes` in src/lens/lens.ts. Numbers: data/lens.json, wet.
 

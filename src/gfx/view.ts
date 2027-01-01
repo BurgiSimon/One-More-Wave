@@ -21,7 +21,7 @@ export class View {
   /** Real pixels per CSS pixel; the governor changes it. */
   scale = 1; samples = 4; width = 1; height = 1;
   /** 0..1: under water, and how much the edges darken. */
-  readonly look = { under: { value: 0 }, vignette: { value: 0.18 }, fade: { value: 0 }, /** 1 a new picture stands at once; less: so much of its light comes through and the rest is still that of the old ones, as through a lens that has just been under water. */ fresh: { value: 1 } };
+  readonly look = { under: { value: 0 }, vignette: { value: 0.18 }, fade: { value: 0 }, /** 1 while the beach leads the eye. */ led: { value: 0 }, /** 1 a new picture stands at once; less: so much of its light comes through and the rest is still that of the old ones, as through a lens that has just been under water. */ fresh: { value: 1 } };
   private target: WebGLRenderTarget | null = null; private readonly glow: WebGLRenderTarget[] = [];
   private readonly down; private readonly up; private readonly last; private readonly brake; private readonly linger;
   constructor(canvas: HTMLCanvasElement, s: Shared) {
@@ -29,7 +29,7 @@ export class View {
     this.down = passMaterial(s, /* glsl */ `uniform sampler2D uTex; uniform vec2 uPx; uniform float uFirst; vec3 t(vec2 o) { vec3 c = min(texture(uTex, vUv + o * uPx).rgb, vec3(12.)); if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(1., 2., l); c /= 1. + l * .12; } return c; }
       void main() { vec3 c = t(vec2(0.)) * .25 + (t(vec2(-1.)) + t(vec2(1.)) + t(vec2(1., -1.)) + t(vec2(-1., 1.))) * .1875; outColor = vec4(c, 1.); }`, { uTex: { value: null }, uPx: { value: new Vector2() }, uFirst: { value: 0 } });
     this.up = passMaterial(s, /* glsl */ `uniform sampler2D uTex, uMore; uniform vec2 uPx; uniform float uMix; void main() { vec3 c = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += texture(uMore, vUv + vec2(x, y) * uPx).rgb * float((2 - abs(x)) * (2 - abs(y))) / 16.; outColor = vec4(texture(uTex, vUv).rgb + c * uMix, 1.); }`, { uTex: { value: null }, uMore: { value: null }, uPx: { value: new Vector2() }, uMix: { value: 0.9 } });
-    const reads = { uTex: { value: null }, uSoft: { value: null }, uVignette: this.look.vignette, uFade: this.look.fade, uSize: { value: new Vector2() } }, uBrake = { value: null }; this.brake = new Brake(s, SHOWN, reads, this.look.under); this.linger = new Linger(s, SHOWN, { ...reads, uBrake });
+    const reads = { uTex: { value: null }, uSoft: { value: null }, uVignette: this.look.vignette, uFade: this.look.fade, uSize: { value: new Vector2() } }, uBrake = { value: null }; this.brake = new Brake(s, SHOWN, reads, this.look.under, this.look.led); this.linger = new Linger(s, SHOWN, { ...reads, uBrake });
     this.last = passMaterial(s, /* glsl */ `${SHOWN}${CALMED}${LINGERED}uniform float uUnder;
       void main() { vec2 uv = vUv; if (uUnder > .01) uv += uUnder * .006 * vec2(sin(uv.y * 17. + uT * 2.1), cos(uv.x * 13. + uT * 1.7));
         outColor = vec4(lingered(calmed(shown(uv, vUv))) + (hash(gl_FragCoord.xy + floor(uT * 12.) * 7.31) - .5) * .012, 1.); }`, { ...reads, ...this.linger.uniforms, uBrake, uUnder: this.look.under });
