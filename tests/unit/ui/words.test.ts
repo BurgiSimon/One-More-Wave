@@ -5,7 +5,7 @@ import { Game } from '../../../src/game/game.ts';
 import type { Moment } from '../../../src/game/moment.ts';
 import { hushed, inPicture, roomFor, throwsSoon, whereIs, Witness } from '../../../src/ui/hints.ts';
 import { behind, COLS, contrast, INK, litFor, luminance, PAPER, ROWS, shaded, shadeFor, stands, toneFor, toneThen, type Tone } from '../../../src/ui/shade.ts';
-import { Captions, farFrom, PlaceNames, type Shown } from '../../../src/ui/words.ts';
+import { Captions, farFrom, PlaceNames, tight, type Shown } from '../../../src/ui/words.ts';
 import { SEA } from '../../../src/world/layout.ts';
 
 const P = data.place, C = data.caption, DT = 0.05, SIZE = { w: 0.2, h: 0.06 }, grey = (g: number): number => luminance(g / 255, g / 255, g / 255);
@@ -45,6 +45,11 @@ test('words stand on the side of the picture where she is not; above her where i
   const d = g.light.at(17.4).sunDir, sun = Math.atan2(d.z, d.x), top = (off: number): string => { Object.assign(g.lens, { aspect: 844 / 390, yaw: sun - off, pitch: 0 }); return roomFor(g.moment, true); }; expect([top(0.3), top(-0.3)]).toEqual(['left', 'right']);
 });
 
+test('where the low row does not hold a hint and a caption side by side, words stand at the top', () => {
+  const size = (w: number, h: number, large: boolean): number => (large ? 1.3 : 1) * Math.min(28, Math.max(16, 13 + 0.0102 * Math.min(w, h))), up = (w: number, h: number): boolean[] => [false, true].map((large) => tight(w, h, size(w, h, large))); // as in words.css: normal, large
+  for (const [w, h] of [[568, 320], [600, 600], [700, 700], [1000, 300]] as const) expect(up(w, h), `${w} x ${h}`).toEqual([false, true]); for (const [w, h] of [[640, 360], [740, 360], [844, 390], [1024, 768], [1280, 720], [1920, 1080]] as const) expect(up(w, h), `${w} x ${h}`).toEqual([false, false]); for (const [w, h] of [[400, 225], [480, 270], [480, 480]] as const) expect(up(w, h), `${w} x ${h}`).toEqual([true, true]);
+});
+
 describe('names of places', () => {
   const near = (): Game => at(lamp.x - 170, lamp.z, 0);
   /** Lets it stand in the picture until its name comes. */
@@ -61,6 +66,9 @@ describe('names of places', () => {
   test('the name goes when its place has left the picture', () => { const g = near(), n = new PlaceNames(); wait(g, n); g.lens.yaw = 1.4; let t = 0; while (n.step(g.moment, true, SIZE) && t < 9) t += DT; expect(t).toBeLessThan(P.lost + P.out + 4 * DT); });
   test('it keeps clear of the mark of the menu, on a phone held upright too', () => {
     for (const [wide, tall] of [[390, 844], [844, 390], [1280, 720], [320, 640]] as const) { const size = { w: Math.min(0.6, 220 / wide), h: 70 / tall, markW: 76 / wide, markH: 76 / tall }, g = near(), n = new PlaceNames(); g.lens.aspect = wide / tall; wait(g, n, size); for (let yaw = 0; yaw > -0.8; yaw -= 0.01) { g.lens.yaw = yaw; const s = n.step(g.moment, true, size); if (!s) break; g.lens.pitch = -0.25; if (s.age > 1 && s.y - size.h / 2 < size.markH - 0.01) expect(s.x + size.w / 2, `${wide} x ${tall}, ${yaw}`).toBeLessThanOrEqual(1 - size.markW + 0.02); } }
+  });
+  test('the window turns upright while a name stands: it is whole and at its place in the very next frame', () => {
+    const g = near(), n = new PlaceNames(); g.lens.aspect = 844 / 390; wait(g, n); g.lens.yaw = 0.5; for (let i = 0; i < 40; i++) n.step(g.moment, true, SIZE); g.lens.yaw = 0.2; g.lens.aspect = 320 / 568; const size = { w: 0.6, h: 0.09 }, s = n.step(g.moment, true, size, true)!; expect(s.x - size.w / 2).toBeGreaterThanOrEqual(0); expect(s.x + size.w / 2).toBeLessThanOrEqual(1);
   });
   test('islands are measured from the shore', () => { const g = at(0, 0, 0); for (const n of SEA.names.filter((a) => a.kind === 'island')) { const i = SEA.islands.find((a) => a.name === n.name)!; expect(farFrom(g.world, n, n.x + i.rx + 50, n.z)).toBeCloseTo(50); expect(farFrom(g.world, n, n.x, n.z)).toBe(0); } });
 });
