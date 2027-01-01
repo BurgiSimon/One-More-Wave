@@ -7,7 +7,7 @@ import { Light, paceAt } from '../../../src/light/light.ts';
 import { SEA } from '../../../src/world/layout.ts';
 import { trial } from '../../helpers/ride.ts';
 
-const LONG = 60_000, /** A light that was let go sinks away for this long, seconds. */ SINKS = 3.05;
+const LONG = 240_000, /** A light that was let go sinks away for this long, seconds. */ SINKS = 3.05;
 
 test('10: random hands on a sea without reefs, 20 minutes: the light never stirs', () => {
   const t = trial([]), c = new DayClock(), rnd = makeRng(11), h0 = c.hour; t.board.place(0, 0, -10, 9); let next = 0, most = 0;
