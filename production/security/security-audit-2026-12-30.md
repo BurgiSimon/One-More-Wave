@@ -8,6 +8,8 @@
 **Second reading**: 2026-12-30, by a second reviewer who tried to refute every finding. SEC-002 and SEC-003 have corrected fixes, SEC-006 is withdrawn, SEC-008 to SEC-010 are new.
 **State**: commit `3bc3565` plus the uncommitted work in the tree (`src/sound`, `src/places`, `src/ui/words.ts`, `data/words.json` were still changing)
 
+**At release** (1 January 2027, commit fd492ba): all nine findings are closed, each read again in the code. SEC-001: Vite 8.3.8 in all five places. SEC-002, SEC-008 and SEC-010 were tried in Node: of four kept rides, two of them unreadable, the two good ones stay; picture level 2.5 is refused, 5 and 6 are kept; a ride with one crest point is drawn. SEC-003: a page opened with such an address no longer writes over the evening (`host.keeper.off` in `src/main.ts`). SEC-004 and SEC-009: five notices at the end of both builds, David Hoskins's among them. SEC-005: the README names the fonts the game has. SEC-007: `pages.yml` runs the browser tests before it publishes. The page was opened with every request logged: it asks only for its own files. `npm audit` was not run again. Below is the audit as written on 30 December.
+
 ---
 
 ## Executive Summary
@@ -19,7 +21,7 @@
 | MEDIUM | 1 | Recommended |
 | LOW | 7 | Optional, except SEC-004 with SEC-009: licence duties |
 
-**Release recommendation**: FIX BEFORE SHIPPING
+**Release recommendation**: on 30 December FIX BEFORE SHIPPING; at release nothing is open, see "At release" above
 
 The published game has a very small attack surface. It makes no network call, takes no text from anybody, and nothing from the address, the browser's storage or a key name reaches HTML, CSS or code. No secrets and no personal data were found. What is open: the known Vite advisory (tools only, never in the page), kept entries that can stop the game or be overwritten, and licence notices missing from the published page.
 
@@ -135,7 +137,7 @@ Put it in `plugins` for both modes. Tried in a scratch build: all four notices p
 - **Address options**: numbers, a name looked up in a list, or a flag. None becomes text on the page.
 - **Settings and shelf**: values are checked one by one; broken entries are put aside (but see SEC-008 and SEC-010).
 - **Requests**: the page loads nothing from other hosts. The addresses in the built files are SVG and XHTML names and one paper cited in a shader. The one `fetch(` is Vite's preload helper, for the page's own files.
-- **Privacy**: kept in the browser only: settings, picture level, evening, prints with their dates. The saved picture is made by a canvas; its file name holds the date.
+- **Privacy**: kept in the browser only: settings, picture level, evening, prints with their dates, number of visits, her looks, hints already told. The saved picture is made by a canvas; its file name holds the date.
 - **Workflows**: read-only by default; only the deploy job may write to Pages. Pull requests run on `pull_request`, so one from a fork gets a read-only token, no secrets, and a cache `main` does not read. No text from a pull request reaches a shell.
 - **Repository**: no keys, no private addresses, no home folders; commit addresses are GitHub's no-reply ones; the evidence pictures hold no camera data; session logs and session state are ignored by git.
 - **Lockfile**: every package from registry.npmjs.org with an integrity hash; the only install script belongs to `fsevents` (macOS).
