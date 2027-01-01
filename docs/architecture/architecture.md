@@ -49,7 +49,7 @@ Parts never import each other. What one needs from another goes through the mome
 | of that simulation and parts | 3 ms | 6 ms |
 | of that surfer / places / life / spray / sound / screens | .5 / .3 / .3 / .5 / .3 / .1 ms | twice that |
 | draw calls | 90 | 70 |
-| triangles without water (at most 48,500 counted on a laptop, 33,000 on an upright phone, 38,700 on one that lies on its side; `tests/unit/gfx/load.test.ts` holds the budgets) | 60,000 | 40,000 |
+| triangles without water (at most 48,500 counted on a laptop, 34,600 on an upright phone, 38,700 on one that lies on its side, and there once 40,400 with pelicans, dolphins and terns together beside Gull Island; `tests/unit/gfx/load.test.ts` watches the budgets past the big islands) | 60,000 | 40,000 |
 | start to first picture | 1.5 s | 3 s |
 | the whole page, compressed | 700 KB | |
 
