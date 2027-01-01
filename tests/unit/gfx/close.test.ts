@@ -4,7 +4,8 @@ import { Vector2 } from 'three';
 import { smooth } from '../../../src/core/math.ts';
 import { FITS, ROUND, VEIL_FRAGMENT } from '../../../src/gfx/spray/veil.ts';
 import { landed } from '../../../src/gfx/spray/wave.ts';
-import { FRAGMENT, LUMPY, Water } from '../../../src/gfx/water.ts';
+import { dry, FRAGMENT, LUMPY, Water } from '../../../src/gfx/water.ts';
+import type { Board } from '../../../src/ride/board.ts';
 import { bears, boil, CALM, LUMPS, UNDER } from '../../../src/sea/boil.ts';
 import type { Sea } from '../../../src/sea/sea.ts';
 
@@ -45,6 +46,23 @@ describe('broken water', () => {
   test('lies down under her board to where it is borne, and comes up again when she has left', () => {
     const level = new Vector2(), self = { u: { uBears: { value: level } }, t: 0 }, sea = { t: 1 / 60 } as Sea, tell = (much: number): void => { for (let i = 0; i < 90; i++) Water.prototype.bear.call(self as unknown as Water, sea, 10, 20, 1, 0, much); };
     tell(1); expect(level.y).toBeGreaterThan(0.99); expect(level.x).toBeCloseTo(bears(10, 20, 1, 0, sea.t) - UNDER, 5); tell(0); expect(level.y).toBeLessThan(0.01);
+  });
+});
+
+describe('the water that washes over her deck', () => {
+  /** Her board on a wall tilted by `tilt`, its nose turned by `turn` on it, and an eye 6 m away: `round` the board from its nose over its right rail, `high` over the plane it lies in. */
+  const at = (round: number, high: number, more: object, turn = 0.7, tilt = 0.6): number => {
+    const u = { x: 0, y: Math.cos(tilt), z: -Math.sin(tilt) }, a = { x: 1, y: 0, z: 0 }, c = { x: 0, y: Math.sin(tilt), z: Math.cos(tilt) }, on = (k: number): { x: number; y: number; z: number } => ({ x: a.x * Math.cos(k) + c.x * Math.sin(k), y: a.y * Math.cos(k) + c.y * Math.sin(k), z: a.z * Math.cos(k) + c.z * Math.sin(k) });
+    const p = { x: 40, y: 2, z: -7 }, n = on(turn), w = on(turn + round), h = Math.cos(high) * 6, v = Math.sin(high) * 6; return dry({ mode: 'ride', speed: 9, rail: 0, railSide: 1, nose: n, up: u, p, ...more } as unknown as Board, { x: p.x + w.x * h + u.x * v, y: p.y + w.y * h + u.y * v, z: p.z + w.z * h + u.z * v });
+  }, RIGHT = Math.PI / 2, BEHIND = Math.PI;
+  test('steps back behind the board from every side while it lies flat, and only while it runs and the eye sees the deck', () => {
+    for (let k = 0; k < 12; k++) for (const turn of [0, 1, 3, 5]) expect(at((k * Math.PI) / 6, 0.25, { rail: 0.5 }, turn)).toBeCloseTo(1, 5);
+    expect(at(RIGHT, 0, {})).toBe(0); expect(at(RIGHT, -0.3, {})).toBe(0); expect(at(RIGHT, 0.25, { speed: 2 })).toBe(0); for (const mode of ['air', 'under']) expect(at(RIGHT, 0.25, { mode })).toBe(0);
+  });
+  test('in the hardest turn the deck stays whole for an eye on the side of the rail that goes down; from behind and from the raised side the water hides the fins', () => {
+    for (const railSide of [1, -1]) for (const turn of [0, 1, 3, 5]) { const low = -railSide * RIGHT, hard = { rail: 1, railSide };
+      for (const k of [-0.9, -0.4, 0, 0.4, 0.9]) expect(at(low + k, 0.22, hard, turn)).toBeCloseTo(1, 5);
+      for (const k of [-1.2, 0, 1.2]) expect(at(-low + k, 0.22, hard, turn)).toBe(0); expect(at(BEHIND, 0.3, hard, turn)).toBe(0); }
   });
 });
 

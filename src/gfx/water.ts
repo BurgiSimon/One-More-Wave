@@ -2,7 +2,7 @@
 // through it. See design/art/art-bible.md section 5.
 
 import { DataTexture, FloatType, Group, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Vector2, Vector4, type Material, type Texture, type Vector3, type WebGLRenderer } from 'three';
-import { clamp, damp, mod, smooth } from '../core/math.ts';
+import { clamp, damp, mod, smooth, type Vec3 } from '../core/math.ts';
 import { bears, CALM, HASTE, LUMPS, SUNK, TALL, UNDER } from '../sea/boil.ts';
 import { FAMILIES, S_BACK, S_FRONT, TABLE, TABLE_H, TABLE_W, COLS, ROWS } from '../sea/profile.ts';
 import { bakeOptics, OPT_COLS, OPT_H, OPT_ROWS, OPT_W } from '../sea/optics.ts';
@@ -269,6 +269,12 @@ export const held = (was: number, up: number, dt: number): number => { const to 
 
 /** Where she is against the crest, as held() asks: high over it while she flies, nowhere while she is under water. */
 export const upOf = (b: Board): number => (b.mode === 'air' ? 9 : b.mode !== 'ride' ? -9 : b.big > 1 ? b.r : b.s / Math.max(b.o.st.amp, 0.35));
+
+/** How much of the water that washes over her deck steps back behind the board, 0 .. 1, seen from `eye`: only while the board runs and the eye sees the deck. In a hard turn the rail away from the thrown water (railSide) goes down. An eye on that side has the deck before the fins; any other sees under the raised rail, and there the water stays hard, or it would bare the fins. */
+export function dry(b: Board, eye: Vec3): number {
+  if (b.mode !== 'ride') return 0; const { nose: n, up: u, p } = b, x = eye.x - p.x, y = eye.y - p.y, z = eye.z - p.z, far = Math.max(1, Math.hypot(x, y, z)), low = (-b.railSide * (x * (n.y * u.z - n.z * u.y) + y * (n.z * u.x - n.x * u.z) + z * (n.x * u.y - n.y * u.x))) / far;
+  return smooth(2.5, 5, b.speed) * (1 - smooth(0.6, 0.85, b.rail) * smooth(0.35, 0.05, low)) * smooth(0.04, 0.12, (x * u.x + y * u.y + z * u.z) / far);
+}
 
 export class Water {
   /** What flies past the eye. */ readonly rush = new Rush(); readonly group = new Group(); readonly near: Sheet; readonly far: Sheet; readonly u: Uniforms;
