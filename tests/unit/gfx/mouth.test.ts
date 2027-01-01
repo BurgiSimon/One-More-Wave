@@ -2,9 +2,9 @@
 import { describe, expect, test } from 'vitest';
 import { clamp, smooth } from '../../../src/core/math.ts';
 import { Game } from '../../../src/game/game.ts';
-import { DOWN, further, metresOf, Mouth, opening, toDrawn } from '../../../src/gfx/mouth.ts';
+import { bowed, DOWN, further, metresOf, Mouth, opening, toDrawn } from '../../../src/gfx/mouth.ts';
 import { landed } from '../../../src/gfx/spray/wave.ts';
-import { VERTEX } from '../../../src/gfx/water.ts';
+import { BOWED, VERTEX } from '../../../src/gfx/water.ts';
 import { LIP } from '../../../src/sea/profile.ts';
 import { spot, type Sea } from '../../../src/sea/sea.ts';
 import { SEA } from '../../../src/world/layout.ts';
@@ -23,6 +23,16 @@ describe('the moment in which the lip is drawn', () => {
     const text = /l\.phase = (min\([^;]*?\) \* smoothstep\(\.35, \.6, l\.hollow\)) \* max\(smoothstep\(-1\., 3\., r\)/.exec(VERTEX)?.[1]; expect(text).toBeDefined(); const shader = new Function('smoothstep', 'min', 'uInner', 'l', `return ${text!});`) as (...v: unknown[]) => number;
     for (const hollow of [0.4, 0.5, 0.9]) for (let p = 1.05; p < DOWN; p += 0.1) expect(shader(smooth, Math.min, { x: 1.2 }, { phase: p, hollow })).toBeCloseTo(further(p, hollow, 1.2), 6);
     expect(Number(/l\.phase > 1\. && l\.phase < ([\d.]+)\)/.exec(VERTEX)?.[1])).toBe(DOWN); // nothing before the crest topples and nothing behind the standing tube
+  });
+});
+
+describe('the edge of the lip, seen by the eye in the tube', () => {
+  test('comes down as the drops know it: the shader has the same sums', () => {
+    const f = new Function('clamp', 'smoothstep', 'phase', 'hollow', BOWED.slice(BOWED.indexOf('{') + 1, BOWED.lastIndexOf('}')).replace('float t', 'const t')) as (c: typeof clamp, s: typeof smooth, phase: number, hollow: number) => number;
+    for (let p = 0; p <= 7; p += 0.05) for (let h = 0; h <= 1; h += 0.1) expect(f(clamp, smooth, p, h)).toBeCloseTo(bowed(p, h), 9);
+  });
+  test('comes down in one bow: always faster, and it lies on the water where the lip is drawn furthest on', () => {
+    let was = 0, step = 0; for (let p = 2.05; p <= 3.6; p += 0.05) { const v = bowed(p, 1); expect(v - was).toBeGreaterThanOrEqual(step - 1e-9); step = v - was; was = v; } expect(bowed(2, 1)).toBe(0); for (let p = 3.65; p <= 4.45; p += 0.05) expect(bowed(p, 1)).toBe(1);
   });
 });
 

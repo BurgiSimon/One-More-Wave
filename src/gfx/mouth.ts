@@ -14,6 +14,9 @@ export const DOWN = 3.94;
 /** The moment of breaking in which the thrown sheet is drawn, `more` moments further on than the sea has it. The same sums as `shut` in water.ts, for its edge. */
 export const further = (phase: number, hollow: number, more: number): number => (phase > 1 && phase < DOWN ? Math.min(DOWN, phase + more * smooth(1, 2.1, phase) * smooth(0.35, 0.6, hollow)) : phase);
 
+/** 0..1: how far down on the water the thrown sheet is drawn for that eye: slowly at first and then faster, as what is thrown falls. The same sums as BOWED in water.ts; a test holds them together. */
+export const bowed = (phase: number, hollow: number): number => clamp((phase - 2.05) / 1.57, 0, 1) ** 2 * smooth(4.68, 4.46, phase) * smooth(0.35, 0.6, hollow);
+
 /** Metres, for a wave of size 1, by which the place where the sheet comes down is drawn further along the wave, when it is drawn `more` moments further on. */
 export const metresOf = (more: number): number => more / M.each;
 
