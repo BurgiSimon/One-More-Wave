@@ -14,6 +14,7 @@
   "palms": { "tall": [9, 13], "fronds": 9, "bend": [0.16, 0.42], "apart": 3.4 },
   "turf": { "inland": 32, "horns": 13, "hornsFrom": 13, "hornsTo": 30, "broad": [20, 0.07], "islands": [11, 0.27], "torn": [2.2, 1.3], "lone": [-3, 2], "blades": 0.5, "stands": 0.55, "tall": [0.6, 1.15], "pathFrom": [1.2, 8.5], "pathWide": 1.0, "pathBend": 1.6, "kerb": 10 },
   "drift": { "least": 0.25, "most": 1.9, "taper": 2.8, "stones": [0.5, 1.7], "stonesUp": 0.3, "alone": 0.6, "fallen": [0.8, 1.9], "juts": 0.15, "sunk": 0.35, "tilt": 0.25, "ladder": 5 },
+  "nets": { "$about": "Dark threads before a dark hill are lost by night: the salt that has dried on them, and how much of them it is while the moon is the light. By day they keep their own colour.", "salt": [0.46, 0.42, 0.36], "night": 0.6 },
   "shade": { "lowest": 35, "palms": 0.8, "trunk": 0.5, "dark": 1, "under": 0.45, "wall": [0.78, 0.95] },
   "groves": { "size": [2.4, 4.4], "steepest": 0.95, "rise": 1.1, "fall": 1.2, "up": 0.42 },
   "planes": { "$about": "How sand, hill, rock and what people built part when the light is low: each keeps its light and shade and takes a share of its own hue. low: between these heights of the sun; share: how much of the hue, at low sun and at night; hues have the lightness 1; gain: times that light; gold: how much of its own colour the sunny side of hill and rock keeps while the sun is over goldFrom degrees.",
