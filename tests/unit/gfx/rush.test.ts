@@ -1,6 +1,8 @@
 // White water right before the eye is drawn long when it flies past: accessibility-requirements.md, row 2. What is left of the flashing is counted by tools/probe/flash.mjs.
 import { expect, test } from 'vitest';
+import { smooth } from '../../../src/core/math.ts';
 import { RUSH, Rush, rushed } from '../../../src/gfx/rush.ts';
+import { FRAGMENT } from '../../../src/gfx/water.ts';
 
 /** Lets the eye go `vx, vz` metres a second for `sec` seconds, `hz` pictures a second. */
 const go = (r: Rush, from: [number, number], vx: number, vz: number, sec: number, hz = 60): [number, number] => { let [x, z] = from; for (let i = 0; i < sec * hz; i++) { x += vx / hz; z += vz / hz; r.step(x, z, 1 / hz); } return [x, z]; };
@@ -19,4 +21,10 @@ test('and they lie along its way: what goes along with the eye sees them stand s
 });
 test('when the eye turns, what is close to it slides only a little across', () => {
   const r = new Rush(); let p = go(r, [0, 0], -15, -10, 2), most = 0; for (let i = 0; i < 60; i++) { const q: [number, number] = [p[0] + 4, p[1] + 3], a = r.spot(...q); p = go(r, p, -15 + i * 0.25, -10, 1 / 60); const b = r.spot(...q), off = Math.abs(a[1] - b[1]) % 64; most = Math.max(most, Math.min(off, 64 - off)); } expect(most).toBeLessThan(0.2);
+});
+test('the torn lace has melted before the streaks are half there, or the two cross like threads in cloth; her own track keeps its lace', () => {
+  const [, lace] = /(vec4 f1 = [^;]*;)/.exec(FRAGMENT)!, [, melt, mixed] = /melt = ([^;]*); f1 = ([^;]*);/.exec(FRAGMENT)!, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+  const f1 = (f1: number, l1: number, rush: number): number => new Function('mix', 'vec4', 'f1', 'l1', 'rush', 'melt', `return ${mixed!};`)(mix, (v: number) => v, f1, l1, rush, new Function('smoothstep', 'rush', `return ${melt!};`)(smooth, rush)) as number;
+  expect(lace).toMatch(/g2 = f2, g3 = f3;$/); expect(f1(1, 0, 0)).toBe(1); /* a hole and solid foam differ by 1 */ for (const rush of [0.4, 0.6, 1]) expect(f1(1, 0.3, rush) - f1(0, 0.3, rush), `lace at ${rush}`).toBeLessThan(0.02); // it was .6 at .4, as strong as the streaks
+  for (const rush of [0.1, 0.25, 0.4, 0.7]) expect(f1(0.5, 1, rush) - f1(0.5, 0, rush), `streaks at ${rush}`).toBeCloseTo(rush, 5);
 });
