@@ -14,7 +14,7 @@ import { Hints, hushed, inPicture, roomFor, throwsSoon, whereIs, Witness, type H
 import { litFor, shadeFor, toneFor, toneThen, type Behind, type Tone } from './shade.ts';
 import './words.css';
 
-const P = data.place, C = data.caption;
+const P = data.place, T = data.hintTime, C = data.caption;
 type Bright = (x: number, y: number, w: number, h: number) => Behind;
 export interface WordsOptions {
   settings: Settings;
@@ -34,13 +34,14 @@ export function farFrom(w: World, n: Named, x: number, z: number): number {
 export interface Shown { readonly place: Named; age: number; x: number; y: number }
 /** Size of the words, and of the corner top right that belongs to the mark of the menu: shares of the picture. */
 export interface Size { w: number; h: number; markW?: number; markH?: number }
+/** The age at which a name could be read: a glance at it from when its letters are half there. */ export const canRead = (name: string): number => P.in / 2 + T.glance + T.glanceWord * name.split(' ').length;
 /** Decides which place says its name, and carries the name along over it. A high place speaks from further away, while there is still sky over it. Reefs keep theirs for the print. */
 export class PlaceNames {
   now: Shown | null = null; private t = 0; private rest = 0; private readonly last = new Map<string, number>(); private readonly at = { x: 0, y: 0 }; /** Who stands in the middle of the picture, for how long, and how long the one that speaks has been out of it. */ private seen: Named | null = null; private held = 0; private lost = 0;
-  /** `free`: nothing else speaks and no wave carries her. `turned`: the window has another shape, the name is at its place at once. */
-  step(m: Moment, free: boolean, size: Size, turned = false): Shown | null {
+  /** `free`: nothing else speaks and no wave carries her, one may begin. `turned`: the window has another shape, the name is at its place at once. `cut`: a hint wants to speak, or she is off her board: it leaves at once. When only its place has left the picture, or a wave takes her, it stays until it could be read. */
+  step(m: Moment, free: boolean, size: Size, turned = false, cut = false): Shown | null {
     const dt = m.dt, { p } = m.board, { at, now } = this; this.t += dt; this.rest -= dt;
-    if (now) { now.age += dt; const n = now.place; this.lost = inPicture(m.lens, n.x, n.top, n.z, at) && at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1 ? 0 : this.lost + dt; if ((!free || this.lost > P.lost) && now.age < P.in + P.stay) now.age = P.in + P.stay; if (now.age >= P.in + P.stay + P.out) { this.now = null; this.rest = P.between; this.last.set(n.name, this.t); return null; } if (!this.lost && this.over(m, n, size)) { now.x = turned ? at.x : damp(now.x, at.x, 1 / P.lag, dt); now.y = turned ? at.y : damp(now.y, at.y, 1 / P.lag, dt); } return now; }
+    if (now) { now.age += dt; const n = now.place; this.lost = inPicture(m.lens, n.x, n.top, n.z, at) && at.x > 0 && at.x < 1 && at.y > 0 && at.y < 1 ? 0 : this.lost + dt; if ((cut || ((!free || this.lost > P.lost) && now.age >= canRead(n.name))) && now.age < P.in + P.stay) now.age = P.in + P.stay; if (now.age >= P.in + P.stay + P.out) { this.now = null; this.rest = P.between; this.last.set(n.name, this.t); return null; } if (!this.lost && this.over(m, n, size)) { now.x = turned ? at.x : damp(now.x, at.x, 1 / P.lag, dt); now.y = turned ? at.y : damp(now.y, at.y, 1 / P.lag, dt); } return now; }
     if (!free || this.rest > 0) { this.seen = null; return null; } let best: Named | null = null, near = Infinity;
     for (const n of m.world.layout.names) { if (n.kind === 'reef' || this.t - (this.last.get(n.name) ?? -1e9) < P.again) continue; const d = farFrom(m.world, n, p.x, p.z), side = (1 - P.middle) / 2; if (d < near && d < Math.max(P.near, n.top * P.tall) && inPicture(m.lens, n.x, n.top, n.z, at) && at.x > side && at.x < 1 - side && at.y > P.sky + size.h && at.y < 1 - side) { best = n; near = d; } }
     this.held = best && best === this.seen ? this.held + dt : 0; this.seen = best; if (best && this.held >= P.steady) { this.over(m, best, size); this.lost = 0; this.now = { place: best, age: 0, x: at.x, y: at.y }; } return this.now;
@@ -78,7 +79,7 @@ export class Captions {
 const make = (parent: HTMLElement, kind: string, tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = kind; parent.append(e); return e; };
 const write = (e: HTMLElement, s: string): void => { if (e.textContent !== s) e.textContent = s; };
 /** Seconds in which words leave: words.css has the same. */
-const FADE = data.hintTime.fade;
+const FADE = T.fade;
 /** A few words with a soft shade behind them. They stay in the page until they have faded. */
 class Voice {
   private readonly range = document.createRange(); readonly el: HTMLElement; readonly words: HTMLElement; readonly hand: HTMLElement; private readonly shade: HTMLElement; private alpha = 0; private gone = 9; private readonly box = { x: 0, y: 0, w: 0, h: 0 }; private stale = 0;
@@ -122,7 +123,7 @@ export class Words implements Part {
     const v = this.hints.step(w, this.hear, s.hints, this.named === null); if (still) return;
     const begins = this.hint.say(w.playing && v ? v.words : null, v?.hand ? this.o.handLine(v.hand) : '', dt, this.captions.words !== ''); if (begins || turned) this.hint.side(roomFor(m, top), !begins); if (v || turned) this.shadeFor(this.hint, dt, turned);
     // a place says its name when nobody else speaks, and not before the title is gone
-    if (turned && this.named) this.measure(); const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !hushed(w) && !m.clock.pulled && w.mode === 'ride', this.size, turned) : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
+    if (turned && this.named) this.measure(); const n = w.playing || this.named !== null ? this.names.step(m, w.since > P.after && !v && !w.riding && !hushed(w) && !m.clock.pulled && w.mode === 'ride', this.size, turned, v !== null || w.mode !== 'ride') : null, fresh = n !== null && n !== this.named; this.named = n; this.place.say(n && n.age < P.in + P.stay ? n.place.name : null, '', dt);
     if (n) {
       const { size } = this, el = this.place.el; if (fresh) this.measure();
       // the sky behind it moves on: paper that no longer stands out from it gets a shade, ink a little light around it
