@@ -47,7 +47,7 @@ function begin(): void {
   fit(); addEventListener('resize', reshape); watchPicture(canvas, screens.el, (there) => { if (there) location.reload(); });
 
   // --- the evening -----------------------------------------------------------------------------------------------------------
-  const last = params.has('fresh') ? null : recall(); host.keeper.off = !manual && ['fresh', 'hour', 'at'].some((k) => params.has(k)); // a shared link with these never writes over somebody's evening
+  const last = params.has('fresh') ? null : recall(); host.keeper.off = !window.GAME_KEEPS && ['fresh', 'hour', 'at'].some((k) => params.has(k)); // a shared link with these never writes over somebody's evening
   host.onAgain = () => dissolve(canvas); host.begin(last, SEA.start); const asked = num('hour', NaN); game.clock.hour = Number.isFinite(asked) ? mod(asked, 24) : last?.hour ?? GOLD;
   const sand = SEA.beaches.find((b) => b.name === params.get('at')); if (sand) { game.start(sand.x + 45 * Math.cos(sand.yaw), sand.z + 45 * Math.sin(sand.yaw), sand.yaw + Math.PI); flow.go('play'); } // for checks: just in front of a beach, heading in
   const wake = (): void => sound.start(); for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wake, true); input.onPress(() => { wake(); return false; }); // browsers allow sound only inside a press

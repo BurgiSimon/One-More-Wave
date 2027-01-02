@@ -35,7 +35,7 @@ The menu can hold the light where you like it, let the sea surf by itself ("Just
 
 It needs a browser with WebGL 2. Sound starts with your first press.
 
-In tubes and falls bright foam rushes past close to the eye. The game softens what flickers, and its picture is counted against the usual limit, but nobody who is sensitive to flashing light has tried it. If you are, take care.
+In tubes, falls and landings, and close beside white water, bright foam rushes past the eye. The game softens what flickers, but a small part of the picture can still flash once or twice too often for a moment, and nobody who is sensitive to flashing light has tried it. If you are, take care.
 
 ## Working on it
 

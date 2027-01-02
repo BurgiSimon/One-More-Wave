@@ -39,8 +39,9 @@ export interface SmallLine { readonly silent: boolean; readonly device: Device; 
 /** The small line of the title, the first that applies; `acts`: touching it brings the sound back. */
 export function smallLine(s: SmallLine): { words: string; acts: boolean } {
   if (s.silent) return s.device === 'touch' ? { words: 'Sound is off. Touch here for sound.', acts: true } : { words: s.device === 'pad' ? 'Sound is off. The menu turns it on.' : 'Sound is off. Press M for sound.', acts: false };
-  if (s.upright && s.device === 'touch' && s.visit <= 2) return { words: 'Sideways shows more of the wave.', acts: false };
-  return { words: s.visit <= 1 ? 'Best with sound.' : '', acts: false };
+  const phone = s.upright && s.device === 'touch';
+  if (s.visit <= 1) return { words: `Some waves bring flickering light. ${phone ? 'Best\u00a0held\u00a0sideways.' : 'Best\u00a0with\u00a0sound.'}`, acts: false }; // decision 97: who must know it does not read the README. It breaks between the sentences
+  return { words: phone && s.visit <= 2 ? 'Sideways shows more of the wave.' : '', acts: false };
 }
 /** What the shelf says under its prints, or instead of them. */
 export function shelfLine(days: number, lasting: boolean): string {

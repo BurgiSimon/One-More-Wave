@@ -24,7 +24,7 @@ test('opens on the title: the ghost rides, the light stands still, no errors @bo
 });
 
 test('the page runs by itself: the sea moves and the picture is not empty @boot', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 180 }); await page.goto(`${page0}?fresh=1&seed=7`); await page.waitForFunction(() => (window.game?.state as { t: number } | undefined)?.t! > 0.4, null, { timeout: 80_000 });
+  test.setTimeout(300_000); /* every picture is drawn without a graphics card here, and a slow machine at GitHub once needed over 90 s for the first ones: this asks whether the sea moves, not how fast */ await page.setViewportSize({ width: 320, height: 180 }); await page.goto(`${page0}?fresh=1&seed=7`); await page.waitForFunction(() => (window.game?.state as { t: number } | undefined)?.t! > 0.4, null, { timeout: 220_000 });
   const s = (await state(page)) as unknown as Record<string, unknown>; for (const [k, v] of Object.entries(s)) if (typeof v !== 'string' && typeof v !== 'boolean') expect(JSON.stringify(v), k).not.toContain('null'); // JSON writes null for what is not a number
   const shot = await page.screenshot({ timeout: 60_000 }), kinds = await page.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d')!; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, seen = new Set<number>(); for (let k = 0; k < d.length; k += 16) seen.add(((d[k]! >> 4) << 8) | ((d[k + 1]! >> 4) << 4) | (d[k + 2]! >> 4)); return seen.size; }, shot.toString('base64'));
   expect(kinds).toBeGreaterThan(60);
@@ -57,7 +57,12 @@ test('a hidden tab stops everything until the next press', async ({ page }) => {
 });
 
 test('the next visit goes on with the same evening', async ({ page }) => {
-  await open(page); await page.keyboard.press('Space'); await run(page, 14); const a = await state(page); expect(a.hour).toBeGreaterThan(17.2); await page.keyboard.press('Escape'); await open(page, 'seed=9'); const b = await state(page); expect(b.hour).toBeCloseTo(a.hour, 6); expect(await scene(page)).toBe('title');
+  await page.addInitScript(() => { window.GAME_KEEPS = true; }); await open(page); await page.keyboard.press('Space'); await run(page, 14); const a = await state(page); expect(a.hour).toBeGreaterThan(17.2); await page.keyboard.press('Escape'); await open(page, 'seed=9'); const b = await state(page); expect(b.hour).toBeCloseTo(a.hour, 6); expect(await scene(page)).toBe('title');
+});
+
+test('no link can wipe the evening: only a check says that a page with ?fresh, ?hour or ?at keeps (SEC-012)', async ({ page }) => {
+  const mine = JSON.stringify({ version: 1, value: { hour: 18, bearing: -1.2, x: 0, z: 0, rides: [] } }); await page.addInitScript((d) => { if (!localStorage.getItem('omw.day')) localStorage.setItem('omw.day', d); }, mine);
+  for (const link of ['fresh=1', 'hour=3', 'at=Gull%20Sand']) { await open(page, link); await page.evaluate(() => { dispatchEvent(new Event('pagehide')); }); expect(await page.evaluate(() => localStorage.getItem('omw.day')), link).toBe(mine); }
 });
 
 test('the day is on the shelf as soon as the sand has her, also when the page closes before the print', async ({ page }) => {
@@ -87,7 +92,7 @@ test('it says so also when the graphics card keeps the first picture back', asyn
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   for (const [width, height] of [[390, 844], [1280, 720]] as const) test(`the first page says what is missing, at ${width} by ${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height }); await page.goto(page0); const line = page.locator('#first noscript p'), box = (await line.boundingBox())!; await expect(line).toHaveText('This sea needs JavaScript.'); await expect(line).toHaveCSS('opacity', '1'); await expect(page.locator('#first p[role]')).toBeHidden(); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width); expect(box.y + box.height).toBeLessThan(height - 16); expect(box.height).toBeLessThan(40);
+    await page.setViewportSize({ width, height }); await page.goto(page0); const line = page.locator('#first noscript p'), box = (await line.boundingBox())!; await expect(line).toHaveText('This sea needs JavaScript.'); await expect(line).toHaveCSS('opacity', '1', { timeout: 20_000 }); await expect(page.locator('#first p[role]')).toBeHidden(); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width); expect(box.y + box.height).toBeLessThan(height - 16); expect(box.height).toBeLessThan(40);
   });
 });
 

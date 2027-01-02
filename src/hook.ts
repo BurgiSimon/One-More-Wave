@@ -5,6 +5,7 @@
 //   window.game         scene, state, press(code), hold(code, on), step(n, draw); with the
 //                       core loop marked (loop()), events too
 //   window.GAME_AUDIO   an AudioContext a check may inject
+//   window.GAME_KEEPS   a page with ?fresh, ?hour or ?at keeps its evening all the same; no link can set it
 //   ?manual=1           the loop does not run; only step() moves the game
 //   ?seed=<n>           the seed of everything that is left to chance
 //
@@ -30,6 +31,7 @@ declare global {
   interface Window {
     game?: GameHook;
     GAME_AUDIO?: AudioContext;
+    GAME_KEEPS?: boolean;
   }
 }
 
