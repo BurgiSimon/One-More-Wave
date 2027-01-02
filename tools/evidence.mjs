@@ -27,6 +27,8 @@ const SCENES = {
   'hint-beach': { ...wave('Doorstep', 12, [ALONE, 840, '@g.start(1761, -40, Math.PI / 2, g.world.sea.t); g.lens.jump()', 110, '+ArrowLeft', 16, '-ArrowLeft', 6, '+ArrowRight', 16, '-ArrowRight', '~See the (fire|smoke)', 50], 17.2), words: true },
   captions: { ...wave('Glass House', 14, ['@g.settings.set("captions", true)', '~(lip is throwing|wave breaks)', 30], 10), words: true },
   menu: { hour: 17, steps: MENU, words: true }, 'menu-phone': { hour: 17, steps: THUMB, words: true, size: TALL }, comfort: { hour: 17, steps: [...MENU, '=Comfort', 30, '%900'], words: true },
+  sound: { hour: 17, steps: [...MENU, '=Sound', 30, '%900'], words: true }, 'change-keys': { hour: 17, steps: [...MENU, '=How to ride', 30, '%900', '=Change keys', 30, '%900'], words: true }, 'no-webgl': { bare: true },
+  'tube-phone': { hour: 17.4, steps: [870, '!Space', '+Space', 312], size: TALL }, 'air-phone': wave('Glass House', 12, ['?g.board.mode === "air"', ALONE, '+Space', 16], 15.5, { size: TALL }), 'fall-phone': { hour: 12, stage: 'fall', at: ['Glass House', 12], steps: [75], size: TALL },
   'how-to-ride': { hour: 17, steps: [...MENU, '=How to ride', 30, '%900'], words: true }, 'how-to-ride-phone': { hour: 17, steps: [...THUMB, '=How to ride', 30, '%900'], words: true, size: TALL }, shelf: { hour: 17, shelf: true, steps: [...MENU, '=The shelf', 30, '%1200'], words: true },
 };
 /** Puts her where the scene wants her; runs in the page. */
@@ -77,6 +79,10 @@ async function play(s, from) {
 for (const [name, s] of Object.entries(SCENES)) {
   if (names.length && !names.includes(name)) continue;
   try {
+    if (s.bare) { // a browser without WebGL 2 gets a page of words instead of the game
+      const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); await quiet(page); await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind.startsWith('webgl') ? null : get.call(this, kind, ...rest); }; });
+      await page.goto(url); await page.getByRole('alert').waitFor({ timeout: 120_000 }); await page.waitForTimeout(1200); await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 84 }); console.log(name.padEnd(18), (await page.getByRole('alert').innerText()).replace(/\s+/g, ' ')); await page.close(); continue;
+    }
     const first = await play(s, Infinity); await first.page.close(); const { page, told, taken } = await play(s, first.taken - 60); if (taken !== first.taken) { bad++; console.log(name, 'ERROR', first.taken, 'steps without drawing,', taken, 'with'); }
     await page.waitForTimeout(1200); await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 84, timeout: 150_000 });
     console.log(name.padEnd(18), told, await page.evaluate(() => { const g = window.sim, b = g.board; return `${g.flow.stage} ${b.mode} ${b.speed.toFixed(1)} m/s, hour ${g.clock.hour.toFixed(1)}, cover ${b.cover.toFixed(1)}, ${b.o.st.brk?.reef.name ?? 'no wave'}; ${[...document.querySelectorAll('[role=status]')].map((e) => e.textContent.trim()).filter(Boolean).join(' | ')}`; }));

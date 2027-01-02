@@ -1,6 +1,7 @@
 // How long until the next wave? Two hands go looking from the ends of real rides, without a picture:
 //   node tools/probe/next.mjs [stranger|sitter|bot] [ends, all 240] [--say] [--mute] [--quick] [--white] [--luck=1] [--watch=<sea time of one end>] [--from=<another copy of the project>]
 //   node tools/probe/next.mjs --ends     rides through whole games again and writes the ends to tools/probe/ends.json
+//   node tools/probe/next.mjs bot 360 --spots=31     from so many random places on open water instead, gliding at 8.5 m/s (the number is the draw)
 // The STRANGER knows nothing: it steers at the nearest breaking wave in the picture, crest or back alike, or at white
 // water, pushes now and then, turns the way a hint says for 10 s, and with nothing in sight for 3 s turns back to the nearest
 // land or wave. The SITTER lets everything go when a wave has let go of her. The BOT knows where to go (World.meet) and
@@ -60,11 +61,17 @@ async function seek(from, who, end, mute, quick, white, luck, watch) {
 }
 
 const run = (what, jobs) => new Promise((done, no) => { const all = [], next = jobs.values(); let open = 2; for (let i = 0; i < 2; i++) { const w = new Worker(new URL(import.meta.url), { workerData: what }); w.on('message', (o) => { if (o) all.push(...[o].flat()); w.postMessage(next.next().value ?? null); }); w.on('error', no); w.on('exit', () => { if (--open === 0) done(all); }); } });
+/** So many random places on the sea, 20 m and more from rock and never in the shallows, at a random moment and pointing anywhere. */
+async function spots(from, draw, many) {
+  const { World } = await import(`${from}/src/world/world.ts`), { SEA, makeRng, SIZE } = await parts(from), rnd = makeRng(draw), w = new World(SEA, 3), rock = { d: 0, x: 0, z: 0 }, out = [];
+  while (out.length < many) { const x = rnd() * SIZE, z = rnd() * SIZE, t = 200 + rnd() * 600; w.sea.t = t; w.settle(x, z); w.rock(x, z, rock); if (rock.d < 20 || w.land(x, z) > -1) continue; const n = out.length; out.push({ n, seed: 11 + ((n + 1) % 6), t: +t.toFixed(2), x: +x.toFixed(1), z: +z.toFixed(1), way: +((rnd() * 2 - 1) * Math.PI).toFixed(3), v: 8.5, side: 1, ride: 0, hour: 16, kept: null }); }
+  return out;
+}
 if (!isMainThread) { const { from, who, mute, quick, white, luck, watch } = workerData; parentPort.on('message', async (j) => { if (j === null) process.exit(0); parentPort.postMessage(await (who ? seek(from, who, j, mute, quick, white, luck, watch) : gather(from, j))); }); parentPort.postMessage(null); }
 else {
   const from = opt('from') ?? new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
   if (args.includes('--ends')) { const all = (await run({ from }, Array.from({ length: 20 }, (_, i) => i))).sort((a, b) => a.n - b.n || a.t - b.t); writeFileSync(FILE, `[\n${all.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`); console.log(all.length, 'ends'); process.exit(0); }
-  const ends = JSON.parse(readFileSync(FILE, 'utf8')), many = Math.min(ends.length, Number(args.find((a) => /^\d+$/.test(a)) ?? ends.length)), watch = opt('watch'), some = watch ? ends.filter((e) => String(e.t) === watch) : Array.from({ length: many }, (_, i) => ends[Math.floor((i * ends.length) / many)]), who = args.find((a) => /^[a-z]+$/.test(a));
+  const asked = args.find((a) => /^\d+$/.test(a)), draw = opt('spots'), ends = draw ? await spots(from, Number(draw), Number(asked ?? 240)) : JSON.parse(readFileSync(FILE, 'utf8')), many = Math.min(ends.length, Number(asked ?? ends.length)), watch = opt('watch'), some = watch ? ends.filter((e) => String(e.t) === watch) : Array.from({ length: many }, (_, i) => ends[Math.floor((i * ends.length) / many)]), who = args.find((a) => /^[a-z]+$/.test(a));
   for (const one of who ? [who] : ['stranger', 'sitter']) {
     const all = (await run({ from, who: one, mute: args.includes('--mute'), quick: args.includes('--quick'), white: args.includes('--white'), luck: Number(opt('luck') ?? 0), watch }, some)).sort((a, b) => a.s - b.s), q = (f) => all[Math.min(all.length - 1, Math.floor(all.length * f))].s.toFixed(1), share = (f) => `${((100 * all.filter(f).length) / all.length).toFixed(0)} %`;
     if (args.includes('--say')) for (const o of all) console.log(`${o.s.toFixed(1).padStart(6)} s  game ${o.n} seed ${o.seed} sea ${o.t} at ${o.x},${o.z} nose ${(o.way * 57.3).toFixed(0)} ${o.v} m/s hour ${o.hour}, hint ${o.hint?.toFixed(0) ?? '-'}, short rides ${o.brief}${o.giant ? ', giant' : ''}`);
