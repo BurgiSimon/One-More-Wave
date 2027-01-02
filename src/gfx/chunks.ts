@@ -8,7 +8,7 @@ uniform vec3 uKeyDir, uSunDir, uMoonDir; uniform vec4 uKey; // rgb colour, a str
 uniform vec3 uZenith, uMid, uNear, uFar, uDisc, uAmbient, uDeep, uFace, uLip, uShallowTint, uFoamTint, uFoamShade, uHaze;
 uniform float uStars, uGlow, uNight, uShown, uDrift, uBelow; // shown: how much of sun and moon; drift: of the clouds, degrees; below: 1 while the eye is under water, .4 as it comes up
 uniform vec4 uFire;
-uniform vec3 uInner; // for an eye in the tube: how much further on the lip is drawn, in moments of breaking; 0..1 that it is there; and where on the wave it begins (mouth.ts)
+uniform vec4 uInner; // for an eye in the tube: how much further on the lip is drawn, in moments of breaking; 0..1 that it is there; where on the wave it begins; and 0..1 that the tube comes to its end (mouth.ts)
 #define PI 3.14159265
 // what the fire on the beach adds to a surface at p that faces n
 vec3 fireLight(vec3 p, vec3 n) { vec3 l = uFire.xyz - p; float d = length(l); return vec3(1., .33, .075) * uFire.w * smoothstep(-.45, .75, dot(n, l / d)) * 4.6 / (1. + d * d * .55); }

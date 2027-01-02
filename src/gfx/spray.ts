@@ -19,7 +19,7 @@ export class Spray implements Part {
   /** See-through layers from back to front: the veils (far, near), mist, her fan, drops. Goes into the scene after the sky. */
   readonly group = new Group();
   readonly thrower: Thrower; readonly wave: WaveSpray; readonly rider: RiderSpray; readonly veil = new Veil();
-  private readonly u: Uniforms; private ox = NaN; private oz = NaN; private ex = NaN; private ez = NaN; private readonly much: number; /** How the lip is drawn for an eye in the tube (mouth.ts). */ private readonly inner: Vector3; private readonly px = new Vector2(); private readonly sheet: Mesh; private readonly veils: Mesh[];
+  private readonly u: Uniforms; private ox = NaN; private oz = NaN; private ex = NaN; private ez = NaN; private readonly much: number; /** How the lip is drawn for an eye in the tube (mouth.ts). */ private readonly inner: Vector4; private readonly px = new Vector2(); private readonly sheet: Mesh; private readonly veils: Mesh[];
   /** `size` 1 is for a laptop, 0.5 for a phone: how many drops there may be, and how many are thrown. */
   constructor(shared: Shared, seed = 11, size = 1) {
     this.inner = shared.u.uInner.value; this.much = size < 1 ? 0.45 + 0.55 * size : 1; this.thrower = new Thrower(seed, size); this.wave = new WaveSpray(this.thrower); this.rider = new RiderSpray(this.thrower); const { veil: v, fan: f } = SPRAY;

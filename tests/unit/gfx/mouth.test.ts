@@ -1,5 +1,5 @@
 // The mouth of the tube as an eye inside sees it: the lip is drawn further on along the wave (src/gfx/mouth.ts), and only for that eye.
-import { Vector3 } from 'three';
+import { Vector4 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { clamp, lerp, smooth } from '../../../src/core/math.ts';
 import { Game } from '../../../src/game/game.ts';
@@ -40,11 +40,11 @@ const part = (name: string): string => { const from = VERTEX.search(new RegExp(`
     expect(roof, 'without it the roof goes through her').toBeGreaterThan(0.5);
   });
   test('and the mouth keeps its bow while she rides the wall: only where she climbs to the lip the roof goes up before her, and its edge last', () => {
-    for (const amp of [1, 2.1, 4]) { for (let rest = -9; rest < -2.8; rest += 0.1) expect(begins(rest, amp)).toBe(-1); expect(atEdge(new Vector3(MORE, 1, begins(0.4, amp)))).toBeGreaterThan(0.99 * MORE); expect(atEdge(new Vector3(MORE, 1, begins(7.5, amp)))).toBe(0); }
+    for (const amp of [1, 2.1, 4]) { for (let rest = -9; rest < -2.8; rest += 0.1) expect(begins(rest, amp)).toBe(-1); expect(atEdge(new Vector4(MORE, 1, begins(0.4, amp), 0))).toBeGreaterThan(0.99 * MORE); expect(atEdge(new Vector4(MORE, 1, begins(7.5, amp), 0))).toBe(0); }
   });
   test('the floor before the wall is never bent, and the white water where the sheet comes down rises in every column by how far its edge is down: a border on the floor folds the rings like paper', () => {
-    const inner = { x: MORE, y: 1, z: -1 }, her = { x: 3, y: -12 }; let last = 0; for (let near = 6; near > -8; near -= 0.1) { const l = { x: 0, c: 0, b: 1, a: 0, amp: 2.1, phase: phaseAt(near, 0.9), hollow: 0.9 }; for (let s = -50; s < -2.2; s += 0.5) expect(moment(l, s, inner, her), `${near} ${s}`).toBe(l.phase);
-      const down = bowed(further(l.phase, 0.9, MORE), 0.9), much = white(l, 0, inner, her); if (down < 0.62) expect(much).toBe(0); if (down > 0.99) expect(much).toBeGreaterThan(0.99); if (l.phase < 4) { expect(much).toBeGreaterThanOrEqual(last - 1e-9); last = much; } }
+    const inner = { x: MORE, y: 1, z: -1, w: 0 }, her = { x: 3, y: -12 }; let last = 0; for (let near = 6; near > -8; near -= 0.1) { const l = { x: 0, c: 0, b: 1, a: 0, amp: 2.1, phase: phaseAt(near, 0.9), hollow: 0.9 }; for (let s = -50; s < -2.2; s += 0.5) expect(moment(l, s, inner, her), `${near} ${s}`).toBe(l.phase);
+      const down = bowed(further(l.phase, 0.9, MORE), 0.9), much = white(l, 0, inner, her); if (down < 0.8) expect(much).toBe(0); expect(white(l, 0, { ...inner, w: 1 }, her), 'where the tube ends the foam stays longer than the sheet').toBeGreaterThanOrEqual(much); if (down > 0.99) expect(much).toBeGreaterThan(0.99); if (l.phase < 4) { expect(much).toBeGreaterThanOrEqual(last - 1e-9); last = much; } }
   });
   test('the shader has the same sums', () => { const f = new Function('smoothstep', 'r', 'from', SHARE.slice(SHARE.indexOf('{') + 1, -1)) as (s: typeof smooth, r: number, from: number) => number; for (let r = -12; r < 12; r += 0.5) for (const from of [-1, 1.3, 12]) expect(f(smooth, r, from)).toBeCloseTo(share(r, from), 9); expect(VERTEX).toContain('share(r, uInner.z)'); });
 });
@@ -87,6 +87,10 @@ describe('an eye in the tube', () => {
   });
   test('and no other eye: one on the beach side or behind the crest, or one that does not look as in a tube, has the sea its own', () => {
     for (const [tube, r] of [[0, 2], [1, 8], [1, -5]] as const) { const m = new Mouth(); for (const q of goes(m, 5, -6, 2.5, tube, r)) { expect(q.x).toBe(0); expect(q.y).toBe(0); } }
+  });
+  test('knows that the tube comes to its end by the wave round it, which grows less hollow: a hollow that stays or grows is no end', () => {
+    let hollow = 0.9; const sea = { shape: (_x: number, _k: number, sh: { c: number }) => { sh.c = 0; }, state: (_x: number, _k: number, _c: number, st: { hollow: number; amp: number; near: number }) => { st.hollow = hollow; st.amp = 1; st.near = -5; } } as unknown as Sea, m = new Mouth(), rides = (change: number, steps: number): number => { for (let i = 0; i < steps; i++) { hollow += change / 60; m.step(sea, 0, 1, 0, -2, 31 * RAD, 1, 1 / 60); } return m.now.w; };
+    expect(rides(0, 60)).toBeLessThan(0.01); expect(rides(-0.3, 30)).toBeGreaterThan(0.9); expect(rides(0.2, 60)).toBeLessThan(0.02);
   });
   test('an eye that is set to another place has the lip there at once: only water moves', () => { const m = new Mouth(), once = goes(m, -6, -6.01, 1 / 60)[0]!, { x, y } = goes(new Mouth(), -6, -6.01, 2).at(-1)!; expect(once.x).toBeCloseTo(x, 1); expect(once.y).toBeCloseTo(y, 1); });
   test('the edge of the lip is drawn where the spray that falls from it starts', () => { const { sea, k, at } = here, x = at(0), o = spot(), was = { ...sea.atLip(x, k, o).p }; toDrawn(sea, x, o, 0); expect(o.p).toEqual(was); toDrawn(sea, x, o, 1); expect(o.p.y).toBeLessThan(was.y); expect(sea.sOf(LIP, o.st, o.sh)).toBeCloseTo(o.s, 6); });

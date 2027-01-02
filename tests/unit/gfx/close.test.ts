@@ -9,7 +9,7 @@ import type { Board } from '../../../src/ride/board.ts';
 import { bears, boil, CALM, LUMPS, UNDER } from '../../../src/sea/boil.ts';
 import type { Sea } from '../../../src/sea/sea.ts';
 
-const TOOLS = { hits: (fall: number, amp: number, inner = 0): number => fall + (smooth(0.62, 1, fall) - fall) * Math.max(smooth(1.2, 2.6, amp), inner), smoothstep: smooth, max: Math.max, min: Math.min, abs: Math.abs, mix: (a: number, b: number, k: number): number => a + (b - a) * k, noise: (): number => 0.5, vec2: (): number => 0, wave0: (): number => 1, landed };
+const TOOLS = { hits: (fall: number, amp: number): number => fall + (smooth(0.62, 1, fall) - fall) * smooth(1.2, 2.6, amp), smoothstep: smooth, max: Math.max, min: Math.min, abs: Math.abs, mix: (a: number, b: number, k: number): number => a + (b - a) * k, noise: (): number => 0.5, vec2: (): number => 0, wave0: (): number => 1, landed };
 /** Runs lines of the paint, from the first `from` to the end of the line that holds `to`, and gives back `want`. */
 function paint(from: string, to: string, want: string, given: Record<string, unknown>): number {
   const a = FRAGMENT.indexOf(from), text = FRAGMENT.slice(a, FRAGMENT.indexOf('\n', FRAGMENT.indexOf(to, a))), all = { ...TOOLS, ...given }; expect(a, from).toBeGreaterThan(0);
@@ -17,8 +17,8 @@ function paint(from: string, to: string, want: string, given: Record<string, unk
 }
 
 test('on a giant, and for the eye in a tube, no white water stands where the sheet comes down before it is nearly there; a wave of usual size keeps its own', () => {
-  const f = new Function(...Object.keys(TOOLS).slice(1), 'fall', 'amp', 'inner', HITS.slice(HITS.indexOf('{') + 1, HITS.lastIndexOf('}'))) as (...v: unknown[]) => number, hits = (fall: number, amp: number, inner = 0): number => f(...Object.values(TOOLS).slice(1), fall, amp, inner);
-  for (let fall = 0; fall <= 1; fall += 0.1) { expect(hits(fall, 1.2)).toBeCloseTo(fall, 9); expect(hits(fall, 3)).toBeLessThanOrEqual(fall + 1e-9); expect(hits(fall, 2)).toBeCloseTo(TOOLS.hits(fall, 2), 9); expect(hits(fall, 1, 1)).toBeCloseTo(hits(fall, 3), 9); expect(hits(fall, 1, 0.5)).toBeCloseTo(TOOLS.hits(fall, 1, 0.5), 9); } expect(hits(0.6, 3)).toBe(0); expect(hits(1, 3)).toBe(1);
+  const f = new Function(...Object.keys(TOOLS).slice(1), 'fall', 'amp', 'inner', 'ends', HITS.slice(HITS.indexOf('{') + 1, HITS.lastIndexOf('}'))) as (...v: unknown[]) => number, hits = (fall: number, amp: number, inner = 0, ends = 0): number => f(...Object.values(TOOLS).slice(1), fall, amp, inner, ends);
+  for (let fall = 0; fall <= 1; fall += 0.1) { expect(hits(fall, 1.2)).toBeCloseTo(fall, 9); expect(hits(fall, 3)).toBeLessThanOrEqual(fall + 1e-9); expect(hits(fall, 2)).toBeCloseTo(TOOLS.hits(fall, 2), 9); expect(hits(fall, 1, 1)).toBeCloseTo(smooth(0.8, 1, fall), 9); expect(hits(fall, 3, 1)).toBeCloseTo(smooth(0.8, 1, fall), 9); expect(hits(fall, 1, 1, 1)).toBeGreaterThanOrEqual(hits(fall, 1, 1)); } expect(hits(0.6, 3)).toBe(0); expect(hits(1, 3)).toBe(1);
 });
 
 describe('behind a breaking wave', () => {

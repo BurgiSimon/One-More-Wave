@@ -2,7 +2,7 @@
 // the light stays open. So for an eye in the tube the thrown sheet is drawn as it stands some metres further back along the wave: it comes down before the
 // eye, on the side of the beach, into white water, and what is left is an almond of sky with the sun in it. Drawn only: the wall she rides, the lip that
 // can hit her and all her points are the sea's own. Look: design/art/art-bible.md, section 5. Numbers: data/lens.json, mouth.
-import { Vector3 } from 'three';
+import { Vector4 } from 'three';
 import { clamp, damp, smooth, type Vec3 } from '../core/math.ts';
 import { LIP } from '../sea/profile.ts';
 import { lineShape, lineState, type Sea, type Spot } from '../sea/sea.ts';
@@ -41,9 +41,9 @@ export function opening(wide: number, light: Vec3, side: number): number {
 }
 
 export class Mouth {
-  /** x: how much further on the lip is drawn, in moments of breaking; y: 0..1, the eye is in the tube; z: where the sheet begins, see begins(). */ readonly now: Vector3;
-  private readonly st = lineState(); private readonly sh = lineShape(); private x = NaN; private z = NaN;
-  constructor(now = new Vector3(0, 0, -1)) { this.now = now; }
+  /** x: how much further on the lip is drawn, in moments of breaking; y: 0..1, the eye is in the tube; z: where the sheet begins, see begins(); w: 0..1, the tube comes to its end: the wave round the eye is less hollow from moment to moment. */ readonly now: Vector4;
+  private readonly st = lineState(); private readonly sh = lineShape(); private x = NaN; private z = NaN; private hollow = 0;
+  constructor(now = new Vector4(0, 0, -1, 0)) { this.now = now; }
   /** How many metres, for a wave of size 1, the sheet has to be drawn further on, so that an eye at (ex, ez) sees it come down at the angle `open` beside the way along the wave: on line `k`, toward `side`. */
   wants(sea: Sea, k: number, side: number, ex: number, ez: number, open: number): number {
     const { st, sh } = this, t = Math.tan(open); let far = 6, near = 9;
@@ -52,7 +52,7 @@ export class Mouth {
   }
   /** `dt` seconds later; `open`: see opening(); `tube`: 0..1, the lens looks as in a tube. How far on the lip is drawn hangs on where the eye stands in the wave, and never on the clock: from a little before the curl to a good way behind it the sheet comes over, and it leaves the same way, with the water. By the clock it dropped like a lid the moment she was covered. */
   step(sea: Sea, k: number, side: number, ex: number, ez: number, open: number, tube: number, dt: number): void {
-    const { now, st, sh } = this; sea.shape(ex, k, sh); sea.state(ex, k, sh.c, st); const r = (sh.c - ez) / Math.max(1, st.amp), { near } = st, inside = tube * smooth(M.before[1]!, M.before[0]!, r) * smooth(M.behind[0]!, M.behind[1]!, r) * smooth(0.35, 0.6, st.hollow) * (st.amp > 0.3 ? 1 : 0), leap = !(Math.hypot(ex - this.x, ez - this.z) < M.leap * dt + 0.5), go = (from: number, to: number): number => (leap ? to : damp(from, to, M.calm, dt)); this.x = ex; this.z = ez;
+    const { now, st, sh } = this; sea.shape(ex, k, sh); sea.state(ex, k, sh.c, st); const r = (sh.c - ez) / Math.max(1, st.amp), { near } = st, inside = tube * smooth(M.before[1]!, M.before[0]!, r) * smooth(M.behind[0]!, M.behind[1]!, r) * smooth(0.35, 0.6, st.hollow) * (st.amp > 0.3 ? 1 : 0), leap = !(Math.hypot(ex - this.x, ez - this.z) < M.leap * dt + 0.5), go = (from: number, to: number): number => (leap ? to : damp(from, to, M.calm, dt)); this.x = ex; this.z = ez; if (leap) now.w = 0; else if (dt > 0) now.w = damp(now.w, inside > 0 ? smooth(-0.03, -0.15, (st.hollow - this.hollow) / dt) : 0, 5, dt); this.hollow = st.hollow;
     now.x = go(now.x, inside > 0 ? inside * smooth(M.over[0]!, M.over[1]!, near) * M.each * this.wants(sea, k, side, ex, ez, open) : 0); now.y = go(now.y, inside * smooth(M.look[0]!, M.look[1]!, near)); if (inside === 0 && now.x < 1e-3) now.x = 0; if (inside === 0 && now.y < 1e-3) now.y = 0;
   }
 }
