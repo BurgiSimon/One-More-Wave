@@ -26,11 +26,12 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Each fire on a beach lies on logs in a ring of stones, the jetty comes down to the sand, and nets are nets from afar too.
 - Sand keeps its colour when she sits down on it, and the camp shows the trunk of its own beach.
 - The falling lip lands in white water, and the lens goes through it into the tube.
+- **The tube closes round you.** From inside, the lip now comes down before you in one bow with a thin bright edge, breaks into white water and leaves an open eye with the sun in it. Long rings of light run round the wall into that eye, in the colours of the hour.
 - Foam opens into threads and lace; water shows a clear upper and a deep lower colour; the sun path climbs the wave.
 - Night has a wide moon, a finer Milky Way and bluer water.
 - She rides in a real surfer's stance, and the whole board stays in the picture. In a turn it rolls onto its rail and cuts into the wave.
-- Spray flies in crisp drops, and her track is solid at the board and tears into lace behind it.
-- The wall of a wave has ribs, ripples and threads of foam from foot to crest; where the lip lands, the sea is thrown up.
+- Spray flies in crisp drops, and her track is churned water, full of lumps at the board, that opens into torn, milky lace behind it. A turn throws more of it to the outside.
+- The wall of a wave has ribs and ripples from foot to crest and is clear between them, with a few fine threads of old foam; where the lip lands, the sea is thrown up.
 - Moonlight on her and her board at night.
 - On the title she stands tall on her yellow board, closer to you, and stays ahead of the falling lip.
 - The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
@@ -57,6 +58,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
 - Under water after a fall no dark wedge and no cut-off end of the lip stands in the foam over you.
+- After "One more wave" no grey mist lies on the calm water beside her.
 - Coming up after a fall the picture clears like a wet lens. Before, white foam rushed past so close that it flickered, and for a moment there was a pale hole under the water.
 - Foam at rocks and beaches moves with the swell. The stiff white collar and the white spikes on the sand are gone.
 - The light of a fire and of a lamp breaks into glints on the water; it lay there like planks. The lighthouse throws a soft cone of light that thins out; it was a hard line with a blunt end.

@@ -52,3 +52,18 @@ export const lace = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512, /*
     vec2 q = vUv + .05 * (vec2(cloud(vUv + .11, 4.), cloud(vUv + .53, 4.)) - .5) + .030 * (vec2(cloud(vUv + .29, 13.), cloud(vUv + .77, 13.)) - .5) + .011 * (vec2(cloud(vUv + .13, 41.), cloud(vUv + .67, 41.)) - .5); float foam = .84 * min(min(holes(q * 7., 7.), holes(q * 13. + .3, 13.) + .06), min(holes(q * 27. + .6, 27.) + .16, holes(q * 53., 53.) + .30));
     outColor = vec4(sat(net), sat(foam), sat((c - .2) * 1.6), sat((cloud2(vUv, vec2(24., 2.)) - .2) * 1.7));
   }`);
+/** Old foam the climbing water has drawn up: two sets of threads that run along v, each swaying on its own, here and there not there at all; where it swells it is lace with long holes, where two cross they leave a long gap. 1 along the middle of a thread, 0 at its border. */
+export const threads = (r: WebGLRenderer, s: Shared): Texture => bake(r, s, 512, /* glsl */ `
+  float per(vec2 p, vec2 n) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(mod(i, n)), hash(mod(i + vec2(1, 0), n)), f.x), mix(hash(mod(i + vec2(0, 1), n)), hash(mod(i + vec2(1, 1), n)), f.x), f.y); }
+  float way(float y, float n, float id) { y *= n; float i = floor(y), f = fract(y); f = f * f * (3. - 2. * f); return mix(hash(vec2(mod(i, n), id)), hash(vec2(mod(i + 1., n), id)), f); }
+  float holes(vec2 p, vec2 n) { p *= n; vec2 i = floor(p), f = fract(p); float v = 1.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), c = mod(i + o, n); float a = (hash(c + 8.7) - .5) * .5, e = hash(c + 48.3); v = min(v, length(mat2(cos(a), -sin(a), sin(a), cos(a)) * (o + vec2(hash(c + 1.7), hash(c + 41.3)) - f)) / mix(.24, 1., e * e * e)); } return v; }
+  float set(vec2 u, float seed) {
+    float thin = 0., wide = 0.; u.x += .005 * per(u * vec2(18., 30.) + seed, vec2(18., 30.)) + .014 * per(u * vec2(9., 11.) + seed, vec2(9., 11.));
+    for (int i = 0; i < 28; i++) {
+      float fi = float(i) + seed * 31.7, a = hash(vec2(fi, 5.3)), b = hash(vec2(fi, 14.9)), c = hash(vec2(fi, 33.1)), d = hash(vec2(fi, 51.7)), e = hash(vec2(fi, 71.3)), much = i % 3 == 0 ? 1. : .6;
+      float x = (float(i) + .8 * a) / 28. + .040 * sin(6.2832 * (u.y + b)) + .026 * sin(6.2832 * (2. * u.y + c)) + .010 * sin(6.2832 * ((3. + floor(3. * d)) * u.y + e)), off = abs(fract(u.x - x + .5) - .5);
+      float swell = smoothstep(.45, .85, .55 * way(u.y, 5., fi + .1) + .45 * way(u.y, 13., fi + .7)), here = smoothstep(.30, .60, .6 * way(u.y, 5., fi + .3) + .4 * way(u.y, 14., fi + .9) + .25 * (d - .5));
+      thin = max(thin, (1. - off / (.0034 * much)) * (.6 + .4 * much) * here); wide = max(wide, (1. - off / ((.0034 + .010 * swell) * much)) * smoothstep(.05, .3, swell) * here);
+    } return max(thin, min(wide * 1.3, 1.) - 1. + min(holes(u, vec2(34., 24.)), holes(u + .3, vec2(73., 52.)) + .10));
+  }
+  void main() { outColor = vec4(sat(set(vUv, 0.)), sat(set(vUv, 1.)), 0., 1.); }`);

@@ -4,23 +4,28 @@ import { Vector2 } from 'three';
 import { smooth } from '../../../src/core/math.ts';
 import { FITS, ROUND, VEIL_FRAGMENT } from '../../../src/gfx/spray/veil.ts';
 import { landed } from '../../../src/gfx/spray/wave.ts';
-import { dry, FRAGMENT, LUMPY, Water } from '../../../src/gfx/water.ts';
+import { dry, FRAGMENT, HITS, LUMPY, Water } from '../../../src/gfx/water.ts';
 import type { Board } from '../../../src/ride/board.ts';
 import { bears, boil, CALM, LUMPS, UNDER } from '../../../src/sea/boil.ts';
 import type { Sea } from '../../../src/sea/sea.ts';
 
-const TOOLS = { smoothstep: smooth, max: Math.max, min: Math.min, abs: Math.abs, mix: (a: number, b: number, k: number): number => a + (b - a) * k, noise: (): number => 0.5, vec2: (): number => 0, wave0: (): number => 1, landed };
+const TOOLS = { hits: (fall: number, amp: number): number => fall + (smooth(0.62, 1, fall) - fall) * smooth(1.2, 2.6, amp), smoothstep: smooth, max: Math.max, min: Math.min, abs: Math.abs, mix: (a: number, b: number, k: number): number => a + (b - a) * k, noise: (): number => 0.5, vec2: (): number => 0, wave0: (): number => 1, landed };
 /** Runs lines of the paint, from the first `from` to the end of the line that holds `to`, and gives back `want`. */
 function paint(from: string, to: string, want: string, given: Record<string, unknown>): number {
   const a = FRAGMENT.indexOf(from), text = FRAGMENT.slice(a, FRAGMENT.indexOf('\n', FRAGMENT.indexOf(to, a))), all = { ...TOOLS, ...given }; expect(a, from).toBeGreaterThan(0);
   return (new Function(...Object.keys(all), `${text.replace(/\bfloat /g, 'let ')}\nreturn ${want};`) as (...v: unknown[]) => number)(...Object.values(all));
 }
 
+test('on a giant, and for the eye in a tube, no white water stands where the sheet comes down before it is nearly there; a wave of usual size keeps its own', () => {
+  const f = new Function(...Object.keys(TOOLS).slice(1), 'fall', 'amp', 'inner', HITS.slice(HITS.indexOf('{') + 1, HITS.lastIndexOf('}'))) as (...v: unknown[]) => number, hits = (fall: number, amp: number, inner = 0): number => f(...Object.values(TOOLS).slice(1), fall, amp, inner);
+  for (let fall = 0; fall <= 1; fall += 0.1) { expect(hits(fall, 1.2)).toBeCloseTo(fall, 9); expect(hits(fall, 3)).toBeLessThanOrEqual(fall + 1e-9); expect(hits(fall, 2)).toBeCloseTo(TOOLS.hits(fall, 2), 9); expect(hits(fall, 1, 1)).toBeCloseTo(smooth(0.8, 1, fall), 9); expect(hits(fall, 3, 1)).toBeCloseTo(smooth(0.8, 1, fall), 9); } expect(hits(0.6, 3)).toBe(0); expect(hits(1, 3)).toBe(1);
+});
+
 describe('behind a breaking wave', () => {
   const at = (r: number, want: string): number => paint('float huge =', 'drape =', want, { amp: 1.4, r, phase: 4.1, W: { z: 0.9 } });
   test('haze, tongues and the warm light of the tube end where the thrown sheet goes over into the top of the wave', () => {
     for (const r of [20, 25, 40]) { expect(at(r, 'drape')).toBe(0); expect(at(r, 'cave')).toBe(0); } expect(at(8, 'drape')).toBe(1); expect(at(8, 'cave')).toBe(1);
-    const haze = (r: number): number => { const text = /haze = (max\(.*?\* \.45\));/.exec(FRAGMENT)![1]!; return (new Function(...Object.keys(TOOLS), 'r', 'drape', 'up', `return ${text};`) as (...v: unknown[]) => number)(...Object.values(TOOLS), r, at(r, 'drape'), 0); };
+    const haze = (r: number): number => { const text = /haze = (max\(.*?\* \.45 \* \(1\. - inside1\) \* hit \/ max\(fall, \.01\)\));/.exec(FRAGMENT)![1]!; return (new Function(...Object.keys(TOOLS), 'r', 'drape', 'up', 'inside1', 'fall', 'hit', `return ${text};`) as (...v: unknown[]) => number)(...Object.values(TOOLS), r, at(r, 'drape'), 0, 0, 1, 1); };
     expect(haze(8)).toBe(1); for (const r of [14, 18, 30]) expect(haze(r)).toBe(0);
   });
   test('the glow falls from the crest to the back without a dark stripe between', () => {

@@ -20,3 +20,7 @@ test.each([['every column', false], ['every second one', true]])('the mesh with 
   const all = rows + flatFront + flatBack, step = thin ? 2 : 1, wide = Math.ceil((cols - 1) / step); expect(places).toBe((wide + 1) * all); expect(index.length).toBe(wide * (all - 1) * 6); let area = 0; const seen = new Set<string>();
   for (let i = 0; i < index.length; i += 3) { const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!], x = (k: number): number => k % cols, y = (k: number): number => Math.floor(k / cols), two = (x(b) - x(a)) * (y(c) - y(a)) - (x(c) - x(a)) * (y(b) - y(a)); expect(two).toBeLessThan(0); area -= two / 2; seen.add(`${a} ${b} ${c}`); } expect(seen.size).toBe(index.length / 3); expect(area).toBe((cols - 1) * (all - 1));
 });
+test.each([['every column', false], ['every second one', true]])('with %s the wave is painted before the flat water it hides', (_, thin) => {
+  const { cols, rows, flatFront, flatBack } = FINE.near, s = new Sheet({ cols, rows, flatFront, flatBack, lines: 1, crowd: 5.3 }); s.thin = thin; const index = s.geometry.index!.array, wave: number[] = [], flat: number[] = [];
+  for (let i = 0; i < index.length; i += 3) { const row = Math.min(...[0, 1, 2].map((k) => Math.floor(index[i + k]! / cols))); (row >= flatFront && row < flatFront + rows ? wave : flat).push(i); } expect(wave.length).toBeGreaterThan(flat.length); expect(wave.at(-1)!).toBeLessThan(flat[0]!);
+});

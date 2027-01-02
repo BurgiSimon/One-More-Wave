@@ -19,12 +19,18 @@ test('the streaks are fast in the water: a spot of it keeps its place in their p
 test('and they lie along its way: what goes along with the eye sees them stand still across, and slow along', () => {
   const r = new Rush(); let p = go(r, [0, 0], -15, -10, 2); const a = r.spot(p[0] + 4, p[1] + 3); p = go(r, p, -15, -10, 0.5); const b = r.spot(p[0] + 4, p[1] + 3); expect(Math.abs(a[1] - b[1])).toBeLessThan(0.01); expect(Math.abs(a[0] - b[0])).toBeCloseTo(Math.hypot(15, 10) * 0.5 * RUSH.long, 1);
 });
+test('what goes along with the eye in the tube never leaps: not when the eye turns back, and not where the picture of the streaks begins anew', () => {
+  for (const [turn, sec] of [[true, 4], [false, 90]] as const) { const r = new Rush(); let p = go(r, [500, 900], 15, -9, 2), was = r.at.z, most = 0; for (let i = 0; i < sec * 60; i++) { p = go(r, p, turn ? 15 * Math.cos(i / 40) : 15, -9, 1 / 60); most = Math.max(most, Math.abs(r.at.z - was)); was = r.at.z; } expect(most).toBeLessThan(15 / 60 * RUSH.long + 1e-6); }
+});
 test('when the eye turns, what is close to it slides only a little across', () => {
   const r = new Rush(); let p = go(r, [0, 0], -15, -10, 2), most = 0; for (let i = 0; i < 60; i++) { const q: [number, number] = [p[0] + 4, p[1] + 3], a = r.spot(...q); p = go(r, p, -15 + i * 0.25, -10, 1 / 60); const b = r.spot(...q), off = Math.abs(a[1] - b[1]) % 64; most = Math.max(most, Math.min(off, 64 - off)); } expect(most).toBeLessThan(0.2);
 });
 test('the torn lace has melted before the streaks are half there, or the two cross like threads in cloth; her own track keeps its lace', () => {
-  const [, lace] = /(vec4 f1 = [^;]*;)/.exec(FRAGMENT)!, [, melt, mixed] = /melt = ([^;]*); f1 = ([^;]*);/.exec(FRAGMENT)!, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+  const [, when, own] = /vec4 f1 = vec4\(\.5\)[^;]*; if \((rush < [^)]*)\)[^{]*\{[^}]*\} (vec4 g2 = [^;]*;)\s*if \(rush > \.004\)/.exec(FRAGMENT)!, [, melt, mixed] = /melt = ([^;]*); f1 = ([^;]*);/.exec(FRAGMENT)!, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
   const f1 = (f1: number, l1: number, rush: number): number => new Function('mix', 'vec4', 'f1', 'l1', 'rush', 'melt', `return ${mixed!};`)(mix, (v: number) => v, f1, l1, rush, new Function('smoothstep', 'rush', `return ${melt!};`)(smooth, rush)) as number;
-  expect(lace).toMatch(/g2 = f2, g3 = f3;$/); expect(f1(1, 0, 0)).toBe(1); /* a hole and solid foam differ by 1 */ for (const rush of [0.4, 0.6, 1]) expect(f1(1, 0.3, rush) - f1(0, 0.3, rush), `lace at ${rush}`).toBeLessThan(0.02); // it was .6 at .4, as strong as the streaks
+  expect(own).toBe('vec4 g2 = f2, g3 = f3;'); // what her track keeps is taken before the streaks come, and the lace is always read for it
+  const read = new Function('rush', 'fm', `return ${when!};`) as (rush: number, fm: { a: number }) => boolean; for (const rush of [0, 0.3, 1]) expect(read(rush, { a: 0.5 })).toBe(true);
+  for (let rush = 0; rush <= 1; rush += 0.01) if (!read(rush, { a: 0 })) expect(f1(1, 0.3, rush), `lace that is not read at ${rush}`).toBeCloseTo(f1(0, 0.3, rush), 9); // it is left out only where nothing of it would show
+  expect(f1(1, 0, 0)).toBe(1); /* a hole and solid foam differ by 1 */ for (const rush of [0.4, 0.6, 1]) expect(f1(1, 0.3, rush) - f1(0, 0.3, rush), `lace at ${rush}`).toBeLessThan(0.02); // it was .6 at .4, as strong as the streaks
   for (const rush of [0.1, 0.25, 0.4, 0.7]) expect(f1(0.5, 1, rush) - f1(0.5, 0, rush), `streaks at ${rush}`).toBeCloseTo(rush, 5);
 });
