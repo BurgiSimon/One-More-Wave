@@ -19,6 +19,9 @@ test('the streaks are fast in the water: a spot of it keeps its place in their p
 test('and they lie along its way: what goes along with the eye sees them stand still across, and slow along', () => {
   const r = new Rush(); let p = go(r, [0, 0], -15, -10, 2); const a = r.spot(p[0] + 4, p[1] + 3); p = go(r, p, -15, -10, 0.5); const b = r.spot(p[0] + 4, p[1] + 3); expect(Math.abs(a[1] - b[1])).toBeLessThan(0.01); expect(Math.abs(a[0] - b[0])).toBeCloseTo(Math.hypot(15, 10) * 0.5 * RUSH.long, 1);
 });
+test('what goes along with the eye in the tube never leaps: not when the eye turns back, and not where the picture of the streaks begins anew', () => {
+  for (const [turn, sec] of [[true, 4], [false, 90]] as const) { const r = new Rush(); let p = go(r, [500, 900], 15, -9, 2), was = r.at.z, most = 0; for (let i = 0; i < sec * 60; i++) { p = go(r, p, turn ? 15 * Math.cos(i / 40) : 15, -9, 1 / 60); most = Math.max(most, Math.abs(r.at.z - was)); was = r.at.z; } expect(most).toBeLessThan(15 / 60 * RUSH.long + 1e-6); }
+});
 test('when the eye turns, what is close to it slides only a little across', () => {
   const r = new Rush(); let p = go(r, [0, 0], -15, -10, 2), most = 0; for (let i = 0; i < 60; i++) { const q: [number, number] = [p[0] + 4, p[1] + 3], a = r.spot(...q); p = go(r, p, -15 + i * 0.25, -10, 1 / 60); const b = r.spot(...q), off = Math.abs(a[1] - b[1]) % 64; most = Math.max(most, Math.min(off, 64 - off)); } expect(most).toBeLessThan(0.2);
 });
