@@ -23,8 +23,11 @@ test('when the eye turns, what is close to it slides only a little across', () =
   const r = new Rush(); let p = go(r, [0, 0], -15, -10, 2), most = 0; for (let i = 0; i < 60; i++) { const q: [number, number] = [p[0] + 4, p[1] + 3], a = r.spot(...q); p = go(r, p, -15 + i * 0.25, -10, 1 / 60); const b = r.spot(...q), off = Math.abs(a[1] - b[1]) % 64; most = Math.max(most, Math.min(off, 64 - off)); } expect(most).toBeLessThan(0.2);
 });
 test('the torn lace has melted before the streaks are half there, or the two cross like threads in cloth; her own track keeps its lace', () => {
-  const [, lace] = /(vec4 f1 = [^;]*;)/.exec(FRAGMENT)!, [, melt, mixed] = /melt = ([^;]*); f1 = ([^;]*);/.exec(FRAGMENT)!, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+  const [, when, own] = /vec4 f1 = vec4\(\.5\)[^;]*; if \((rush < [^)]*)\)[^{]*\{[^}]*\} (vec4 g2 = [^;]*;)\s*if \(rush > \.004\)/.exec(FRAGMENT)!, [, melt, mixed] = /melt = ([^;]*); f1 = ([^;]*);/.exec(FRAGMENT)!, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
   const f1 = (f1: number, l1: number, rush: number): number => new Function('mix', 'vec4', 'f1', 'l1', 'rush', 'melt', `return ${mixed!};`)(mix, (v: number) => v, f1, l1, rush, new Function('smoothstep', 'rush', `return ${melt!};`)(smooth, rush)) as number;
-  expect(lace).toMatch(/g2 = f2, g3 = f3;$/); expect(f1(1, 0, 0)).toBe(1); /* a hole and solid foam differ by 1 */ for (const rush of [0.4, 0.6, 1]) expect(f1(1, 0.3, rush) - f1(0, 0.3, rush), `lace at ${rush}`).toBeLessThan(0.02); // it was .6 at .4, as strong as the streaks
+  expect(own).toBe('vec4 g2 = f2, g3 = f3;'); // what her track keeps is taken before the streaks come, and the lace is always read for it
+  const read = new Function('rush', 'fm', `return ${when!};`) as (rush: number, fm: { a: number }) => boolean; for (const rush of [0, 0.3, 1]) expect(read(rush, { a: 0.5 })).toBe(true);
+  for (let rush = 0; rush <= 1; rush += 0.01) if (!read(rush, { a: 0 })) expect(f1(1, 0.3, rush), `lace that is not read at ${rush}`).toBeCloseTo(f1(0, 0.3, rush), 9); // it is left out only where nothing of it would show
+  expect(f1(1, 0, 0)).toBe(1); /* a hole and solid foam differ by 1 */ for (const rush of [0.4, 0.6, 1]) expect(f1(1, 0.3, rush) - f1(0, 0.3, rush), `lace at ${rush}`).toBeLessThan(0.02); // it was .6 at .4, as strong as the streaks
   for (const rush of [0.1, 0.25, 0.4, 0.7]) expect(f1(0.5, 1, rush) - f1(0.5, 0, rush), `streaks at ${rush}`).toBeCloseTo(rush, 5);
 });
