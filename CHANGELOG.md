@@ -30,7 +30,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - Foam opens into threads and lace; water shows a clear upper and a deep lower colour; the sun path climbs the wave.
 - Night has a wide moon, a finer Milky Way and bluer water.
 - She rides in a real surfer's stance, and the whole board stays in the picture. In a turn it rolls onto its rail and cuts into the wave.
-- Spray flies in crisp drops, and her track is churned water, full of lumps at the board, that opens into lace with holes behind it. A turn throws more of it to the outside.
+- Spray flies in crisp drops, and her track is churned water, full of lumps at the board, that opens into torn, milky lace behind it. A turn throws more of it to the outside.
 - The wall of a wave has ribs and ripples from foot to crest and is clear between them, with a few fine threads of old foam; where the lip lands, the sea is thrown up.
 - Moonlight on her and her board at night.
 - On the title she stands tall on her yellow board, closer to you, and stays ahead of the falling lip.
