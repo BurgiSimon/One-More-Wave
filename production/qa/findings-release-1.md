@@ -201,7 +201,7 @@ Found while joining: the repair of the hole asked the next point of the screen w
 
 ## The new tube (1f7eb1c, 2 January 2027)
 
-Three judges, a tester of the whole build and a tester of the tube in motion looked at the build with the new tube before it went live; all are AI agents. What they found:
+Three judges, a tester of the whole build (pass with warnings, in all three windows) and a tester of the tube in motion looked at the build with the new tube before it went live; all are AI agents. What they found:
 
 | Severity | Finding | Outcome |
 |---|---|---|
@@ -214,6 +214,9 @@ Three judges, a tester of the whole build and a tester of the tube in motion loo
 | S4 | A torn loop with stair steps hangs at the free edge of the lip for 0.3 s when she goes over it on the way out | **Repaired**: one clean line. A notch of a few pixels is left at one place |
 | S4 | Just after going in some threads in the sheet bend back like hooks, and a dashed line runs over the foam for 0.15 s | **Left.** The dashed line was not seen again. A dotted dark line across the sheet stands in three pictures of one film (The Shoulder); its cause was not found |
 | S4, in the live build too | On the way out a pale grey cloud stands on the dark wall for about a second, where the sun's path was (upright): the brake at work | **Left.** The price of no flashing |
+| S3 | When a wave closes over her and she is not in the tube, a slit with stair steps opens along the lip for 0.6 s and the sky shows through | **Repaired**: the other side of the lip is left out only for an eye that is well inside. The same hole above her when she jumps out of a tube is gone with it; a test holds both |
+| S4 | At night the spray that hangs where the sheet lands looks like a grey cloud in the mouth of the tube | **Left.** It is the haze of the landing, drawn as by day |
+| S4, in the live build too | At night the brake lays brown patches over the blue wall of a giant's tube for half a second at a time; in the upright window grey mist lies on the dark water when she turns from the sun's path, for 0.8 to 2.4 s; a dark gap of a few pixels at the foot of the lip | **Left.** The price of no flashing, and too small to see |
 | S4 | The judges' smaller wishes: a gentle wave on the title, a soft wave under the jump at night, flat white water at the landing in the tube | **Left.** Each judge chose at least one of these pictures all the same |
 
 Not checked by anybody in this round: a real phone or tablet, a real graphics card, Safari, a whole ride in Firefox, sound by ear, a person who is sensitive to flashing light.
