@@ -24,7 +24,7 @@ test('opens on the title: the ghost rides, the light stands still, no errors @bo
 });
 
 test('the page runs by itself: the sea moves and the picture is not empty @boot', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 180 }); await page.goto(`${page0}?fresh=1&seed=7`); await page.waitForFunction(() => (window.game?.state as { t: number } | undefined)?.t! > 0.4, null, { timeout: 80_000 });
+  test.setTimeout(300_000); /* every picture is drawn without a graphics card here, and a slow machine at GitHub once needed over 90 s for the first ones: this asks whether the sea moves, not how fast */ await page.setViewportSize({ width: 320, height: 180 }); await page.goto(`${page0}?fresh=1&seed=7`); await page.waitForFunction(() => (window.game?.state as { t: number } | undefined)?.t! > 0.4, null, { timeout: 220_000 });
   const s = (await state(page)) as unknown as Record<string, unknown>; for (const [k, v] of Object.entries(s)) if (typeof v !== 'string' && typeof v !== 'boolean') expect(JSON.stringify(v), k).not.toContain('null'); // JSON writes null for what is not a number
   const shot = await page.screenshot({ timeout: 60_000 }), kinds = await page.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d')!; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, seen = new Set<number>(); for (let k = 0; k < d.length; k += 16) seen.add(((d[k]! >> 4) << 8) | ((d[k + 1]! >> 4) << 4) | (d[k + 2]! >> 4)); return seen.size; }, shot.toString('base64'));
   expect(kinds).toBeGreaterThan(60);
