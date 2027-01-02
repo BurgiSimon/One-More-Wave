@@ -1,7 +1,7 @@
 // The mouth of the tube as an eye inside sees it: the lip is drawn further on along the wave (src/gfx/mouth.ts), and only for that eye.
 import { Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { clamp, smooth } from '../../../src/core/math.ts';
+import { clamp, lerp, smooth } from '../../../src/core/math.ts';
 import { Game } from '../../../src/game/game.ts';
 import { atEdge, begins, bowed, DONE, DOWN, further, metresOf, Mouth, opening, share, toDrawn } from '../../../src/gfx/mouth.ts';
 import { landed } from '../../../src/gfx/spray/wave.ts';
@@ -22,7 +22,7 @@ describe('the moment in which the lip is drawn', () => {
   });
   test('is the same in the picture and in the spray that falls with it', () => {
     const js = FURTHER.replace(/float (\w+)\(([^)]*)\) \{/g, (_, name: string, args: string) => `function ${name}(${args.replaceAll('float ', '')}) {`).replaceAll('float ', 'const '), shader = new Function('smoothstep', 'min', 'max', 'abs', `${js} return further;`)(smooth, Math.min, Math.max, Math.abs) as (phase: number, m: number) => number;
-    expect(VERTEX).toContain('further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * max('); for (const hollow of [0.4, 0.5, 0.9]) for (const more of [0.2, 1.2]) for (let p = 0; p < 7; p += 0.1) expect(shader(p, more * smooth(0.35, 0.6, hollow))).toBeCloseTo(further(p, hollow, more), 6);
+    expect(VERTEX).toContain('further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * m * hers(l))'); expect(VERTEX).toContain('further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * share(7.1, uInner.z) * hers(l))'); for (const hollow of [0.4, 0.5, 0.9]) for (const more of [0.2, 1.2]) for (let p = 0; p < 7; p += 0.1) expect(shader(p, more * smooth(0.35, 0.6, hollow))).toBeCloseTo(further(p, hollow, more), 6);
   });
 });
 
@@ -30,8 +30,8 @@ describe('where she stands', () => {
   interface Line { x: number; c: number; b: number; a: number; amp: number; phase: number; hollow: number }
   /** The shader's own sums: in which moment of breaking a place of the sheet is drawn, told where she is and how the lip is drawn. */
 const part = (name: string): string => { const from = VERTEX.search(new RegExp(`(?:float|Line) ${name}\\(`)); let i = VERTEX.indexOf('{', from), deep = 1; while (deep) deep += { '{': 1, '}': -1 }[VERTEX[++i]!] ?? 0; return VERTEX.slice(from, i + 1); };
-  const js = ['inSmall', 'lesser', 'further', 'share', 'shut'].map((name) => part(name).replace(/^(?:float|Line) (\w+)\(([^)]*)\)/, (_, name: string, args: string) => `function ${name}(${args.replace(/\w+ (\w+)/g, '$1')})`)).join('\n').replace(/\bfloat (?=\w+ =)/g, 'let ');
-  const env = { smoothstep: smooth, min: Math.min, max: Math.max, abs: Math.abs, vec2: Math.hypot, length: (v: number) => v }, shut = new Function(...Object.keys(env), 'uInner', 'uRider', 'l', 's', `${js}\nreturn shut({ ...l }, s).phase;`) as (...v: unknown[]) => number, moment = (l: Line, s: number, inner: object, rider: object): number => shut(...Object.values(env), inner, rider, l, s);
+  const js = ['inSmall', 'lesser', 'further', 'landed', 'bowed', 'hits', 'share', 'hers', 'shut', 'struck'].map((name) => part(name).replace(/^(?:float|Line) (\w+)\(([^)]*)\)/, (_, name: string, args: string) => `function ${name}(${args.replace('inout ', '').replace(/\w+ (\w+)/g, '$1')})`)).join('\n').replace(/\bfloat (?=\w+ =)/g, 'let ');
+  const env = { smoothstep: smooth, clamp, mix: lerp, min: Math.min, max: Math.max, abs: Math.abs, vec2: Math.hypot, length: (v: number) => v }, asks = (want: string) => { const f = new Function(...Object.keys(env), 'uInner', 'uRider', 'l', 's', `${js}\nreturn ${want};`) as (...v: unknown[]) => number; return (l: Line, s: number, inner: object, rider: object): number => f(...Object.values(env), inner, rider, { ...l }, s); }, moment = asks('shut(l, s, 0).phase'), white = asks('struck(l)');
   const at = (r: number, phase: number, hollow: number): Float64Array => { const o = new Float64Array(3); readProfile(uAtRest(r), phase, hollow, o); return o; };
   /** Metres from where the sea has the water `r` behind the crest to where it is drawn, while she is at `rest`. */
   const off = (l: Line, rest: number, r: number, inner = { x: MORE, y: 1, z: begins(rest, l.amp) }): number => { const a = at(r, l.phase, l.hollow), b = at(r, moment(l, r * l.amp, inner, { x: 0, y: rest * l.amp }), l.hollow); return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!) * l.amp; };
@@ -41,6 +41,10 @@ const part = (name: string): string => { const from = VERTEX.search(new RegExp(`
   });
   test('and the mouth keeps its bow while she rides the wall: only where she climbs to the lip the roof goes up before her, and its edge last', () => {
     for (const amp of [1, 2.1, 4]) { for (let rest = -9; rest < -2.8; rest += 0.1) expect(begins(rest, amp)).toBe(-1); expect(atEdge(new Vector3(MORE, 1, begins(0.4, amp)))).toBeGreaterThan(0.99 * MORE); expect(atEdge(new Vector3(MORE, 1, begins(7.5, amp)))).toBe(0); }
+  });
+  test('the floor before the wall is never bent, and the white water where the sheet comes down rises in every column by how far its edge is down: a border on the floor folds the rings like paper', () => {
+    const inner = { x: MORE, y: 1, z: -1 }, her = { x: 3, y: -12 }; let last = 0; for (let near = 6; near > -8; near -= 0.1) { const l = { x: 0, c: 0, b: 1, a: 0, amp: 2.1, phase: phaseAt(near, 0.9), hollow: 0.9 }; for (let s = -50; s < -2.2; s += 0.5) expect(moment(l, s, inner, her), `${near} ${s}`).toBe(l.phase);
+      const down = bowed(further(l.phase, 0.9, MORE), 0.9), much = white(l, 0, inner, her); if (down < 0.62) expect(much).toBe(0); if (down > 0.99) expect(much).toBeGreaterThan(0.99); if (l.phase < 4) { expect(much).toBeGreaterThanOrEqual(last - 1e-9); last = much; } }
   });
   test('the shader has the same sums', () => { const f = new Function('smoothstep', 'r', 'from', SHARE.slice(SHARE.indexOf('{') + 1, -1)) as (s: typeof smooth, r: number, from: number) => number; for (let r = -12; r < 12; r += 0.5) for (const from of [-1, 1.3, 12]) expect(f(smooth, r, from)).toBeCloseTo(share(r, from), 9); expect(VERTEX).toContain('share(r, uInner.z)'); });
 });

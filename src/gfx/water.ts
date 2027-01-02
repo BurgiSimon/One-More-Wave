@@ -4,7 +4,7 @@
 import { DataTexture, FloatType, Group, HalfFloatType, LinearFilter, Mesh, NearestFilter, PlaneGeometry, RedFormat, RepeatWrapping, RGBAFormat, Vector2, Vector4, type Material, type Texture, type Vector3, type WebGLRenderer } from 'three';
 import { clamp, damp, lerp, mod, smooth, type Vec3 } from '../core/math.ts';
 import { bears, CALM, HASTE, LUMPS, SUNK, TALL, UNDER } from '../sea/boil.ts';
-import { FAMILIES, S_BACK, S_FRONT, TABLE, TABLE_H, TABLE_W, COLS, ROWS } from '../sea/profile.ts';
+import { FAMILIES, LIP, S_BACK, S_FRONT, TABLE, TABLE_H, TABLE_W, COLS, ROWS } from '../sea/profile.ts';
 import { bakeOptics, OPT_COLS, OPT_H, OPT_ROWS, OPT_W } from '../sea/optics.ts';
 import { CHOP, CREST_REST, GAP, lineShape, lineState, LONG, spot, TROUGH, type Sea } from '../sea/sea.ts';
 import { SIZE } from '../sea/field.ts';
@@ -56,8 +56,8 @@ export const LANDED = /* glsl */ `float landed(float phase, float hollow) { retu
 /** The same for an eye in the tube, which sees the edge come down from above to the water: it comes down as what is thrown does, slowly and then faster, so the mouth is one bow. With landed() alone it ran level and then fell, and there stood a corner. In plain numbers: bowed() in src/gfx/mouth.ts. */
 export const BOWED = /* glsl */ `float bowed(float phase, float hollow) { float t = clamp((phase - 2.05) / 1.57, 0., 1.); return t * t * smoothstep(4.68, 4.46, phase) * smoothstep(.35, .6, hollow); }`;
 
-/** 0..1: how much of its white water stands where the sheet comes down. On a wave of usual size it begins with the first quarter of the fall, and the sheet hides that. On a giant the fall takes seconds and the eye looks in under the sheet: there nothing may stand before it is nearly down, or a white hill rises out of smooth water. */
-export const HITS = /* glsl */ `float hits(float fall, float amp) { return mix(fall, smoothstep(.62, 1., fall), smoothstep(1.2, 2.6, amp)); }`;
+/** 0..1: how much of its white water stands where the sheet comes down. On a wave of usual size it begins with the first quarter of the fall, and the sheet hides that. On a giant the fall takes seconds and the eye looks in under the sheet: there nothing may stand before it is nearly down, or a white hill rises out of smooth water. So it is for an eye in the tube (inner), which sees the whole way the edge comes down. */
+export const HITS = /* glsl */ `float hits(float fall, float amp, float inner) { return mix(fall, smoothstep(.62, 1., fall), max(smoothstep(1.2, 2.6, amp), inner)); }`;
 
 const num = (v: number): string => v.toFixed(4);
 /** The moment of breaking in which the thrown sheet is drawn for an eye in the tube, m moments further on, and no crease where it is down. In plain numbers: further() in src/gfx/mouth.ts. */
@@ -77,27 +77,31 @@ export const VERTEX = WAVE + LANDED + HITS + BOWED + FURTHER + SHARE + LUMPY + A
 uniform int uCols; uniform vec4 uRider, uFoamAt; uniform vec2 uBears; float lean = 1.; // uRider: where she is, and how near the crest or over it: there it does not lean, or she would stand in the water
 /** Where the edge of the lip rests: 7.1 metres behind the crest of a wave of size 1. The way back through inSmall(). */
 float edge(Line l) { float w = smoothstep(1., 1.6, l.amp), m = 7.1 * max(l.amp, .35), b = 1. + w * (l.b - 1.), a = w * l.a; return abs(a) < 1e-6 ? m / b : (-b + sqrt(max(1e-6, b * b + 4. * a * m))) / (2. * a); }
-/** For an eye in the tube the lip is drawn as it stands some metres further back along the wave (mouth.ts). Only the thrown sheet and the water it falls on, never the wall she rides. */
-Line shut(Line l, float s) {
-  if (uInner.x > .001 && l.phase > 1. && l.phase < ${num(DONE)}) { float r = inSmall(l, s); l.phase = further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * max(share(r, uInner.z), smoothstep(-6.5, -8.5, r) * smoothstep(2., 4.5, length(vec2(l.x - uRider.x, l.c + s * (l.b + l.a * s) - uRider.y))) /* under her board the water stays where it bears her */) * smoothstep(40., 30., abs(l.c - uRider.y)) * smoothstep(40., 25., abs(l.x - uRider.x) / max(1., l.amp))); } return l;
+/** Only on her wave, and not for its other end. */
+float hers(Line l) { return smoothstep(40., 30., abs(l.c - uRider.y)) * smoothstep(40., 25., abs(l.x - uRider.x) / max(1., l.amp)); }
+/** For an eye in the tube the lip is drawn as it stands some metres further back along the wave (mouth.ts). Only the thrown sheet, never the wall she rides nor the floor before it. paint, 1: in which moment it is painted: there the water the sheet falls on goes along with it, and only the water under her board does not. Drawn there too, the floor had a dent along the foot of the wall, and the rings of the tube were folded like paper. */
+Line shut(Line l, float s, float paint) {
+  if (uInner.x > .001 && l.phase > 1. && l.phase < ${num(DONE)}) { float r = inSmall(l, s), m = share(r, uInner.z); if (paint > 0. && r < -6.5) m = smoothstep(-6.5, -8.5, r) * smoothstep(2., 4.5, length(vec2(l.x - uRider.x, l.c + s * (l.b + l.a * s) - uRider.y))); if (m > 0.) l.phase = further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * m * hers(l)); } return l;
 }
+/** 0..1: how much white water stands where the sheet of this column comes down; l becomes the wave in the moment in which that sheet is drawn. Its edge is asked, once for the whole column, from the foot of the wall out to the open water: where every place was asked for itself the bank of white water began with a step, and the rings had a corner there. */
+float struck(inout Line l) { if (uInner.x > .001 && l.phase > 1. && l.phase < ${num(DONE)}) l.phase = further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * share(${LIP}, uInner.z) * hers(l)); return hits(mix(landed(l.phase, l.hollow), bowed(l.phase, l.hollow), uInner.y) * smoothstep(.15, .5, l.amp), l.amp, uInner.y); }
 float mound(float x, float amp) { float q = x / mix(1., 2.4, smoothstep(1.2, 2.6, amp)); return noise(vec2(q * .62, uT * .9)) * .55 + noise(vec2(q * 1.25 + 7., -uT * 1.9)) * .45; }
 /** What the picture adds to the sums of the sea: a standing crest leans out into a thin lip, and a thrown sheet falls until it meets the water. r: metres of rest for a wave of amplitude 1. */
-vec4 drawn(Line l, float s, float u) { l = shut(l, s);
+vec4 drawn(Line l, float s, float u) { Line own = l; l = shut(l, s, 0.);
   vec4 p = lift(l, s, u); float on = smoothstep(.15, .5, l.amp), r = inSmall(l, s), big = max(1., l.amp), fall = landed(l.phase, l.hollow) * on, out1 = lean * (1. - uRider.z * smoothstep(${AWAY[1].toFixed(1)} * big, ${AWAY[0].toFixed(1)} * big, abs(l.x - uRider.x)) * smoothstep(40., 30., abs(l.c - uRider.y))) * l.amp * on * smoothstep(.40, .95, l.phase) * smoothstep(2.7, 1.1, l.phase) * smoothstep(.2, 4.2, r) * smoothstep(8., 4.2, r);
   p.xz -= l.back * out1 * .8; p.y += out1 * (lean - .8); p.y = mix(p.y, l.base * 2.5 - .75 * l.amp, mix(fall, bowed(l.phase, l.hollow) * on, uInner.y) * smoothstep(3.2, 7., r) * smoothstep(mix(11., 8.7, smoothstep(4.05, 4.4, l.phase)) /* where the tube closes the top of the wave rests nearer to the edge, and stays up */, 7.2, r));
   // where it lands the water is thrown up: a mound of lumps, and on it a thin ragged wall, both its sides drawn together so that the gaps torn into it show the sea behind
-  float off = r + 9.85, land = smoothstep(.25, .8, hits(fall, l.amp)), heap = land * smoothstep(2.4, .5, abs(off)); if (land > .01 && off > -2.4 && off < 4.2) { float away = smoothstep(7., 15., length(p.xz - uEye.xz) / sqrt(big)) /* before the eye it stays flat: up close a thin wall is a fold in paper */, lump = mound(l.x + uOrigin.x, l.amp), near = away < 1. && uInner.y > .0 ? mound(along(l.x, 1.), l.amp) : 0. /* what the eye in the tube has beside it goes along with it */; if (near > 0.) { vec2 to = uRider.xy - uEye.xz, q = p.xz - uEye.xz; near = (.14 + .50 * near) * smoothstep(.6, 9., length(q - to * clamp(dot(q, to) / max(dot(to, to), .01), 0., 1.))); } /* never over her board, nor between it and the eye */ p.xz -= l.back * off * l.amp * smoothstep(2.3, 1.2, abs(off)) * land * 1.06 * away; p.y += l.amp * (away * (heap * (.15 + .80 * lump) + land * max(0., 1. - abs(off) / 1.2) * (.35 + 3. * lump * lump) * (1. - .65 * uInner.y) /* from inside it stands before the light, and high it is a peak of ice */) + (1. - away) * uInner.y * (off > 0. ? land * smoothstep(5.2, .0, off) * smoothstep(4.2, .0, off) : heap) /* toward her it rises softly: with a crease the rings of the tube are bent sticks */ * near); }
+  float land = s < 0. && r < -3.5 ? smoothstep(.25, .8, struck(own)) : 0., off = land > .01 ? inSmall(own, s) + 9.85 : 9., heap = land * smoothstep(2.4, .5, abs(off)); if (off > -2.4 && off < 4.2) { float away = smoothstep(7., 15., length(p.xz - uEye.xz) / sqrt(big)) /* before the eye it stays flat: up close a thin wall is a fold in paper */, lump = mound(l.x + uOrigin.x, l.amp), near = away < 1. && uInner.y > .0 ? mound(along(l.x, 1.), l.amp) : 0. /* what the eye in the tube has beside it goes along with it */; if (near > 0.) { vec2 to = uRider.xy - uEye.xz, q = p.xz - uEye.xz; near = (.14 + .50 * near) * smoothstep(.6, 9., length(q - to * clamp(dot(q, to) / max(dot(to, to), .01), 0., 1.))); } /* never over her board, nor between it and the eye */ p.xz -= l.back * off * l.amp * smoothstep(2.3, 1.2, abs(off)) * land * 1.06 * away; p.y += l.amp * (away * (heap * (.15 + .80 * lump) + land * max(0., 1. - abs(off) / 1.2) * (.35 + 3. * lump * lump) * (1. - .65 * uInner.y) /* from inside it stands before the light, and high it is a peak of ice */) + (1. - away) * uInner.y * (off > 0. ? land * smoothstep(5.2, .0, off) * smoothstep(4.2, .0, off) : heap) /* toward her it rises softly: with a crease the rings of the tube are bent sticks */ * near); }
   return p;
 }
-out vec3 vP, vN, vS; out vec2 vRest; out vec4 vW; out vec4 vL; centroid out vec4 vBack; // vBack: the way behind the wave, metres to the thrown edge and metres of rest behind the crest, both for a wave of size 1
+out vec3 vP, vN, vS; out vec2 vRest; out vec4 vW; out vec4 vL; centroid out vec4 vBack; out float vHit; // vHit: struck(); vBack: the way behind the wave, metres to the thrown edge and metres of rest behind the crest, both for a wave of size 1
 void main() {
   int c = int(position.x); float s = position.y; Line l = line(c), m0 = line(max(c - 1, 0)), m1 = line(min(c + 1, uCols - 1));
   float lx = l.x + uOrigin.x, tall = max(1., l.amp); lean = mix(.7, 1.1, noise(vec2(lx * .16, 7.))) + smoothstep(26., 9., abs(l.x - uRider.x)) * (.07 * noise(vec2(lx * .60 / tall, uT * .5)) + .11 * noise(vec2(lx * 1.9 / tall, uT * .9)) - .09) / sqrt(tall); lean = mix(lean, .9, .8 * uInner.y); // the edge is never a ruled line, but for the eye in the tube, which has it for the rim of the sky; close by only, where the columns are fine enough for it
   vec4 p = drawn(l, s, aU.y); vec3 es = drawn(l, s + ${EPS}, aU.z).xyz - drawn(l, s - ${EPS}, aU.x).xyz, ex = drawn(m1, s, aU.y).xyz - drawn(m0, s, aU.y).xyz;
   vec3 n = normalize(cross(es, ex)); float zr = l.c + s * (l.b + l.a * s); vRest = vec2(l.x, zr);
-  Line q = shut(l, s); // broken water is lumpy and boils. Round her board the lumps lie down to the height it rides at: it goes over the foam in one piece
-  float foot = hits(landed(q.phase, l.hollow), l.amp) * smoothstep(2.3, .5, abs(inSmall(q, s) + 9.9)) * smoothstep(.15, .5, l.amp), w = max(p.w * smoothstep(.0, .5, l.amp), foot * .55); if (w > .01) p.xyz += n * w * mix(s < 0. && foot * uInner.y > .01 ? mix(lumps(vRest + uOrigin).x, lumps(vec2(along(l.x, 1.), s)).x, min(1., 4. * foot) * uInner.y) : lumps(vRest + uOrigin).x, uBears.x, uBears.y * smoothstep(${CALM[1]}, ${CALM[0]}, length(p.xz - uRider.xy))) * min(l.amp, 1.);
+  Line q = shut(l, s, 1.), e1 = l; // broken water is lumpy and boils. Round her board the lumps lie down to the height it rides at: it goes over the foam in one piece
+  vHit = s < 0. && inSmall(q, s) < -3.5 ? struck(e1) : 0.; float foot = vHit > .0 ? vHit * smoothstep(2.3, .5, abs(inSmall(e1, s) + 9.9)) : 0., w = max(p.w * smoothstep(.0, .5, l.amp), foot * .55); if (w > .01) p.xyz += n * w * mix(s < 0. && foot * uInner.y > .01 ? mix(lumps(vRest + uOrigin).x, lumps(vec2(along(l.x, 1.), s)).x, min(1., 4. * foot) * uInner.y) : lumps(vRest + uOrigin).x, uBears.x, uBears.y * smoothstep(${CALM[1]}, ${CALM[0]}, length(p.xz - uRider.xy))) * min(l.amp, 1.);
   vP = p.xyz; vN = n; vS = normalize(es); vW = vec4(onWave(q, s), q.phase, l.hollow, l.amp); vL = vec4(l.d, l.side, s, l.base); vBack = vec4(l.back, 99., inSmall(q, s));
   // metres to the thrown edge, across it: where the sheet comes down the edge runs up and down, and the way along the wave is the short one
   if (s > 0. && l.phase > (uInner.y > .01 ? .9 : 1.9) && l.phase < 4.6) { float e = edge(l), up = (drawn(m1, e, .5).y - drawn(m0, e, .5).y) / max(m1.x - m0.x, .01); vec2 off = abs(p.yz - drawn(l, e, .5).yz); vBack.z = length(vec2(off.x / sqrt(1. + up * up), max(0., off.y - .5 * off.x))) / max(1., l.amp); }
@@ -109,11 +113,11 @@ void main() {
 const FLAT_VERTEX = /* glsl */ `out vec3 vP; out vec2 vRest; void main() { vP = vec3(position.x + uEye.x, 0., position.y + uEye.z); vRest = vP.xz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 
 /** The paint of the water. Exported so that a test can follow its sums. */
-export const FRAGMENT = SKY_READ + LANDED + HITS + LUMPY + ALONG + COAST + /* glsl */ `
+export const FRAGMENT = SKY_READ + LANDED + LUMPY + ALONG + COAST + /* glsl */ `
 uniform sampler2D uTableN, uOptics, uRipple, uFlutes, uLace, uThreads, uFoam; uniform sampler2D uGround; uniform vec4 uFoamAt; uniform vec4 uHole; uniform vec4 uRider;
 in vec3 vP; in vec2 vRest;
 #ifndef FLAT
-in vec3 vN, vS; in vec4 vW; in vec4 vL; centroid in vec4 vBack;
+in vec3 vN, vS; in vec4 vW; in vec4 vL; centroid in vec4 vBack; in float vHit;
 vec4 optics(float u, float phase, float hollow) { float x = (clamp(u, 0., 1.) * ${OPT_COLS - 1}. + .5) / ${OPT_W}., y = clamp(phase, 0., 7.) * 4. + .5; return mix(texture(uOptics, vec2(x, y / ${OPT_H}.)), texture(uOptics, vec2(x, (y + ${OPT_ROWS}.) / ${OPT_H}.)), hollow); }
 float whiteAt(float u, float phase, float hollow) { float x = (clamp(u, 0., 1.) * ${COLS - 1}. + .5) / ${COLS}., y = clamp(phase, 0., 7.) * 8. + .5; return mix(texture(uTableN, vec2(x, y / ${TABLE_H}.)).r, texture(uTableN, vec2(x, (y + ${ROWS * (FAMILIES - 1)}.) / ${TABLE_H}.)).r, hollow); }
 #endif
@@ -140,10 +144,11 @@ void main() {
   vec4 o = mix(vec4(0., PI, 4., 9.), optics(W.x, W.y, W.z), smoothstep(.05, .5, amp));
   float self = whiteAt(W.x, W.y, W.z) * smoothstep(.05, .45, amp), steep = 1. - abs(N.y), sheet = smoothstep(1.6, .6, o.z) * smoothstep(1.8, 2.5, phase) * smoothstep(.2, .6, W.z), h = max(clamp((vP.y + .6 * amp + .5 * vL.w) / (6. * max(amp, .36)), 0., 1.), sheet);
 #endif
-  float splash = 0., jets = 0., tear = 9., cover1 = 1., hem = 0., strand1 = 0., low1 = 0., hang = 9., rim1 = 0., inside1 = 0., bank = 0.; vec2 at1 = rest; // bank: the white water under the sheet as the eye in the tube sees it, at1: its place there;  inside1: the eye is in the tube and looks at this wave; hang: metres to the edge as it sees it, rim1: the white of that edge; hem: the foam that hangs from the edge of the thrown sheet, in strands; low1: right before the eye the water that lands stays low; the splash along the line where the sheet lands, and the water that shoots up in it
+  float hit = 0., splash = 0., jets = 0., tear = 9., cover1 = 1., hem = 0., strand1 = 0., low1 = 0., hang = 9., rim1 = 0., inside1 = 0., bank = 0.; vec2 at1 = rest; // bank: the white water under the sheet as the eye in the tube sees it, at1: its place there;  inside1: the eye is in the tube and looks at this wave; hang: metres to the edge as it sees it, rim1: the white of that edge; hem: the foam that hangs from the edge of the thrown sheet, in strands; low1: right before the eye the water that lands stays low; the splash along the line where the sheet lands, and the water that shoots up in it
   // the tube: r metres of rest from the crest for a wave of amplitude 1, 7.1 at the edge of the lip; fall: the sheet has come down; cave: how far inside; drape: the thrown sheet ends where it goes over into the top of the wave, and what is white on it ends there too
-  float huge = smoothstep(1.2, 2.6, amp), tip = abs(r - 7.1), fall = landed(phase, W.z) * wave0(amp), hit = hits(fall, amp), cave = smoothstep(2.3, 3.9, phase) * smoothstep(4.6, 4.2, phase) * smoothstep(.35, .7, W.z) * wave0(amp) * smoothstep(20., 14., r), drape = smoothstep(14., 11.5, r);
+  float huge = smoothstep(1.2, 2.6, amp), tip = abs(r - 7.1), fall = landed(phase, W.z) * wave0(amp), cave = smoothstep(2.3, 3.9, phase) * smoothstep(4.6, 4.2, phase) * smoothstep(.35, .7, W.z) * wave0(amp) * smoothstep(20., 14., r), drape = smoothstep(14., 11.5, r);
 #ifndef FLAT
+  hit = vHit;
   // for an eye in the tube the edge is one clean line, thin and bright, and from it hangs a fringe of short threads, each with a drop that falls from it: fine and even, all the way the water falls. They go along with the eye and drift back slowly: fixed to the water they would flicker by
   inside1 = uInner.y * step(uBelow, .5) * smoothstep(50., 35., dist / max(1., amp)); if (inside1 > .01 && phase > 1. && phase < 4.5) {
     if (r > 7.6 && dot(vN, V) < 0.) discard; // the top of the roof, where it is so thin that it comes through: a dark leaf, and a green triangle when she climbs to the lip
