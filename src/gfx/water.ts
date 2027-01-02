@@ -18,7 +18,7 @@ import type { Board } from '../ride/board.ts';
 import type { Rip } from '../world/layout.ts';
 import SHORE from '../../data/shore.json' with { type: 'json' };
 import SEA from '../../data/sea.json' with { type: 'json' };
-import { DONE, DOWN, Mouth, opening, toDrawn } from './mouth.ts';
+import { atEdge, begins, DONE, DOWN, Mouth, opening, toDrawn } from './mouth.ts';
 import { RUSH, Rush } from './rush.ts';
 
 /** How a strip of the sheet finds its place. Shared with the foam's stamp. */
@@ -63,6 +63,8 @@ const num = (v: number): string => v.toFixed(4);
 /** The moment of breaking in which the thrown sheet is drawn for an eye in the tube, m moments further on, and no crease where it is down. In plain numbers: further() in src/gfx/mouth.ts. */
 export const FURTHER = /* glsl */ `float lesser(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k / 4.; }
 float further(float phase, float m) { if (m <= 1e-4 || phase <= 1. || phase >= ${num(DONE)}) return phase; float k = min(.8, m); return lesser(phase + m * smoothstep(1., 2.1, phase), -lesser(-${num(DOWN)}, -phase, k), k); }`;
+/** 0..1: how much of that the water r metres of rest behind the crest gets, where the sheet begins at from: before her, when she climbs to the lip. In plain numbers: share() in src/gfx/mouth.ts. */
+export const SHARE = /* glsl */ `float share(float r, float from) { return smoothstep(from, from + 4., r); }`;
 /** What stands in the tube before the eye: the rings of its wall and the white water under the sheet go along with the curl, as the tube does, and the water runs through them: the rings pass the eye at a third of its speed (5), the white water boils nearly at its place (1). Fixed to the water they would flash by (design/accessibility-requirements.md, row 2). uRush: which way the eye goes through the water, how much of what is close flies past, and how fast; uRushAt: how far it has come (rush.ts); z, along x and back again, has no sign to change and no end to begin anew at: with one the whole pattern was another from one picture to the next when she turned back. */
 export const ALONG = /* glsl */ `uniform vec4 uRush; uniform vec3 uRushAt; float along(float x, float k) { return x - uEye.x + uRushAt.z * k; }`;
 /** The lumps of broken water: metres over the smooth sea, and how they climb for a metre of rest along x and z. Written from the list of src/sea/boil.ts, on which she stands. */
@@ -71,13 +73,13 @@ export const LUMPY = /* glsl */ `vec3 lumps(vec2 q) { float t = uT * ${num(HASTE
 /** How near her the lip stands back, metres along the wave for a wave of size 1: wholly, and no more. */
 export const AWAY = [1.8, 4.5] as const;
 /** Where every point of the sheet is drawn. Exported so that a test can follow its sums. */
-export const VERTEX = WAVE + LANDED + HITS + BOWED + FURTHER + LUMPY + ALONG + /* glsl */ `
+export const VERTEX = WAVE + LANDED + HITS + BOWED + FURTHER + SHARE + LUMPY + ALONG + /* glsl */ `
 uniform int uCols; uniform vec4 uRider, uFoamAt; uniform vec2 uBears; float lean = 1.; // uRider: where she is, and how near the crest or over it: there it does not lean, or she would stand in the water
 /** Where the edge of the lip rests: 7.1 metres behind the crest of a wave of size 1. The way back through inSmall(). */
 float edge(Line l) { float w = smoothstep(1., 1.6, l.amp), m = 7.1 * max(l.amp, .35), b = 1. + w * (l.b - 1.), a = w * l.a; return abs(a) < 1e-6 ? m / b : (-b + sqrt(max(1e-6, b * b + 4. * a * m))) / (2. * a); }
 /** For an eye in the tube the lip is drawn as it stands some metres further back along the wave (mouth.ts). Only the thrown sheet and the water it falls on, never the wall she rides. */
 Line shut(Line l, float s) {
-  if (uInner.x > .001 && l.phase > 1. && l.phase < ${num(DONE)}) { float r = inSmall(l, s); l.phase = further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * max(smoothstep(-1., 3., r), smoothstep(-6.5, -8.5, r) * smoothstep(2., 4.5, length(vec2(l.x - uRider.x, l.c + s * (l.b + l.a * s) - uRider.y))) /* under her board the water stays where it bears her */) * smoothstep(40., 30., abs(l.c - uRider.y)) * smoothstep(40., 25., abs(l.x - uRider.x) / max(1., l.amp))); } return l;
+  if (uInner.x > .001 && l.phase > 1. && l.phase < ${num(DONE)}) { float r = inSmall(l, s); l.phase = further(l.phase, uInner.x * smoothstep(.35, .6, l.hollow) * max(share(r, uInner.z), smoothstep(-6.5, -8.5, r) * smoothstep(2., 4.5, length(vec2(l.x - uRider.x, l.c + s * (l.b + l.a * s) - uRider.y))) /* under her board the water stays where it bears her */) * smoothstep(40., 30., abs(l.c - uRider.y)) * smoothstep(40., 25., abs(l.x - uRider.x) / max(1., l.amp))); } return l;
 }
 float mound(float x, float amp) { float q = x / mix(1., 2.4, smoothstep(1.2, 2.6, amp)); return noise(vec2(q * .62, uT * .9)) * .55 + noise(vec2(q * 1.25 + 7., -uT * 1.9)) * .45; }
 /** What the picture adds to the sums of the sea: a standing crest leans out into a thin lip, and a thrown sheet falls until it meets the water. r: metres of rest for a wave of amplitude 1. */
@@ -310,7 +312,9 @@ export const parted = (was: number, cover: number, in1: number, dt: number, mout
 export const held = (was: number, up: number, dt: number): number => { const to = smooth(-1, 0.4, up); return damp(was, to, to > was ? 25 : 3, dt); };
 
 /** Where she is against the crest, as held() asks: high over it while she flies, nowhere while she is under water. */
-export const upOf = (b: Board): number => (b.mode === 'air' ? 9 : b.mode !== 'ride' ? -9 : b.big > 1 ? b.r : b.s / Math.max(b.o.st.amp, 0.35));
+export const upOf = (b: Board): number => (b.mode === 'air' ? 9 : b.mode !== 'ride' ? -9 : restOf(b));
+/** How far behind the crest the water is that she is on, for a wave of size 1. */
+export const restOf = (b: Board): number => (b.big > 1 ? b.r : b.s / Math.max(b.o.st.amp, 0.35));
 
 /** How much of the water that washes over her deck steps back behind the board, 0 .. 1, seen from `eye`: only while the board runs and the eye sees the deck. In a hard turn the rail away from the thrown water (railSide) goes down. An eye on that side has the deck before the fins; any other sees under the raised rail, and there the water stays hard, or it would bare the fins. */
 export function dry(b: Board, eye: Vec3): number {
@@ -336,10 +340,10 @@ export class Water {
   private high = 0; private t = 0; /** 1 while the thrown sheet parts before the lens, 0 while it is whole: see parted(). */ private torn = 1; private readonly lip = spot(); /** Where the sun or the moon stands. */ private readonly key: Vector3;
   /** Broken water bears her board: how high at the place (x, z) of the water at rest, the nose pointing along (nx, nz), and how much of that counts, 0 when she is not on it. As calm as her own height over it (surfer/rider.ts). */
   bear(sea: Sea, x: number, z: number, nx: number, nz: number, much: number): void { const u = this.u.uBears!.value as Vector2, to = bears(x, z, nx, nz, sea.t) - UNDER, dt = clamp(sea.t - this.t, 0, 1); u.set(u.y > 0.01 ? damp(u.x, to, 10, dt) : to, damp(u.y, much, 8, dt)); }
-  /** Bends the sheet for this moment, finest around (x, z). `e` is the eye, in the world: asked of the last picture it stood somewhere else for one picture whenever the origin had moved, and the tube blinked; `ox, oz` is the origin of the picture; `up` how far behind the crest she rides, for a wave of size 1, and far more than that while she flies; `cover` how deep she is in a tube; `wide` half the width of the picture one metre away; `tube` how much the lens looks as in a tube. */
-  update(sea: Sea, e: Vec3, x: number, z: number, ox: number, oz: number, up = -9, cover = 0, wide = 1, tube = 0): void {
+  /** Bends the sheet for this moment, finest around (x, z). `e` is the eye, in the world: asked of the last picture it stood somewhere else for one picture whenever the origin had moved, and the tube blinked; `ox, oz` is the origin of the picture; `up` how far behind the crest she rides, for a wave of size 1, and far more than that while she flies; `cover` how deep she is in a tube; `wide` half the width of the picture one metre away; `tube` how much the lens looks as in a tube; `rest` how far behind the crest the water is that she is on, also under it and over it. */
+  update(sea: Sea, e: Vec3, x: number, z: number, ox: number, oz: number, up = -9, cover = 0, wide = 1, tube = 0, rest = -9): void {
     const n = this.near.d.lines, m = this.far.d.lines, all = linesAround(sea, x, z, n + m), dt = clamp(sea.t - this.t, 0, 1); this.t = sea.t; this.high = held(this.high, up, dt);
-    const inside = this.mouth.now.y, edge = cover > 0.6 || inside > 0 ? toDrawn(sea, e.x, sea.atLip(e.x, all[0]!, this.lip), this.mouth.now.x).p : null; this.torn = parted(this.torn, cover, edge ? e.z - edge.z : 0, dt, inside, edge ? edge.y - e.y : 0); sea.shape(x, all[0]!, this.lies); sea.state(x, all[0]!, this.lies.c, this.at); const side = this.at.side < 0 ? -1 : 1; this.mouth.step(sea, all[0]!, side, e.x, e.z, opening(wide, this.key, side), tube, dt); (this.u.uRider!.value as Vector4).set(x - ox, z - oz, this.high, smooth(0, 1, this.torn));
+    const inside = this.mouth.now.y, edge = cover > 0.6 || inside > 0 ? toDrawn(sea, e.x, sea.atLip(e.x, all[0]!, this.lip), atEdge(this.mouth.now)).p : null; this.torn = parted(this.torn, cover, edge ? e.z - edge.z : 0, dt, inside, edge ? edge.y - e.y : 0); sea.shape(x, all[0]!, this.lies); sea.state(x, all[0]!, this.lies.c, this.at); const side = this.at.side < 0 ? -1 : 1; this.mouth.step(sea, all[0]!, side, e.x, e.z, opening(wide, this.key, side), tube, dt); this.mouth.now.z = begins(rest, this.at.amp); (this.u.uRider!.value as Vector4).set(x - ox, z - oz, this.high, smooth(0, 1, this.torn));
     this.coast.update(sea, x, z, ox, oz, dt); this.near.fill(sea, all.slice(0, n), x, ox, oz); this.far.fill(sea, all.slice(n), x, ox, oz);
     CHOP.forEach(([a, kx, kz, w], i) => (this.u.uChop!.value as Vector4[])[i]!.set(a, kx, kz, mod(ox * kx + oz * kz + sea.t * w, Math.PI * 2)));
     let lo = 1e9, hi = -1e9; for (const k of all) { const c = sea.crestZ(k, x); lo = Math.min(lo, c); hi = Math.max(hi, c); } const pad = GAP / 2 - 45; (this.u.uHole!.value as Vector4).set(x - ox, (lo + hi) / 2 - oz, REACH - 2, (hi - lo) / 2 + pad);

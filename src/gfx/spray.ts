@@ -6,7 +6,7 @@ import { Group, Mesh, Vector2, Vector3, Vector4, type Camera, type ShaderMateria
 import type { Moment, Part } from '../game/moment.ts';
 import { damp, mod } from '../core/math.ts';
 import type { Shared, Uniforms } from './shared.ts';
-import { metresOf } from './mouth.ts';
+import { atEdge, metresOf } from './mouth.ts';
 import { FAN_FRAGMENT, FAN_VERTEX } from './spray/fan.ts';
 import { DROP_FRAGMENT, DROP_VERTEX, MIST_FRAGMENT, MIST_VERTEX } from './spray/look.ts';
 import { RiderSpray } from './spray/rider.ts';
@@ -19,7 +19,7 @@ export class Spray implements Part {
   /** See-through layers from back to front: the veils (far, near), mist, her fan, drops. Goes into the scene after the sky. */
   readonly group = new Group();
   readonly thrower: Thrower; readonly wave: WaveSpray; readonly rider: RiderSpray; readonly veil = new Veil();
-  private readonly u: Uniforms; private ox = NaN; private oz = NaN; private ex = NaN; private ez = NaN; private readonly much: number; /** How the lip is drawn for an eye in the tube (mouth.ts). */ private readonly inner: Vector2; private readonly px = new Vector2(); private readonly sheet: Mesh; private readonly veils: Mesh[];
+  private readonly u: Uniforms; private ox = NaN; private oz = NaN; private ex = NaN; private ez = NaN; private readonly much: number; /** How the lip is drawn for an eye in the tube (mouth.ts). */ private readonly inner: Vector3; private readonly px = new Vector2(); private readonly sheet: Mesh; private readonly veils: Mesh[];
   /** `size` 1 is for a laptop, 0.5 for a phone: how many drops there may be, and how many are thrown. */
   constructor(shared: Shared, seed = 11, size = 1) {
     this.inner = shared.u.uInner.value; this.much = size < 1 ? 0.45 + 0.55 * size : 1; this.thrower = new Thrower(seed, size); this.wave = new WaveSpray(this.thrower); this.rider = new RiderSpray(this.thrower); const { veil: v, fan: f } = SPRAY;
@@ -31,7 +31,7 @@ export class Spray implements Part {
   update(m: Moment): void {
     const t = this.thrower, { fan } = this.rider, dt = m.dt, calm = m.settings.now.lens === 'calm', much = this.much * (calm ? SPRAY.calm : 1); if (Number.isNaN(this.ox)) { this.ox = m.ox; this.oz = m.oz; }
     if (m.ox !== this.ox || m.oz !== this.oz) { for (const p of [t.drops, t.mist, fan]) p.shift(m.ox - this.ox, m.oz - this.oz); this.ox = m.ox; this.oz = m.oz; } t.ox = m.ox; t.oz = m.oz;
-    t.drops.step(dt); t.mist.step(dt); if (dt > 0) { this.rider.update(m, dt, much); this.wave.mouth.more = this.inner.x; this.wave.mouth.metres = metresOf(this.inner.x); this.wave.update(m, dt, much); } this.rider.splashes(m, much); t.drops.send(); t.mist.send(); this.show(m);
+    t.drops.step(dt); t.mist.step(dt); if (dt > 0) { this.rider.update(m, dt, much); const more = atEdge(this.inner); this.wave.mouth.more = more; this.wave.mouth.metres = metresOf(more); this.wave.update(m, dt, much); } this.rider.splashes(m, much); t.drops.send(); t.mist.send(); this.show(m);
     const { p, nose, up } = m.board; (this.u.uHer!.value as Vector3[]).forEach((h, i) => h.set(p.x - m.ox + nose.x * (i - 1) * 1.1 + up.x * (i === 1 ? 0.9 : 0.1), p.y + nose.y * (i - 1) * 1.1 + up.y * (i === 1 ? 0.9 : 0.1), p.z - m.oz + nose.z * (i - 1) * 1.1 + up.z * (i === 1 ? 0.9 : 0.1)));
     // drops are drawn along their way through the picture, and the picture moves with her
     const e = m.lens.eye, pan = this.u.uPan!.value as Vector3; if (dt > 0) { const vx = (e.x - this.ex) / dt, vz = (e.z - this.ez) / dt; if (Math.hypot(vx, vz) < 40) { pan.x = damp(pan.x, vx * 0.75, 5, dt); pan.z = damp(pan.z, vz * 0.75, 5, dt); } this.ex = e.x; this.ez = e.z; }

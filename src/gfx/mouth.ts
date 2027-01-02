@@ -2,7 +2,7 @@
 // the light stays open. So for an eye in the tube the thrown sheet is drawn as it stands some metres further back along the wave: it comes down before the
 // eye, on the side of the beach, into white water, and what is left is an almond of sky with the sun in it. Drawn only: the wall she rides, the lip that
 // can hit her and all her points are the sea's own. Look: design/art/art-bible.md, section 5. Numbers: data/lens.json, mouth.
-import { Vector2 } from 'three';
+import { Vector3 } from 'three';
 import { clamp, damp, smooth, type Vec3 } from '../core/math.ts';
 import { LIP } from '../sea/profile.ts';
 import { lineShape, lineState, type Sea, type Spot } from '../sea/sea.ts';
@@ -21,6 +21,13 @@ export const further = (phase: number, hollow: number, more: number): number => 
 /** 0..1: how far down on the water the thrown sheet is drawn for that eye: slowly at first and then faster, as what is thrown falls. The same sums as BOWED in water.ts; a test holds them together. */
 export const bowed = (phase: number, hollow: number): number => clamp((phase - 2.05) / 1.57, 0, 1) ** 2 * smooth(4.68, 4.46, phase) * smooth(0.35, 0.6, hollow);
 
+/** Where the sheet begins to be drawn further on, in metres of rest behind the crest for a wave of size 1, while she rides `rest` metres behind it on one `amp` times as big: at the top of the wall, and always past the end of her board. Where she climbs to the lip it goes up before her, and the roof with it: what bears her is the sea's own, or she sinks into what is drawn. */
+export const begins = (rest: number, amp: number): number => clamp(rest + 0.3 + M.room / Math.max(amp, 0.5), -1, 12);
+/** 0..1: how much of it the water `r` metres of rest behind the crest gets, where the sheet begins at `from`. The same sums as SHARE in water.ts; a test holds them together. */
+export const share = (r: number, from: number): number => smooth(from, from + 4, r);
+/** How much further on the edge of the lip is drawn: `now` as in Mouth. */
+export const atEdge = (now: Vec3): number => now.x * share(LIP, now.z);
+
 /** Metres, for a wave of size 1, by which the place where the sheet comes down is drawn further along the wave, when it is drawn `more` moments further on. */
 export const metresOf = (more: number): number => more / M.each;
 
@@ -34,9 +41,9 @@ export function opening(wide: number, light: Vec3, side: number): number {
 }
 
 export class Mouth {
-  /** x: how much further on the lip is drawn, in moments of breaking; y: 0..1, the eye is in the tube. */ readonly now: Vector2;
+  /** x: how much further on the lip is drawn, in moments of breaking; y: 0..1, the eye is in the tube; z: where the sheet begins, see begins(). */ readonly now: Vector3;
   private readonly st = lineState(); private readonly sh = lineShape(); private x = NaN; private z = NaN;
-  constructor(now = new Vector2()) { this.now = now; }
+  constructor(now = new Vector3(0, 0, -1)) { this.now = now; }
   /** How many metres, for a wave of size 1, the sheet has to be drawn further on, so that an eye at (ex, ez) sees it come down at the angle `open` beside the way along the wave: on line `k`, toward `side`. */
   wants(sea: Sea, k: number, side: number, ex: number, ez: number, open: number): number {
     const { st, sh } = this, t = Math.tan(open); let far = 6, near = 9;
