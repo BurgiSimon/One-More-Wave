@@ -21,8 +21,8 @@
 
 **Small title line**, the first that applies:
 1. Sound was off last time: "Sound is off. Press M for sound." · "Sound is off. Touch here for sound." · pad: "Sound is off. The menu turns it on."
-2. Phone upright, first two visits: "Sideways shows more of the wave."
-3. First visit: "Best with sound."
+2. First visit: "Some waves bring flickering light. Best with sound." · phone upright: "Some waves bring flickering light. Best held sideways." (decision 97)
+3. Phone upright, second visit: "Sideways shows more of the wave."
 
 **Focus order.** Title: Ride (the whole screen), small line if it acts, menu. Print: One more wave (focused), Save this print. Shelf print and menu: as listed, "Back" first; a menu page returns to the row it came from.
 
