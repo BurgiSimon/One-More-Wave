@@ -2,7 +2,13 @@
 
 What players can notice. Every larger choice, with what was not chosen, is in the [decision log](production/decision-log.md).
 
-## 2.1.0: 1 January 2027
+## 2.1.1: 2 January 2027
+
+- On your first visit the title says that some waves bring flickering light. Until now only the README said so.
+- No link that somebody sends you can write over your evening any more.
+- A damaged print or ride that your browser kept can no longer stop the page.
+
+## 2.1.0: 2 January 2027
 
 ### New
 - **Waves of many heights.** They come in sets of six uneven lines, with faces of 3 to 15 metres. Before, all of them stood between 3 and 7.
@@ -34,8 +40,8 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - The wall of a wave has ribs and ripples from foot to crest and is clear between them, with a few fine threads of old foam; where the lip lands, the sea is thrown up.
 - Moonlight on her and her board at night.
 - On the title she stands tall on her yellow board, closer to you, and stays ahead of the falling lip.
-- The crest tears into a feather of spray, foam is clean and warm at every hour, and her track is one board wide.
-- The picture stays with her: it no longer swings round to face her after a wave, never loses her in a jump, not even on an upright phone, and looks over white water and round rocks.
+- The crest tears into a feather of spray, and foam is clean and warm at every hour.
+- The picture stays with her: it no longer swings round to face her after a wave, hardly ever loses her in a jump, not even on an upright phone (only going up over the lip out of a tube is she gone for a quarter of a second), and looks over white water and round rocks.
 - On a giant the eye stands a little nearer, so she can be read against the wall.
 - A wave hardly ever stands between you and her now. When a wall, a falling lip or white water comes between, the eye swings round to her side. On giants she could be gone for up to three seconds; now it is rare and short.
 - Ride low through the closing tube of a giant, and the light at its end stays in the picture.
@@ -54,7 +60,7 @@ What players can notice. Every larger choice, with what was not chosen, is in th
 - On a phone the graphics card gets a third fewer triangles for everything that is not water.
 
 ### Repaired
-- White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it. When a tube comes down on her, the picture melts from inside to outside instead of flickering through the wall. And the game watches its own picture now: should much of it still flicker more than three times a second, it is softened, in every place and with every setting. Right beside fast white water a small part of the picture can still flash once too often for a moment.
+- White foam rushed past the lens in shreds and flickered over a third of the picture, in closing tubes and right beside high white water: too much for people who are sensitive to flashing light. It now runs past in long soft streaks, and you see the wave through it. When a tube comes down on her, the picture melts from inside to outside instead of flickering through the wall. And the game watches its own picture now: should much of it still flicker more than three times a second, it is softened, in every place and with every setting. In tubes, at landings on a beach and right beside fast white water a small part of the picture can still flash once or twice too often for a moment.
 - A phone that saves its battery, or a screen with 50 pictures a second, no longer gets a coarse picture for the first ten to seventeen seconds.
 - After a fall under water you see water. Before, islands showed a hollow underside and the sky hung below the sea.
 - Under water after a fall no dark wedge and no cut-off end of the lip stands in the foam over you.

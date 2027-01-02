@@ -166,7 +166,7 @@ It follows from what the built page uses: one script file, two inline style bloc
 
 ## Repaired on the same day, for 2.1.1
 
-Written by the main session after the audit, not by the auditor. The live build 2.1.0 still has all three.
+Written by the main session after the audit, not by the auditor. 2.1.0 has all three, 2.1.1 none of them.
 
 | Finding | What was done | How it was checked |
 |---|---|---|
