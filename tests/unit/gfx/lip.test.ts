@@ -67,9 +67,12 @@ describe('the lens and the falling sheet', () => {
     const high = (d: number): number => away({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1), shut = (d: number): number => low({ xz: d }, { xz: 0 }, Math.abs, Math.sqrt, 1); let worst = 0; for (let d = 0; d < 20; d += 0.25) worst = Math.max(worst, high(d) * closed * shut(d)); // it was .8 at 8 m
     expect(worst).toBeLessThan(0.35); expect(high(5)).toBe(0); expect(high(16)).toBe(1); expect(shut(16)).toBe(0); expect(shut(5)).toBe(1);
   });
-  test('keeps its other skin while the eye is hardly in the tube, or a slit of sky opens along it; and has one skin only as long as the last of it could hang loose', () => {
-    const from = Number(/if \(inside1 > ([.\d]+) && r > 7\.1 && dot\(vN, V\) < 0\.\) discard;/.exec(FRAGMENT)?.[1]); // filmed: a slit at .03 (a wave that closes over her) and at .12 to .19 (she jumps out over the lip), a loose loop from .27 on
-    expect(from).toBeGreaterThan(0.2); expect(from).toBeLessThan(0.26);
+  test('is whole while the eye goes in or out of the tube: nothing is cut off the sheet before the eye is well in, or the sky shows through it', () => {
+    const full = sum(FRAGMENT, /float full = ([^;]*?);/, ['inside1']), finger = sum(FRAGMENT, /\(1\. - close1\) \* (smoothstep\([^;]*?\)) \/\* nor while/, ['inside1']);
+    expect(FRAGMENT).toContain('if (full > .5 && r > 7.1 && dot(vN, V) < 0.) discard;'); expect(FRAGMENT).toMatch(/here = full \* /); expect(FRAGMENT).toMatch(/deep = here \* /); // one skin and the fringe: both only by `full`
+    for (let inside = 0.01; inside < 0.78; inside += 0.01) expect(full(inside), `${inside}`).toBe(0); // filmed: slits at .03, .15, .35 to .5 and .65
+    for (let inside = 0.3; inside <= 1; inside += 0.01) expect(finger(inside), `${inside}`).toBe(0);
+    expect(full(1)).toBe(1); expect(finger(0)).toBe(1);
   });
   test('has no cut end where the tube closes: there it goes over into white water', () => { const white = sum(FRAGMENT, /self = max\(self, max\((smoothstep\([^;]*?) \/\*/, ['phase', 'grow', 'strand1', 'r', 'inside1']); for (const inside of [0, 1]) { for (const c of [0.2, 0.5, 0.8]) { expect(white(4.6, c, c, 7, inside)).toBeGreaterThan(0.9); expect(white(3.5, c, c, 7, inside)).toBeLessThan(0.05); } expect(white(4.6, 0.8, 0.8, 1, inside)).toBe(0); } });
   test('on a giant it turns white there in long falls: patches as small as its foam were hard dashes beside the smooth water before the eye', () => {
