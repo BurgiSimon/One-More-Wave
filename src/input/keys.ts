@@ -28,11 +28,11 @@ const NAMES: Record<string, string> = { ArrowLeft: 'left arrow', ArrowRight: 'ri
 const PAD_SIGNS: Record<string, string> = { Add: 'plus', Subtract: 'minus', Multiply: 'times', Divide: 'divide', Decimal: 'point' };
 /** What is printed on the key. `layout` is the player's keyboard, where the browser tells: on a French one KeyA is Q. */
 export function keyName(code: string, layout?: ReadonlyMap<string, string> | null): string {
-  if (NAMES[code] && !/^(Comma|Period|Slash|Backslash|Semicolon|Quote|Bracket|Backquote|Minus|Equal|Intl)/.test(code)) return NAMES[code];
+  const name = Object.hasOwn(NAMES, code) ? NAMES[code] : undefined; if (name && !/^(Comma|Period|Slash|Backslash|Semicolon|Quote|Bracket|Backquote|Minus|Equal|Intl)/.test(code)) return name;
   const printed = layout?.get(code); if (printed && printed.trim()) return printed.toUpperCase();
   if (/^Key[A-Z]$/.test(code)) return code.slice(3); if (/^Digit\d$/.test(code)) return code.slice(5);
   if (code.startsWith('Numpad')) { const k = code.slice(6); return `number pad ${PAD_SIGNS[k] ?? k}`; }
-  return NAMES[code] ?? code;
+  return name ?? code;
 }
 /** The first letter large, as at the start of a sentence. */
 export const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

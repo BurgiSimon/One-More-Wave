@@ -12,6 +12,8 @@ export interface Sample {
   /** TUBE, AIR, FALL; full turns in the air from bit 4 up. */ flags: number;
 }
 export const TUBE = 1, AIR = 2, FALL = 4, BYTES = 7;
+/** Letters in the longest ride that is taken back from what a browser kept: 4,096 moments. The game never writes over 2,400. */
+export const LONGEST = Math.ceil((4096 * BYTES) / 3) * 4;
 export const turnsOf = (flags: number): number => flags >> 4;
 export const flagsOf = (tube: boolean, air: boolean, turns: number): number => (tube ? TUBE : 0) | (air ? AIR : 0) | (clamp(turns, 0, 15) << 4);
 

@@ -4,11 +4,11 @@
 import data from '../../data/beach.json' with { type: 'json' };
 import { lasting, load, save } from '../core/store.ts';
 import type { DayPrint, RideLine } from './print.ts';
-import { BYTES } from './samples.ts';
+import { BYTES, LONGEST } from './samples.ts';
 
 const KEY = 'omw.shelf', VERSION = 1, MOST = data.print.daysKept;
 const object = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null), text = (v: unknown, most: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= most, hour = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 24;
-function ride(v: unknown): RideLine | null { const r = object(v); if (!r || (r.way !== 1 && r.way !== -1) || typeof r.data !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(r.data)) return null; let n = 0; try { n = Math.floor(atob(r.data).length / BYTES); } catch { return null; } return n > 1 ? { way: r.way, n, data: r.data } : null; }
+function ride(v: unknown): RideLine | null { const r = object(v); if (!r || (r.way !== 1 && r.way !== -1) || typeof r.data !== 'string' || r.data.length > LONGEST || !/^[A-Za-z0-9+/]+=*$/.test(r.data)) return null; let n = 0; try { n = Math.floor(atob(r.data).length / BYTES); } catch { return null; } return n > 1 ? { way: r.way, n, data: r.data } : null; }
 /** A day as it was stored, or null when it is none. */
 export function soundDay(v: unknown): DayPrint | null {
   const d = object(v); if (!d || !text(d.id, 60) || !text(d.date, 10) || !/^\d{4}-\d\d-\d\d$/.test(d.date) || !text(d.place, 60) || !hour(d.from) || !hour(d.to) || !Array.isArray(d.rides)) return null;

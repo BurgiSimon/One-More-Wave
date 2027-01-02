@@ -63,6 +63,11 @@ naming:
   files: kebab-case
   scenes: snake_case
 
+# A single page without accounts, servers or other players.
+platform:
+  multiplayer: false
+  online: false
+
 commands:
   build: "npm run build"
   test: "npm test"

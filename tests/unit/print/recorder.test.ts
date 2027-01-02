@@ -4,7 +4,7 @@ import { keepIn, type Box } from '../../../src/core/store.ts';
 import type { Moment } from '../../../src/game/moment.ts';
 import type { DayPrint } from '../../../src/print/print.ts';
 import { Recorder } from '../../../src/print/recorder.ts';
-import { AIR, FALL, pack, TUBE, turnsOf, unpack } from '../../../src/print/samples.ts';
+import { AIR, FALL, LONGEST, pack, TUBE, turnsOf, unpack } from '../../../src/print/samples.ts';
 import { Shelf } from '../../../src/print/shelf.ts';
 
 /** A moment by hand: `at(t)` says what is different at time t. */
@@ -36,6 +36,7 @@ describe('the shelf', () => {
   test('makes room when the browser is full, then goes on from memory', () => { const s = new Shelf(); for (let i = 0; i < 6; i++) s.add(day(i, 1)); room = kept.get('omw.shelf')!.length + 5; expect(s.add(day(9, 1))).toBe(true); expect(s.days()[0]!.id).toBe('day-9'); expect(s.days().length).toBeLessThan(7); expect(s.lasting).toBe(true); room = 10; expect(s.add(day(10, 1))).toBe(false); expect(s.days()[0]!.id).toBe('day-10'); expect(s.lasting).toBe(false); });
   test('two tabs share one shelf', () => { const a = new Shelf(), b = new Shelf(); a.add(day(1, 1)); b.add(day(2, 1)); b.add(day(3, 1)); a.add(day(4, 1)); const ids = [4, 3, 2, 1].map((i) => day(i, 1).id); expect(a.days().map((d) => d.id)).toEqual(ids); b.remove(ids[1]!); expect(a.days()).toHaveLength(3); });
   test('what makes no sense is left out', () => { const good = day(1, 1); kept.set('omw.shelf', JSON.stringify({ version: 1, value: [good, { id: 'x' }, { ...good, rides: [{ way: 3, data: 'A' }] }, 7] })); expect(new Shelf().days()).toEqual([good]); });
+  test('a ride longer than the game can write is left out, the rest of its day stays: drawing it would stop the page (SEC-011)', () => { const good = day(1, 1), long = (letters: number): unknown => ({ ...good, id: `of ${letters}`, rides: [...good.rides, { way: 1, data: 'A'.repeat(letters) }] }); kept.set('omw.shelf', JSON.stringify({ version: 1, value: [long(LONGEST), long(LONGEST + 4)] })); expect(new Shelf().days().map((d) => d.rides.length)).toEqual([2, 1]); });
 });
 
 test('the rides of a visit go on in the next one', () => {
