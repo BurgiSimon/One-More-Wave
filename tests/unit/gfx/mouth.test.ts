@@ -46,6 +46,10 @@ const part = (name: string): string => { const from = VERTEX.search(new RegExp(`
     const inner = { x: MORE, y: 1, z: -1, w: 0 }, her = { x: 3, y: -12 }; let last = 0; for (let near = 6; near > -8; near -= 0.1) { const l = { x: 0, c: 0, b: 1, a: 0, amp: 2.1, phase: phaseAt(near, 0.9), hollow: 0.9 }; for (let s = -50; s < -2.2; s += 0.5) expect(moment(l, s, inner, her), `${near} ${s}`).toBe(l.phase);
       const down = bowed(further(l.phase, 0.9, MORE), 0.9), much = white(l, 0, inner, her); if (down < 0.8) expect(much).toBe(0); expect(white(l, 0, { ...inner, w: 1 }, her), 'where the tube ends the foam stays longer than the sheet').toBeGreaterThanOrEqual(much); if (down > 0.99) expect(much).toBeGreaterThan(0.99); if (l.phase < 4) { expect(much).toBeGreaterThanOrEqual(last - 1e-9); last = much; } }
   });
+  test('where the tube comes to its end the sheet goes up again and its foam stays on the water, until the eye is out of the tube', () => {
+    const her = { x: 3, y: -12 }, l = { x: 0, c: 0, b: 1, a: 0, amp: 2.1, phase: 4, hollow: 0.35 }, much = (y: number, w: number): number => white(l, 0, { x: 0, y, z: -1, w }, her);
+    expect(bowed(l.phase, l.hollow), 'the sheet is up').toBe(0); expect(much(1, 0), 'and no end is near').toBe(0); expect(much(1, 1)).toBeGreaterThan(0.9); let last = 1; for (let y = 1; y >= 0; y -= 0.05) { const now = much(y, 1); expect(now).toBeLessThanOrEqual(last + 1e-9); expect(last - now, 'in no step').toBeLessThan(0.12); last = now; } expect(much(0, 1)).toBe(much(0, 0));
+  });
   test('the shader has the same sums', () => { const f = new Function('smoothstep', 'r', 'from', SHARE.slice(SHARE.indexOf('{') + 1, -1)) as (s: typeof smooth, r: number, from: number) => number; for (let r = -12; r < 12; r += 0.5) for (const from of [-1, 1.3, 12]) expect(f(smooth, r, from)).toBeCloseTo(share(r, from), 9); expect(VERTEX).toContain('share(r, uInner.z)'); });
 });
 
